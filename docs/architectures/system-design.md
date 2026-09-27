@@ -1,4 +1,4 @@
-# System Design V1.0.0
+# System Design V1.0.0 (Bản Tạm - Rác - Agents code không được bám vào nội dung này)
 
 > Tài liệu thiết kế hệ thống mức high-level cho nền tảng eTBM — marketplace bán vé sự kiện đa ban tổ chức. Tài liệu mô tả kiến trúc tổng thể, các thành phần chính, luồng dữ liệu cốt lõi và các quyết định kỹ thuật quan trọng.
 
