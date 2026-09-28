@@ -79,7 +79,7 @@ Cột **Liên quan**: FR bắt buộc phải tuân theo quy tắc nghiệp vụ 
 
 | ID | Yêu cầu | Ưu tiên | Liên quan |
 |---|---|---|---|
-| FR01 | Đăng ký và đăng nhập bằng OTP qua email/số điện thoại, hoặc tài khoản Google | M | |
+| FR01 | Đăng ký bằng email/số điện thoại kèm mật khẩu, kích hoạt qua OTP; hoặc bằng tài khoản Google. Đăng nhập bằng mật khẩu hoặc Google. OTP dùng cho đăng ký, đặt lại mật khẩu, đổi email/số điện thoại và thao tác nhạy cảm | M | |
 | FR02 | Quản lý hồ sơ cá nhân (họ tên, số điện thoại, email) | M | |
 | FR03 | Đăng ký làm ban tổ chức: nộp thông tin pháp lý và tài khoản nhận tiền | M | |
 | FR04 | Quản lý tổ chức mời nhân sự và gán vai trò (nhân viên quản lý sự kiện / nhân viên soát vé) | M | |
