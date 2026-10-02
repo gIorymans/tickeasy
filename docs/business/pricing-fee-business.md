@@ -66,7 +66,7 @@ Giá vé do BTC thiết lập cho từng hạng vé và đã bao gồm thuế GT
 
 **2.2. Phí nền tảng ($R_{pf}$)**
 
-Phí nền tảng là tỷ lệ phần trăm trên giá vé mà nền tảng thu của BTC, ví dụ 5%. Admin nền tảng thiết lập một mức phí chung cho toàn bộ nền tảng, không thỏa thuận riêng với từng BTC.
+Phí nền tảng là tỷ lệ phần trăm trên giá vé mà nền tảng thu của BTC, ví dụ 5%. Admin nền tảng thiết lập một mức phí chung cho toàn bộ nền tảng, thỏa thuận riêng với từng BTC, riêng với từng tự kiện.
 
 Tỷ lệ phí được chốt tại thời điểm sự kiện được duyệt lần đầu và áp dụng cho toàn bộ vé của sự kiện đó trong suốt vòng đời sự kiện, kể cả khi sự kiện phải duyệt lại do thay đổi giờ, địa điểm hoặc giá. Khi admin thay đổi tỷ lệ phí, mức mới chỉ áp dụng cho các sự kiện được duyệt sau thời điểm thay đổi.
 
@@ -121,7 +121,7 @@ Khi người mua tự huỷ vé, quy định hoàn tiền do BTC quyết định
 - Không hoàn: người mua đã thanh toán thì không được hoàn tiền với bất kỳ lý do nào.
 - Hoàn có điều kiện thời gian: tỷ lệ hoàn phụ thuộc vào thời điểm người mua yêu cầu so với giờ diễn. Ví dụ hoàn 70% nếu yêu cầu trước 14 ngày, hoàn 50% nếu yêu cầu trước 7 ngày, sát ngày diễn hơn thì không hoàn.
 
-Tỷ lệ hoàn ở mọi mức trong chính sách không được vượt quá 80% giá vé. Yêu cầu huỷ vé đúng chính sách được hệ thống tự động xử lý và hoàn tiền qua MoMo từ tài khoản tạm giữ, không cần người duyệt.
+Tỷ lệ hoàn ở mọi mức trong chính sách không được vượt quá 80% giá vé (admin có thể cấu hình). Yêu cầu huỷ vé đúng chính sách được hệ thống tự động xử lý và hoàn tiền qua MoMo từ tài khoản tạm giữ, không cần người duyệt.
 
 **5.2. Phân chia phần tiền giữ lại**
 

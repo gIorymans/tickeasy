@@ -115,16 +115,10 @@ FR19 cho phép tạm dừng bán vé. Cần làm rõ hành động này có tự
 ## 6. Check-in và ứng dụng soát vé
 
 **6.1. Phạm vi hiệu lực của một vé theo suất diễn**
+...
+**6.3. Phân biệt kết quả**
+...
 
-BR04 quy định mỗi vé chỉ check-in thành công một lần cho mỗi suất diễn. Cần làm rõ một vé có thể hợp lệ cho nhiều suất diễn (ví dụ vé gộp nhiều ngày) hay luôn gắn cố định với đúng một suất diễn.
-
-**6.2. Xử lý xung đột khi đồng bộ dữ liệu offline**
-
-FR26 cho phép soát vé hoạt động offline và đồng bộ khi có mạng. Cần xác định quy tắc xử lý khi hai thiết bị offline cùng quét trùng một vé ở hai cổng khác nhau trước khi đồng bộ, cụ thể lượt quét nào được công nhận hợp lệ.
-
-**6.3. Phân biệt kết quả sai sự kiện và sai suất diễn**
-
-FR23 định nghĩa kết quả Sai sự kiện khi quét QR. Cần làm rõ trường hợp quét đúng sự kiện nhưng sai suất diễn có được xử lý như một kết quả riêng biệt hay gộp chung vào Sai sự kiện.
 
 ---
 
