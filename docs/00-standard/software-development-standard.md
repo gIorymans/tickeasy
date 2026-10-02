@@ -2,7 +2,7 @@
 
 
 
-> Tài liệu tiêu chuẩn phát triển phần mềm — áp dụng cho toàn bộ team và cho các coding agent (Claude Code, Codex) khi thực hiện tác vụ.
+> Tài liệu tiêu chuẩn phát triển phần mềm — áp dụng cho toàn bộ team và cho các coding agent (vd: git manager agent, developer agent, tester agent) khi thực hiện tác vụ.
 
 ---
 
@@ -147,20 +147,6 @@
 
 ---
 
-
-## 5. Security Standards
-
-
-**5.1. Injection, XSS, CSRF, Upload, Rate Limiting**
-
-- Injection: parameterized query/prepared statement hoặc ORM; không nối chuỗi dữ liệu user vào query/lệnh hệ thống.
-- XSS: escape/sanitize output HTML, dùng CSP, không render HTML trực tiếp từ input user khi không cần thiết.
-- CSRF: CSRF token cho request đổi trạng thái (form/session-based); API token-based (JWT/OAuth) cần cấu hình CORS chặt.
-- Upload: check MIME type thật (không chỉ extension), giới hạn size, quét virus/malware, lưu ở storage riêng không thực thi được (S3/Object Storage).
-- Rate limiting: áp dụng ở gateway/middleware cho endpoint nhạy cảm (login, OTP, API public); trả `429` khi vượt ngưỡng; có backoff/lockout tạm thời cho hành vi bất thường.
-
----
-
 ## 6. Testing Standards
 
 **6.1. When to Write Testcase** 
@@ -170,15 +156,3 @@
 - Test phải đa dạng, không chỉ happy path. Tối thiểu bao phủ: input rỗng/null/thiếu field, input vượt giới hạn (quá dài, âm, 0, giá trị biên), input sai định dạng, race condition/concurrency, lỗi từ dependency ngoài (timeout, service down, data bất thường), và business rule đặc thù dễ bị bỏ sót.
 
 ---
-
-## 7. Coding Agent
-
-**7.1. Định Nghĩa Cho Claude Code Và Codex** 
-- Tài liệu cấu hình coding agent phải có định nghĩa cho cả hai: `CLAUDE.md` (Claude Code) và `AGENTS.md` (Codex) — không chỉ định nghĩa một trong hai.
-
-**7.2. Definition of Done** 
-- Mỗi tác vụ giao cho coding agent phải có Definition of Done (DoD) rõ ràng như sau: <bổ sung sau>
-
----
-
-*Tài liệu này là bản chốt tiêu chuẩn phát triển phần mềm ở cấp senior, dùng làm nguồn tham chiếu chung cho cả team và cho coding agent (Claude Code, Codex).*
