@@ -152,7 +152,6 @@ BTC chọn một trong hai loại hình khi đăng ký. Thành phần hồ sơ t
 | Mã số thuế | Mã số thuế cá nhân hoặc hộ kinh doanh | Mã số doanh nghiệp |
 | Giấy tờ pháp lý | CCCD hai mặt; giấy chứng nhận đăng ký hộ kinh doanh nếu có | Giấy chứng nhận đăng ký doanh nghiệp |
 | Người đại diện | Chính là cá nhân đăng ký | Người đại diện theo pháp luật và CCCD hai mặt |
-| Ủy quyền | Không áp dụng | Giấy ủy quyền nếu người nộp không phải người đại diện theo pháp luật |
 | Địa chỉ, email và số điện thoại liên hệ | Bắt buộc | Bắt buộc |
 | Tài khoản nhận tiền | Ngân hàng, số tài khoản, tên chủ tài khoản | Ngân hàng, số tài khoản, tên chủ tài khoản |
 | Tên hiển thị, logo, mô tả | Bắt buộc tên hiển thị | Bắt buộc tên hiển thị |
@@ -168,7 +167,7 @@ Quản lý nền tảng duyệt hồ sơ theo các tiêu chí sau. Hồ sơ ch�
 1. Đầy đủ: mọi thông tin và giấy tờ bắt buộc theo loại hình đã được cung cấp, ảnh giấy tờ rõ nét, còn hạn.
 2. Khớp pháp lý: tên pháp lý, mã số thuế và người đại diện khớp với giấy tờ và khớp với tra cứu trên cổng thông tin mã số thuế của cơ quan thuế; mã số thuế đang ở trạng thái hoạt động.
 3. Khớp tài khoản nhận tiền: tên chủ tài khoản ngân hàng trùng với tên pháp lý. Với doanh nghiệp, tài khoản nhận tiền bắt buộc là tài khoản đứng tên doanh nghiệp, không chấp nhận tài khoản cá nhân của người đại diện hay nhân viên. Với cá nhân, tài khoản phải đứng tên chính cá nhân đó.
-4. Không có dấu hiệu rủi ro: người nộp và người đại diện không liên quan đến tổ chức đã bị tạm khóa vì gian lận hoặc còn công nợ chưa thu hồi; tên hiển thị không mạo danh thương hiệu, nghệ sĩ hay tổ chức khác.
+4. (duyệt bằng tay) Không có dấu hiệu rủi ro: người nộp và người đại diện không liên quan đến tổ chức đã bị tạm khóa vì gian lận hoặc còn công nợ chưa thu hồi; tên hiển thị không mạo danh thương hiệu, nghệ sĩ hay tổ chức khác.
 
 **3.4. Người duyệt và thời gian xử lý**
 
@@ -234,7 +233,7 @@ flowchart TD
     class Rejected,Expired external;
 ```
 
-**3.6. Tổ chức trong thời gian chờ duyệt**
+**3.6. Tổ chức trong thời gian chờ duyệt** (bỏ nghiệp vụ này)
 
 Ngay khi hồ sơ được nộp lần đầu, tổ chức được tạo ở trạng thái Chờ kích hoạt, người nộp là Quản lý tổ chức và Người đại diện. Trong trạng thái này, người nộp được soạn nháp sự kiện và dựng mẫu sơ đồ ghế để tận dụng thời gian chờ, nhưng không được mời nhân sự và không được gửi duyệt sự kiện. Khi hồ sơ được duyệt, tổ chức chuyển sang Đang hoạt động và mọi giới hạn trên được gỡ bỏ. Khi hồ sơ bị từ chối hoặc hết hạn, tổ chức chuyển sang Đã đóng cùng các bản nháp của nó.
 
@@ -280,7 +279,7 @@ Một tổ chức có thể có nhiều Quản lý tổ chức và luôn có t�
 
 Người đại diện là người đã nộp hồ sơ, đứng tên chấp thuận hợp đồng dịch vụ và chịu trách nhiệm trước Tickeasy về thông tin pháp lý, tài khoản nhận tiền và công nợ của tổ chức. Mỗi tổ chức có đúng một Người đại diện tại mọi thời điểm. Các quyền dành riêng cho Người đại diện được liệt kê ở mục 6.3.
 
-**4.3. Không gian làm việc**
+**4.3. Không gian làm việc** (cần chỉnh sửa - 1 người - 1 ban tc)
 
 Trên web, người dùng chuyển giữa các không gian làm việc: không gian cá nhân (mua vé, ví vé) và không gian của từng tổ chức mà họ là thành viên. Mọi thao tác trong không gian tổ chức được kiểm tra quyền theo vai trò của tài khoản trong đúng tổ chức đó. Dữ liệu giữa các tổ chức được tách biệt tuyệt đối: một người là thành viên của tổ chức A và B không thể thấy dữ liệu của B khi đang làm việc trong A, và không có thao tác nào gộp dữ liệu hai tổ chức.
 
