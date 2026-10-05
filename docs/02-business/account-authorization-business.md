@@ -1,29 +1,27 @@
-# Nghiệp vụ tài khoản và phân quyền
+# Nghiệp vụ tài khoản và phân quyền — bản cô đọng
 
-> Tài liệu mô tả mô hình tài khoản của Tickeasy, quy trình đăng ký và duyệt hồ sơ ban tổ chức, quan hệ giữa tài khoản và tổ chức, cách mời và quản lý nhân sự, và ma trận quyền chi tiết giữa các vai trò.
+> Tài liệu mô tả ngắn gọn mô hình tài khoản, đăng ký và duyệt ban tổ chức (BTC), quan hệ tài khoản–tổ chức, quản lý nhân sự và phân quyền trên Tickeasy.
 
 ---
 
 ## 1. Mô hình tài khoản
 
-**1.1. Một tài khoản là một danh tính cá nhân**
+**1.1. Nguyên tắc**
 
-Mỗi tài khoản trên Tickeasy đại diện cho đúng một con người, không đại diện cho một tổ chức. Mọi tài khoản sau khi đăng ký đều mặc nhiên có năng lực của người mua vé: mua vé, quản lý ví vé và yêu cầu hoàn vé. Không có loại tài khoản riêng cho ban tổ chức (BTC); một người trở thành thành viên BTC bằng cách được gắn thêm tư cách thành viên vào tối đa một tổ chức tại một thời điểm, trong khi vẫn giữ nguyên tư cách người mua vé.
+Mỗi tài khoản đại diện cho một người và mặc nhiên có quyền của Người mua vé: mua vé, quản lý ví vé và yêu cầu hoàn vé. Tổ chức là thực thể độc lập, sở hữu thông tin pháp lý, tài khoản nhận tiền, sự kiện, mẫu sơ đồ ghế và các kỳ quyết toán.
 
-Tổ chức là một thực thể độc lập, sở hữu thông tin pháp lý, tài khoản nhận tiền, sự kiện, mẫu sơ đồ ghế và các kỳ quyết toán. Các tài khoản chỉ thao tác trên tổ chức thông qua tư cách thành viên và vai trò được gán. Nhờ đó, khi nhân sự thay đổi, dữ liệu và tiền của tổ chức không bị ảnh hưởng.
+Không có loại tài khoản BTC riêng. Một tài khoản có thể là thành viên của tối đa một tổ chức tại một thời điểm, với đúng một vai trò; thay đổi nhân sự không làm thay đổi dữ liệu hay tiền của tổ chức. Mỗi tổ chức có thể có nhiều Quản lý tổ chức nhưng luôn có đúng một Người đại diện. Người đại diện là thuộc tính của một Quản lý tổ chức, không phải vai trò riêng.
 
-**1.2. Các vai trò và phạm vi**
+**1.2. Vai trò và phạm vi**
 
-| Vai trò | Gắn với | Phạm vi dữ liệu |
-|---|---|---|
-| Guest | Không đăng nhập | Thông tin công khai của sự kiện |
-| Người mua vé | Mọi tài khoản | Đơn hàng, vé và hồ sơ của chính mình |
-| Quản lý tổ chức | Tài khoản trong một tổ chức | Toàn bộ tổ chức |
-| Nhân viên quản lý sự kiện | Tài khoản trong một tổ chức | Các sự kiện được gán |
-| Nhân viên soát vé | Tài khoản trong một tổ chức | Các sự kiện được gán, chỉ trên app soát vé |
-| Quản lý nền tảng | Tài khoản nội bộ Tickeasy | Toàn bộ nền tảng |
-
-Trong số các Quản lý tổ chức của một tổ chức, luôn có đúng một người mang tư cách Người đại diện. Đây không phải vai trò riêng mà là một thuộc tính của Quản lý tổ chức, gắn với người chịu trách nhiệm pháp lý trước Tickeasy (mục 4.2).
+| Vai trò | Phạm vi |
+|---|---|
+| Guest | Thông tin sự kiện công khai |
+| Người mua vé | Đơn hàng, vé và hồ sơ của chính mình |
+| Quản lý tổ chức | Toàn bộ tổ chức |
+| Nhân viên quản lý sự kiện | Các sự kiện được gán |
+| Nhân viên soát vé | Các sự kiện được gán, chỉ trên app soát vé |
+| Quản lý nền tảng | Toàn bộ nền tảng |
 
 **1.3. Sơ đồ quan hệ**
 
@@ -46,9 +44,7 @@ flowchart TD
     Admin("Quản lý nền tảng<br/>Tài khoản nội bộ Tickeasy")
 
     Membership("Tư cách thành viên<br/>Một vai trò trong một tổ chức")
-
     Org("Tổ chức<br/>Pháp lý, tài khoản nhận tiền")
-
     Event("Sự kiện<br/>Thuộc về đúng một tổ chức")
     Wallet[("Ví vé cá nhân<br/>Vé, đơn hàng, hoàn vé")]
 
@@ -76,117 +72,86 @@ flowchart TD
 
 ---
 
-## 2. Đăng ký, đăng nhập và vòng đời tài khoản
+## 2. Tài khoản người dùng
 
-**2.1. Định danh tài khoản**
+**2.1. Đăng ký, đăng nhập và bảo mật**
 
-Tài khoản được định danh bằng email đã xác thực. Mỗi email chỉ gắn với tối đa một tài khoản trên toàn nền tảng. Số điện thoại là thông tin liên hệ và có thể được xác minh cho các nghiệp vụ cần thiết, nhưng không phải tên đăng nhập và không thể dùng để đăng ký tài khoản hoặc đăng nhập.
+Tài khoản được định danh bằng email đã xác thực; mỗi email chỉ thuộc một tài khoản. Người dùng đăng ký và đăng nhập bằng email với mật khẩu hoặc bằng Google. Đăng ký bằng email chỉ được kích hoạt sau khi xác thực OTP qua email; email Google được xem là đã xác thực.
 
-Người dùng đăng ký theo một trong hai cách:
+Số điện thoại chỉ dùng để liên hệ hoặc xác thực nghiệp vụ, không dùng để đăng ký tài khoản hay đăng nhập. Nếu email Google đã tồn tại, hệ thống đăng nhập vào tài khoản tương ứng. Tài khoản tạo bằng Google có thể đặt thêm mật khẩu để đăng nhập bằng email.
 
-| Cách đăng ký | Quy trình |
+OTP email dùng khi đăng ký, đặt lại mật khẩu, đổi email và xác thực lại thao tác nhạy cảm, không dùng để đăng nhập hằng ngày. Đổi hoặc đặt lại mật khẩu sẽ thu hồi các phiên đăng nhập khác; đổi email phải xác thực email mới. Số điện thoại có thể được bổ sung, thay đổi và xác minh bằng OTP SMS khi nghiệp vụ yêu cầu nhưng không tạo thêm phương thức đăng nhập.
+
+Khi đăng ký, người dùng phải chấp thuận điều khoản sử dụng và chính sách dữ liệu cá nhân; hệ thống lưu phiên bản và thời điểm chấp thuận.
+
+**2.2. Mua vé**
+
+Tickeasy không hỗ trợ mua vé dưới dạng khách. Người dùng phải đăng nhập trước khi giữ chỗ và thanh toán để bảo đảm giới hạn vé theo tài khoản, ví vé offline, QR động và yêu cầu hủy vé. Khi Guest đặt vé, hệ thống mở luồng đăng nhập hoặc đăng ký bằng Google hay email và mật khẩu, sau đó đưa người dùng trở lại bước chọn vé.
+
+Đơn hàng bắt buộc có email và số điện thoại liên hệ, được điền sẵn từ hồ sơ nhưng có thể sửa trước khi thanh toán. Email dùng để nhận xác nhận đơn hàng, vé và thông báo từ BTC; số điện thoại dùng để tìm vé thủ công tại cổng. Hệ thống không xác thực lại thông tin liên hệ khi mua vé và số điện thoại của đơn hàng không phải thông tin đăng nhập.
+
+**2.3. Khóa và xóa tài khoản**
+
+Quản lý nền tảng được khóa hoặc mở khóa tài khoản và phải ghi lý do. Tài khoản bị khóa không thể đăng nhập trên web hoặc app soát vé; các phiên hiện tại bị thu hồi và tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực và người dùng có thể liên hệ hỗ trợ để nhận vé. Nếu khóa do gian lận mua vé, admin xử lý vé theo điều khoản sử dụng ngoài hệ thống.
+
+Nếu tài khoản bị khóa là Người đại diện, admin tạm khóa tổ chức theo mục 3.6 hoặc chỉ định lại Người đại diện theo mục 5.4.
+
+Người dùng được yêu cầu xóa tài khoản và dữ liệu cá nhân. Nếu còn ràng buộc, hệ thống từ chối và hiển thị nội dung cần xử lý trước:
+
+| Ràng buộc | Cách xử lý trước khi xóa |
 |---|---|
-| Email và mật khẩu | Nhập email, đặt mật khẩu, rồi xác thực bằng OTP gửi tới email. Tài khoản chỉ được kích hoạt sau khi xác thực OTP thành công |
-| Tài khoản Google | Đăng nhập Google; email Google được xem là đã xác thực, không cần OTP |
+| Vé hợp lệ của suất diễn chưa diễn ra | Chờ sự kiện kết thúc hoặc hoàn vé |
+| Yêu cầu hoàn tiền đang xử lý | Chờ hoàn tất |
+| Là Người đại diện | Chuyển Người đại diện hoặc đóng tổ chức |
 
-Người dùng đăng nhập bằng một trong hai cách: tài khoản Google, hoặc email đã xác thực kèm mật khẩu. OTP gửi qua email chỉ dùng để xác thực khi đăng ký, đặt lại mật khẩu, thay đổi email và khi thực hiện thao tác nhạy cảm yêu cầu xác thực lại; OTP không dùng để đăng nhập hằng ngày.
-
-Khi đăng nhập bằng Google, nếu email Google trùng với email của một tài khoản đã có, hệ thống đăng nhập vào đúng tài khoản đó thay vì tạo tài khoản mới, vì email Google đã được Google xác thực. Tài khoản tạo bằng Google chưa có mật khẩu; người dùng có thể đặt mật khẩu trong hồ sơ để đăng nhập thêm bằng email.
-
-Người dùng quên mật khẩu được đặt lại mật khẩu bằng OTP gửi tới email đã xác thực của tài khoản. Khi đổi hoặc đặt lại mật khẩu, mọi phiên đăng nhập khác của tài khoản bị thu hồi. Khi thay đổi email, người dùng phải xác thực OTP gửi tới email mới. Người dùng có thể bổ sung hoặc thay đổi số điện thoại trong hồ sơ; việc xác minh số điện thoại, khi được yêu cầu, được thực hiện bằng OTP qua SMS và không làm phát sinh thêm phương thức đăng nhập.
-
-Khi đăng ký, người dùng phải đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu cá nhân. Hệ thống lưu lại phiên bản điều khoản và thời điểm đồng ý.
-
-**2.2. Bắt buộc có tài khoản để mua vé**
-
-Tickeasy không hỗ trợ checkout dưới dạng khách. Người dùng bắt buộc phải đăng nhập trước khi giữ chỗ và thanh toán. Lý do là toàn bộ các nghiệp vụ sau vé đều dựa trên tài khoản: giới hạn số vé theo tài khoản, ví vé xem được khi offline, QR động chỉ hiển thị cho chủ vé và yêu cầu huỷ vé. Nếu cho phép mua không cần tài khoản, giới hạn số vé theo tài khoản bị vô hiệu hóa và không có kênh an toàn để hiển thị QR động.
-
-Để không làm giảm tỷ lệ chuyển đổi, việc đăng nhập được lồng ngay vào luồng mua vé: khi Guest bấm đặt vé, hệ thống hiển thị hộp đăng nhập (Google, hoặc email và mật khẩu) kèm lựa chọn đăng ký nhanh, rồi quay lại đúng bước chọn vé sau khi đăng nhập hoặc đăng ký thành công.
-
-**2.3. Thông tin liên hệ khi mua vé**
-
-Khi mua vé, người mua bắt buộc nhập đủ cả số điện thoại và email liên hệ cho đơn hàng. Hệ thống điền sẵn từ hồ sơ tài khoản, người mua có thể sửa trước khi thanh toán. Email liên hệ dùng để gửi xác nhận đơn hàng, vé và thông báo từ BTC; số điện thoại là khóa tìm vé thủ công tại cổng soát vé khi người tham dự hết pin.
-
-Hệ thống không yêu cầu xác thực lại số điện thoại hay email khi mua vé. Email của tài khoản đã được xác thực trực tiếp hoặc qua Google khi đăng ký (mục 2.1); số điện thoại trong đơn hàng chỉ là thông tin liên hệ và khóa tìm vé thủ công, không phải thông tin đăng nhập.
-
-**2.4. Khóa tài khoản**
-
-Quản lý nền tảng có thể khóa và mở khóa tài khoản, bắt buộc ghi lý do. Tài khoản bị khóa không đăng nhập được trên cả web lẫn app soát vé, mọi phiên đăng nhập đang hoạt động bị thu hồi ngay, và tư cách thành viên trong tổ chức bị vô hiệu hóa theo.
-
-Vé đã mua của tài khoản bị khóa vẫn giữ hiệu lực, vì người mua đã trả tiền và quyền tham dự sự kiện không phụ thuộc vào việc vi phạm điều khoản sử dụng. Người bị khóa có thể liên hệ hỗ trợ để được cung cấp vé. Trường hợp khóa do gian lận mua vé, xử lý vé đi kèm do admin quyết định theo điều khoản sử dụng, ngoài hệ thống.
-
-Nếu tài khoản bị khóa là Người đại diện của một tổ chức, admin phải xử lý tổ chức đó theo mục 3.9 hoặc chỉ định lại Người đại diện theo mục 5.4.
-
-**2.5. Xóa tài khoản**
-
-Người dùng có quyền yêu cầu xóa tài khoản và dữ liệu cá nhân. Hệ thống từ chối yêu cầu xóa khi tài khoản còn một trong các ràng buộc sau, và hiển thị rõ ràng buộc nào cần xử lý trước:
-
-| Ràng buộc | Cách giải quyết |
-|---|---|
-| Còn vé hợp lệ của suất diễn chưa diễn ra | Chờ sự kiện kết thúc hoặc hoàn vé |
-| Còn yêu cầu hoàn tiền đang xử lý | Chờ hoàn tiền hoàn tất |
-| Là Người đại diện của một tổ chức | Chuyển Người đại diện cho người khác, hoặc đóng tổ chức |
-
-Khi xóa, dữ liệu định danh (họ tên, email, số điện thoại) được ẩn danh hóa và tài khoản không đăng nhập được nữa. Dữ liệu đơn hàng, giao dịch và vé đã phát sinh vẫn được giữ ở dạng ẩn danh vì là chứng từ kế toán và dữ liệu đối soát với MoMo. Email được giải phóng để có thể đăng ký tài khoản mới; số điện thoại đã xác minh, nếu có, không còn gắn với tài khoản đã xóa.
+Khi xóa, dữ liệu định danh được ẩn danh hóa và tài khoản ngừng đăng nhập. Đơn hàng, giao dịch và vé được giữ ở dạng ẩn danh để phục vụ kế toán và đối soát MoMo; email được giải phóng và số điện thoại xác minh không còn gắn với tài khoản.
 
 ---
 
-## 3. Đăng ký ban tổ chức và duyệt hồ sơ
+## 3. Đăng ký và duyệt ban tổ chức
 
-**3.1. Điều kiện nộp hồ sơ**
+**3.1. Điều kiện và hồ sơ**
 
-Bất kỳ tài khoản nào đang hoạt động, chưa là thành viên của tổ chức khác và không có hồ sơ đăng ký BTC đang được xử lý đều có thể đăng ký làm BTC. Trước khi nộp hồ sơ, người đăng ký bắt buộc cung cấp và xác minh số điện thoại bằng OTP qua SMS. Số điện thoại đã xác minh được dùng cho liên hệ và xác thực các thao tác nhạy cảm của tổ chức, không dùng để đăng nhập. Tài khoản Quản lý nền tảng không được đăng ký BTC (mục 4.4). Chỉ sau khi hồ sơ được duyệt, người nộp mới trở thành Quản lý tổ chức và Người đại diện của tổ chức.
+Người đăng ký phải có tài khoản đang hoạt động, không phải Quản lý nền tảng, chưa là thành viên tổ chức khác và không có hồ sơ BTC đang được xử lý. Trước khi nộp, người đăng ký phải cung cấp và xác minh số điện thoại bằng OTP SMS; số này chỉ dùng để liên hệ và xác thực nghiệp vụ.
 
-Mỗi tài khoản chỉ được làm việc cho một tổ chức tại một thời điểm, bất kể với vai trò Quản lý tổ chức, Nhân viên quản lý sự kiện hay Nhân viên soát vé. Tài khoản đã là thành viên của một tổ chức không được đăng ký thêm tổ chức khác. Mỗi mã số thuế chỉ được gắn với một tổ chức trên nền tảng; hồ sơ trùng mã số thuế với một tổ chức đang hoạt động hoặc đang chờ duyệt bị chặn ngay khi nộp.
-
-Trước khi duyệt hồ sơ, hệ thống kiểm tra lại người nộp chưa trở thành thành viên của tổ chức khác trong thời gian chờ xử lý. Nếu ràng buộc này không còn thỏa mãn, hồ sơ không được duyệt cho đến khi người nộp rời tổ chức đó.
-
-**3.2. Loại hình và thành phần hồ sơ**
-
-BTC chọn một trong hai loại hình khi đăng ký. Thành phần hồ sơ tương ứng như sau:
+Mã số thuế không được trùng với tổ chức đang hoạt động hoặc hồ sơ đang chờ duyệt. Ngay trước khi duyệt, hệ thống kiểm tra lại người nộp chưa gia nhập tổ chức khác. Người nộp chỉ trở thành Quản lý tổ chức và Người đại diện sau khi hồ sơ được duyệt.
 
 | Thông tin | Cá nhân / Hộ kinh doanh | Doanh nghiệp / Tổ chức |
 |---|---|---|
-| Tên pháp lý | Họ tên cá nhân hoặc tên hộ kinh doanh | Tên doanh nghiệp theo đăng ký kinh doanh |
-| Mã số thuế | Mã số thuế cá nhân hoặc hộ kinh doanh | Mã số doanh nghiệp |
-| Giấy tờ pháp lý | CCCD hai mặt; giấy chứng nhận đăng ký hộ kinh doanh nếu có | Giấy chứng nhận đăng ký doanh nghiệp |
-| Người đại diện | Chính là cá nhân đăng ký | Người đại diện theo pháp luật và CCCD hai mặt |
-| Địa chỉ, email và số điện thoại liên hệ | Bắt buộc; số điện thoại phải được người nộp xác minh | Bắt buộc; số điện thoại phải được người nộp xác minh |
-| Tài khoản nhận tiền | Ngân hàng, số tài khoản, tên chủ tài khoản | Ngân hàng, số tài khoản, tên chủ tài khoản |
-| Tên hiển thị, logo, mô tả | Bắt buộc tên hiển thị | Bắt buộc tên hiển thị |
+| Tên pháp lý | Họ tên hoặc tên hộ kinh doanh | Tên theo đăng ký doanh nghiệp |
+| Mã số thuế | MST cá nhân hoặc hộ kinh doanh | Mã số doanh nghiệp |
+| Giấy tờ | CCCD hai mặt; đăng ký hộ kinh doanh nếu có | Giấy chứng nhận đăng ký doanh nghiệp |
+| Người đại diện | Cá nhân đăng ký | Người đại diện pháp luật và CCCD hai mặt |
+| Liên hệ | Địa chỉ, email, số điện thoại đã xác minh | Địa chỉ, email, số điện thoại đã xác minh |
+| Nhận tiền | Ngân hàng, số tài khoản, tên chủ tài khoản | Ngân hàng, số tài khoản, tên chủ tài khoản |
+| Hiển thị | Tên hiển thị bắt buộc; logo, mô tả | Tên hiển thị bắt buộc; logo, mô tả |
 
-Người nộp phải đồng ý với hợp đồng dịch vụ BTC bằng hình thức chấp thuận điện tử, trong đó có các điều khoản về giữ tiền, phí nền tảng, phí cổng thanh toán và nghĩa vụ đền bù công nợ khi hủy sự kiện. Hệ thống lưu phiên bản hợp đồng, thời điểm và tài khoản đã chấp thuận.
+Người nộp phải chấp thuận điện tử hợp đồng dịch vụ BTC về giữ tiền, phí nền tảng, phí cổng thanh toán và nghĩa vụ đền bù công nợ khi hủy sự kiện. Hệ thống lưu phiên bản, thời điểm và tài khoản chấp thuận. CCCD và giấy tờ pháp lý phải được mã hóa khi lưu; chỉ Quản lý nền tảng và Người đại diện được xem.
 
-Ảnh CCCD và giấy tờ pháp lý là dữ liệu nhạy cảm: được mã hóa khi lưu, chỉ Quản lý nền tảng và Người đại diện của tổ chức được xem.
+**3.2. Tiêu chí và xử lý duyệt**
 
-**3.3. Tiêu chí duyệt**
+Hồ sơ chỉ được duyệt khi đạt đủ các tiêu chí:
 
-Quản lý nền tảng duyệt hồ sơ theo các tiêu chí sau. Hồ sơ chỉ được duyệt khi đạt tất cả tiêu chí.
+1. Đủ thông tin và giấy tờ; ảnh rõ nét, giấy tờ còn hạn.
+2. Tên pháp lý, mã số thuế và người đại diện khớp giấy tờ và dữ liệu cơ quan thuế; mã số thuế đang hoạt động.
+3. Tên chủ tài khoản ngân hàng khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.
+4. Kiểm tra thủ công không phát hiện liên quan tới tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi, đồng thời không có dấu hiệu mạo danh.
 
-1. Đầy đủ: mọi thông tin và giấy tờ bắt buộc theo loại hình đã được cung cấp, ảnh giấy tờ rõ nét, còn hạn.
-2. Khớp pháp lý: tên pháp lý, mã số thuế và người đại diện khớp với giấy tờ và khớp với tra cứu trên cổng thông tin mã số thuế của cơ quan thuế; mã số thuế đang ở trạng thái hoạt động.
-3. Khớp tài khoản nhận tiền: tên chủ tài khoản ngân hàng trùng với tên pháp lý. Với doanh nghiệp, tài khoản nhận tiền bắt buộc là tài khoản đứng tên doanh nghiệp, không chấp nhận tài khoản cá nhân của người đại diện hay nhân viên. Với cá nhân, tài khoản phải đứng tên chính cá nhân đó.
-4. (duyệt bằng tay) Không có dấu hiệu rủi ro: người nộp và người đại diện không liên quan đến tổ chức đã bị tạm khóa vì gian lận hoặc còn công nợ chưa thu hồi; tên hiển thị không mạo danh thương hiệu, nghệ sĩ hay tổ chức khác.
+Mọi Quản lý nền tảng được duyệt hồ sơ. Một admin nhận xử lý để tránh trùng lặp và có thể trả hồ sơ về hàng đợi. SLA là 2 ngày làm việc cho mỗi lượt nộp hoặc bổ sung; hồ sơ quá hạn được đánh dấu. SLA là tham số hệ thống.
 
-**3.4. Người duyệt và thời gian xử lý**
+**3.3. Trạng thái hồ sơ**
 
-Mọi Quản lý nền tảng đều có quyền duyệt hồ sơ BTC. Khi mở một hồ sơ để xem xét, admin nhận xử lý hồ sơ đó để tránh hai người cùng xử lý một hồ sơ. Admin nhận xử lý có thể trả hồ sơ lại hàng đợi chung.
-
-Cam kết thời gian xử lý là 2 ngày làm việc kể từ lúc hồ sơ vào trạng thái Chờ duyệt, tính cho mỗi lượt nộp hoặc nộp bổ sung. Hồ sơ quá hạn được đánh dấu nổi bật trong hàng đợi của admin. Thời gian xử lý là tham số hệ thống do admin cấu hình.
-
-**3.5. Trạng thái hồ sơ**
-
-| Trạng thái | Ý nghĩa |
+| Trạng thái | Ý nghĩa / chuyển tiếp |
 |---|---|
-| Nháp | BTC đang điền hồ sơ, chưa nộp |
-| Chờ duyệt | Đã nộp, chưa có admin nhận xử lý |
-| Đang xem xét | Đã có admin nhận xử lý |
-| Cần bổ sung | Admin yêu cầu sửa hoặc bổ sung một số thông tin |
-| Đã duyệt | Hồ sơ hợp lệ, tổ chức được kích hoạt |
-| Từ chối | Hồ sơ không đạt, kết thúc hồ sơ |
-| Hết hạn | Quá hạn bổ sung mà BTC không nộp lại, kết thúc hồ sơ |
+| Nháp | Đang điền, chưa nộp |
+| Chờ duyệt | Đã nộp, chưa có admin nhận |
+| Đang xem xét | Đã có admin nhận xử lý; có thể trả về Chờ duyệt |
+| Cần bổ sung | Thiếu hoặc sai có thể sửa; nộp lại về Chờ duyệt |
+| Đã duyệt | Đạt đủ tiêu chí; tổ chức được kích hoạt |
+| Từ chối | Không đạt và không thể khắc phục; trạng thái kết thúc |
+| Hết hạn | Không bổ sung đúng hạn; trạng thái kết thúc |
 
-Ở các trạng thái Nháp, Chờ duyệt, Đang xem xét và Cần bổ sung, hồ sơ chưa tạo ra một tổ chức đang hoạt động và người nộp chưa có quyền tổ chức sự kiện, tạo sự kiện nháp, dựng mẫu sơ đồ ghế hoặc mời nhân sự. Chỉ khi hồ sơ chuyển sang Đã duyệt, tổ chức mới được kích hoạt và người nộp mới có các quyền của Quản lý tổ chức và Người đại diện.
+Trước trạng thái Đã duyệt, chưa có tổ chức hoạt động và người nộp không được tổ chức sự kiện, tạo sự kiện nháp, dựng sơ đồ ghế hay mời nhân sự. Chỉ sau khi duyệt, tổ chức và quyền của Quản lý tổ chức hoặc Người đại diện mới được kích hoạt.
 
 ```mermaid
 ---
@@ -204,20 +169,20 @@ config:
 flowchart TD
     %% Thành phần
     Draft("Nháp<br/>BTC điền hồ sơ")
-    Submitted("Chờ duyệt<br/>Vào hàng đợi, bắt đầu tính 2 ngày làm việc")
+    Submitted("Chờ duyệt<br/>Bắt đầu SLA 2 ngày làm việc")
     Reviewing("Đang xem xét<br/>Một admin nhận xử lý")
-    NeedInfo("Cần bổ sung<br/>BTC có 14 ngày để nộp lại")
+    NeedInfo("Cần bổ sung<br/>Thời hạn 14 ngày")
     Approved("Đã duyệt<br/>Tổ chức được kích hoạt")
     Rejected("Từ chối<br/>Kèm lý do")
-    Expired("Hết hạn<br/>Không nộp bổ sung đúng hạn")
+    Expired("Hết hạn<br/>Không bổ sung đúng hạn")
 
     %% Tương tác
     Draft -->|BTC nộp hồ sơ| Submitted
     Submitted -->|Admin nhận xử lý| Reviewing
-    Reviewing -.->|Admin trả lại hàng đợi| Submitted
+    Reviewing -.->|Trả lại hàng đợi| Submitted
     Reviewing -->|Đạt mọi tiêu chí| Approved
-    Reviewing -->|Thiếu hoặc sai có thể sửa| NeedInfo
-    Reviewing -->|Không đạt, không thể sửa| Rejected
+    Reviewing -->|Có thể khắc phục| NeedInfo
+    Reviewing -->|Không thể khắc phục| Rejected
     NeedInfo -->|BTC nộp bổ sung| Submitted
     NeedInfo -.->|Quá 14 ngày| Expired
 
@@ -234,147 +199,127 @@ flowchart TD
     class Rejected,Expired external;
 ```
 
-**3.6. Yêu cầu bổ sung**
+**3.4. Bổ sung và từ chối**
 
-Khi chuyển hồ sơ sang Cần bổ sung, admin bắt buộc chỉ rõ từng trường thông tin hoặc giấy tờ cần sửa kèm ghi chú. BTC chỉ sửa được các trường bị yêu cầu; các trường khác bị khóa để admin không phải kiểm tra lại toàn bộ hồ sơ. BTC nhận thông báo qua email và trên web.
+Khi yêu cầu bổ sung, admin phải chỉ rõ trường hoặc giấy tờ cần sửa kèm ghi chú. BTC chỉ sửa các trường đó, các trường khác bị khóa, và nhận thông báo qua email lẫn web. Thời hạn bổ sung là 14 ngày, nhắc trước 3 ngày; quá hạn chuyển Hết hạn. Hồ sơ nộp lại được ưu tiên giao cho admin trước đó nếu người này còn hoạt động.
 
-BTC có 14 ngày kể từ lúc nhận yêu cầu để nộp bổ sung. Hệ thống nhắc BTC trước hạn 3 ngày. Quá hạn, hồ sơ chuyển sang Hết hạn. Hồ sơ nộp bổ sung quay lại trạng thái Chờ duyệt và được ưu tiên giao lại cho admin đã yêu cầu bổ sung nếu người đó còn hoạt động.
+Admin chỉ từ chối lỗi không thể khắc phục, như mã số thuế không tồn tại hoặc ngừng hoạt động, giấy tờ có dấu hiệu giả hay vi phạm tiêu chí rủi ro. Lý do phải chọn từ danh mục, có ghi chú và gửi cho người nộp. Hồ sơ Từ chối hoặc Hết hạn có thể đăng ký lại không giới hạn; nếu có gian lận, admin khóa tài khoản thay vì chặn đăng ký lại.
 
-**3.7. Từ chối hồ sơ**
+**3.5. Thay đổi sau duyệt**
 
-Admin chỉ từ chối khi hồ sơ có vấn đề không thể khắc phục bằng bổ sung, ví dụ mã số thuế không tồn tại hoặc đã ngừng hoạt động, giấy tờ có dấu hiệu giả mạo, hoặc vi phạm tiêu chí rủi ro ở mục 3.3. Lý do từ chối là bắt buộc, chọn từ danh mục lý do có sẵn kèm ghi chú, và được gửi cho người nộp.
+| Nhóm thông tin | Cách xử lý |
+|---|---|
+| Hiển thị: tên, logo, mô tả, email, số điện thoại liên hệ | Quản lý tổ chức sửa trực tiếp, hiệu lực ngay; admin được gỡ nội dung vi phạm |
+| Pháp lý và tài khoản nhận tiền | Chỉ Người đại diện được yêu cầu; phải xác thực OTP email hoặc SMS và được admin duyệt theo mục 3.2; thông tin cũ tiếp tục có hiệu lực trong thời gian chờ |
 
-Hồ sơ bị từ chối hoặc hết hạn là trạng thái kết thúc. Người dùng có thể nộp một hồ sơ mới, không bị giới hạn số lần. Nếu phát hiện gian lận, admin xử lý bằng cách khóa tài khoản theo mục 2.4 thay vì chặn nộp lại hồ sơ.
+Không được đổi mã số thuế; pháp nhân mới phải đăng ký tổ chức mới. Khi đổi tài khoản nhận tiền, mọi Quản lý tổ chức được thông báo. Kỳ quyết toán chờ chi không được ghi nhận “đã chi” trước khi yêu cầu được xử lý; mỗi kỳ lưu tài khoản thực nhận tại thời điểm ghi nhận đã chi.
 
-**3.8. Thay đổi thông tin sau khi được duyệt**
+**3.6. Tạm khóa tổ chức**
 
-Thông tin của tổ chức sau khi duyệt được chia thành hai nhóm với cách xử lý khác nhau.
-
-Nhóm thông tin hiển thị gồm tên hiển thị, logo, mô tả, email và số điện thoại liên hệ. Quản lý tổ chức được sửa trực tiếp, có hiệu lực ngay, không cần duyệt. Admin có quyền gỡ nội dung vi phạm.
-
-Nhóm thông tin pháp lý và tài khoản nhận tiền chỉ Người đại diện được yêu cầu thay đổi, phải xác thực OTP gửi qua email hoặc SMS, và phải qua admin duyệt theo đúng tiêu chí ở mục 3.3. Trong thời gian chờ duyệt, thông tin cũ vẫn có hiệu lực. Mã số thuế không được thay đổi; đổi mã số thuế đồng nghĩa với một pháp nhân khác và phải đăng ký tổ chức mới.
-
-Tài khoản nhận tiền quyết định nơi nhận tiền giải ngân nên được bảo vệ thêm. Khi có yêu cầu đổi tài khoản nhận tiền, mọi Quản lý tổ chức đều nhận thông báo. Nếu tổ chức có kỳ quyết toán đang chờ chi, admin không được ghi nhận "đã chi" cho kỳ đó cho đến khi yêu cầu đổi tài khoản được xử lý xong, để tránh chuyển tiền vào tài khoản sắp bị thay thế. Mỗi kỳ quyết toán lưu lại tài khoản nhận tiền thực tế tại thời điểm admin ghi nhận "đã chi".
-
-**3.9. Tạm khóa tổ chức**
-
-Quản lý nền tảng có thể tạm khóa một tổ chức khi phát hiện vi phạm hợp đồng, gian lận, hoặc khi Người đại diện bị khóa tài khoản, bắt buộc ghi lý do. Tổ chức bị tạm khóa không được tạo hay gửi duyệt sự kiện mới, và mọi sự kiện đang mở bán bị tạm dừng bán. Vé đã bán vẫn giữ hiệu lực, người mua vẫn được yêu cầu hoàn vé theo chính sách, và nhân viên soát vé vẫn soát vé bình thường để không ảnh hưởng đến người đã mua. Việc quyết toán các sự kiện đã diễn ra vẫn theo quy trình quyết toán thông thường, trừ khi admin quyết định tạm giữ giải ngân để xử lý tranh chấp.
+Quản lý nền tảng được tạm khóa tổ chức do vi phạm hợp đồng, gian lận hoặc Người đại diện bị khóa, và phải ghi lý do. Tổ chức bị khóa không được tạo hoặc gửi duyệt sự kiện mới; sự kiện đang bán bị tạm dừng. Vé đã bán vẫn có hiệu lực, người mua vẫn được yêu cầu hoàn theo chính sách và nhân viên vẫn được soát vé. Quyết toán sự kiện đã diễn ra tiếp tục bình thường, trừ khi admin giữ giải ngân để xử lý tranh chấp.
 
 ---
 
-## 4. Quan hệ giữa tài khoản và tổ chức
+## 4. Quan hệ tài khoản–tổ chức
 
-**4.1. Một tài khoản chỉ thuộc một tổ chức**
+**4.1. Thành viên và vai trò**
 
-Một tổ chức có thể có nhiều tài khoản thành viên, nhưng tại một thời điểm mỗi tài khoản chỉ có tư cách thành viên trong tối đa một tổ chức và chỉ giữ đúng một vai trò tại đó. Ràng buộc này áp dụng cho tất cả vai trò thuộc BTC: Quản lý tổ chức, Nhân viên quản lý sự kiện và Nhân viên soát vé. Muốn làm việc cho tổ chức khác, thành viên phải rời hoặc được gỡ khỏi tổ chức hiện tại trước khi chấp nhận lời mời mới hay đăng ký một tổ chức mới.
+Một tổ chức có nhiều thành viên; một tài khoản chỉ thuộc tối đa một tổ chức và giữ một vai trò tại một thời điểm. Quy tắc áp dụng cho mọi vai trò BTC. Muốn làm việc cho tổ chức khác, thành viên phải rời hoặc bị gỡ khỏi tổ chức hiện tại trước khi chấp nhận lời mời hay đăng ký tổ chức mới.
 
-Thành viên BTC vẫn được mua vé sự kiện của chính tổ chức mình với tư cách người mua vé bình thường, chịu cùng giới hạn số vé theo tài khoản và cùng quy trình thanh toán. Vai trò trong tổ chức không cho phép phát vé miễn phí hay bỏ qua giới hạn số vé.
+Thành viên BTC vẫn được mua vé của tổ chức mình theo quy trình và giới hạn thông thường; vai trò BTC không cho phép phát vé miễn phí hay bỏ qua giới hạn.
 
-**4.2. Nhiều Quản lý tổ chức và Người đại diện**
+**4.2. Quản lý và không gian làm việc**
 
-Một tổ chức có thể có nhiều Quản lý tổ chức và luôn có tối thiểu một. Các Quản lý tổ chức có quyền ngang nhau trong vận hành, trừ các quyền dành riêng cho Người đại diện.
+Tổ chức luôn có ít nhất một Quản lý tổ chức và đúng một Người đại diện. Các Quản lý tổ chức có quyền vận hành ngang nhau, trừ quyền riêng của Người đại diện. Người đại diện chịu trách nhiệm về hồ sơ pháp lý, tài khoản nhận tiền và công nợ.
 
-Người đại diện là người đã nộp hồ sơ, đứng tên chấp thuận hợp đồng dịch vụ và chịu trách nhiệm trước Tickeasy về thông tin pháp lý, tài khoản nhận tiền và công nợ của tổ chức. Mỗi tổ chức có đúng một Người đại diện tại mọi thời điểm. Các quyền dành riêng cho Người đại diện được liệt kê ở mục 6.3.
+Người dùng có không gian cá nhân và, nếu là thành viên BTC, đúng một không gian tổ chức. Mọi thao tác được kiểm tra theo vai trò; tài khoản không thể truy cập dữ liệu tổ chức khác. App soát vé chỉ hiển thị sự kiện được phép soát của tổ chức đó.
 
-**4.3. Không gian làm việc**
+**4.3. Tài khoản Quản lý nền tảng**
 
-Trên web, người dùng có không gian cá nhân để mua vé và quản lý ví vé. Nếu là thành viên BTC, người dùng có thêm đúng một không gian làm việc của tổ chức mình. Mọi thao tác trong không gian tổ chức được kiểm tra theo vai trò của tài khoản, và tài khoản không thể truy cập dữ liệu của tổ chức khác.
-
-Trên app soát vé, sau khi đăng nhập, người dùng chỉ thấy các sự kiện được phép soát vé thuộc tổ chức duy nhất mà mình là thành viên.
-
-**4.4. Tách biệt tài khoản Quản lý nền tảng**
-
-Tài khoản Quản lý nền tảng được tạo nội bộ bởi Tickeasy, không đăng ký qua luồng công khai. Để tránh xung đột lợi ích khi duyệt hồ sơ BTC, duyệt sự kiện và xác nhận quyết toán, tài khoản Quản lý nền tảng không được là thành viên của bất kỳ tổ chức nào và không được đăng ký BTC. Nhân sự Tickeasy muốn mua vé dùng một tài khoản cá nhân riêng.
+Tài khoản Quản lý nền tảng do Tickeasy tạo nội bộ, không được đăng ký BTC hoặc tham gia tổ chức. Nhân sự Tickeasy mua vé bằng tài khoản cá nhân riêng.
 
 ---
 
-## 5. Mời và quản lý nhân sự
+## 5. Nhân sự tổ chức
 
 **5.1. Mời nhân sự**
 
-Quản lý tổ chức mời nhân sự bằng email và chọn vai trò ngay khi mời. Lời mời luôn được gửi qua email, không hỗ trợ mời bằng số điện thoại hoặc SMS. Nếu email được mời đã gắn với một tài khoản, người dùng nhận thêm thông báo trên web. Nếu chưa có tài khoản, người được mời mở đường dẫn mời và đăng ký bằng email đó với mật khẩu, hoặc bằng Google sử dụng đúng email được mời, rồi chấp nhận lời mời.
+Quản lý tổ chức chỉ mời bằng email và chọn vai trò khi mời; không hỗ trợ số điện thoại hoặc SMS. Tài khoản đã tồn tại nhận email và thông báo web. Người chưa có tài khoản đăng ký bằng email được mời và mật khẩu, hoặc Google dùng đúng email đó, rồi chấp nhận lời mời.
 
-Người được mời phải chủ động chấp nhận thì mới trở thành thành viên, vì từ đó tên và email của họ sẽ hiển thị với các Quản lý của tổ chức. Lời mời có hiệu lực 7 ngày, Quản lý tổ chức có thể thu hồi lời mời chưa được chấp nhận hoặc gửi lại lời mời đã hết hạn. Không thể mời tài khoản đã là thành viên của bất kỳ tổ chức nào, tài khoản đang bị khóa hoặc tài khoản Quản lý nền tảng. Hệ thống kiểm tra lại ràng buộc một tài khoản chỉ thuộc một tổ chức tại thời điểm chấp nhận để xử lý trường hợp trạng thái tài khoản đã thay đổi sau khi gửi lời mời.
+Người được mời chỉ trở thành thành viên sau khi chủ động chấp nhận; từ đó tên và email hiển thị cho Quản lý tổ chức. Lời mời có hạn 7 ngày, được thu hồi khi chưa chấp nhận hoặc gửi lại khi hết hạn. Không được mời tài khoản đã thuộc tổ chức, đang bị khóa hoặc là Quản lý nền tảng; hệ thống kiểm tra lại điều kiện khi chấp nhận.
 
-**5.2. Gán sự kiện cho nhân viên**
+**5.2. Gán sự kiện**
 
-Nhân viên quản lý sự kiện và Nhân viên soát vé chỉ làm việc trên các sự kiện được gán. Một nhân viên có thể được gán nhiều sự kiện, một sự kiện có thể có nhiều nhân viên. Gán theo sự kiện nghĩa là có quyền trên toàn bộ suất diễn của sự kiện đó.
+Hai vai trò nhân viên chỉ làm việc trên sự kiện được gán; một nhân viên có thể được gán nhiều sự kiện và ngược lại. Việc gán áp dụng cho toàn bộ suất diễn của sự kiện. Nhân viên quản lý sự kiện tạo sự kiện mới sẽ tự được gán.
 
-Khi Nhân viên quản lý sự kiện tạo sự kiện mới, họ tự động được gán vào sự kiện đó. Quản lý tổ chức gán được mọi nhân viên vào mọi sự kiện. Nhân viên quản lý sự kiện được gán Nhân viên soát vé sẵn có của tổ chức vào các sự kiện mà chính họ được gán, để chủ động điều phối đội soát vé, nhưng không được gán Nhân viên quản lý sự kiện khác.
+Quản lý tổ chức được gán mọi nhân viên vào mọi sự kiện. Nhân viên quản lý sự kiện chỉ được gán Nhân viên soát vé có sẵn vào sự kiện mà mình được gán, không được gán Nhân viên quản lý sự kiện khác.
 
-**5.3. Đổi vai trò và gỡ nhân sự**
+**5.3. Đổi vai trò, gỡ và rời tổ chức**
 
-Quản lý tổ chức được đổi vai trò và gỡ Nhân viên quản lý sự kiện và Nhân viên soát vé. Chỉ Người đại diện được hạ vai trò hoặc gỡ một Quản lý tổ chức khác. Thành viên được tự rời tổ chức, trừ Người đại diện phải chuyển tư cách Người đại diện trước.
+Quản lý tổ chức được đổi vai trò hoặc gỡ hai vai trò nhân viên. Chỉ Người đại diện được hạ vai trò hoặc gỡ Quản lý tổ chức khác. Thành viên được tự rời tổ chức; Người đại diện phải chuyển tư cách trước.
 
-Mọi thay đổi vai trò và gỡ thành viên có hiệu lực ngay lập tức. Thành viên bị gỡ mất quyền truy cập dữ liệu tổ chức ngay ở thao tác kế tiếp, phiên soát vé đang mở bị đóng, và dữ liệu vé đã tải trước trên app soát vé bị xóa khỏi thiết bị ngay khi thiết bị kết nối mạng. Các lượt quét offline đã thực hiện trước thời điểm bị gỡ vẫn được đồng bộ và ghi nhận, vì chúng phản ánh việc người tham dự đã thực sự vào cổng.
+Thay đổi có hiệu lực ngay. Thành viên bị gỡ mất quyền ở thao tác kế tiếp, phiên soát vé bị đóng và dữ liệu vé offline bị xóa khi thiết bị kết nối mạng; lượt quét offline đã thực hiện vẫn được đồng bộ. Dữ liệu thành viên đã tạo vẫn thuộc tổ chức sau khi họ rời đi.
 
-Dữ liệu do thành viên đã tạo, như sự kiện, mẫu sơ đồ ghế và thông báo đã gửi, vẫn thuộc về tổ chức sau khi họ rời đi.
+**5.4. Chuyển Người đại diện**
 
-**5.4. Chuyển tư cách Người đại diện**
+Chỉ được chuyển cho một Quản lý tổ chức hiện có. Người chuyển và người nhận đều phải xác nhận bằng OTP qua email hoặc SMS; người nhận phải chấp thuận hợp đồng dịch vụ BTC. Nếu thay đổi người đại diện pháp luật hoặc tài khoản nhận tiền, phải kèm yêu cầu thay đổi pháp lý và chỉ hoàn tất sau khi admin duyệt theo mục 3.5.
 
-Người đại diện chỉ được chuyển tư cách này cho một Quản lý tổ chức hiện có. Người đại diện hiện tại xác nhận yêu cầu chuyển bằng OTP gửi qua email hoặc SMS của mình. Người nhận phải chấp nhận, xác thực bằng OTP gửi qua email hoặc SMS của mình, và chấp thuận hợp đồng dịch vụ BTC với tư cách của mình. Nếu việc chuyển kéo theo thay đổi người đại diện theo pháp luật hoặc tài khoản nhận tiền, phải kèm yêu cầu thay đổi thông tin pháp lý và qua admin duyệt theo mục 3.8; việc chuyển chỉ hoàn tất khi yêu cầu đó được duyệt.
-
-Khi Người đại diện không còn khả năng thực hiện, ví dụ bị khóa tài khoản hoặc rời công ty mà không bàn giao, admin có quyền chỉ định Người đại diện mới trong số các Quản lý tổ chức hiện có, dựa trên văn bản xác nhận của tổ chức gửi ngoài hệ thống.
+Nếu Người đại diện không thể thực hiện, admin được chỉ định người mới trong số Quản lý tổ chức hiện có dựa trên văn bản xác nhận gửi ngoài hệ thống.
 
 ---
 
-## 6. Ma trận quyền trong ban tổ chức
+## 6. Phân quyền trong tổ chức
 
-**6.1. Nguyên tắc phân quyền**
+**6.1. Nguyên tắc**
 
-Quyền được cấp theo nguyên tắc tối thiểu: mỗi vai trò chỉ có quyền cần cho công việc của mình. Quyền của Quản lý tổ chức áp dụng trên toàn bộ sự kiện của tổ chức; quyền của hai vai trò nhân viên chỉ áp dụng trên các sự kiện được gán. Mọi thao tác có hệ quả tài chính không thể đảo ngược, như hủy sự kiện hoặc hủy suất diễn, chỉ Quản lý tổ chức được thực hiện và phải xác thực lại bằng OTP gửi qua email hoặc SMS ngay trước khi thực hiện.
+Áp dụng đặc quyền tối thiểu. Quản lý tổ chức có phạm vi toàn tổ chức; hai vai trò nhân viên chỉ có phạm vi sự kiện được gán. Hủy sự kiện hoặc suất diễn chỉ do Quản lý tổ chức thực hiện và phải xác thực lại bằng OTP email hoặc SMS; việc hủy hoàn 100% cho người mua và phát sinh công nợ phí cổng thanh toán.
 
-Thông tin liên hệ của người mua luôn được che một phần khi hiển thị cho bất kỳ vai trò nào của BTC.
+Thông tin liên hệ người mua luôn được che một phần với mọi vai trò BTC. Trong bảng dưới, “Tất cả” là mọi sự kiện của tổ chức và “Được gán” là các sự kiện nhân viên được gán.
 
-**6.2. Bảng quyền**
+**6.2. Ma trận quyền**
 
-Trong bảng dưới, "Tất cả" là mọi sự kiện của tổ chức, "Được gán" là chỉ các sự kiện mà nhân viên được gán.
-
-| Nhóm | Quyền | Quản lý tổ chức | Nhân viên quản lý sự kiện | Nhân viên soát vé |
+| Nhóm | Quyền | Quản lý tổ chức | NV quản lý sự kiện | NV soát vé |
 |---|---|---|---|---|
-| Tổ chức | Xem tên, logo và danh sách sự kiện của tổ chức | Có | Có | Có |
-| Tổ chức | Sửa thông tin hiển thị của tổ chức | Có | Không | Không |
-| Tổ chức | Xem thông tin pháp lý và tài khoản nhận tiền | Có | Không | Không |
-| Tổ chức | Yêu cầu thay đổi thông tin pháp lý và tài khoản nhận tiền | Người đại diện | Không | Không |
+| Tổ chức | Xem tên, logo, danh sách sự kiện | Có | Có | Có |
+| Tổ chức | Sửa thông tin hiển thị | Có | Không | Không |
+| Tổ chức | Xem pháp lý và tài khoản nhận tiền | Có | Không | Không |
+| Tổ chức | Yêu cầu đổi pháp lý/tài khoản nhận tiền | Người đại diện | Không | Không |
 | Nhân sự | Xem danh sách thành viên | Có | Có | Không |
 | Nhân sự | Mời, đổi vai trò, gỡ nhân viên | Có | Không | Không |
-| Nhân sự | Hạ vai trò hoặc gỡ Quản lý tổ chức khác | Người đại diện | Không | Không |
-| Nhân sự | Gán nhân viên vào sự kiện | Tất cả | Chỉ gán Nhân viên soát vé vào sự kiện được gán | Không |
-| Sự kiện | Tạo sự kiện nháp và gửi duyệt | Có | Có | Không |
-| Sự kiện | Xem chi tiết sự kiện | Tất cả | Được gán | Được gán |
-| Sự kiện | Sửa thông tin, lịch diễn, hạng vé, chính sách hoàn vé | Tất cả | Được gán | Không |
-| Sự kiện | Tạo và sửa mẫu sơ đồ ghế của tổ chức | Có | Có | Không |
-| Sự kiện | Tạm dừng và mở lại bán vé | Tất cả | Được gán | Không |
-| Sự kiện | Xóa sự kiện nháp chưa từng được duyệt | Tất cả | Được gán | Không |
-| Sự kiện | Hủy sự kiện hoặc hủy một suất diễn | Tất cả | Không | Không |
+| Nhân sự | Hạ vai trò/gỡ Quản lý tổ chức | Người đại diện | Không | Không |
+| Nhân sự | Gán nhân viên vào sự kiện | Tất cả | Chỉ gán NV soát vé vào sự kiện được gán | Không |
+| Sự kiện | Tạo nháp và gửi duyệt | Có | Có | Không |
+| Sự kiện | Xem chi tiết | Tất cả | Được gán | Được gán |
+| Sự kiện | Sửa thông tin, lịch, hạng vé, chính sách bán vé và hoàn vé | Tất cả | Được gán | Không |
+| Sự kiện | Tạo/sửa mẫu sơ đồ ghế | Có | Có | Không |
+| Sự kiện | Tạm dừng/mở lại bán vé | Tất cả | Được gán | Không |
+| Sự kiện | Xóa nháp chưa từng được duyệt | Tất cả | Được gán | Không |
+| Sự kiện | Hủy sự kiện/suất diễn | Tất cả | Không | Không |
 | Người tham dự | Gửi thông báo đến người có vé | Tất cả | Được gán | Không |
 | Người tham dự | Xuất danh sách người tham dự | Tất cả | Được gán | Không |
-| Báo cáo | Dashboard doanh thu gộp, vé bán, tỷ lệ check-in | Tất cả | Được gán | Không |
-| Báo cáo | Báo cáo quyết toán, phí, công nợ, doanh thu ròng | Có | Không | Không |
-| Check-in | Đăng nhập app soát vé, quét QR, tìm vé thủ công | Tất cả | Được gán | Được gán |
-| Check-in | Xem bộ đếm check-in realtime | Tất cả | Được gán | Được gán |
+| Báo cáo | Doanh thu gộp, vé bán, tỷ lệ check-in | Tất cả | Được gán | Không |
+| Báo cáo | Quyết toán, phí, công nợ, doanh thu ròng | Có | Không | Không |
+| Check-in | App soát vé, quét QR, tìm vé thủ công | Tất cả | Được gán | Được gán |
+| Check-in | Bộ đếm check-in thời gian thực | Tất cả | Được gán | Được gán |
 
-**6.3. Quyền dành riêng cho Người đại diện**
+Nhân viên soát vé chỉ truy cập app soát vé. Quản lý tổ chức và Nhân viên quản lý sự kiện cũng được dùng app trong phạm vi của mình.
 
-Ngoài toàn bộ quyền của Quản lý tổ chức, Người đại diện có thêm các quyền: yêu cầu thay đổi thông tin pháp lý và tài khoản nhận tiền, hạ vai trò hoặc gỡ Quản lý tổ chức khác, chuyển tư cách Người đại diện, và yêu cầu đóng tổ chức. Tổ chức chỉ được đóng khi không còn sự kiện chưa kết thúc và mọi kỳ quyết toán đã được ghi nhận "đã chi", công nợ đã được xử lý.
+Nhân viên quản lý sự kiện được sửa và tạm dừng bán trong phạm vi được gán, nhưng thay đổi quan trọng vẫn phải được admin duyệt lại. Vai trò này được xem doanh thu gộp để vận hành nhưng không được xem quyết toán, phí, công nợ hay doanh thu ròng.
 
-**6.4. Lý do phân tách một số quyền**
+**6.3. Quyền riêng của Người đại diện**
 
-Nhân viên quản lý sự kiện được xem doanh thu gộp của sự kiện được gán vì đây là chỉ số vận hành cần thiết để điều chỉnh bán vé, nhưng không được xem báo cáo quyết toán vì báo cáo chứa phí, công nợ và doanh thu ròng là thông tin tài chính nội bộ của tổ chức.
-
-Nhân viên quản lý sự kiện được sửa sự kiện và tạm dừng bán vì đó là công việc vận hành thường ngày, và các thay đổi quan trọng vẫn phải qua admin duyệt lại. Ngược lại, hủy sự kiện hoặc hủy suất diễn kéo theo hoàn 100% cho người mua và phát sinh công nợ phí cổng thanh toán cho tổ chức, nên chỉ Quản lý tổ chức được thực hiện.
-
-Nhân viên soát vé chỉ làm việc trên app soát vé, không có quyền truy cập trang quản lý BTC trên web. Quản lý tổ chức và Nhân viên quản lý sự kiện cũng được dùng app soát vé để hỗ trợ tại cổng khi cần, trong phạm vi sự kiện của mình.
+Ngoài quyền của Quản lý tổ chức, Người đại diện được yêu cầu đổi thông tin pháp lý hoặc tài khoản nhận tiền, hạ vai trò hoặc gỡ Quản lý tổ chức khác, chuyển tư cách Người đại diện và yêu cầu đóng tổ chức. Chỉ được đóng khi không còn sự kiện chưa kết thúc, mọi kỳ quyết toán đã ghi nhận “đã chi” và công nợ đã xử lý.
 
 ---
 
-## 7. Quyền của Quản lý nền tảng
+## 7. Quản lý nền tảng
 
-Trong phạm vi dự án hiện tại, Quản lý nền tảng là một vai trò duy nhất, mọi admin có cùng tập quyền: xem dashboard toàn nền tảng, khóa và mở khóa tài khoản, duyệt hồ sơ BTC và yêu cầu thay đổi thông tin pháp lý, tạm khóa tổ chức, chỉ định lại Người đại diện, duyệt sự kiện, cấu hình tỷ lệ phí nền tảng và xác nhận quyết toán.
+**7.1. Quyền hạn**
 
-Admin không thao tác thay BTC trên sự kiện, không mua vé thay người dùng và không sửa trực tiếp dữ liệu vé hay đơn hàng.
+Tất cả Quản lý nền tảng có cùng quyền: xem dashboard toàn nền tảng; khóa hoặc mở tài khoản; cấu hình danh mục và sự kiện nổi bật; duyệt hồ sơ BTC và thay đổi pháp lý; tạm khóa tổ chức; chỉ định lại Người đại diện; duyệt sự kiện; cấu hình tỷ lệ phí; xem báo cáo quyết toán và xác nhận quyết toán.
 
----
+Quản lý nền tảng không được thao tác sự kiện thay BTC, mua vé thay người dùng hoặc sửa trực tiếp vé hay đơn hàng.
 
+**7.2. Tham số cấu hình**
 
-Các con số trong tài liệu gồm thời gian xử lý hồ sơ 2 ngày làm việc, hạn bổ sung 14 ngày, nhắc trước 3 ngày và hạn lời mời 7 ngày là giá trị mặc định, được lưu dưới dạng tham số hệ thống để admin điều chỉnh mà không cần thay đổi mã nguồn.
+Các giá trị 2 ngày xử lý, 14 ngày bổ sung, nhắc trước 3 ngày và lời mời 7 ngày là mặc định, được lưu dưới dạng tham số để admin cấu hình mà không cần sửa mã nguồn.
