@@ -5,3 +5,5 @@
 *.yml  text eol=lf
 *.conf text eol=lf
 *.tf   text eol=lf
+*.tftpl text eol=lf
+*.hcl  text eol=lf

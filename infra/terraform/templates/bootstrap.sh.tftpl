@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# First-boot setup: data disk, Docker, Tailscale. The compose files are pushed
+# afterwards by `task deploy`, so this script never needs git credentials.
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+# Elasticsearch requires a higher mmap limit than the Ubuntu default.
+echo "vm.max_map_count=262144" > /etc/sysctl.d/99-tickeasy.conf
+sysctl --system >/dev/null
+
+# Data disk: the one disk that is not the root disk.
+root_disk="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")"
+data_disk="$(lsblk -dpno NAME,TYPE | awk '$2=="disk"{print $1}' | grep -v "^$root_disk$" | head -n1)"
+if ! blkid "$data_disk" >/dev/null 2>&1; then
+  mkfs.ext4 -L tickeasy-data "$data_disk"
+fi
+mkdir -p /data
+echo "LABEL=tickeasy-data /data ext4 defaults,nofail 0 2" >> /etc/fstab
+mount /data
+
+# Docker keeps all images and volumes on the data disk.
+mkdir -p /data/docker /etc/docker
+echo '{"data-root": "/data/docker"}' > /etc/docker/daemon.json
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker ubuntu
+
+# Tailscale with its built-in SSH server, so no SSH key or open port is needed.
+curl -fsSL https://tailscale.com/install.sh | sh
+tailscale up --auth-key="${auth_key}" --hostname="${hostname}" --advertise-tags="${tailscale_tag}" --ssh
+
+chown -R ubuntu:ubuntu /opt/tickeasy
+echo "bootstrap finished" > /var/log/tickeasy-bootstrap.done
