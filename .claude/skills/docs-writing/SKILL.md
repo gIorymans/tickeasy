@@ -1,3 +1,8 @@
+---
+name: docs-writing
+description: Quy tắc viết tài liệu markdown (.md) cho dự án Tickeasy. Dùng khi tạo hoặc chỉnh sửa bất kỳ tài liệu markdown nào trong docs/, hoặc khi vẽ sơ đồ mermaid trong tài liệu.
+---
+
 Luôn viết tài liệu theo quy tắc sau:
 - Tuyệt đói không dựa vào cách viết markdown của bất kỳ tài liệu .md nào khác. 
 - Sử dụng # cho tên tài liệu
@@ -6,7 +11,6 @@ Luôn viết tài liệu theo quy tắc sau:
 - sử dụng line (---) để phân cách các đề mục lớn (## và #)
 - Hạn chế tối đa sử dụng Icon
 - Mỗi tài liệu phải có mô tả tài liệu ngay dưới tên tài liệu (Mô tả ngắn về tài liệu), đặt trong note (>) nhé.
-- Không lạm dụng bullet points, table, chỉ sử dụng khi cần thiết.
 - Sơ đồ sử dụng mermaid code (Ưu tiên sử dụng flowchart dạng sơ đồ kiến trúc)
 - Tham khảo và áp dụng theme từ sơ đồ mermaid mẫu sau nhé:
 
