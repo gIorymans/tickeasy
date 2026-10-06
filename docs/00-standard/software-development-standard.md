@@ -147,12 +147,12 @@
 
 ---
 
-## 6. Testing Standards
+## 5. Testing Standards
 
-**6.1. When to Write Testcase** 
+**5.1. When to Write Testcase** 
 - Không viết test cùng phase với feature development; viết test ở phase riêng, sau khi logic đã hoàn thiện. Mục đích: tránh viết hời hợt chỉ để pass, thay vì kiểm chứng đúng đắn + edge case.
 
-**6.2. Quality of Testcase** 
+**5.2. Quality of Testcase** 
 - Test phải đa dạng, không chỉ happy path. Tối thiểu bao phủ: input rỗng/null/thiếu field, input vượt giới hạn (quá dài, âm, 0, giá trị biên), input sai định dạng, race condition/concurrency, lỗi từ dependency ngoài (timeout, service down, data bất thường), và business rule đặc thù dễ bị bỏ sót.
 
 ---
