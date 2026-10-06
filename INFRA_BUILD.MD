@@ -36,18 +36,19 @@ Mô hình: Terraform/OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Do
 
 ## Giai đoạn 2: Hạ tầng cloud (IaC)
 
-- [ ] 15. Viết module Terraform: VM, ổ data riêng, firewall (đóng inbound), IAM.
-- [ ] 16. Dùng Tailscale Terraform provider tạo auth key không ephemeral, gắn tag.
-- [ ] 17. Viết cloud-init: cài Docker, mount ổ data, join Tailscale, kéo repo, chạy compose.
-- [ ] 18. Cơ chế đưa secrets vào VM an toàn (SOPS + age hoặc Secret Manager).
-- [ ] 19. Cấu hình ACL Tailscale.
-- [ ] 20. `tofu apply` thử, kiểm tra truy cập qua tên MagicDNS.
-- [ ] 21. Bật HTTPS cho Grafana, Kibana, MinIO console bằng `tailscale serve`.
+- [x] 15. Viết Terraform (`infra/terraform/`): VM, ổ data EBS gắn kèm VM, security group không có inbound.
+- [x] 16. Dùng Tailscale Terraform provider tạo auth key không ephemeral, gắn tag.
+- [x] 17. Viết cloud-init: cài Docker (data-root trên ổ data), mount ổ data, join Tailscale. File compose được đẩy lên bằng `task deploy` (giai đoạn 3), nên VM không cần credential git.
+- [x] 18. Secrets: Terraform sinh mật khẩu ngẫu nhiên cho từng dịch vụ và cloud-init ghi vào `.env` trên VM (không dùng SOPS/Secret Manager).
+- [x] 19. Cấu hình ACL Tailscale: bật SSH cho tag `tag:dev-server` (làm tay trong admin console).
+- [x] 20. `tofu apply` thử, kiểm tra truy cập qua tên MagicDNS.
+- ~~21. Bật HTTPS cho web UI bằng `tailscale serve`~~ Bỏ qua: traffic trong tailnet đã được WireGuard mã hóa.
 
 ## Giai đoạn 3: Một lệnh cho mọi thứ
 
-- [ ] 22. Viết `Taskfile.yml`: `up`, `stop`, `start`, `destroy`, `status`, `ssh`, `logs`, `local:up`, `local:down`.
+- [ ] 22. Viết `Taskfile.yml`: `up`, `deploy` (đẩy compose lên VM rồi `docker compose up -d`), `stop`, `start`, `destroy`, `status`, `ssh`, `logs`, `local:up`, `local:down`.
 - [ ] 23. `up` tự copy file state sang chỗ đồng bộ (OneDrive), `destroy` hỏi xác nhận.
+- [ ] 23b. Viết script dọn thiết bị Tailscale: provider không có resource xóa thiết bị, nên `destroy` phải gọi Tailscale API để xóa node cũ, tránh tên `tickeasy-dev-1`.
 - [ ] 24. Kiểm tra vòng đời `up` → `stop` → `start` → `destroy`, xác nhận không còn resource sót (kể cả thiết bị trong Tailscale).
 
 ## Giai đoạn 4: Hoàn tất

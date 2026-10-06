@@ -1,0 +1,12 @@
+#cloud-config
+write_files:
+  - path: /opt/tickeasy/compose/.env
+    permissions: "0600"
+    content: |
+      ${indent(6, env)}
+  - path: /usr/local/bin/tickeasy-bootstrap.sh
+    permissions: "0700"
+    content: |
+      ${indent(6, bootstrap)}
+runcmd:
+  - [bash, /usr/local/bin/tickeasy-bootstrap.sh]
