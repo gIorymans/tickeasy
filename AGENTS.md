@@ -14,6 +14,12 @@
 
 ## 2. Lệnh thực tế
 
+Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ thư mục gốc, cần PowerShell trên Windows:
+
+- `task up`, `task stop`, `task start`, `task destroy`: dựng, dừng, bật, xóa máy chủ dev trên AWS. `task deploy` đẩy thay đổi trong `infra/compose` lên máy chủ. `task local:up` và `task local:down` chạy stack trên Docker Desktop.
+- Không tự chạy `task up`, `task start` hay `task destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu.
+- Bẫy: Git Bash tự đổi `/opt/...` thành đường dẫn Windows, đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`. MongoDB 8.0 không chạy trên Linux kernel từ 6.19 nên compose có `GLIBC_TUNABLES` (xem comment trong `compose.yaml`).
+
 
 
 ## 3. Kiến trúc mức cao
