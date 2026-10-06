@@ -1,0 +1,1 @@
+# One topic per line: <name> [partitions, default 3]
