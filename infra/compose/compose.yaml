@@ -34,6 +34,9 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      # Workaround: MongoDB 8.0 refuses to start on Linux kernels >= 6.19 (SERVER-121912,
+      # TCMalloc vs rseq). Fixed upstream in kernel 7.0.14; remove this once the host kernel is newer.
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
     ports:
       - "${BIND_ADDR}:27017:27017"
     volumes:
