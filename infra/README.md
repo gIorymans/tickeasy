@@ -1,56 +1,41 @@
-# Kế hoạch dựng hạ tầng dev
+# Hạ tầng dev (ngữ cảnh cho agent)
 
-Hạ tầng gồm: Kafka, PostgreSQL, Redis, MinIO, MongoDB, Elasticsearch, Logstash, Kibana, Prometheus, Grafana.
+Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch, Logstash, Kibana, MinIO, Prometheus, Grafana. Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.xlarge`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`. Cùng `compose.yaml` chạy được ở local (Docker Desktop, host `localhost`).
 
-Mô hình: OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Docker Compose chạy các container. Truy cập qua Tailscale, không mở port public. Mọi thao tác qua một lệnh `task`.
+Địa chỉ và tài khoản từng dịch vụ: bảng trong [AGENTS.md](../AGENTS.md#2-lệnh-thực-tế).
 
-## Quyết định đã chốt
+## Cấu trúc
 
-- Cloud: **AWS**, profile CLI `tickeasy-terraform` (user IAM `terraform-tickeasy`, chỉ có quyền `ec2:*` trong một region).
-- VM: `t3.xlarge` (4 vCPU, 16 GB RAM), ổ data EBS gp3 100 GB, region `ap-southeast-1`. Region phải khớp `aws:RequestedRegion` trong policy IAM.
-- Truy cập: Tailscale gói Personal (miễn phí, tối đa 6 user). Không dùng Elastic IP, không cần domain.
-- VM dùng auth key **không ephemeral**, gắn tag, để không tốn quỹ 1.000 phút ephemeral/tháng.
-- Terraform state để local (chỉ một người vận hành).
-- MinIO: image chính thức đã bị gỡ khỏi Docker Hub (10/2025), dùng fork `pgsty/minio` qua biến `MINIO_IMAGE`.
+| Đường dẫn | Nội dung |
+|---|---|
+| `compose/compose.yaml` | 10 dịch vụ. Lõi chạy mặc định; `COMPOSE_PROFILES=observability` bật thêm Logstash, Kibana, Prometheus, Grafana |
+| `compose/.env.example` | Biến cấu hình. `.env` ở local do bạn tạo; trên máy chủ do Terraform sinh |
+| `compose/kafka-topics.txt`, `minio-buckets.txt` | Danh sách topic và bucket, `scripts/init-data.sh` tạo từ đây |
+| `terraform/` | EC2, ổ data, security group không inbound, mật khẩu ngẫu nhiên, auth key Tailscale. Templates cloud-init nằm trong `templates/` |
+| `scripts/infra.ps1` | Điều phối các lệnh `task` (PowerShell 5.1) |
+| `Taskfile.yml` | Định nghĩa lệnh `task` (được include từ `Taskfile.yml` ở gốc repo) |
+| [GUIDE.md](GUIDE.md) | Hướng dẫn kết nối cho thành viên team |
+| [BUILDSTEP.md](BUILDSTEP.md) | Kế hoạch và quyết định đã chốt khi dựng hạ tầng |
 
-## Giai đoạn 0: Chuẩn bị
+## Cách hoạt động
 
-- [x] 1. Chọn cloud, tạo tài khoản, bật billing.
-- [x] 2. Đặt budget alert.
-- [x] 3. Tạo IAM user riêng cho Terraform, quyền tối thiểu.
-- [x] 4. Tạo tailnet Tailscale, mời 2 thành viên.
-- [x] 5. Tạo OAuth client Tailscale cho Terraform.
-- [x] 6. Cài công cụ: OpenTofu, go-task, Docker Desktop, Tailscale, AWS CLI, Git.
-- [x] 7. Chốt cấu hình VM và region.
+- `task up`: OpenTofu tạo VM, cloud-init cài Docker (data-root trên ổ data `/data`) và join Tailscale, rồi `deploy` đẩy `compose/` và `scripts/` lên `/opt/tickeasy` qua SSH và chạy `docker compose up -d --wait`.
+- Máy chủ giữ `.env` riêng ở `/opt/tickeasy/compose/.env`; `deploy` không bao giờ ghi đè nó.
+- `destroy` xóa VM, ổ đĩa và gọi Tailscale API xóa node (provider không có resource xóa thiết bị).
+- Đổi `user_data` hoặc AMI không tự dựng lại VM (`ignore_changes`): cần `task destroy` rồi `task up`.
 
-## Giai đoạn 1: Compose chạy local
+## Quy tắc cho agent
 
-- [x] 8. Tạo cấu trúc `infra/` và `.gitignore`.
-- [x] 9. Viết `compose.yaml` cho 10 dịch vụ.
-- [x] 10. Thêm healthcheck, `depends_on`, `restart`, `mem_limit`, heap size.
-- [x] 11. Viết `.env.example` và config Prometheus, Grafana, Logstash.
-- [x] 12. Cấu hình Kafka `advertised.listeners` (trong Docker và bên ngoài).
-- [x] 13. Chạy thử toàn bộ trên local.
-- [x] 14. Viết script khởi tạo topic Kafka, bucket MinIO, database Postgres.
+- Không chạy `task up`, `start`, `deploy`, `destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu. Chỉ `task status`, `task local:*` và đọc file là an toàn.
+- Không đọc, in hay commit: `terraform/secrets.auto.tfvars`, `terraform/terraform.tfstate*`, mọi file `.env`. Mật khẩu dịch vụ do người vận hành cấp, không tự đoán.
+- Sửa `compose/` xong cần `task deploy` mới có hiệu lực trên máy chủ. Phiên bản dịch vụ bám [system-architecture.md](../docs/03-architecture/system-architecture.md).
+- Comment trong file cấu hình viết bằng tiếng Anh.
 
-## Giai đoạn 2: Hạ tầng cloud (IaC)
+## Bẫy đã gặp
 
-- [x] 15. Viết Terraform (`infra/terraform/`): VM, ổ data, security group không có inbound.
-- [x] 16. Tạo auth key Tailscale (không ephemeral, gắn tag) bằng Terraform.
-- [x] 17. Viết cloud-init: cài Docker (data-root trên ổ data), mount ổ data, join Tailscale. Compose được đẩy lên bằng `task deploy`, nên VM không cần credential git.
-- [x] 18. Terraform sinh mật khẩu ngẫu nhiên cho từng dịch vụ, cloud-init ghi vào `.env` trên VM.
-- [x] 19. Bật Tailscale SSH cho `tag:dev-server` trong ACL (làm tay trong admin console).
-- [x] 20. `tofu apply` thử, kiểm tra truy cập qua tên MagicDNS.
-
-## Giai đoạn 3: Một lệnh cho mọi thứ
-
-- [x] 21. Viết `Taskfile.yml`: `up`, `deploy`, `stop`, `start`, `destroy`, `status`, `ssh`, `logs`, `secrets`, `local:up`, `local:down`.
-- [x] 22. `destroy` hỏi xác nhận (`task destroy -- -Yes` để bỏ qua) và gọi Tailscale API xóa node cũ, vì provider không có resource xóa thiết bị.
-- [x] 23. Kiểm tra vòng đời `up` → `stop` → `start` → `destroy`, không còn resource sót (kể cả node Tailscale).
-
-## Giai đoạn 4: Hoàn tất
-
-- [ ] 24. Cho 2 thành viên cài Tailscale, kiểm tra họ kết nối được từng dịch vụ.
-- [ ] 25. Viết tài liệu hướng dẫn cho team.
-- [ ] 26. Cập nhật [AGENTS.md](AGENTS.md) (cây thư mục, lệnh thực tế).
-- [ ] 27. Rà soát cuối: không mở port public, không secrets trong git, budget alert đã bật.
+- MongoDB 8.0 không khởi động trên Linux kernel từ 6.19 (SERVER-121912). `compose.yaml` đặt `GLIBC_TUNABLES=glibc.pthread.rseq=1` cho mongodb; giá trị `=0` **không** hoạt động.
+- MinIO đã gỡ image chính thức khỏi Docker Hub. Dùng fork `pgsty/minio` qua biến `MINIO_IMAGE`.
+- Kafka phải truy cập bằng tên `tickeasy-dev:9094`, không dùng IP, vì broker trả địa chỉ advertised cho client.
+- Git Bash trên Windows đổi `/opt/...` thành đường dẫn Windows: đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`.
+- PowerShell 5.1 coi mọi dòng stderr của lệnh native là lỗi: `infra.ps1` kiểm tra exit code thủ công, đừng bật `$ErrorActionPreference = 'Stop'`.
+- IP Tailscale của `tickeasy-dev` đổi mỗi lần dựng lại VM; tên thì không. Luôn dùng tên.
