@@ -58,6 +58,7 @@
 - Phân loại lỗi rõ ràng: lỗi nghiệp vụ (business/validation, trả về client) vs lỗi hệ thống (system/internal, chỉ log, không lộ chi tiết ra client).
 - Không dùng exception chung chung (`Exception`, `Error`) để ném lỗi nghiệp vụ; định nghĩa custom exception class kế thừa theo phân cấp rõ ràng.
 - Mọi exception hệ thống phải được log kèm stack trace và `trace_id`, không được nuốt lỗi (swallow exception) mà không xử lý hoặc log lại.
+- Validation trong DTO: Sử dụng ErrorCode enum làm message (ví dụ `@Min(value = 0, message = "ERR_PAGE_INDEX")`) thay vì viết chuỗi văn bản (text) trực tiếp. `GlobalExceptionHandler` sẽ tự động ép kiểu message này thành `ErrorCode` để đảm bảo tính nhất quán (Single Source of Truth) và hỗ trợ frontend dễ dàng áp dụng đa ngôn ngữ (i18n).
 
 **2.6. Log Tracing Convention**
 
