@@ -21,7 +21,7 @@
         <!-- Common -->
         <dependency>
             <groupId>com.tickeasy</groupId>
-            <artifactId>tickeasy-common</artifactId>
+            <artifactId>common-core</artifactId>
         </dependency>
 
         <!-- Spring Cloud Gateway -->

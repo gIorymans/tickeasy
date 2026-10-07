@@ -12,30 +12,16 @@
     </parent>
 
     <artifactId>tickeasy-common</artifactId>
-    <packaging>jar</packaging>
+    <packaging>pom</packaging>
 
     <name>Tickeasy Common</name>
-    <description>Shared library — DTOs, exceptions, utilities, security, event base classes</description>
+    <description>Shared libraries (Core, Web, JPA) for Tickeasy services</description>
 
-    <dependencies>
-        <!-- Web (for @RestControllerAdvice, filters, etc.) -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-
-        <!-- JPA base entity -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-
-        <!-- MapStruct -->
-        <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-        </dependency>
-    </dependencies>
+    <modules>
+        <module>common-core</module>
+        <module>common-web</module>
+        <module>common-jpa</module>
+    </modules>
 
     <build>
         <plugins>

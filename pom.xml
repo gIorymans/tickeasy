@@ -116,10 +116,20 @@
                 <version>${mapstruct.version}</version>
             </dependency>
 
-            <!-- ── Internal module ── -->
+            <!-- ── Internal modules ── -->
             <dependency>
                 <groupId>com.tickeasy</groupId>
-                <artifactId>tickeasy-common</artifactId>
+                <artifactId>common-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tickeasy</groupId>
+                <artifactId>common-web</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tickeasy</groupId>
+                <artifactId>common-jpa</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
