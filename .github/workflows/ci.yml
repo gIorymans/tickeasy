@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Paths Filter
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            common:
+              - 'tickeasy-common/**'
+            api-gateway:
+              - 'api-gateway/**'
+            identity:
+              - 'identity-service/**'
+            catalog:
+              - 'catalog-service/**'
+            booking:
+              - 'booking-service/**'
+            payment:
+              - 'payment-service/**'
+            ticketing:
+              - 'ticketing-service/**'
+            analytics:
+              - 'analytics-service/**'
+            notification:
+              - 'notification-service/**'
+            frontend:
+              - 'frontend/**'
+
+      - name: Build All (if common changed)
+        if: steps.filter.outputs.common == 'true'
+        run: mvn verify
+
+      - name: Build and Test api-gateway
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.api-gateway == 'true'
+        run: mvn verify -pl api-gateway -am
+
+      - name: Build and Test identity-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.identity == 'true'
+        run: mvn verify -pl identity-service -am
+
+      - name: Build and Test catalog-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.catalog == 'true'
+        run: mvn verify -pl catalog-service -am
+
+      - name: Build and Test booking-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.booking == 'true'
+        run: mvn verify -pl booking-service -am
+
+      - name: Build and Test payment-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.payment == 'true'
+        run: mvn verify -pl payment-service -am
+
+      - name: Build and Test ticketing-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.ticketing == 'true'
+        run: mvn verify -pl ticketing-service -am
+
+      - name: Build and Test analytics-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.analytics == 'true'
+        run: mvn verify -pl analytics-service -am
+
+      - name: Build and Test notification-service
+        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.notification == 'true'
+        run: mvn verify -pl notification-service -am
+
+      - name: Build and Lint Frontend
+        if: steps.filter.outputs.frontend == 'true'
+        working-directory: ./frontend
+        run: |
+          npm install
+          npm run lint
+          npm run build
+
+      - name: Run Checkstyle
+        run: mvn checkstyle:check
+
+      - name: Upload Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/target/surefire-reports/"
