@@ -7,8 +7,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.stream.Collectors;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -43,7 +41,8 @@ public class GlobalExceptionHandler {
         try {
             errorCode = ErrorCode.valueOf(enumKey);
         } catch (IllegalArgumentException e) {
-            ApiResponse<Void> response = ApiResponse.error(ErrorCode.VALIDATION_ERROR.getStatus(), ErrorCode.VALIDATION_ERROR.getCode(), enumKey);
+            ApiResponse<Void> response = ApiResponse.error(ErrorCode.VALIDATION_ERROR.getStatus(),
+                    ErrorCode.VALIDATION_ERROR.getCode(), enumKey);
             return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus()).body(response);
         }
 
