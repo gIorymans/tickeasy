@@ -1,0 +1,71 @@
+version: "3"
+
+# Dev infrastructure commands. Run `task --list` from the repository root.
+# Server commands need the Terraform setup in infra/terraform and Tailscale running.
+
+vars:
+  INFRA: powershell -NoProfile -ExecutionPolicy Bypass -File "{{.TASKFILE_DIR}}/scripts/infra.ps1"
+
+tasks:
+  up:
+    desc: Create the server if needed, then deploy the stack (idempotent)
+    cmds:
+      - "{{.INFRA}} up"
+
+  deploy:
+    desc: Push compose changes to the running server and apply them
+    cmds:
+      - "{{.INFRA}} deploy"
+
+  stop:
+    desc: Stop the containers and the server (stops compute billing, keeps data)
+    cmds:
+      - "{{.INFRA}} stop"
+
+  start:
+    desc: Start a stopped server and its containers
+    cmds:
+      - "{{.INFRA}} start"
+
+  destroy:
+    desc: Delete the server, disks and Tailscale node (asks for confirmation)
+    interactive: true
+    cmds:
+      - "{{.INFRA}} destroy {{.CLI_ARGS}}"
+
+  status:
+    desc: Show the server and container state
+    cmds:
+      - "{{.INFRA}} status"
+
+  ssh:
+    desc: Open a shell on the server
+    interactive: true
+    cmds:
+      - "{{.INFRA}} ssh"
+
+  logs:
+    desc: "Follow container logs, e.g. task logs -- kafka"
+    interactive: true
+    cmds:
+      - "{{.INFRA}} logs {{.CLI_ARGS}}"
+
+  secrets:
+    desc: Print the generated service passwords
+    cmds:
+      - "{{.INFRA}} secrets"
+
+  local:up:
+    desc: Run the stack on this machine with Docker Desktop
+    dir: "{{.TASKFILE_DIR}}/compose"
+    preconditions:
+      - sh: test -f .env
+        msg: "Missing infra/compose/.env. Copy .env.example to .env and replace the CHANGE_ME values."
+    cmds:
+      - docker compose up -d --wait --wait-timeout 600
+
+  local:down:
+    desc: Stop the local stack (data volumes are kept)
+    dir: "{{.TASKFILE_DIR}}/compose"
+    cmds:
+      - docker compose down
