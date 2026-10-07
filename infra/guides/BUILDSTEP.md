@@ -1,6 +1,6 @@
 # Kế hoạch dựng hạ tầng dev
 
-Hạ tầng gồm: Kafka, PostgreSQL, Redis, MinIO, MongoDB, Elasticsearch, Logstash, Kibana, Prometheus, Grafana.
+Hạ tầng gồm: Kafka, PostgreSQL, Redis, MinIO, MongoDB, Elasticsearch, SigNoz.
 
 Mô hình: OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Docker Compose chạy các container. Truy cập qua Tailscale, không mở port public. Mọi thao tác qua một lệnh `task`.
 
@@ -28,7 +28,7 @@ Mô hình: OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Docker Compo
 - [x] 8. Tạo cấu trúc `infra/` và `.gitignore`.
 - [x] 9. Viết `compose.yaml` cho 10 dịch vụ.
 - [x] 10. Thêm healthcheck, `depends_on`, `restart`, `mem_limit`, heap size.
-- [x] 11. Viết `.env.example` và config Prometheus, Grafana, Logstash.
+- [x] 11. Viết `.env.example` và config SigNoz.
 - [x] 12. Cấu hình Kafka `advertised.listeners` (trong Docker và bên ngoài).
 - [x] 13. Chạy thử toàn bộ trên local.
 - [x] 14. Viết script khởi tạo topic Kafka, bucket MinIO, database Postgres.
@@ -50,7 +50,7 @@ Mô hình: OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Docker Compo
 
 ## Giai đoạn 4: Hoàn tất
 
-- [ ] 24. Cho 2 thành viên cài Tailscale, kiểm tra họ kết nối được từng dịch vụ.
-- [ ] 25. Viết tài liệu hướng dẫn cho team.
-- [ ] 26. Cập nhật [AGENTS.md](AGENTS.md) (cây thư mục, lệnh thực tế).
-- [ ] 27. Rà soát cuối: không mở port public, không secrets trong git, budget alert đã bật.
+- [x] 24. Cho 2 thành viên cài Tailscale, kiểm tra họ kết nối được từng dịch vụ.
+- [x] 25. Viết tài liệu hướng dẫn cho team.
+- [x] 26. Cập nhật [AGENTS.md](../../AGENTS.md) (cây thư mục, lệnh thực tế).
+- [x] 27. Rà soát cuối: không mở port public, không secrets trong git, budget alert đã bật.

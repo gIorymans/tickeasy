@@ -44,7 +44,7 @@ resource "aws_security_group" "dev" {
 # One credential per service, generated once and kept in the (local) state.
 resource "random_password" "service" {
   for_each = toset([
-    "postgres", "mongo", "redis", "elastic", "kibana_system", "minio", "grafana",
+    "postgres", "mongo", "redis", "elastic", "minio",
   ])
 
   length  = 24
