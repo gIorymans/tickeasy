@@ -14,7 +14,7 @@
 | `03-architecture/` | Kiến trúc tổng thể và thiết kế luồng (sequence) | Đang viết |
 | `04-testing/` | Tài liệu kiểm thử | Trống |
 | `05-deployment/` | Triển khai, runbook | Trống |
-| `06-adr/` | Quyết định kiến trúc (ADR) | Chưa có ADR |
+| `06-adr/` | Quyết định kiến trúc (ADR) | Có |
 
 **1.1. Tài liệu nghiệp vụ (`02-business/`)**
 

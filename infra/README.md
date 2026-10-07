@@ -1,34 +1,48 @@
 # Hạ tầng dev (ngữ cảnh cho agent)
 
-Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch, Logstash, Kibana, MinIO, Prometheus, Grafana. Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.xlarge`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`. Cùng `compose.yaml` chạy được ở local (Docker Desktop, host `localhost`).
+Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.xlarge`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
 
-Địa chỉ và tài khoản từng dịch vụ: bảng trong [AGENTS.md](../AGENTS.md#2-lệnh-thực-tế).
+Địa chỉ và tài khoản từng dịch vụ: 
+
+Địa chỉ dịch vụ dev (host `tickeasy-dev`, cần bật Tailscale; chạy local thì thay bằng `localhost`):
+
+| Dịch vụ | Địa chỉ | Tài khoản |
+|---|---|---|
+| PostgreSQL | `tickeasy-dev:5432` | user `tickeasy`; database `identity`, `catalog`, `booking`, `payment`, `ticketing`, `analytics`, `notification` |
+| MongoDB | `tickeasy-dev:27017` | user `tickeasy`, `authSource=admin` |
+| Redis | `tickeasy-dev:6379` | chỉ mật khẩu |
+| Kafka | `tickeasy-dev:9094` | không xác thực |
+| Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
+| MinIO | S3 `http://tickeasy-dev:9000`, console `:9001` | user `tickeasy` |
+| SigNoz | UI `http://tickeasy-dev:8080` | tài khoản admin tạo lần đầu trên giao diện |
+| SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây |
+
+
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `compose/compose.yaml` | 10 dịch vụ. Lõi chạy mặc định; `COMPOSE_PROFILES=observability` bật thêm Logstash, Kibana, Prometheus, Grafana |
-| `compose/.env.example` | Biến cấu hình. `.env` ở local do bạn tạo; trên máy chủ do Terraform sinh |
-| `compose/kafka-topics.txt`, `minio-buckets.txt` | Danh sách topic và bucket, `scripts/init-data.sh` tạo từ đây |
-| `terraform/` | EC2, ổ data, security group không inbound, mật khẩu ngẫu nhiên, auth key Tailscale. Templates cloud-init nằm trong `templates/` |
-| `scripts/infra.ps1` | Điều phối các lệnh `task` (PowerShell 5.1) |
-| `Taskfile.yml` | Định nghĩa lệnh `task` (được include từ `Taskfile.yml` ở gốc repo) |
-| [GUIDE.md](GUIDE.md) | Hướng dẫn kết nối cho thành viên team |
-| [BUILDSTEP.md](BUILDSTEP.md) | Kế hoạch và quyết định đã chốt khi dựng hạ tầng |
+| `compose/` | Project `tickeasy-infra`: `compose.yaml` (6 dịch vụ lõi), `.env.example`, `kafka-topics.txt` và `minio-buckets.txt` (danh sách topic, bucket cần tạo), `postgres/init/` (script tạo các database của service) |
+| `signoz/` | Project `signoz`: `casting.yaml` (Foundry), `pours/` (compose đã sinh, không sửa tay), `compose.override.yaml` (chỉnh tay, hiện đặt giới hạn RAM ClickHouse) |
+| `terraform/` | EC2, ổ data, security group không inbound, mật khẩu ngẫu nhiên, auth key Tailscale; `templates/` chứa cloud-init và `.env` của máy chủ |
+| `scripts/` | `infra.ps1` điều phối các lệnh `task` (PowerShell 5.1); `init-data.sh` tạo topic Kafka và bucket MinIO từ hai file danh sách, `deploy` tự gọi |
+| `Taskfile.yml` | Định nghĩa lệnh `task`, được include từ `Taskfile.yml` ở gốc repo |
+| `guides/` | [GUIDE.md](guides/GUIDE.md) hướng dẫn kết nối cho team; [BUILDSTEP.md](guides/BUILDSTEP.md) kế hoạch dựng hạ tầng; [MIGSTEP.md](guides/MIGSTEP.md) các bước chuyển sang SigNoz kèm kết quả kiểm chứng (đã hoàn tất) |
 
 ## Cách hoạt động
 
-- `task up`: OpenTofu tạo VM, cloud-init cài Docker (data-root trên ổ data `/data`) và join Tailscale, rồi `deploy` đẩy `compose/` và `scripts/` lên `/opt/tickeasy` qua SSH và chạy `docker compose up -d --wait`.
-- Máy chủ giữ `.env` riêng ở `/opt/tickeasy/compose/.env`; `deploy` không bao giờ ghi đè nó.
+- `task up`: OpenTofu tạo VM, cloud-init cài Docker (data-root trên ổ data `/data`) và join Tailscale, rồi `deploy` đẩy `compose/`, `signoz/`, `scripts/` lên `/opt/tickeasy` qua SSH và khởi động hai compose project: `tickeasy-infra` (lõi) và `signoz`.
+- Máy chủ giữ `.env` riêng ở `/opt/tickeasy/compose/.env`; `deploy` không bao giờ ghi đè nó. SigNoz không dùng `.env`.
 - `destroy` xóa VM, ổ đĩa và gọi Tailscale API xóa node (provider không có resource xóa thiết bị).
 - Đổi `user_data` hoặc AMI không tự dựng lại VM (`ignore_changes`): cần `task destroy` rồi `task up`.
 
 ## Quy tắc cho agent
 
-- Không chạy `task up`, `start`, `deploy`, `destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu. Chỉ `task status`, `task local:*` và đọc file là an toàn.
+- Không chạy `task up`, `start`, `deploy`, `destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu. Chỉ `task status` và đọc file là an toàn.
 - Không đọc, in hay commit: `terraform/secrets.auto.tfvars`, `terraform/terraform.tfstate*`, mọi file `.env`. Mật khẩu dịch vụ do người vận hành cấp, không tự đoán.
-- Sửa `compose/` xong cần `task deploy` mới có hiệu lực trên máy chủ. Phiên bản dịch vụ bám [system-architecture.md](../docs/03-architecture/system-architecture.md).
+- Sửa `compose/` hoặc `signoz/` xong cần `task deploy` mới có hiệu lực trên máy chủ. Phiên bản dịch vụ bám [system-architecture.md](../docs/03-architecture/system-architecture.md).
+- Đổi phiên bản SigNoz: sửa `image:` trong `signoz/casting.yaml`, chạy lại `foundryctl forge -f casting.yaml -p pours`, xem diff `pours/` rồi deploy. Không sửa tay trong `pours/`.
 - Comment trong file cấu hình viết bằng tiếng Anh.
 
 ## Bẫy đã gặp
@@ -39,3 +53,6 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 - Git Bash trên Windows đổi `/opt/...` thành đường dẫn Windows: đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`.
 - PowerShell 5.1 coi mọi dòng stderr của lệnh native là lỗi: `infra.ps1` kiểm tra exit code thủ công, đừng bật `$ErrorActionPreference = 'Stop'`.
 - IP Tailscale của `tickeasy-dev` đổi mỗi lần dựng lại VM; tên thì không. Luôn dùng tên.
+- Foundry mặc định dùng image `:latest`; `casting.yaml` đã ghim bằng `image:` (ghi `version:` không có tác dụng).
+- Cổng OTLP 4317/4318 của SigNoz chỉ mở sau khi tạo tài khoản admin đầu tiên trên giao diện (ingester lấy cấu hình qua OpAMP, cần organization).
+- OTel Java agent 2.x mặc định gửi `http/protobuf`: trỏ vào cổng 4317 (gRPC) mà không đặt `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` sẽ bị `Connection reset`. Dùng `http://tickeasy-dev:4318` hoặc đặt giao thức `grpc`.

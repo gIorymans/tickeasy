@@ -1,0 +1,6 @@
+# Hand-written overrides applied on top of the generated pours/deployment/compose.yaml.
+# Foundry has no resource options, so memory limits live here and survive a re-forge.
+# Use: docker compose -f pours/deployment/compose.yaml -f compose.override.yaml ...
+services:
+  signoz-telemetrystore-clickhouse-0-0:
+    mem_limit: 3g
