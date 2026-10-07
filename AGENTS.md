@@ -16,11 +16,10 @@
 
 Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ thư mục gốc, cần PowerShell trên Windows:
 
-- `task up`, `task stop`, `task start`, `task destroy`: dựng, dừng, bật, xóa máy chủ dev trên AWS. `task deploy` đẩy thay đổi trong `infra/compose` lên máy chủ. `task local:up` và `task local:down` chạy stack trên Docker Desktop.
+- `task up`, `task stop`, `task start`, `task destroy`: dựng, dừng, bật, xóa máy chủ dev trên AWS. `task deploy` đẩy `infra/compose` và `infra/signoz` lên máy chủ rồi áp dụng. `task status` xem trạng thái, `task logs -- <service>` xem log.
 - Không tự chạy `task up`, `task start` hay `task destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu.
-- Bẫy: Git Bash tự đổi `/opt/...` thành đường dẫn Windows, đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`. MongoDB 8.0 không chạy trên Linux kernel từ 6.19 nên compose có `GLIBC_TUNABLES` (xem comment trong `compose.yaml`).
 
-Địa chỉ dịch vụ dev (host `tickeasy-dev`, cần bật Tailscale; chạy local thì thay bằng `localhost`):
+Địa chỉ dịch vụ dev (host `tickeasy-dev`, cần bật Tailscale):
 
 | Dịch vụ | Địa chỉ | Tài khoản |
 |---|---|---|
@@ -29,13 +28,9 @@ Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ th
 | Redis | `tickeasy-dev:6379` | chỉ mật khẩu |
 | Kafka | `tickeasy-dev:9094` | không xác thực |
 | Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
-| Logstash | `tickeasy-dev:5000` | TCP, mỗi dòng một JSON object, vào index `tickeasy-logs-*` |
 | MinIO | S3 `http://tickeasy-dev:9000`, console `:9001` | user `tickeasy` |
-| Kibana | `http://tickeasy-dev:5601` | user `elastic` |
-| Grafana | `http://tickeasy-dev:3000` | user `admin` |
-| Prometheus | `http://tickeasy-dev:9090` | không xác thực |
-
-Mật khẩu do người vận hành cấp
+| SigNoz | UI `http://tickeasy-dev:8080` | tài khoản admin tạo lần đầu trên giao diện |
+| SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây |
 
 
 
@@ -46,7 +41,7 @@ Mật khẩu do người vận hành cấp
 - **Service nghiệp vụ (Spring Boot, Java 21):** Identity, Catalog, Booking, Payment, Ticketing, Analytics, Notification.
 - **Giao tiếp:** client gọi Gateway bằng REST; service gọi đồng bộ nhau bằng gRPC; bất đồng bộ và saga qua Kafka.
 - **Dữ liệu:** PostgreSQL, MongoDB, Elasticsearch, Redis, MinIO, SQLite.
-- **Bên ngoài và giám sát:** MoMo, Mail/SMS; Prometheus + Grafana cho metrics, Logstash + Elasticsearch + Kibana cho log.
+- **Bên ngoài và giám sát:** MoMo, Mail/SMS; SigNoz (OTLP) cho traces, metrics và logs. Elasticsearch chỉ để tìm kiếm sự kiện.
 
 ---
 

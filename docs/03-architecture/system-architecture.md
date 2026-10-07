@@ -18,14 +18,12 @@
 | Database | SQLite | sqflite 2.4.x | Lưu cục bộ trên Scanner App để check-in khi mất mạng |
 | Cache | Redis | 7.4.x | Phòng chờ, rate limit, giữ chỗ nguyên tử, cache đường đọc, bộ đếm check-in |
 | Event bus | Kafka | 3.9.x, chế độ KRaft | Giao tiếp bất đồng bộ giữa các service, điều phối saga |
-| Search và log | Elasticsearch | 8.18.x | Chỉ mục tìm kiếm ngữ nghĩa sự kiện và kho log tập trung |
-| Search và log | Logstash | 8.18.x | Thu thập, chuẩn hóa log từ các service rồi ghi vào Elasticsearch |
-| Search và log | Kibana | 8.18.x | Tra cứu và trực quan hóa log |
-| Giám sát | Prometheus | 3.5.x LTS | Thu thập metrics từ gateway và các service |
-| Giám sát | Grafana | 12.x | Dashboard và cảnh báo trên metrics |
+| Search | Elasticsearch | 8.18.x | Chỉ mục tìm kiếm ngữ nghĩa sự kiện của Catalog Service (không còn là kho log) |
+| Observability | SigNoz | Bản ổn định tại thời điểm cài đặt, do Foundry ghim | Nền tảng quan sát thống nhất: traces, metrics, logs, dashboard và cảnh báo. Gồm ClickHouse (kho telemetry), OTel Collector (nhận OTLP) và PostgreSQL (metadata nội bộ của SigNoz) |
+| Observability | OpenTelemetry Java agent | 2.x | Tự động thu traces, metrics, logs từ Spring Boot và gửi về SigNoz qua OTLP |
 | Object storage | MinIO | RELEASE.2025-09-07 | Lưu ảnh sự kiện và giấy tờ đã mã hóa |
 
-Phiên bản ghi theo dòng minor, bản vá lấy bản mới nhất của dòng đó tại thời điểm cài đặt. Elasticsearch, Logstash và Kibana luôn dùng cùng một phiên bản.
+
 
 ---
 
@@ -83,11 +81,8 @@ flowchart LR
         MailSms("Mail and SMS")
     end
 
-    subgraph OpsLayer["Giám sát"]
-        Prom("Prometheus")
-        Graf("Grafana")
-        Logstash("Logstash")
-        Kibana("Kibana")
+    subgraph OpsLayer["Observability"]
+        Signoz("SigNoz<br/>Traces, metrics, logs")
     end
 
     %% Client vào lớp biên
@@ -141,13 +136,9 @@ flowchart LR
     MoMo -.->|Webhook kết quả| Edge
     Notify -->|Email, SMS| MailSms
 
-    %% Giám sát
-    Prom -.->|Thu thập metrics| EdgeLayer
-    Prom -.->|Thu thập metrics| ServiceLayer
-    Prom -->|Nguồn dữ liệu| Graf
-    ServiceLayer -.->|Đẩy log| Logstash
-    Logstash -->|Ghi chỉ mục log| Search
-    Kibana -->|Truy vấn log| Search
+    %% Observability
+    EdgeLayer -.->|OTLP: traces, metrics, logs| Signoz
+    ServiceLayer -.->|OTLP: traces, metrics, logs| Signoz
 
     %% Màu nền nhạt, viền rõ
     classDef client fill:#e1f5fe,stroke:#03a9f4,stroke-width:2px,color:#01579b;
@@ -161,11 +152,11 @@ flowchart LR
     class Edge gateway;
     class Identity,Catalog,Booking,Payment,Ticket,Analytics,Notify service;
     class Kafka,Redis,Pg,Mongo,Search,Blob,Sqlite data;
-    class Prom,Graf,Logstash,Kibana,MoMo,MailSms external;
+    class Signoz,MoMo,MailSms external;
     class ClientLayer,EdgeLayer,ServiceLayer,DataLayer,BusLayer,ExtLayer,OpsLayer layer;
 ```
 
-Các service dùng chung một server PostgreSQL nhưng mỗi service sở hữu một database riêng, không truy cập chéo database của nhau. Nét liền là gọi đồng bộ, nét đứt là luồng bất đồng bộ. Client gọi vào API Gateway bằng REST; các service gọi đồng bộ lẫn nhau bằng gRPC và trao đổi bất đồng bộ qua Kafka.
+
 
 ---
 

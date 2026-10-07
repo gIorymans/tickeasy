@@ -1,6 +1,6 @@
 # Hướng dẫn kết nối hạ tầng dev
 
-Hạ tầng dev (PostgreSQL, MongoDB, Redis, Kafka, Elasticsearch, MinIO, Kibana, Grafana...) chạy trên một máy chủ chung. Máy chủ không mở port ra internet, bạn kết nối qua Tailscale (VPN miễn phí).
+Hạ tầng dev (PostgreSQL, MongoDB, Redis, Kafka, Elasticsearch, MinIO, SigNoz...) chạy trên một máy chủ chung. Máy chủ không mở port ra internet, bạn kết nối qua Tailscale (VPN miễn phí).
 
 ## 1. Cài đặt (một lần, khoảng 5 phút)
 
@@ -16,7 +16,7 @@ tailscale status      # phải thấy máy tickeasy-dev
 ping tickeasy-dev     # phải có phản hồi
 ```
 
-Rồi mở http://tickeasy-dev:3000 (Grafana, user `admin`). Vào được trang đăng nhập là thành công. Tới đây, bạn đã có thể connect database, redis,... và bắt đầu code dự án.
+Rồi mở http://tickeasy-dev:8080 (SigNoz). Vào được trang đăng nhập là thành công. Tới đây, bạn đã có thể connect database, redis,... và bắt đầu code dự án.
 
 **Lưu ý:** Không thấy `tickeasy-dev` hoặc ping không được: máy chủ có thể đang tắt để tiết kiệm chi phí. Nhắn người vận hành chạy `task start` (mất khoảng 2 phút).
 
@@ -31,11 +31,9 @@ Luôn dùng tên `tickeasy-dev`, không dùng IP.
 | Redis | `tickeasy-dev:6379` | chỉ cần mật khẩu |
 | Kafka | `tickeasy-dev:9094` | không xác thực |
 | Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
-| Logstash | `tickeasy-dev:5000` | TCP, mỗi dòng một JSON object |
 | MinIO | S3: `http://tickeasy-dev:9000`, console: `http://tickeasy-dev:9001` | user `tickeasy` |
-| Kibana |`http://tickeasy-dev:5601` | user `elastic` |
-| Grafana | `http://tickeasy-dev:3000` | user `admin` |
-| Prometheus | `http://tickeasy-dev:9090` | không xác thực |
+| SigNoz | `http://tickeasy-dev:8080` | tài khoản do người vận hành cấp |
+| SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây. OTel Java agent 2.x mặc định dùng HTTP: dùng cổng 4318, hoặc đặt `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` nếu dùng cổng 4317 |
 
 **Lưu ý:** Mọi connect sử dụng host và username ở trên (nếu xác thực), password sẽ do người vận hành cung cấp. (password trong `/infra/compose/.env` chỉ phục vụ khi chạy hạ tầng dưới local, không có ý nghĩa khi kết nối từ xa)
 

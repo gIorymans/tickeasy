@@ -8,7 +8,7 @@
 
 | # | Quyết định | Trạng thái | Ngày |
 |---|-----------|-----------|------|
-| | _Chưa có ADR nào_ | | |
+| 0001 | [Dùng SigNoz thay ELK và Prometheus/Grafana](0001-signoz-observability.md) | Accepted | 2026-10-07 |
 
 ---
 
