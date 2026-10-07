@@ -15,21 +15,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
         ErrorCode errorCode = ex.getErrorCode();
-        ApiResponse<Void> response = ApiResponse.error(errorCode.getCode(), ex.getMessage());
+        ApiResponse<Void> response = ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
         return ResponseEntity.status(errorCode.getStatus()).body(response);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleResourceNotFoundException(ResourceNotFoundException ex) {
         ErrorCode errorCode = ex.getErrorCode();
-        ApiResponse<Void> response = ApiResponse.error(errorCode.getCode(), ex.getMessage());
+        ApiResponse<Void> response = ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
         return ResponseEntity.status(errorCode.getStatus()).body(response);
     }
 
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnauthorizedException(UnauthorizedException ex) {
         ErrorCode errorCode = ex.getErrorCode();
-        ApiResponse<Void> response = ApiResponse.error(errorCode.getCode(), ex.getMessage());
+        ApiResponse<Void> response = ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
         return ResponseEntity.status(errorCode.getStatus()).body(response);
     }
 
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
         try {
             errorCode = ErrorCode.valueOf(enumKey);
         } catch (IllegalArgumentException e) {
-            ApiResponse<Void> response = ApiResponse.error(ErrorCode.VALIDATION_ERROR.getCode(), enumKey);
+            ApiResponse<Void> response = ApiResponse.error(ErrorCode.VALIDATION_ERROR.getStatus(), ErrorCode.VALIDATION_ERROR.getCode(), enumKey);
             return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus()).body(response);
         }
 
@@ -54,6 +54,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
         ApiResponse<Void> response = ApiResponse.error(
+                ErrorCode.INTERNAL_ERROR.getStatus(),
                 ErrorCode.INTERNAL_ERROR.getCode(),
                 ErrorCode.INTERNAL_ERROR.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);

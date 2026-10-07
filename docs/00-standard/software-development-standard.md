@@ -101,6 +101,20 @@
 - Responsive chỉ áp dụng cho trang web dành cho khách hàng: layout phải chạy đúng ở tối thiểu 2 breakpoint — mobile (\~375px, desktop (\~1280px).
 - Tuyệt đối không được đang xen tiếng việt và tiếng anh trên giao diện. (Trừ khi đó là tên riêng, hoặc tên miền...)
 
+**2.13. gRPC Client Convention**
+
+- Sử dụng Adapter bắt buộc: Khi thực hiện gọi gRPC sang các service khác, tuyệt đối không được nhúng trực tiếp `Stub` vào các class ở tầng `@Service`. Bắt buộc phải tạo class Adapter và class này phải kế thừa `BaseGrpcClient`. Lời gọi gRPC phải được bọc trong hàm `executeGrpc()`.
+- Ví dụ chuẩn: 
+  ```java
+  @Component
+  public class TicketGrpcAdapter extends BaseGrpcClient {
+      public TicketDTO buyTicket(Request request) {
+          return executeGrpc(() -> ticketStub.buyTicket(request));
+      }
+  }
+  ```
+- Mục đích: Tách biệt hoàn toàn tầng logic (Service) khỏi gRPC, đồng thời đảm bảo các lỗi từ service đích được tự động bóc tách thành `BusinessException`.
+- Enforcement (ArchUnit): Dự án sử dụng ArchUnit để kiểm tra ràng buộc này. Bất kỳ class nào khai báo field gRPC Stub mà không kế thừa `BaseGrpcClient` (hoặc nhúng sai lớp) sẽ báo lỗi đỏ và chặn quá trình build code.
 ---
 
 ## 3. Documentation
