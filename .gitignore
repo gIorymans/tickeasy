@@ -21,3 +21,102 @@ secrets.*.yaml
 # OS / editor
 .DS_Store
 Thumbs.db
+# ─────────────────────────────────────────────────────────────
+# Tickeasy .gitignore
+# Java · Maven · Spring Boot · IntelliJ · VS Code · Docker · Env
+# ─────────────────────────────────────────────────────────────
+
+### ── Java ──────────────────────────────────────────────────
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+### ── Maven ─────────────────────────────────────────────────
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+### ── Gradle (in case) ──────────────────────────────────────
+.gradle/
+build/
+
+### ── Spring Boot ───────────────────────────────────────────
+*.log
+spring-shell.log
+
+### ── IntelliJ IDEA ─────────────────────────────────────────
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+cmake-build-*/
+
+### ── Eclipse ───────────────────────────────────────────────
+.classpath
+.project
+.settings/
+bin/
+
+### ── VS Code ───────────────────────────────────────────────
+.vscode/
+*.code-workspace
+
+### ── macOS ─────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+### ── Windows ───────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+### ── Linux ─────────────────────────────────────────────────
+*~
+
+### ── Docker ────────────────────────────────────────────────
+# Don't ignore Dockerfiles or docker-compose files themselves
+# Ignore runtime data
+docker-data/
+
+### ── Environment / Secrets ─────────────────────────────────
+.env
+.env.*
+!.env.example
+
+### ── Logs ──────────────────────────────────────────────────
+logs/
+*.log
+
+### ── Terraform / IaC (future-proof) ───────────────────────
+.terraform/
+*.tfstate
+*.tfstate.*
+
+### ── Node (docs tooling, pre-commit, etc.) ────────────────
+node_modules/
+npm-debug.log
+yarn-error.log
+
+### ── Misc ──────────────────────────────────────────────────
+*.swp
+*.swo
+*.bak
+*.tmp
+*.orig
