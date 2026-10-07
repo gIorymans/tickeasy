@@ -1,6 +1,6 @@
 ---
 name: docs-writing
-description: Quy tắc viết tài liệu markdown (.md) cho dự án Tickeasy. Dùng khi tạo hoặc chỉnh sửa bất kỳ tài liệu markdown nào trong docs/, hoặc khi vẽ sơ đồ mermaid trong tài liệu.
+description: Quy tắc viết tài liệu markdown (.md) cho dự án Tickeasy. Chỉ dùng skill này khi được yêu cầu, phạm vi áp dụng chỉ trong thư mục /docs
 ---
 
 Luôn viết tài liệu theo quy tắc sau:

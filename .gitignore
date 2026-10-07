@@ -1,0 +1,23 @@
+# Terraform / OpenTofu
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+crash.log
+*.tfplan
+tfplan
+*.tfvars
+!*.tfvars.example
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*.yaml
+!secrets.*.enc.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db

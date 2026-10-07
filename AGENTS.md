@@ -14,6 +14,29 @@
 
 ## 2. Lệnh thực tế
 
+Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ thư mục gốc, cần PowerShell trên Windows:
+
+- `task up`, `task stop`, `task start`, `task destroy`: dựng, dừng, bật, xóa máy chủ dev trên AWS. `task deploy` đẩy thay đổi trong `infra/compose` lên máy chủ. `task local:up` và `task local:down` chạy stack trên Docker Desktop.
+- Không tự chạy `task up`, `task start` hay `task destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu.
+- Bẫy: Git Bash tự đổi `/opt/...` thành đường dẫn Windows, đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`. MongoDB 8.0 không chạy trên Linux kernel từ 6.19 nên compose có `GLIBC_TUNABLES` (xem comment trong `compose.yaml`).
+
+Địa chỉ dịch vụ dev (host `tickeasy-dev`, cần bật Tailscale; chạy local thì thay bằng `localhost`):
+
+| Dịch vụ | Địa chỉ | Tài khoản |
+|---|---|---|
+| PostgreSQL | `tickeasy-dev:5432` | user `tickeasy`; database `identity`, `catalog`, `booking`, `payment`, `ticketing`, `analytics`, `notification` |
+| MongoDB | `tickeasy-dev:27017` | user `tickeasy`, `authSource=admin` |
+| Redis | `tickeasy-dev:6379` | chỉ mật khẩu |
+| Kafka | `tickeasy-dev:9094` | không xác thực |
+| Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
+| Logstash | `tickeasy-dev:5000` | TCP, mỗi dòng một JSON object, vào index `tickeasy-logs-*` |
+| MinIO | S3 `http://tickeasy-dev:9000`, console `:9001` | user `tickeasy` |
+| Kibana | `http://tickeasy-dev:5601` | user `elastic` |
+| Grafana | `http://tickeasy-dev:3000` | user `admin` |
+| Prometheus | `http://tickeasy-dev:9090` | không xác thực |
+
+Mật khẩu do người vận hành cấp
+
 
 
 ## 3. Kiến trúc mức cao
