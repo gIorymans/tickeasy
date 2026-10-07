@@ -1,0 +1,16 @@
+# SigNoz deployment spec for Foundry (foundryctl). Regenerate the files in pours/ after any change:
+#   foundryctl forge -f casting.yaml -p pours --no-ledger --no-updater
+# Images are pinned on purpose: Foundry defaults to :latest. Set `image:` (a `version:` field is ignored).
+apiVersion: v1alpha1
+metadata:
+  name: signoz
+spec:
+  deployment:
+    mode: docker
+    flavor: compose
+  signoz:
+    spec:
+      image: signoz/signoz:v0.145.0
+  ingester:
+    spec:
+      image: signoz/signoz-otel-collector:v0.144.12
