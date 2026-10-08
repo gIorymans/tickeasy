@@ -32,7 +32,7 @@ Luôn dùng tên `tickeasy-dev`, không dùng IP.
 | Kafka | `tickeasy-dev:9094` | không xác thực |
 | Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
 | MinIO | S3: `http://tickeasy-dev:9000`, console: `http://tickeasy-dev:9001` | user `tickeasy` |
-| SigNoz | `http://tickeasy-dev:8080` | tài khoản do người vận hành cấp |
+| SigNoz | `http://tickeasy-dev:8080` | `nguyen.tan.engr@gmail.com` |
 | SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây. OTel Java agent 2.x mặc định dùng HTTP: dùng cổng 4318, hoặc đặt `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` nếu dùng cổng 4317 |
 
 **Lưu ý:** Mọi connect sử dụng host và username ở trên (nếu xác thực), password sẽ do người vận hành cung cấp. (password trong `/infra/compose/.env` chỉ phục vụ khi chạy hạ tầng dưới local, không có ý nghĩa khi kết nối từ xa)
