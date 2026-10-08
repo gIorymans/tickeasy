@@ -14,7 +14,7 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 | Kafka | `tickeasy-dev:9094` | không xác thực |
 | Elasticsearch | `http://tickeasy-dev:9200` | user `elastic` |
 | MinIO | S3 `http://tickeasy-dev:9000`, console `:9001` | user `tickeasy` |
-| SigNoz | UI `http://tickeasy-dev:8080` | tài khoản admin tạo lần đầu trên giao diện |
+| SigNoz | UI `http://tickeasy-dev:8080` | user `nguyen.tan.engr@gmail.com` |
 | SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây |
 
 
