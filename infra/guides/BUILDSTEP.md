@@ -7,7 +7,7 @@ Mô hình: OpenTofu tạo VM, cloud-init cài Docker và Tailscale, Docker Compo
 ## Quyết định đã chốt
 
 - Cloud: **AWS**, profile CLI `tickeasy-terraform` (user IAM `terraform-tickeasy`, chỉ có quyền `ec2:*` trong một region).
-- VM: `t3.xlarge` (4 vCPU, 16 GB RAM), ổ data EBS gp3 100 GB, region `ap-southeast-1`. Region phải khớp `aws:RequestedRegion` trong policy IAM.
+- VM: `t3.large` (2 vCPU, 8 GB RAM), ổ data EBS gp3 20 GB, region `ap-southeast-1`. Region phải khớp `aws:RequestedRegion` trong policy IAM.
 - Truy cập: Tailscale gói Personal (miễn phí, tối đa 6 user). Không dùng Elastic IP, không cần domain.
 - VM dùng auth key **không ephemeral**, gắn tag, để không tốn quỹ 1.000 phút ephemeral/tháng.
 - Terraform state để local (chỉ một người vận hành).
