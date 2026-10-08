@@ -1,6 +1,6 @@
 # Hạ tầng dev (ngữ cảnh cho agent)
 
-Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.xlarge`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
+Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.large`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
 
 Địa chỉ và tài khoản từng dịch vụ: 
 
@@ -40,7 +40,6 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 ## Quy tắc cho agent
 
 - Không chạy `task up`, `start`, `deploy`, `destroy` khi chưa được yêu cầu: chúng tốn tiền hoặc xóa dữ liệu. Chỉ `task status` và đọc file là an toàn.
-- Không đọc, in hay commit: `terraform/secrets.auto.tfvars`, `terraform/terraform.tfstate*`, mọi file `.env`. Mật khẩu dịch vụ do người vận hành cấp, không tự đoán.
 - Sửa `compose/` hoặc `signoz/` xong cần `task deploy` mới có hiệu lực trên máy chủ. Phiên bản dịch vụ bám [system-architecture.md](../docs/03-architecture/system-architecture.md).
 - Đổi phiên bản SigNoz: sửa `image:` trong `signoz/casting.yaml`, chạy lại `foundryctl forge -f casting.yaml -p pours`, xem diff `pours/` rồi deploy. Không sửa tay trong `pours/`.
 - Comment trong file cấu hình viết bằng tiếng Anh.

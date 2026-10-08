@@ -10,7 +10,7 @@ variable "aws_profile" {
 
 variable "instance_type" {
   type    = string
-  default = "t3.xlarge"
+  default = "t3.large"
 }
 
 variable "root_volume_gb" {
@@ -20,7 +20,7 @@ variable "root_volume_gb" {
 
 variable "data_volume_gb" {
   type    = number
-  default = 100
+  default = 20
 }
 
 # Name the server gets on the tailnet (MagicDNS).
