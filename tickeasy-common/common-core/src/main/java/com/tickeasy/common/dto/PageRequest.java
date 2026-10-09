@@ -9,12 +9,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PageRequest {
-    @Min(value = 0, message = "INVALID_PAGE_INDEX")
-    private int page = 0;
+  @Min(value = 0, message = "INVALID_PAGE_INDEX")
+  private int page = 0;
 
-    @Min(value = 1, message = "INVALID_PAGE_SIZE")
-    private int size = 10;
+  @Min(value = 1, message = "INVALID_PAGE_SIZE")
+  private int size = 10;
 
-    private String sortBy = "createdAt";
-    private String sortDirection = "DESC";
+  private String sortBy = "createdAt";
+  private String sortDirection = "DESC";
 }

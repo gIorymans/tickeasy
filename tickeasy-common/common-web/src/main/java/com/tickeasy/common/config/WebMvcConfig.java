@@ -8,15 +8,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
-    private final HeaderAuthInterceptor headerAuthInterceptor;
+  private final HeaderAuthInterceptor headerAuthInterceptor;
 
-    public WebMvcConfig(HeaderAuthInterceptor headerAuthInterceptor) {
-        this.headerAuthInterceptor = headerAuthInterceptor;
-    }
+  public WebMvcConfig(HeaderAuthInterceptor headerAuthInterceptor) {
+    this.headerAuthInterceptor = headerAuthInterceptor;
+  }
 
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(headerAuthInterceptor)
-                .addPathPatterns("/**");
-    }
+  @Override
+  public void addInterceptors(InterceptorRegistry registry) {
+    registry.addInterceptor(headerAuthInterceptor).addPathPatterns("/**");
+  }
 }

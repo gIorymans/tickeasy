@@ -10,20 +10,29 @@
     </parent>
     <artifactId>common-kafka</artifactId>
     <packaging>jar</packaging>
-    
+
     <name>Tickeasy Common Kafka</name>
     <description>Kafka Events and Configurations</description>
-    
+
     <dependencies>
         <dependency>
             <groupId>com.tickeasy</groupId>
             <artifactId>common-core</artifactId>
             <version>${project.version}</version>
         </dependency>
-        
+
         <dependency>
             <groupId>org.springframework.kafka</groupId>
             <artifactId>spring-kafka</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
         </dependency>
     </dependencies>
 </project>
