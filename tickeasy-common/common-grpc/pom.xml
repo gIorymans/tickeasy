@@ -10,20 +10,24 @@
     </parent>
     <artifactId>common-grpc</artifactId>
     <packaging>jar</packaging>
-    
+
     <name>Tickeasy Common gRPC</name>
     <description>gRPC Interceptors and Utils</description>
-    
+
     <dependencies>
         <dependency>
             <groupId>com.tickeasy</groupId>
             <artifactId>common-core</artifactId>
             <version>${project.version}</version>
         </dependency>
-        
+
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-stub</artifactId>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>

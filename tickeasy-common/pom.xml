@@ -24,6 +24,7 @@
         <module>common-kafka</module>
         <module>common-grpc</module>
         <module>common-observability</module>
+        <module>common-redis</module>
     </modules>
 
 

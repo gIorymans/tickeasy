@@ -6,16 +6,21 @@ spring:
     name: identity-service
   profiles:
     active: dev
+  config:
+    import:
+      - classpath:application-observability.yml
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/tickeasy_identity
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/identity
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  # kafka:
+  #   bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -24,6 +29,11 @@ spring:
 grpc:
   server:
     port: 9091
+
+jwt:
+  secret: ${JWT_SECRET:aVeryLongSecretKeyForJwtAuthenticationInTickeasyApp}
+  expiration-ms: ${JWT_EXPIRATION_MS:900000} # 15 min
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 days
 
 management:
   endpoints:
