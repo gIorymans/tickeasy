@@ -48,4 +48,3 @@ logging:
   level:
     root: INFO
     com.tickeasy: DEBUG
-  config: classpath:logback-base.xml
