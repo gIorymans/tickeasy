@@ -21,3 +21,46 @@ secrets.*.yaml
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Java / Maven build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+hs_err_pid*
+replay_pid*
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+out/
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# Node.js (Frontend Next.js)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Next.js build output
+frontend/.next/
+frontend/out/
+frontend/.vercel
+
+# Flutter / Dart (Scanner App)
+build/
+.dart_tool/
+.packages
+*.g.dart
