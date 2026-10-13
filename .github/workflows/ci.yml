@@ -24,65 +24,67 @@ jobs:
         with:
           filters: |
             common:
-              - 'tickeasy-common/**'
+              - 'libs/tickeasy-common/**'
+            contracts:
+              - 'libs/tickeasy-contracts/**'
             api-gateway:
-              - 'api-gateway/**'
+              - 'services/api-gateway/**'
             identity:
-              - 'identity-service/**'
+              - 'services/identity/**'
             catalog:
-              - 'catalog-service/**'
+              - 'services/catalog/**'
             booking:
-              - 'booking-service/**'
+              - 'services/booking/**'
             payment:
-              - 'payment-service/**'
+              - 'services/payment/**'
             ticketing:
-              - 'ticketing-service/**'
+              - 'services/ticketing/**'
             analytics:
-              - 'analytics-service/**'
+              - 'services/analytics/**'
             notification:
-              - 'notification-service/**'
+              - 'services/notification/**'
             frontend:
-              - 'frontend/**'
+              - 'apps/web/**'
 
       - name: Build All (if common changed)
-        if: steps.filter.outputs.common == 'true'
+        if: steps.filter.outputs.common == 'true' || steps.filter.outputs.contracts == 'true'
         run: mvn verify
 
       - name: Build and Test api-gateway
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.api-gateway == 'true'
-        run: mvn verify -pl api-gateway -am
+        run: mvn verify -pl services/api-gateway -am
 
       - name: Build and Test identity-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.identity == 'true'
-        run: mvn verify -pl identity-service -am
+        run: mvn verify -pl services/identity -am
 
       - name: Build and Test catalog-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.catalog == 'true'
-        run: mvn verify -pl catalog-service -am
+        run: mvn verify -pl services/catalog -am
 
       - name: Build and Test booking-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.booking == 'true'
-        run: mvn verify -pl booking-service -am
+        run: mvn verify -pl services/booking -am
 
       - name: Build and Test payment-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.payment == 'true'
-        run: mvn verify -pl payment-service -am
+        run: mvn verify -pl services/payment -am
 
       - name: Build and Test ticketing-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.ticketing == 'true'
-        run: mvn verify -pl ticketing-service -am
+        run: mvn verify -pl services/ticketing -am
 
       - name: Build and Test analytics-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.analytics == 'true'
-        run: mvn verify -pl analytics-service -am
+        run: mvn verify -pl services/analytics -am
 
       - name: Build and Test notification-service
         if: steps.filter.outputs.common == 'false' && steps.filter.outputs.notification == 'true'
-        run: mvn verify -pl notification-service -am
+        run: mvn verify -pl services/notification -am
 
       - name: Build and Lint Frontend
         if: steps.filter.outputs.frontend == 'true'
-        working-directory: ./frontend
+        working-directory: ./apps/web
         run: |
           npm install
           npm run lint

@@ -8,7 +8,14 @@
 
 - Tài liệu standard, requirement, business và kiến trúc tổng thể đã chốt, là nguồn sự thật. Không tự sửa các tài liệu này khi chưa được yêu cầu;
 - Bản đồ tài liệu: [docs/README.md](docs/README.md). Đọc tài liệu liên quan trước khi làm, không suy diễn nghiệp vụ.
-- Cây thư mục: <BỔ SUNG SAU>
+- Cây thư mục chính:
+  - `apps/web`: Web App (Next.js).
+  - `services/api-gateway`: API Gateway.
+  - `services/{identity,catalog,booking,payment,ticketing,analytics,notification}`: các Spring Boot service nghiệp vụ.
+  - `libs/tickeasy-common`: thư viện Java dùng chung (`common-core`, `common-web`, `common-jpa`, `common-kafka`, `common-grpc`, `common-redis`, `common-observability`).
+  - `libs/tickeasy-contracts`: chỗ đặt contract dùng chung sau này (`api-contracts`, `event-contracts`).
+  - `infra`: hạ tầng dev/deploy.
+  - `docs`: tài liệu chuẩn, requirement, business, kiến trúc, ADR.
 
 ---
 

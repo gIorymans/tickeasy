@@ -24,15 +24,15 @@
 
     <!-- ==================== Modules ==================== -->
     <modules>
-        <module>tickeasy-common</module>
-        <module>api-gateway</module>
-        <module>identity-service</module>
-        <module>catalog-service</module>
-        <module>booking-service</module>
-        <module>payment-service</module>
-        <module>ticketing-service</module>
-        <module>analytics-service</module>
-        <module>notification-service</module>
+        <module>libs/tickeasy-common</module>
+        <module>services/api-gateway</module>
+        <module>services/identity</module>
+        <module>services/catalog</module>
+        <module>services/booking</module>
+        <module>services/payment</module>
+        <module>services/ticketing</module>
+        <module>services/analytics</module>
+        <module>services/notification</module>
     </modules>
 
     <!-- ==================== Properties ==================== -->
@@ -136,22 +136,12 @@
             </dependency>
             <dependency>
                 <groupId>com.tickeasy</groupId>
-                <artifactId>common-security</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.tickeasy</groupId>
                 <artifactId>common-kafka</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.tickeasy</groupId>
                 <artifactId>common-grpc</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.tickeasy</groupId>
-                <artifactId>common-logging</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
