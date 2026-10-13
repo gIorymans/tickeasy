@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog/Dockerfile
+    ports:
+      - "8082:8082"
+      - "9092:9092"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: services/booking/Dockerfile
+    ports:
+      - "8083:8083"
+      - "9093:9093"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+    ports:
+      - "8084:8084"
+      - "9094:9094"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  ticketing-service:
+    build:
+      context: .
+      dockerfile: services/ticketing/Dockerfile
+    ports:
+      - "8085:8085"
+      - "9095:9095"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+    ports:
+      - "8086:8086"
+      - "9096:9096"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    ports:
+      - "8087:8087"
+      - "9097:9097"
+    env_file:
+      - .env
+    networks:
+      - tickeasy-network
+    restart: unless-stopped
+
+networks:
+  tickeasy-network:
+    driver: bridge

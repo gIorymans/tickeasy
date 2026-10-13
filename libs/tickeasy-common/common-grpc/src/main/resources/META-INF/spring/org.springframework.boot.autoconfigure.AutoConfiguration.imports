@@ -1,0 +1,2 @@
+com.tickeasy.common.grpc.ErrorMappingInterceptor
+com.tickeasy.common.grpc.LoggingInterceptor

@@ -1,0 +1,13 @@
+.git
+.gitignore
+.dockerignore
+docs/
+target/
+**/target/
+*.md
+.idea/
+.vscode/
+.env
+node_modules/
+**/node_modules/
+**/.next/
