@@ -4,7 +4,7 @@ services:
   api-gateway:
     build:
       context: .
-      dockerfile: api-gateway/Dockerfile
+      dockerfile: services/api-gateway/Dockerfile
     ports:
       - "8080:8080"
     env_file:
@@ -16,7 +16,7 @@ services:
   identity-service:
     build:
       context: .
-      dockerfile: identity-service/Dockerfile
+      dockerfile: services/identity/Dockerfile
     ports:
       - "8081:8081"
       - "9091:9091"
@@ -29,7 +29,7 @@ services:
   catalog-service:
     build:
       context: .
-      dockerfile: catalog-service/Dockerfile
+      dockerfile: services/catalog/Dockerfile
     ports:
       - "8082:8082"
       - "9092:9092"
@@ -42,7 +42,7 @@ services:
   booking-service:
     build:
       context: .
-      dockerfile: booking-service/Dockerfile
+      dockerfile: services/booking/Dockerfile
     ports:
       - "8083:8083"
       - "9093:9093"
@@ -55,7 +55,7 @@ services:
   payment-service:
     build:
       context: .
-      dockerfile: payment-service/Dockerfile
+      dockerfile: services/payment/Dockerfile
     ports:
       - "8084:8084"
       - "9094:9094"
@@ -68,7 +68,7 @@ services:
   ticketing-service:
     build:
       context: .
-      dockerfile: ticketing-service/Dockerfile
+      dockerfile: services/ticketing/Dockerfile
     ports:
       - "8085:8085"
       - "9095:9095"
@@ -81,7 +81,7 @@ services:
   analytics-service:
     build:
       context: .
-      dockerfile: analytics-service/Dockerfile
+      dockerfile: services/analytics/Dockerfile
     ports:
       - "8086:8086"
       - "9096:9096"
@@ -94,7 +94,7 @@ services:
   notification-service:
     build:
       context: .
-      dockerfile: notification-service/Dockerfile
+      dockerfile: services/notification/Dockerfile
     ports:
       - "8087:8087"
       - "9097:9097"

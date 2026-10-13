@@ -22,17 +22,17 @@ repos:
         language: system
         files: \.java$
         pass_filenames: false
-      
+
       - id: architecture-test
         name: Grpc Architecture Test
-        entry: mvn test -pl tickeasy-common/common-grpc -Dtest=GrpcArchitectureTest
+        entry: mvn test -pl libs/tickeasy-common/common-grpc -Dtest=GrpcArchitectureTest
         language: system
         files: \.java$
         pass_filenames: false
-      
+
       - id: frontend-lint
         name: Frontend Lint (Next.js)
-        entry: npm --prefix frontend run lint
+        entry: npm --prefix apps/web run lint
         language: system
-        files: ^frontend/.*\.(ts|tsx|js|jsx)$
+        files: ^apps/web/.*\.(ts|tsx|js|jsx)$
         pass_filenames: false

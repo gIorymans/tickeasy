@@ -1,0 +1,16 @@
+FROM maven:3.9-eclipse-temurin-21-alpine AS builder
+WORKDIR /app
+
+COPY pom.xml .
+COPY libs libs
+COPY services services
+
+RUN mvn -B package -pl services/booking -am -DskipTests
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=builder /app/services/booking/target/*.jar app.jar
+
+EXPOSE 8083 9093
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

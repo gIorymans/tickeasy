@@ -36,9 +36,9 @@ Build toàn bộ dự án:
 mvn clean package -DskipTests
 ```
 
-Build một service cụ thể cùng với các dependencies (ví dụ `tickeasy-common`):
+Build một service cụ thể cùng với các dependencies (ví dụ `libs/tickeasy-common`):
 ```bash
-mvn -pl api-gateway -am clean package
+mvn -pl services/api-gateway -am clean package
 ```
 
 ## 5. Port Assignment
