@@ -24,7 +24,7 @@ Mỗi vé chỉ được check-in thành công **đúng một lần**. Sau khi q
 
 Khi nhân viên soát vé quét mã QR, hệ thống trả về một trong các kết quả sau:
 *   **Hợp lệ (Thành công):** Vé đúng sự kiện, đúng suất diễn, chưa sử dụng, và nằm trong thời gian cho phép check-in.
-*   **Vé đã sử dụng:** Vé đã được quét thành công trước đó. Trả về thông tin thời gian cổng đã quét lần đầu.
+*   **Vé đã sử dụng:** Vé đã được quét thành công trước đó. Trả về thời điểm check-in thành công lần đầu.
 *   **Sai sự kiện:** Vé thuộc về một sự kiện khác hoàn toàn (không nằm trong sự kiện mà nhân viên đang cấu hình trên máy quét).
 *   **Sai suất diễn:** Vé đúng sự kiện, nhưng khác với suất diễn đang được chọn trên máy quét (ví dụ: khách cầm vé suất tối chủ nhật đi nhầm vào suất tối thứ bảy). Được tách riêng thành một lỗi cụ thể để nhân viên dễ dàng hướng dẫn khách hàng.
 *   **Vé không tồn tại / QR không hợp lệ:** Mã QR không do Tickeasy cấp phát hoặc mã QR động đã hết hạn.
@@ -46,7 +46,7 @@ Hệ thống sẽ hiển thị danh sách các vé hợp lệ của số điện
 
 **3.2. Xử lý xung đột khi đồng bộ (Conflict Resolution)**
 
-Trong chế độ offline, có thể xảy ra trường hợp một người dùng chụp ảnh mã QR và đưa cho nhiều người cùng quét ở các cổng (thiết bị) khác nhau.
+Trong chế độ offline, có thể xảy ra trường hợp một người dùng chụp ảnh mã QR và đưa cho nhiều người cùng quét trên các thiết bị soát vé khác nhau.
 Tickeasy sử dụng quy tắc **"Thiết bị ghi nhận sớm nhất thắng" (First-Scan Wins)** để xử lý xung đột khi các thiết bị online trở lại và đồng bộ dữ liệu lên server:
 1. Mỗi lượt quét offline đều được thiết bị gắn một **dấu thời gian (timestamp)** chính xác đến mili-giây.
 2. Khi các thiết bị đồng bộ lịch sử quét lên server, server sẽ sắp xếp tất cả các lượt quét theo thứ tự thời gian.
