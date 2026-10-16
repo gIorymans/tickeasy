@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu Ticketing Service
 
-> Tài liệu mô tả thiết kế cơ sở dữ liệu cho Ticketing Service, bao gồm vé điện tử trên PostgreSQL, nhật ký quét và check-in tại cổng, cùng bộ đếm check-in thời gian thực trên Redis.
+> Tài liệu mô tả thiết kế cơ sở dữ liệu cho Ticketing Service, bao gồm vé điện tử trên PostgreSQL, nhật ký quét và check-in, cùng bộ đếm check-in thời gian thực trên Redis.
 
 ---
 
@@ -11,7 +11,6 @@
 | `tickets` | Vé điện tử đã phát hành, khóa bảo mật QR và thông tin tra cứu thủ công |
 | `checkin_scans` | Nhật ký mọi lượt quét QR và check-in thủ công, hỗ trợ đồng bộ offline |
 | `checkin_count:{sessionId}` (Redis) | Bộ đếm tổng số vé đã check-in theo suất diễn |
-| `checkin_gate_count:{sessionId}:{gateName}` (Redis) | Bộ đếm lưu lượng khách theo từng cổng |
 
 ---
 
@@ -47,7 +46,6 @@ Ghi nhận mọi lượt quét QR và check-in thủ công, phục vụ truy v�
 | `id` | uuid | Có | Khóa chính |
 | `ticket_id` | uuid | Có | Khóa ngoại |
 | `staff_account_id` | uuid | Có | Nhân viên thực hiện quét/check-in (lấy từ JWT) |
-| `gate_name` | varchar(50) | Không | Cổng soát vé (Cổng A, Cổng B, Khán đài VIP...) |
 | `method` | varchar(20) | Có | `QR_SCAN`, `MANUAL` |
 | `scanned_at` | timestamptz | Có | Thời điểm quét thực tế tại thiết bị, dùng cho First-Scan-Wins |
 | `result` | varchar(50) | Có | `ACCEPTED`, `ALREADY_CHECKED_IN`, `WRONG_SESSION`, `INVALID`... |
@@ -61,7 +59,6 @@ Lưu bộ đếm check-in thời gian thực trên Redis phục vụ dashboard c
 | Key | Kiểu dữ liệu | TTL | Ý nghĩa |
 |---|---|---|---|
 | `checkin_count:{sessionId}` | Counter | Không | Tổng số vé đã check-in theo suất, tăng `INCR` mỗi lượt có `result = 'ACCEPTED'` |
-| `checkin_gate_count:{sessionId}:{gateName}` | Counter | Không | Lưu lượng khách đi qua từng cổng soát vé |
 
 ---
 
