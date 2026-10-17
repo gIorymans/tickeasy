@@ -94,3 +94,18 @@ export interface EventSummary {
   /** Upcoming sessions besides the nearest one, shown as "+N". */
   extraSessionCount: number;
 }
+
+/**
+ * Gateway payload for one keyword suggestion: a published event whose name matches
+ * what the buyer is typing. Assumed endpoint, not yet described in the architecture docs.
+ */
+export interface EventSuggestionDto {
+  id: string;
+  name: LocalizedTextDto;
+}
+
+/** Keyword suggestion localized for the current UI language. */
+export interface KeywordSuggestion {
+  id: string;
+  text: string;
+}

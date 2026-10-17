@@ -11,7 +11,14 @@ import { EventPrice } from "./event-price";
  * clamped to two lines, venue · city and the starting price or sale state.
  * On phones the name and venue span below the poster so long names stay readable.
  */
-export function EventRow({ event }: { event: EventSummary }) {
+export function EventRow({
+  event,
+  isAboveFold = false,
+}: {
+  event: EventSummary;
+  /** Load the poster eagerly; only for a row visible in the first viewport (LCP candidate). */
+  isAboveFold?: boolean;
+}) {
   const { describeDate } = useEventFormatters();
   const date = event.nextSessionStartsAt ? describeDate(event.nextSessionStartsAt) : null;
 
@@ -27,6 +34,7 @@ export function EventRow({ event }: { event: EventSummary }) {
         bannerUrl={event.bannerUrl}
         categoryName={event.categoryName}
         sizes="(min-width: 768px) 200px, 112px"
+        isAboveFold={isAboveFold}
         className="col-start-2 row-start-1 self-start md:row-span-3"
       />
       <div className="col-start-3 row-start-1 self-start md:row-start-3">

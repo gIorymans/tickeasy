@@ -12,6 +12,8 @@ export interface EventDateLabels {
   stubMeta: string;
   /** e.g. "T7, 18/10/2026" or "Sat, 18 Oct 2026". */
   longDate: string;
+  /** e.g. "18/10/2026" or "18 Oct 2026". */
+  shortDate: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function useEventFormatters() {
       day: String(parts.day),
       stubMeta: tEvents("dateStubMeta", values),
       longDate: tEvents("longDate", values),
+      shortDate: tEvents("shortDate", values),
     };
   };
 

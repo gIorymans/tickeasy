@@ -2,16 +2,26 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 
 const MOCK_LATENCY_MS = 300;
 
-/** Simulates gateway latency so loading states are exercised in mock mode. */
-export function withMockLatency<T>(produce: () => T): Promise<T> {
+/**
+ * Simulates gateway latency so loading states are exercised in mock mode.
+ * @param signal aborts the simulated request the way `fetch` does, rejecting with `AbortError`
+ */
+export function withMockLatency<T>(produce: () => T, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
-    setTimeout(() => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Mock request aborted", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
       try {
         resolve(produce());
       } catch (error) {
         reject(error);
       }
     }, MOCK_LATENCY_MS);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
   });
 }
 

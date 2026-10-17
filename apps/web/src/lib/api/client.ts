@@ -36,6 +36,8 @@ export async function apiRequest<TData, TMeta = Record<string, never>>(
       headers: { Accept: "application/json", ...init.headers },
     });
   } catch (cause) {
+    // A cancelled request is not a failure: rethrow as-is so callers (React Query) can ignore it.
+    if (init.signal?.aborted) throw cause;
     throw new ApiError(API_ERROR_CODES.network, String(cause), 0);
   }
 
@@ -43,7 +45,10 @@ export async function apiRequest<TData, TMeta = Record<string, never>>(
     return { data: null as TData, meta: {} as TMeta };
   }
 
-  const body: unknown = await response.json().catch(() => null);
+  const body: unknown = await response.json().catch((cause: unknown) => {
+    if (init.signal?.aborted) throw cause;
+    return null;
+  });
 
   if (!response.ok) {
     if (isErrorBody(body)) {

@@ -1,12 +1,16 @@
 import { API_PATHS, FEATURED_EVENTS_LIMIT, IS_MOCK_API, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
+import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
+import { resolveDateBounds } from "@/lib/search/date-range";
 import {
   mockGetCategories,
   mockGetCities,
+  mockGetEventSuggestions,
   mockGetFeaturedEvents,
   mockGetUpcomingEvents,
+  mockSearchEvents,
 } from "@/mocks/catalog.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
@@ -15,9 +19,12 @@ import type {
   City,
   CityDto,
   EventSaleState,
+  EventSuggestionDto,
   EventSummary,
   EventSummaryDto,
+  KeywordSuggestion,
 } from "@/types/catalog";
+import type { EventSearchCriteria, SearchFilters } from "@/types/search";
 
 /** One page of localized events plus the standard pagination meta. */
 export interface EventSummaryPage {
@@ -121,4 +128,94 @@ export async function fetchUpcomingEvents(params: {
     items: response.data.map((dto) => toEventSummary(dto, locale)),
     meta: response.meta,
   };
+}
+
+const SORT_FIELD: Record<SearchFilters["sort"], EventSearchCriteria["sort"]> = {
+  date: "next_session_starts_at",
+  price_asc: "min_price",
+};
+
+/** Translates the URL filters into the criteria sent to the gateway. */
+function toSearchCriteria(filters: SearchFilters, now: Date): EventSearchCriteria {
+  const { startsFrom, startsTo } = resolveDateBounds(filters, now);
+  return {
+    keyword: filters.keyword,
+    cityCode: filters.cityCode,
+    categorySlug: filters.categorySlug,
+    startsFrom,
+    startsTo,
+    priceMin: filters.priceMin,
+    priceMax: filters.priceMax,
+    sort: SORT_FIELD[filters.sort],
+  };
+}
+
+function toSearchParams(query: EventSearchCriteria, page: number, pageSize: number): URLSearchParams {
+  const params = new URLSearchParams({
+    upcoming: "true",
+    sort: query.sort,
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (query.keyword) params.set("q", query.keyword);
+  if (query.cityCode) params.set("city", query.cityCode);
+  if (query.categorySlug) params.set("category", query.categorySlug);
+  if (query.startsFrom) params.set("starts_from", query.startsFrom);
+  if (query.startsTo) params.set("starts_to", query.startsTo);
+  if (query.priceMin !== null) params.set("price_min", String(query.priceMin));
+  if (query.priceMax !== null) params.set("price_max", String(query.priceMax));
+  return params;
+}
+
+/**
+ * Upcoming events matching the search filters (FR20), one page at a time.
+ * Assumed gateway contract: the list endpoint of the home page plus filter parameters;
+ * the search API is not yet described in the architecture docs.
+ * @param params.filters filters read from the URL
+ * @param params.page 1-based page number
+ * @param params.signal cancels the request when a newer search replaces it
+ * @param params.now reference instant for quick date ranges
+ * @throws ApiError when the request fails; `AbortError` when cancelled
+ */
+export async function fetchSearchEvents(params: {
+  locale: AppLocale;
+  filters: SearchFilters;
+  page: number;
+  signal?: AbortSignal;
+  now?: Date;
+}): Promise<EventSummaryPage> {
+  const { locale, filters, page, signal, now = new Date() } = params;
+  const pageSize = SEARCH_PAGE_SIZE;
+  const query = toSearchCriteria(filters, now);
+
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockSearchEvents(query, page, pageSize), signal)
+    : await apiRequest<EventSummaryDto[], PaginationMeta>(
+        `${API_PATHS.events}?${toSearchParams(query, page, pageSize)}`,
+        { signal },
+      );
+  return {
+    items: response.data.map((dto) => toEventSummary(dto, locale)),
+    meta: response.meta,
+  };
+}
+
+/**
+ * Event names that match a partly typed keyword, for the suggestion list.
+ * @param params.keyword normalized keyword, at least `SUGGESTION_MIN_LENGTH` characters
+ * @param params.signal cancels the request when the buyer keeps typing
+ * @throws ApiError when the request fails; `AbortError` when cancelled
+ */
+export async function fetchKeywordSuggestions(params: {
+  locale: AppLocale;
+  keyword: string;
+  signal?: AbortSignal;
+}): Promise<KeywordSuggestion[]> {
+  const { locale, keyword, signal } = params;
+  const query = new URLSearchParams({ q: keyword, limit: String(SUGGESTION_LIMIT) });
+
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockGetEventSuggestions(keyword, SUGGESTION_LIMIT), signal)
+    : await apiRequest<EventSuggestionDto[]>(`${API_PATHS.eventSuggestions}?${query}`, { signal });
+  return response.data.map((dto) => ({ id: dto.id, text: dto.name[locale] }));
 }

@@ -91,7 +91,7 @@
     "featuredHeading": "Featured events",
     "featuredPrevious": "Previous featured events",
     "featuredNext": "Next featured events",
-    "featuredError":"Featured events could not be loaded. Check your connection and try again.",
+    "featuredError": "Featured events could not be loaded. Check your connection and try again.",
     "categoriesHeading": "Categories",
     "categoriesError": "Categories could not be loaded. Check your connection and try again.",
     "upcomingHeading": "Coming up",
@@ -100,10 +100,66 @@
     "upcomingEmptyInCity": "No upcoming events in {city} yet",
     "upcomingEmpty": "No upcoming events yet",
     "changeCity": "Change city",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "EventList": {
     "shownCount": "Showing {shown} of {total} events",
     "showMore": "Show more",
     "loadingMore": "Loading more...",
     "loadMoreError": "More events could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "Search": {
+    "heading": "Search events",
+    "keywordLabel": "Keyword",
+    "keywordPlaceholder": "Event, artist or venue",
+    "suggestionsLabel": "Keyword suggestions",
+    "filtersHeading": "Filters",
+    "openFilters": "Filters",
+    "openFiltersCount": "Filters ({count})",
+    "closeFilters": "Close filters",
+    "showResults": "{count, plural, =0 {Show results} one {Show # event} other {Show # events}}",
+    "showResultsLoading": "Searching...",
+    "cityLabel": "City",
+    "allCities": "All cities",
+    "citiesUnavailable": "The city list could not be loaded. Reload the page to filter by city.",
+    "dateLabel": "Date",
+    "datePreset": {
+      "today": "Today",
+      "weekend": "This weekend",
+      "month": "This month"
+    },
+    "dateFromLabel": "From",
+    "dateToLabel": "To",
+    "dateRangeInvalid": "The end date is before the start date. Choose one of the dates again.",
+    "dateRange": "{from} - {to}",
+    "dateFromOnly": "From {from}",
+    "dateToOnly": "Until {to}",
+    "categoryLabel": "Category",
+    "categoriesUnavailable": "Categories could not be loaded. Reload the page to filter by category.",
+    "priceLabel": "Ticket price",
+    "priceRange": "{min} - {max}",
+    "priceUpTo": "Up to {max}",
+    "priceFromOnly": "From {min}",
+    "keywordChip": "“{keyword}”",
+    "activeFiltersLabel": "Active filters",
+    "removeFilter": "Remove filter {label}",
+    "clearAll": "Clear all",
+    "resultsHeading": "Search results",
+    "resultCount": "{count, plural, one {# event found} other {# events found}}",
+    "updating": "Updating results...",
+    "loading": "Loading search results",
+    "sortLabel": "Sort by",
+    "sort": {
+      "date": "Nearest date",
+      "price_asc": "Price: low to high"
+    },
+    "emptyFiltered": "No matching events found",
+    "emptyAll": "No upcoming events yet",
+    "clearFilters": "Remove filters",
+    "error": "Search results could not be loaded. Check your connection and try again.",
     "retry": "Try again",
     "retrying": "Retrying..."
   },
@@ -116,7 +172,8 @@
       "CANCELLED": "Cancelled"
     },
     "dateStubMeta": "{month} · {weekday}",
-    "longDate": "{weekday}, {day} {month} {year}"
+    "longDate": "{weekday}, {day} {month} {year}",
+    "shortDate": "{day} {month} {year}"
   },
   "DateTime": {
     "weekdayShort": {

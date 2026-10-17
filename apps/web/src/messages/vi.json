@@ -91,7 +91,7 @@
     "featuredHeading": "Sự kiện nổi bật",
     "featuredPrevious": "Sự kiện nổi bật trước",
     "featuredNext": "Sự kiện nổi bật tiếp theo",
-    "featuredError":"Chưa tải được sự kiện nổi bật. Kiểm tra kết nối mạng rồi thử lại.",
+    "featuredError": "Chưa tải được sự kiện nổi bật. Kiểm tra kết nối mạng rồi thử lại.",
     "categoriesHeading": "Danh mục",
     "categoriesError": "Chưa tải được danh mục. Kiểm tra kết nối mạng rồi thử lại.",
     "upcomingHeading": "Sắp diễn ra",
@@ -100,10 +100,66 @@
     "upcomingEmptyInCity": "Chưa có sự kiện sắp diễn ra tại {city}",
     "upcomingEmpty": "Chưa có sự kiện sắp diễn ra",
     "changeCity": "Đổi thành phố",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại..."
+  },
+  "EventList": {
     "shownCount": "Đang hiển thị {shown} trên {total} sự kiện",
     "showMore": "Xem thêm",
     "loadingMore": "Đang tải thêm...",
     "loadMoreError": "Chưa tải thêm được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại..."
+  },
+  "Search": {
+    "heading": "Tìm kiếm sự kiện",
+    "keywordLabel": "Từ khóa",
+    "keywordPlaceholder": "Tên sự kiện, nghệ sĩ, địa điểm",
+    "suggestionsLabel": "Gợi ý từ khóa",
+    "filtersHeading": "Bộ lọc",
+    "openFilters": "Bộ lọc",
+    "openFiltersCount": "Bộ lọc ({count})",
+    "closeFilters": "Đóng bộ lọc",
+    "showResults": "{count, plural, =0 {Xem kết quả} other {Xem # sự kiện}}",
+    "showResultsLoading": "Đang tìm...",
+    "cityLabel": "Thành phố",
+    "allCities": "Tất cả thành phố",
+    "citiesUnavailable": "Chưa tải được danh sách thành phố. Tải lại trang để lọc theo thành phố.",
+    "dateLabel": "Thời gian",
+    "datePreset": {
+      "today": "Hôm nay",
+      "weekend": "Cuối tuần này",
+      "month": "Tháng này"
+    },
+    "dateFromLabel": "Từ ngày",
+    "dateToLabel": "Đến ngày",
+    "dateRangeInvalid": "Ngày kết thúc đang sớm hơn ngày bắt đầu. Chọn lại một trong hai ngày.",
+    "dateRange": "{from} - {to}",
+    "dateFromOnly": "Từ {from}",
+    "dateToOnly": "Đến {to}",
+    "categoryLabel": "Danh mục",
+    "categoriesUnavailable": "Chưa tải được danh mục. Tải lại trang để lọc theo danh mục.",
+    "priceLabel": "Giá vé",
+    "priceRange": "{min} - {max}",
+    "priceUpTo": "Đến {max}",
+    "priceFromOnly": "Từ {min}",
+    "keywordChip": "“{keyword}”",
+    "activeFiltersLabel": "Bộ lọc đang bật",
+    "removeFilter": "Gỡ bộ lọc {label}",
+    "clearAll": "Xóa tất cả",
+    "resultsHeading": "Kết quả tìm kiếm",
+    "resultCount": "Tìm thấy {count} sự kiện",
+    "updating": "Đang cập nhật kết quả...",
+    "loading": "Đang tải kết quả tìm kiếm",
+    "sortLabel": "Sắp xếp",
+    "sort": {
+      "date": "Ngày gần nhất",
+      "price_asc": "Giá thấp đến cao"
+    },
+    "emptyFiltered": "Không tìm thấy sự kiện phù hợp",
+    "emptyAll": "Chưa có sự kiện sắp diễn ra",
+    "clearFilters": "Gỡ bộ lọc",
+    "error": "Chưa tải được kết quả tìm kiếm. Kiểm tra kết nối mạng rồi thử lại.",
     "retry": "Thử lại",
     "retrying": "Đang thử lại..."
   },
@@ -116,7 +172,8 @@
       "CANCELLED": "Đã hủy"
     },
     "dateStubMeta": "{month} · {weekday}",
-    "longDate": "{weekday}, {day}/{monthNumber}/{year}"
+    "longDate": "{weekday}, {day}/{monthNumber}/{year}",
+    "shortDate": "{day}/{monthNumber}/{year}"
   },
   "DateTime": {
     "weekdayShort": {
