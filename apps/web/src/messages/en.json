@@ -1,0 +1,146 @@
+{
+  "Metadata": {
+    "siteName": "Tickeasy",
+    "description": "Buy official event tickets from organizers at the listed price, with a full refund if the event is cancelled."
+  },
+  "Header": {
+    "skipToContent": "Skip to main content",
+    "homeLink": "Tickeasy, go to home page",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Event, artist or venue",
+    "searchSubmit": "Search",
+    "login": "Sign in",
+    "accountLoading": "Loading account details",
+    "accountMenu": "Account of {name}",
+    "myTickets": "My tickets",
+    "orders": "Orders",
+    "profile": "Profile",
+    "logout": "Sign out",
+    "loggingOut": "Signing out...",
+    "logoutFailed": "Could not sign out. Check your connection and try again.",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {count} unread",
+    "language": "Language: {current}"
+  },
+  "Locale": {
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "Footer": {
+    "policiesHeading": "Policies",
+    "termsOfUse": "Terms of use",
+    "privacyPolicy": "Personal data policy",
+    "refundPolicy": "General refund policy",
+    "supportHeading": "Support",
+    "supportEmail": "Email",
+    "supportPhone": "Phone",
+    "organizerHeading": "For organizers",
+    "becomeOrganizer": "Become an organizer"
+  },
+  "BottomNav": {
+    "label": "Main navigation",
+    "explore": "Explore",
+    "search": "Search",
+    "myTickets": "My tickets",
+    "account": "Account"
+  },
+  "Offline": {
+    "banner": "You are offline. Information on this page may be out of date."
+  },
+  "Errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may have changed or the page has been removed.",
+    "backHome": "Go to home page",
+    "systemTitle": "This page could not load",
+    "systemBody": "The system is having a problem. Try again in a few minutes.",
+    "retry": "Try again",
+    "errorReference": "Reference: {digest}"
+  },
+  "SessionEnded": {
+    "expired": "Your session has expired. Sign in again to continue.",
+    "revoked": "You were signed out because your account password was changed. Sign in with the new password.",
+    "locked": "Your account has been locked. Contact support for help. Tickets you bought remain valid."
+  },
+  "Pending": {
+    "body": "This screen is under construction and cannot be used yet.",
+    "backHome": "Go to home page"
+  },
+  "Pages": {
+    "home": "Home",
+    "login": "Sign in",
+    "search": "Search",
+    "myTickets": "My tickets",
+    "orders": "Orders",
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "booking": "Booking",
+    "termsOfUse": "Terms of use",
+    "privacyPolicy": "Personal data policy",
+    "refundPolicy": "General refund policy",
+    "organizerRegistration": "Organizer registration"
+  },
+  "Home": {
+    "searchHeading": "Find events",
+    "searchTagline": "Concerts, theatre, sports, conferences and festivals across Vietnam.",
+    "keywordLabel": "Keyword",
+    "keywordPlaceholder": "Event, artist or venue",
+    "cityLabel": "City",
+    "allCities": "All cities",
+    "citiesUnavailable": "The city list could not be loaded. Reload the page to choose a city.",
+    "searchSubmit": "Find events",
+    "featuredHeading": "Featured events",
+    "featuredPrevious": "Previous featured events",
+    "featuredNext": "Next featured events",
+    "featuredError":"Featured events could not be loaded. Check your connection and try again.",
+    "categoriesHeading": "Categories",
+    "categoriesError": "Categories could not be loaded. Check your connection and try again.",
+    "upcomingHeading": "Coming up",
+    "upcomingLoading": "Loading upcoming events",
+    "upcomingError": "Upcoming events could not be loaded. Check your connection and try again.",
+    "upcomingEmptyInCity": "No upcoming events in {city} yet",
+    "upcomingEmpty": "No upcoming events yet",
+    "changeCity": "Change city",
+    "shownCount": "Showing {shown} of {total} events",
+    "showMore": "Show more",
+    "loadingMore": "Loading more...",
+    "loadMoreError": "More events could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "Events": {
+    "priceFrom": "From {price}",
+    "extraSessions": "+{count} {count, plural, one {session} other {sessions}}",
+    "saleState": {
+      "SOLD_OUT": "Sold out",
+      "SALE_PAUSED": "Sales paused",
+      "CANCELLED": "Cancelled"
+    },
+    "dateStubMeta": "{month} · {weekday}",
+    "longDate": "{weekday}, {day} {month} {year}"
+  },
+  "DateTime": {
+    "weekdayShort": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "monthShort": {
+      "m1": "Jan",
+      "m2": "Feb",
+      "m3": "Mar",
+      "m4": "Apr",
+      "m5": "May",
+      "m6": "Jun",
+      "m7": "Jul",
+      "m8": "Aug",
+      "m9": "Sep",
+      "m10": "Oct",
+      "m11": "Nov",
+      "m12": "Dec"
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "Metadata": {
+    "siteName": "Tickeasy",
+    "description": "Mua vé sự kiện chính thức từ ban tổ chức, giá vé niêm yết, hoàn 100% khi sự kiện bị hủy."
+  },
+  "Header": {
+    "skipToContent": "Bỏ qua đến nội dung chính",
+    "homeLink": "Tickeasy, về trang chủ",
+    "searchLabel": "Tìm sự kiện",
+    "searchPlaceholder": "Tên sự kiện, nghệ sĩ, địa điểm",
+    "searchSubmit": "Tìm",
+    "login": "Đăng nhập",
+    "accountLoading": "Đang tải thông tin tài khoản",
+    "accountMenu": "Tài khoản của {name}",
+    "myTickets": "Vé của tôi",
+    "orders": "Đơn hàng",
+    "profile": "Hồ sơ",
+    "logout": "Đăng xuất",
+    "loggingOut": "Đang đăng xuất...",
+    "logoutFailed": "Chưa đăng xuất được. Kiểm tra kết nối mạng rồi thử lại.",
+    "notifications": "Thông báo",
+    "notificationsUnread": "Thông báo, {count} chưa đọc",
+    "language": "Ngôn ngữ: {current}"
+  },
+  "Locale": {
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "Footer": {
+    "policiesHeading": "Chính sách",
+    "termsOfUse": "Điều khoản sử dụng",
+    "privacyPolicy": "Chính sách dữ liệu cá nhân",
+    "refundPolicy": "Chính sách hoàn vé chung",
+    "supportHeading": "Hỗ trợ",
+    "supportEmail": "Email",
+    "supportPhone": "Điện thoại",
+    "organizerHeading": "Dành cho ban tổ chức",
+    "becomeOrganizer": "Trở thành ban tổ chức"
+  },
+  "BottomNav": {
+    "label": "Điều hướng chính",
+    "explore": "Khám phá",
+    "search": "Tìm kiếm",
+    "myTickets": "Vé của tôi",
+    "account": "Tài khoản"
+  },
+  "Offline": {
+    "banner": "Bạn đang offline. Thông tin trên trang có thể chưa được cập nhật."
+  },
+  "Errors": {
+    "notFoundTitle": "Không tìm thấy trang",
+    "notFoundBody": "Đường dẫn có thể đã thay đổi hoặc trang đã bị gỡ.",
+    "backHome": "Về trang chủ",
+    "systemTitle": "Trang chưa tải được",
+    "systemBody": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
+    "retry": "Thử lại",
+    "errorReference": "Mã tham chiếu: {digest}"
+  },
+  "SessionEnded": {
+    "expired": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
+    "revoked": "Bạn đã bị đăng xuất vì mật khẩu tài khoản vừa được thay đổi. Đăng nhập lại bằng mật khẩu mới.",
+    "locked": "Tài khoản của bạn đã bị khóa. Liên hệ bộ phận hỗ trợ để được trợ giúp. Vé đã mua vẫn có hiệu lực."
+  },
+  "Pending": {
+    "body": "Màn hình này đang được xây dựng và chưa sử dụng được.",
+    "backHome": "Về trang chủ"
+  },
+  "Pages": {
+    "home": "Trang chủ",
+    "login": "Đăng nhập",
+    "search": "Tìm kiếm",
+    "myTickets": "Vé của tôi",
+    "orders": "Đơn hàng",
+    "profile": "Hồ sơ",
+    "notifications": "Thông báo",
+    "booking": "Đặt vé",
+    "termsOfUse": "Điều khoản sử dụng",
+    "privacyPolicy": "Chính sách dữ liệu cá nhân",
+    "refundPolicy": "Chính sách hoàn vé chung",
+    "organizerRegistration": "Đăng ký ban tổ chức"
+  },
+  "Home": {
+    "searchHeading": "Tìm sự kiện",
+    "searchTagline": "Hòa nhạc, sân khấu, thể thao, hội thảo và lễ hội trên khắp Việt Nam.",
+    "keywordLabel": "Từ khóa",
+    "keywordPlaceholder": "Tên sự kiện, nghệ sĩ, địa điểm",
+    "cityLabel": "Thành phố",
+    "allCities": "Tất cả thành phố",
+    "citiesUnavailable": "Chưa tải được danh sách thành phố. Tải lại trang để chọn thành phố.",
+    "searchSubmit": "Tìm sự kiện",
+    "featuredHeading": "Sự kiện nổi bật",
+    "featuredPrevious": "Sự kiện nổi bật trước",
+    "featuredNext": "Sự kiện nổi bật tiếp theo",
+    "featuredError":"Chưa tải được sự kiện nổi bật. Kiểm tra kết nối mạng rồi thử lại.",
+    "categoriesHeading": "Danh mục",
+    "categoriesError": "Chưa tải được danh mục. Kiểm tra kết nối mạng rồi thử lại.",
+    "upcomingHeading": "Sắp diễn ra",
+    "upcomingLoading": "Đang tải sự kiện sắp diễn ra",
+    "upcomingError": "Chưa tải được danh sách sự kiện sắp diễn ra. Kiểm tra kết nối mạng rồi thử lại.",
+    "upcomingEmptyInCity": "Chưa có sự kiện sắp diễn ra tại {city}",
+    "upcomingEmpty": "Chưa có sự kiện sắp diễn ra",
+    "changeCity": "Đổi thành phố",
+    "shownCount": "Đang hiển thị {shown} trên {total} sự kiện",
+    "showMore": "Xem thêm",
+    "loadingMore": "Đang tải thêm...",
+    "loadMoreError": "Chưa tải thêm được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại..."
+  },
+  "Events": {
+    "priceFrom": "Từ {price}",
+    "extraSessions": "+{count} suất",
+    "saleState": {
+      "SOLD_OUT": "Hết vé",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "CANCELLED": "Đã hủy"
+    },
+    "dateStubMeta": "{month} · {weekday}",
+    "longDate": "{weekday}, {day}/{monthNumber}/{year}"
+  },
+  "DateTime": {
+    "weekdayShort": {
+      "sun": "CN",
+      "mon": "T2",
+      "tue": "T3",
+      "wed": "T4",
+      "thu": "T5",
+      "fri": "T6",
+      "sat": "T7"
+    },
+    "monthShort": {
+      "m1": "Th1",
+      "m2": "Th2",
+      "m3": "Th3",
+      "m4": "Th4",
+      "m5": "Th5",
+      "m6": "Th6",
+      "m7": "Th7",
+      "m8": "Th8",
+      "m9": "Th9",
+      "m10": "Th10",
+      "m11": "Th11",
+      "m12": "Th12"
+    }
+  }
+}

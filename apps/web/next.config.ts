@@ -1,9 +1,21 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // Event banners are served from object storage (MinIO on the dev host).
+    remotePatterns: [{ protocol: "http", hostname: "tickeasy-dev", port: "9000", pathname: "/**" }],
+    // The dev host resolves to a Tailscale (private) IP, which Next blocks by default against SSRF.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+  },
+  experimental: {
+    // The root layout sits under `[locale]`, so unmatched URLs need `app/global-not-found.tsx`.
+    globalNotFound: true,
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -14,4 +26,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);
