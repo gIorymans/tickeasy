@@ -43,11 +43,13 @@ Lưu tham số vận hành mặc định do admin nền tảng cấu hình, đư
 | `_id` | `ObjectId` | Có | Khóa chính |
 | `key` | `String` | Có | Mã nhóm cấu hình (ví dụ `FINANCE_DEFAULTS`) |
 | `defaultFeeRateBp` | `Number` | Có | Tỷ lệ phí nền tảng mặc định, tính theo basis point |
-| `refundMaxPercent` | `Number` | Có | Tỷ lệ hoàn tiền tối đa (%) |
+| `buyerCancellationMaxRefundRateBp` | `Number` | Có | Tỷ lệ refund tối đa BTC được cấu hình cho người mua hủy order, tính theo basis point; giá trị khởi tạo 8000 |
+| `refundPolicyConfigVersion` | `String` | Có | Phiên bản giới hạn chính sách refund để snapshot vào event/order |
 | `settlementAfterDays` | `Number` | Có | Số ngày sau khi sự kiện kết thúc thì lập quyết toán |
 | `payoutDueDays` | `Number` | Có | Số ngày tối đa để giải ngân cho BTC |
-| `gatewayFeePercentBp` | `Number` | Có | Phí cổng thanh toán theo tỷ lệ, tính theo basis point (giả lập sandbox) |
-| `gatewayFeeFixedAmount` | `Number` | Có | Phí cổng thanh toán cố định mỗi giao dịch (giả lập sandbox) |
+| `gatewayPaymentFeeRateBp` | `Number` | Có | Tỷ lệ phí cổng cho giao dịch thanh toán, tính theo basis point |
+| `gatewayRefundFeeRateBp` | `Number` | Có | Tỷ lệ phí cổng cho giao dịch refund, tính theo basis point |
+| `financeConfigVersion` | `String` | Có | Phiên bản cấu hình phí dùng để snapshot vào giao dịch |
 | `currency` | `String` | Có | Đơn vị tiền tệ (`VND`) |
 | `updatedBy` | `ObjectId` | Có | Admin cập nhật cấu hình |
 | `updatedAt` | `Date` | Có | Thời điểm cập nhật |
@@ -120,7 +122,14 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `feeLockedAt` | `Date?` | Không | Thời điểm khóa phí nền tảng |
 | `firstApprovedAt` | `Date?` | Không | Thời điểm sự kiện được duyệt lần đầu |
 | `rules` | `Object` | Có | Quy định sự kiện đa ngôn ngữ (`vi`, `en`) |
-| `refundPolicy` | `Object` | Có | Chính sách hoàn tiền đa ngôn ngữ (`vi`, `en`) |
+| `refundPolicy` | `Object` | Có | Chính sách hủy toàn bộ order được BTC cấu hình |
+| `refundPolicy.type` | `String` | Có | `NON_REFUNDABLE`, `TIERED` |
+| `refundPolicy.version` | `String` | Có | Phiên bản bất biến của chính sách sau khi được duyệt |
+| `refundPolicy.configVersion` | `String` | Có | Snapshot `refundPolicyConfigVersion` của nền tảng |
+| `refundPolicy.description` | `Object` | Có | Mô tả hiển thị đa ngôn ngữ (`vi`, `en`) |
+| `refundPolicy.tiers` | `Array<Object>` | Có | Danh sách tier, rỗng khi `type = NON_REFUNDABLE` |
+| `refundPolicy.tiers[].minHoursBeforeSession` | `Number` | Có | Số giờ tối thiểu còn lại trước giờ diễn để áp dụng tier |
+| `refundPolicy.tiers[].refundRateBp` | `Number` | Có | Tỷ lệ refund theo basis point, không vượt giới hạn nền tảng |
 | `faqs` | `Array<Object>` | Có | Danh sách câu hỏi thường gặp |
 | `faqs[].question` | `Object` | Có | Câu hỏi đa ngôn ngữ (`vi`, `en`) |
 | `faqs[].answer` | `Object` | Có | Câu trả lời đa ngôn ngữ (`vi`, `en`) |
@@ -149,6 +158,8 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `createdBy` | `ObjectId` | Có | Người tạo sự kiện |
 | `createdAt` | `Date` | Có | Thời điểm tạo |
 | `updatedAt` | `Date` | Có | Thời điểm cập nhật |
+
+Với `TIERED`, `minHoursBeforeSession` phải duy nhất và không âm; càng gần giờ diễn thì `refundRateBp` không được tăng. Mọi tier phải nằm trong khoảng từ 0 đến `buyerCancellationMaxRefundRateBp`. Thay đổi `refundPolicy` là thay đổi quan trọng và chỉ áp dụng cho order tạo sau khi phiên bản mới được duyệt.
 
 **2.6. Collection event_sessions**
 
