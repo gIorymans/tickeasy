@@ -13,6 +13,7 @@ export const API_PATHS = {
   currentSession: "/api/v1/sessions/current",
   notifications: "/api/v1/notifications",
   events: "/api/v1/events",
+  eventSuggestions: "/api/v1/events/suggestions",
   categories: "/api/v1/categories",
   cities: "/api/v1/cities",
 } as const;

@@ -1,6 +1,7 @@
 import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import type { ApiResponse, PaginationMeta } from "@/lib/api/types";
-import type { CategoryDto, CityDto, EventSummaryDto } from "@/types/catalog";
+import type { CategoryDto, CityDto, EventSuggestionDto, EventSummaryDto } from "@/types/catalog";
+import type { EventSearchCriteria } from "@/types/search";
 
 /**
  * Forces a catalog scenario in mock mode so every home state can be reviewed.
@@ -297,4 +298,78 @@ export function mockGetUpcomingEvents(
           (a.next_session?.starts_at ?? "").localeCompare(b.next_session?.starts_at ?? ""),
         );
   return paginate(upcoming, page, pageSize);
+}
+
+
+/** Accent- and case-insensitive form, so "trinh" matches "Trịnh". */
+function foldText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+function matchesKeyword(event: EventSummaryDto, keyword: string): boolean {
+  if (!keyword) return true;
+  const needle = foldText(keyword);
+  return [event.name.vi, event.name.en, event.venue.name.vi, event.venue.name.en].some((text) =>
+    foldText(text).includes(needle),
+  );
+}
+
+/**
+ * Mock of `GET /api/v1/events?upcoming=true&q=&city=&category=&starts_from=&starts_to=
+ * &price_min=&price_max=&sort=&page=&page_size=`. The date bounds are matched against the
+ * nearest session only, because the list payload carries no other session.
+ */
+export function mockSearchEvents(
+  query: EventSearchCriteria,
+  page: number,
+  pageSize: number,
+): ApiResponse<EventSummaryDto[], PaginationMeta> {
+  failIfScenarioError();
+  const scenario = readScenario();
+  if (scenario === "load-more-error" && page > 1) {
+    throw new ApiError(API_ERROR_CODES.network, "Mock load-more failure", 0);
+  }
+  if (scenario === "empty") return paginate([], page, pageSize);
+
+  const matches = EVENTS.filter((event) => {
+    const startsAt = event.next_session?.starts_at;
+    if (!startsAt) return false;
+    if (query.startsFrom && Date.parse(startsAt) < Date.parse(query.startsFrom)) return false;
+    if (query.startsTo && Date.parse(startsAt) > Date.parse(query.startsTo)) return false;
+    if (query.cityCode && event.venue.city.code !== query.cityCode) return false;
+    if (query.categorySlug && event.category.slug !== query.categorySlug) return false;
+    if (query.priceMin !== null && event.min_price < query.priceMin) return false;
+    if (query.priceMax !== null && event.min_price > query.priceMax) return false;
+    return matchesKeyword(event, query.keyword);
+  });
+
+  const byDate = (a: EventSummaryDto, b: EventSummaryDto) =>
+    (a.next_session?.starts_at ?? "").localeCompare(b.next_session?.starts_at ?? "");
+  matches.sort(
+    query.sort === "min_price" ? (a, b) => a.min_price - b.min_price || byDate(a, b) : byDate,
+  );
+  return paginate(matches, page, pageSize);
+}
+
+/** Mock of `GET /api/v1/events/suggestions?q=&limit=`. */
+export function mockGetEventSuggestions(
+  keyword: string,
+  limit: number,
+): ApiResponse<EventSuggestionDto[]> {
+  failIfScenarioError();
+  if (readScenario() === "empty") return { data: [], meta: {} };
+  const needle = foldText(keyword);
+  const data = EVENTS.filter(
+    (event) =>
+      event.next_session !== null &&
+      (foldText(event.name.vi).includes(needle) || foldText(event.name.en).includes(needle)),
+  )
+    .slice(0, limit)
+    .map((event) => ({ id: event.id, name: event.name }));
+  return { data, meta: {} };
 }

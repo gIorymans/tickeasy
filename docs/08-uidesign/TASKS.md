@@ -66,26 +66,26 @@
 ## TASK 03 - SCREEN SEARCH
 
 
-- [ ] **1. Bộ lọc**
-  - [ ] Từ khóa
-  - [ ] Thành phố
-  - [ ] Khoảng ngày: chip nhanh (Hôm nay, Cuối tuần này, Tháng này) và bộ chọn ngày tùy ý
-  - [ ] Danh mục
-  - [ ] Lọc theo khoảng giá (đề xuất)
-  - [ ] Điện thoại: bộ lọc nằm trên kết quả, mở bottom sheet khi cần nhiều tùy chọn; desktop: cột trái 3/12
+- [x] **1. Bộ lọc**
+  - [x] Từ khóa
+  - [x] Thành phố
+  - [x] Khoảng ngày: chip nhanh (Hôm nay, Cuối tuần này, Tháng này) và bộ chọn ngày tùy ý
+  - [x] Danh mục
+  - [x] Lọc theo khoảng giá (đề xuất)
+  - [x] Điện thoại: bộ lọc nằm trên kết quả, mở bottom sheet khi cần nhiều tùy chọn; desktop: cột trái 3/12
 
-- [ ] **2. Kết quả**
-  - [ ] Dạng dòng lịch diễn giống trang chủ
-  - [ ] Hiển thị tổng số kết quả
-  - [ ] Hiển thị các bộ lọc đang bật, gỡ nhanh từng bộ lọc và "Xóa tất cả"
-  - [ ] Sắp xếp: ngày gần nhất, giá thấp đến cao (đề xuất)
-  - [ ] Phân trang hoặc tải thêm
-  - [ ] Empty: "Không tìm thấy sự kiện phù hợp" và nút gỡ bộ lọc
+- [x] **2. Kết quả**
+  - [x] Dạng dòng lịch diễn giống trang chủ
+  - [x] Hiển thị tổng số kết quả
+  - [x] Hiển thị các bộ lọc đang bật, gỡ nhanh từng bộ lọc và "Xóa tất cả"
+  - [x] Sắp xếp: ngày gần nhất, giá thấp đến cao (đề xuất)
+  - [x] Phân trang hoặc tải thêm
+  - [x] Empty: "Không tìm thấy sự kiện phù hợp" và nút gỡ bộ lọc
 
-- [ ] **3. Đồng bộ URL**
-  - [ ] Mọi bộ lọc ghi lên query string để chia sẻ link và quay lại đúng kết quả
-  - [ ] Debounce khi gõ từ khóa, hủy request cũ khi có request mới
-  - [ ] Gợi ý từ khóa khi gõ (đề xuất)
+- [x] **3. Đồng bộ URL**
+  - [x] Mọi bộ lọc ghi lên query string để chia sẻ link và quay lại đúng kết quả
+  - [x] Debounce khi gõ từ khóa, hủy request cũ khi có request mới
+  - [x] Gợi ý từ khóa khi gõ (đề xuất)
 
 ---
 

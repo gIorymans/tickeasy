@@ -37,6 +37,16 @@ export const AUTH_REASON_PARAM = "reason";
 export const SEARCH_KEYWORD_PARAM = "q";
 export const SEARCH_CITY_PARAM = "city";
 export const SEARCH_CATEGORY_PARAM = "category";
+/** Quick date range: `today`, `weekend` or `month`. */
+export const SEARCH_DATE_PARAM = "date";
+/** Custom date range bounds, `YYYY-MM-DD` in the venue time zone. */
+export const SEARCH_FROM_PARAM = "from";
+export const SEARCH_TO_PARAM = "to";
+/** Starting price bounds, VND integers. */
+export const SEARCH_PRICE_MIN_PARAM = "price_min";
+export const SEARCH_PRICE_MAX_PARAM = "price_max";
+/** Result order: `date` (default, omitted) or `price_asc`. */
+export const SEARCH_SORT_PARAM = "sort";
 
 /**
  * Event detail path (without locale prefix).
