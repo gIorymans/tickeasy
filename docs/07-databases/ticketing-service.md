@@ -33,7 +33,7 @@ Lưu vé điện tử đã phát hành cùng khóa bảo mật QR và thông tin
 | `customer_phone` | varchar(50) | Có | Số điện thoại người nhận vé, khóa tra cứu chính |
 | `customer_email` | varchar(255) | Không | Email người nhận vé, khóa tra cứu phụ |
 | `qr_secret_hash` | varchar(255) | Có | Mã hash bí mật để sinh và kiểm tra QR động, chống chụp màn hình và gian lận |
-| `status` | varchar(50) | Có | `VALID`, `CHECKED_IN`, `VOIDED` |
+| `status` | varchar(50) | Có | `VALID`, `CANCELLATION_PENDING`, `CHECKED_IN`, `VOIDED` |
 | `issued_at` | timestamptz | Không | Thời điểm phát hành, mặc định `NOW()` |
 | `checked_in_at` | timestamptz | Không | Thời điểm check-in thành công đầu tiên |
 
@@ -66,7 +66,7 @@ Lưu bộ đếm check-in thời gian thực trên Redis phục vụ dashboard c
 
 **3.1. Vé điện tử (tickets.status)**
 
-Danh sách trạng thái: `VALID`, `CHECKED_IN`, `VOIDED`
+Danh sách trạng thái: `VALID`, `CANCELLATION_PENDING`, `CHECKED_IN`, `VOIDED`.
 
 Luồng chuyển trạng thái:
 ```mermaid
@@ -74,8 +74,12 @@ stateDiagram-v2
     [*] --> VALID: Phát hành vé sau ORDER_PAID
 
     VALID --> CHECKED_IN: Check-in thành công
-    VALID --> VOIDED: Hoàn tiền hoặc hủy sự kiện, suất diễn
+    VALID --> CANCELLATION_PENDING: Booking chuẩn bị hủy order
+    VALID --> VOIDED: BTC hủy sự kiện hoặc suất diễn
+    CANCELLATION_PENDING --> VOIDED: Nhận ORDER_CANCELLED
 
     CHECKED_IN --> [*]
     VOIDED --> [*]
 ```
+
+Thao tác chuẩn bị hủy theo `cancellation_id` phải idempotent và thất bại toàn bộ nếu có bất kỳ vé nào của order đã `CHECKED_IN`. Vé `CANCELLATION_PENDING` không được check-in; nếu refund chưa hoàn tất thì tiếp tục bị khóa trong khi Payment query hoặc retry và hệ thống phát cảnh báo kỹ thuật khi quá ngưỡng.
