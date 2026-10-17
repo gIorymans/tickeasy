@@ -8,9 +8,10 @@
 
 ## 2. Dòng tiền (Tách thành nhiều sơ đồ sequence nếu luồng phức tạp)
 
-- Người mua chủ động huỷ vé → hoàn tiền
-- Ban tổ chức huỷ sự kiện → hoàn tiền hàng loạt
-- Quyết toán cho ban tổ chức sau sự kiện
+- Người mua hủy toàn bộ order theo chính sách snapshot (`buyer-order-cancellation-flow.md`)
+- Ban tổ chức yêu cầu hoàn tiền toàn bộ theo suất diễn hoặc sự kiện → admin phê duyệt (`organizer-refund-request-flow.md`)
+- Xử lý hoàn tiền hàng loạt bất đồng bộ theo batch (`refund-batch-processing-flow.md`)
+- Quyết toán, giải ngân và xử lý công nợ ban tổ chức (`organizer-settlement-flow.md`)
 
 
 ## 3. Check-in (Tách thành nhiều sơ đồ sequence nếu luồng phức tạp)
