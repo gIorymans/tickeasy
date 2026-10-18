@@ -1,0 +1,29 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import type { EventTabKey } from "@/config/org-routes";
+import { AccessDenied, OrgMessage } from "../access-denied";
+import { OrgPendingPanel } from "../org-page";
+import { useOrgWorkspace } from "../org-workspace-context";
+import { useProfileEvent } from "./event-profile-context";
+import { useVisibleEventTabs } from "./event-tabs";
+
+/**
+ * Content area of one event tab. Every tab screen belongs to a later task, so the panel says so.
+ * The settlement tab is refused to event managers and hidden until a settlement exists.
+ */
+export function EventTabPanel({ tab }: { tab: EventTabKey }) {
+  const t = useTranslations("EventProfile");
+  const tAccess = useTranslations("OrgAccess");
+  const event = useProfileEvent();
+  const { can } = useOrgWorkspace();
+  const visibleTabs = useVisibleEventTabs(event);
+
+  if (tab === "settlement" && !can("viewFinance")) return <AccessDenied headingLevel="h2" />;
+  if (!visibleTabs.includes(tab)) {
+    return (
+      <OrgMessage title={tAccess("notFoundTitle")} body={tAccess("notFoundBody")} headingLevel="h2" />
+    );
+  }
+  return <OrgPendingPanel title={t(`tabs.${tab}`)} headingLevel="h2" />;
+}

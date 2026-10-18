@@ -12,6 +12,7 @@ function toAccount(dto: AccountDto): Account {
     displayName: dto.display_name,
     fullName: dto.full_name,
     avatarUrl: dto.avatar_url,
+    phone: dto.phone,
   };
 }
 

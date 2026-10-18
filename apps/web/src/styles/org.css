@@ -1,0 +1,32 @@
+/*
+ * org-theme.css is generated from ORGANIZATION_DESIGN.md by `npm run design:export:org` and must not be edited.
+ * It holds only the tokens the organization workspace adds to DESIGN.md (`h-header-height`,
+ * `max-w-workspace-max`, `text-table-cell`, `bg-danger-hover`); every shared token comes from theme.css.
+ * The CLI does not export line-height, font features or the next/font family variables,
+ * so they are declared here from the same ORGANIZATION_DESIGN.md values.
+ */
+@theme inline {
+  --font-figure-lg: var(--font-plus-jakarta-sans);
+  --font-figure-md: var(--font-plus-jakarta-sans);
+  --font-table-cell: var(--font-plus-jakarta-sans);
+}
+
+@theme {
+  --text-figure-lg--line-height: 1.2;
+  --text-figure-lg--font-weight: 700;
+  --text-figure-md--line-height: 1.25;
+  --text-figure-md--font-weight: 600;
+  --text-table-cell--line-height: 1.45;
+  --text-table-cell--font-weight: 400;
+}
+
+/* Figures and table cells use tabular figures so columns line up (ORGANIZATION_DESIGN.md Typography). */
+@utility text-figure-lg {
+  font-variant-numeric: tabular-nums;
+}
+@utility text-figure-md {
+  font-variant-numeric: tabular-nums;
+}
+@utility text-table-cell {
+  font-variant-numeric: tabular-nums;
+}

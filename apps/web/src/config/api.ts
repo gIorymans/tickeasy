@@ -17,6 +17,24 @@ export const API_PATHS = {
   eventSuggestions: "/api/v1/events/suggestions",
   categories: "/api/v1/categories",
   cities: "/api/v1/cities",
+  /**
+   * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
+   * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
+   */
+  currentMembership: "/api/v1/memberships/current",
+  orgEvents: "/api/v1/organizations/current/events",
+  /**
+   * Organizer registration (business rules 3.1-3.4). Not yet specified in docs/03-architecture;
+   * served by mocks until the gateway contract exists.
+   */
+  organizerApplication: "/api/v1/organizer-applications/current",
+  organizerApplicationSubmit: "/api/v1/organizer-applications/current/submit",
+  organizerApplications: "/api/v1/organizer-applications",
+  organizerDocuments: "/api/v1/organizer-applications/documents",
+  organizerContract: "/api/v1/organizer-contracts/current",
+  banks: "/api/v1/banks",
+  phoneVerification: "/api/v1/accounts/me/phone/verification",
+  phoneVerificationConfirm: "/api/v1/accounts/me/phone/verification/confirm",
 } as const;
 
 /** How often the unread notification badge is refreshed. */

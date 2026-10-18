@@ -19,4 +19,6 @@ export interface Account {
   displayName: string | null;
   fullName: string | null;
   avatarUrl: string | null;
+  /** Contact phone, not a sign-in method (rule 2.1). */
+  phone: string | null;
 }

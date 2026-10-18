@@ -20,7 +20,8 @@
     "logoutFailed": "Chưa đăng xuất được. Kiểm tra kết nối mạng rồi thử lại.",
     "notifications": "Thông báo",
     "notificationsUnread": "Thông báo, {count} chưa đọc",
-    "language": "Ngôn ngữ: {current}"
+    "language": "Ngôn ngữ: {current}",
+    "becomeOrganizer": "Trở thành ban tổ chức"
   },
   "Locale": {
     "vi": "Tiếng Việt",
@@ -78,7 +79,8 @@
     "privacyPolicy": "Chính sách dữ liệu cá nhân",
     "refundPolicy": "Chính sách hoàn vé chung",
     "organizerRegistration": "Đăng ký ban tổ chức",
-    "waitingRoom": "Phòng chờ ảo"
+    "waitingRoom": "Phòng chờ ảo",
+    "organizerApplication": "Hồ sơ đăng ký ban tổ chức"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -305,5 +307,340 @@
     "waitingRoomHint": "Sự kiện có phòng chờ ảo: bạn sẽ vào hàng chờ trước khi chọn vé.",
     "viewAllSessions": "{count, plural, other {Xem cả # suất diễn}}",
     "goToSessions": "Chọn suất diễn"
+  },
+  "OrgPages": {
+    "events": "Sự kiện",
+    "seatMaps": "Mẫu sơ đồ ghế",
+    "members": "Nhân sự",
+    "settlements": "Quyết toán",
+    "organization": "Tổ chức",
+    "eventEditor": "Trình tạo sự kiện"
+  },
+  "OrgHeader": {
+    "homeLink": "Tickeasy, về không gian tổ chức",
+    "navLabel": "Điều hướng tổ chức",
+    "role": {
+      "ORG_MANAGER": "Quản lý tổ chức",
+      "EVENT_MANAGER": "Nhân viên quản lý sự kiện",
+      "CHECKIN_STAFF": "Nhân viên soát vé"
+    },
+    "representative": "Người đại diện",
+    "roleWithRepresentative": "{role} · {representative}",
+    "orgLogo": "Logo {name}",
+    "openMenu": "Mở menu điều hướng",
+    "closeMenu": "Đóng menu điều hướng",
+    "menuTitle": "Điều hướng",
+    "switchToBuyer": "Chuyển sang mua vé",
+    "loading": "Đang tải không gian tổ chức"
+  },
+  "OrgAccess": {
+    "suspendedTitle": "Tổ chức đang bị tạm khóa",
+    "suspendedBody": "Không tạo được sự kiện mới và không gửi duyệt được. Sự kiện đang bán đã được tạm dừng; vé đã bán vẫn có hiệu lực.",
+    "suspendedReason": "Lý do: {reason}",
+    "roleChanged": "Vai trò của bạn trong tổ chức vừa thay đổi. Điều hướng và các thao tác đã được tải lại theo vai trò hiện tại.",
+    "dismiss": "Đóng thông báo",
+    "removedTitle": "Bạn không còn là thành viên của tổ chức",
+    "removedBody": "Tài khoản của bạn đã được gỡ khỏi tổ chức nên không mở được không gian tổ chức nữa. Bạn vẫn mua vé và xem vé đã mua như bình thường.",
+    "notMember": "Tài khoản chưa thuộc tổ chức nào. Đang chuyển về trang mua vé...",
+    "toLogin": "Cần đăng nhập để mở không gian tổ chức. Đang chuyển đến trang đăng nhập...",
+    "checkinStaffTitle": "Nhân viên soát vé làm việc trên app soát vé",
+    "checkinStaffBody": "Không gian tổ chức trên web chỉ dành cho Quản lý tổ chức và Nhân viên quản lý sự kiện.",
+    "forbiddenTitle": "Không có quyền truy cập",
+    "forbiddenBody": "Vai trò của bạn không có quyền xem trang này. Liên hệ Quản lý tổ chức nếu cần được cấp quyền.",
+    "forbiddenEventBody": "Bạn chưa được gán vào sự kiện này. Liên hệ Quản lý tổ chức để được gán.",
+    "backToEvents": "Về danh sách sự kiện",
+    "loadFailed": "Chưa tải được thông tin tổ chức. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "representativeOnly": "Chỉ Người đại diện",
+    "notFoundTitle": "Không tìm thấy trang",
+    "notFoundBody": "Đường dẫn có thể đã thay đổi hoặc trang đã bị gỡ.",
+    "systemTitle": "Trang chưa tải được",
+    "systemBody": "Hệ thống đang gặp sự cố. Thử lại sau ít phút."
+  },
+  "OrgPending": {
+    "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
+  },
+  "EventProfile": {
+    "state": {
+      "DRAFT": "Nháp",
+      "PENDING_APPROVAL": "Chờ duyệt",
+      "APPROVED": "Chờ mở bán",
+      "REJECTED": "Bị từ chối",
+      "ON_SALE": "Đang bán",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "COMPLETED": "Đã kết thúc",
+      "CANCELLED": "Đã hủy"
+    },
+    "sessionCount": "{count} suất diễn",
+    "feeLocked": "Phí nền tảng {rate} · chốt ngày {date}",
+    "action": {
+      "submit": "Gửi duyệt",
+      "resubmit": "Sửa và gửi lại",
+      "pause": "Tạm dừng bán",
+      "resume": "Mở bán lại",
+      "viewPublicPage": "Xem trang sự kiện"
+    },
+    "blocked": {
+      "suspendedSubmit": "Tổ chức đang bị tạm khóa nên chưa gửi duyệt được.",
+      "suspendedResume": "Tổ chức đang bị tạm khóa nên chưa mở bán lại được.",
+      "notAvailable": "Thao tác này đang được hoàn thiện và chưa dùng được."
+    },
+    "notice": {
+      "changePendingTitle": "Thay đổi gửi lúc {dateTime} đang chờ admin duyệt",
+      "changePendingBody": "Trang bán vé vẫn hiển thị thông tin cũ đến khi admin duyệt.",
+      "changeReason": "Lý do thay đổi: {reason}",
+      "rejectedTitle": "Admin đã từ chối sự kiện",
+      "changeRejectedTitle": "Admin đã từ chối thay đổi gửi lúc {dateTime}",
+      "changeRejectedBody": "Trang bán vé vẫn hiển thị thông tin đã được duyệt trước đó.",
+      "adminNote": "Ghi chú của admin:",
+      "pausedTitle": "Đã tạm dừng bán lúc {time}, {date} bởi {name}.",
+      "pausedBySuspensionTitle": "Đã tạm dừng bán lúc {time}, {date} do tổ chức bị tạm khóa.",
+      "pausedBody": "Người đang giữ chỗ vẫn thanh toán được trong 10 phút."
+    },
+    "tabsLabel": "Các mục của sự kiện",
+    "tabs": {
+      "overview": "Tổng quan",
+      "info": "Thông tin",
+      "sessions": "Suất diễn",
+      "ticketClasses": "Hạng vé và sơ đồ",
+      "promotions": "Khuyến mãi",
+      "attendees": "Người tham dự",
+      "notifications": "Thông báo",
+      "staff": "Nhân sự sự kiện",
+      "settlement": "Quyết toán"
+    },
+    "loading": "Đang tải sự kiện",
+    "loadFailed": "Chưa tải được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "notFoundTitle": "Không tìm thấy sự kiện",
+    "notFoundBody": "Sự kiện không tồn tại hoặc không thuộc tổ chức của bạn."
+  },
+  "OrgTable": {
+    "sortBy": "Sắp xếp theo {column}",
+    "paginationLabel": "Phân trang",
+    "range": "{from}-{to} trên {total} {item}",
+    "previousPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "loading": "Đang tải bảng số liệu"
+  },
+  "OrgFormat": {
+    "quantityOf": "{value} / {total} {unit}",
+    "tableDateTime": "{date} {time}"
+  },
+  "OrgOtp": {
+    "digit": "Số thứ {index} trên {length}",
+    "resendIn": "Gửi lại mã sau {seconds} giây",
+    "resend": "Gửi lại mã",
+    "resending": "Đang gửi lại mã..."
+  },
+  "OrgUpload": {
+    "dropHint": "Kéo tệp vào đây hoặc",
+    "choose": "Chọn tệp",
+    "replace": "Thay tệp",
+    "constraints": "{formats} · tối đa {size}",
+    "recommendation": "Khuyến nghị {value}",
+    "errorType": "Tệp phải có định dạng {formats}.",
+    "errorSize": "Tệp lớn hơn {size}. Chọn tệp nhỏ hơn.",
+    "thumbnail": "Ảnh thu nhỏ của {name}",
+    "dropZone": "Vùng thả tệp: {label}"
+  },
+  "Stepper": {
+    "label": "Các bước",
+    "compact": "Bước {current}/{total} · {name}",
+    "done": "(đã xong)"
+  },
+  "OrganizerRegistration": {
+    "title": "Đăng ký ban tổ chức",
+    "intro": "Điền 5 bước dưới đây để mở không gian tổ chức trên Tickeasy. Hồ sơ được tự lưu nháp sau mỗi trường. Sau khi nộp, admin xử lý trong 2 ngày làm việc.",
+    "loading": "Đang tải hồ sơ",
+    "loadFailed": "Chưa tải được thông tin đăng ký. Kiểm tra kết nối rồi thử lại.",
+    "retry": "Thử lại",
+    "optional": "(không bắt buộc)",
+    "back": "Quay lại",
+    "continue": "Tiếp tục",
+    "steps": {
+      "legal": "Thông tin pháp lý",
+      "representative": "Người đại diện",
+      "payout": "Tài khoản nhận tiền",
+      "display": "Hiển thị",
+      "contract": "Hợp đồng"
+    },
+    "fields": {
+      "orgType": "Loại hình",
+      "legalName": "Tên pháp lý",
+      "taxCode": "Mã số thuế",
+      "idCardFront": "CCCD mặt trước",
+      "idCardBack": "CCCD mặt sau",
+      "householdLicense": "Giấy chứng nhận đăng ký hộ kinh doanh",
+      "businessLicense": "Giấy chứng nhận đăng ký doanh nghiệp",
+      "representativeName": "Họ tên người đại diện",
+      "representativeIdNumber": "Số CCCD người đại diện",
+      "address": "Địa chỉ",
+      "contactEmail": "Email liên hệ",
+      "phone": "Số điện thoại",
+      "bankCode": "Ngân hàng",
+      "bankAccountNumber": "Số tài khoản",
+      "bankAccountHolder": "Tên chủ tài khoản",
+      "displayName": "Tên hiển thị",
+      "logo": "Logo",
+      "description": "Mô tả",
+      "acceptedContractVersion": "Chấp thuận"
+    },
+    "orgType": {
+      "INDIVIDUAL": {
+        "label": "Cá nhân / Hộ kinh doanh",
+        "description": "Cần CCCD hai mặt; giấy đăng ký hộ kinh doanh nếu có."
+      },
+      "BUSINESS": {
+        "label": "Doanh nghiệp / Tổ chức",
+        "description": "Cần giấy chứng nhận đăng ký doanh nghiệp và CCCD của người đại diện pháp luật."
+      }
+    },
+    "legal": {
+      "typeTitle": "Loại hình và thông tin pháp lý",
+      "legalNameIndividual": "Họ tên trên CCCD, hoặc tên hộ kinh doanh.",
+      "legalNameBusiness": "Đúng tên trên giấy chứng nhận đăng ký doanh nghiệp.",
+      "taxCodeIndividual": "Mã số thuế cá nhân hoặc hộ kinh doanh: 10 hoặc 12 chữ số.",
+      "taxCodeBusiness": "Mã số doanh nghiệp: 10 chữ số, hoặc 10 chữ số kèm mã chi nhánh (0123456789-001).",
+      "documentsTitle": "Giấy tờ",
+      "documentsDescription": "Ảnh rõ nét, đủ bốn góc, giấy tờ còn hạn. Giấy tờ được mã hóa khi lưu; chỉ Quản lý nền tảng và Người đại diện xem được."
+    },
+    "representative": {
+      "title": "Người đại diện",
+      "individualDescription": "Với cá nhân hoặc hộ kinh doanh, người đại diện là chính bạn. Sau khi duyệt, bạn là Người đại diện của tổ chức.",
+      "businessDescription": "Người đại diện theo pháp luật ghi trên giấy chứng nhận đăng ký doanh nghiệp.",
+      "idNumberHelper": "12 chữ số trên CCCD.",
+      "contactTitle": "Liên hệ",
+      "contactDescription": "Tickeasy dùng thông tin này để liên hệ về hồ sơ và về các sự kiện của tổ chức."
+    },
+    "phone": {
+      "helper": "Chỉ dùng để liên hệ và xác thực nghiệp vụ, không dùng để đăng nhập.",
+      "send": "Gửi mã xác minh",
+      "sending": "Đang gửi mã...",
+      "sendFailed": "Chưa gửi được mã. Kiểm tra số điện thoại rồi thử lại.",
+      "codeLabel": "Mã xác minh",
+      "codeSentTo": "Mã 6 số đã gửi qua SMS tới {phone}.",
+      "verify": "Xác minh",
+      "verifying": "Đang xác minh...",
+      "codeInvalid": "Mã không đúng hoặc đã hết hạn. Nhập lại hoặc gửi mã mới.",
+      "confirmFailed": "Chưa xác minh được. Thử lại sau ít phút.",
+      "verified": "Đã xác minh"
+    },
+    "payout": {
+      "title": "Tài khoản nhận tiền",
+      "description": "Tickeasy chuyển doanh thu ròng sau quyết toán vào tài khoản này. Doanh nghiệp dùng tài khoản doanh nghiệp; cá nhân dùng tài khoản chính chủ.",
+      "bankPlaceholder": "Chọn ngân hàng",
+      "banksLoading": "Đang tải danh sách ngân hàng...",
+      "banksFailed": "Chưa tải được danh sách ngân hàng.",
+      "holderHelper": "Phải trùng tên pháp lý: {legalName}.",
+      "legalNameMissing": "chưa nhập ở bước 1",
+      "holderMismatch": "Tên chủ tài khoản đang khác tên pháp lý. Admin sẽ yêu cầu bổ sung nếu hai tên không khớp."
+    },
+    "display": {
+      "title": "Hiển thị",
+      "description": "Người mua thấy tên hiển thị, logo và mô tả trên trang sự kiện. Sau khi duyệt, bạn sửa được ngay mà không cần chờ duyệt.",
+      "displayNameHelper": "Tối đa 100 ký tự.",
+      "logoRecommendation": "ảnh vuông, tối thiểu 400 x 400",
+      "descriptionCount": "{count} / {max} ký tự"
+    },
+    "contract": {
+      "title": "Hợp đồng dịch vụ ban tổ chức",
+      "description": "Đọc kỹ các điều khoản về giữ tiền, phí và công nợ trước khi nộp hồ sơ.",
+      "loading": "Đang tải hợp đồng",
+      "loadFailed": "Chưa tải được hợp đồng.",
+      "version": "Phiên bản {version}",
+      "accept": "Tôi đã đọc và chấp thuận Hợp đồng dịch vụ ban tổ chức, phiên bản {version}.",
+      "newVersion": "Hợp đồng đã có phiên bản mới. Đọc lại và chấp thuận phiên bản hiện tại."
+    },
+    "upload": {
+      "uploading": "Đang tải tệp lên...",
+      "failed": "Chưa tải được tệp lên. Chọn lại tệp để thử lại."
+    },
+    "autosave": {
+      "saving": "Đang lưu nháp...",
+      "saved": "Đã lưu nháp lúc {time}",
+      "failed": "Chưa lưu được nháp.",
+      "retry": "Lưu lại"
+    },
+    "issues": {
+      "title": "Còn {count} mục cần hoàn thành:"
+    },
+    "errors": {
+      "required": "Chưa nhập.",
+      "documentRequired": "Chưa tải lên.",
+      "selectRequired": "Chưa chọn.",
+      "tooLong": "Dài quá giới hạn cho phép.",
+      "taxCodeFormat": "Mã số thuế gồm 10 hoặc 12 chữ số, có thể kèm mã chi nhánh (0123456789-001).",
+      "taxCodeTaken": "Mã số thuế đã được dùng bởi một tổ chức đang hoạt động hoặc một hồ sơ đang chờ duyệt.",
+      "idNumberFormat": "Số CCCD gồm 12 chữ số.",
+      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@congty.vn.",
+      "phoneFormat": "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.",
+      "phoneNotVerified": "Số điện thoại chưa được xác minh bằng mã SMS.",
+      "bankAccountFormat": "Số tài khoản gồm 6 đến 20 chữ số, không có dấu cách.",
+      "contractNotAccepted": "Chưa chấp thuận hợp đồng."
+    },
+    "submit": {
+      "label": "Nộp hồ sơ",
+      "pending": "Đang nộp hồ sơ...",
+      "correction": "Nộp bổ sung",
+      "correctionPending": "Đang nộp bổ sung...",
+      "taxCodeTaken": "Mã số thuế đã được dùng bởi một tổ chức đang hoạt động hoặc một hồ sơ đang chờ duyệt. Kiểm tra lại mã số thuế ở bước 1.",
+      "alreadyMember": "Tài khoản này vừa trở thành thành viên của một tổ chức nên không thể nộp hồ sơ mới.",
+      "locked": "Hồ sơ đã được nộp hoặc đã đóng, không sửa được nữa. Tải lại trang để xem trạng thái.",
+      "failed": "Chưa nộp được hồ sơ. Dữ liệu đã nhập vẫn được giữ; thử lại sau ít phút."
+    },
+    "correction": {
+      "title": "Bổ sung hồ sơ ban tổ chức",
+      "intro": "Admin yêu cầu sửa các mục được đánh dấu bên dưới. Các mục khác đã khóa. Hạn bổ sung: {date}.",
+      "noteLabel": "Admin yêu cầu sửa:"
+    },
+    "blocked": {
+      "memberTitle": "Bạn đã là thành viên một tổ chức",
+      "memberBody": "Tài khoản đang thuộc {organization}. Mỗi tài khoản chỉ thuộc một tổ chức; muốn đăng ký tổ chức mới, hãy rời tổ chức hiện tại trước.",
+      "openWorkspace": "Vào không gian tổ chức",
+      "inReviewTitle": "Hồ sơ đang được xử lý",
+      "inReviewBody": "Bạn đã có một hồ sơ ban tổ chức đang chờ duyệt, nên chưa thể nộp hồ sơ khác.",
+      "viewApplication": "Xem trạng thái hồ sơ"
+    },
+    "reapply": {
+      "rejectedTitle": "Hồ sơ trước đã bị từ chối",
+      "expiredTitle": "Hồ sơ trước đã hết hạn bổ sung",
+      "body": "Bạn có thể đăng ký lại. Hồ sơ mới được điền sẵn từ hồ sơ trước để bạn sửa lại.",
+      "action": "Đăng ký lại",
+      "pending": "Đang tạo hồ sơ mới...",
+      "failed": "Chưa tạo được hồ sơ mới. Thử lại sau ít phút."
+    },
+    "status": {
+      "title": "Hồ sơ đăng ký ban tổ chức",
+      "state": {
+        "DRAFT": "Nháp",
+        "SUBMITTED": "Chờ duyệt",
+        "REVIEWING": "Đang xem xét",
+        "NEEDS_INFO": "Cần bổ sung",
+        "APPROVED": "Đã duyệt",
+        "REJECTED": "Từ chối",
+        "EXPIRED": "Hết hạn"
+      },
+      "explain": {
+        "DRAFT": "Hồ sơ chưa được nộp. Điền nốt các bước rồi nộp để admin duyệt.",
+        "SUBMITTED": "Hồ sơ đã nộp và đang chờ admin nhận xử lý.",
+        "REVIEWING": "Admin đang kiểm tra hồ sơ và đối chiếu với dữ liệu cơ quan thuế.",
+        "NEEDS_INFO": "Admin cần bạn sửa một số mục. Chỉ các mục dưới đây được mở để sửa.",
+        "APPROVED": "Tổ chức đã được kích hoạt. Bạn là Quản lý tổ chức và Người đại diện.",
+        "REJECTED": "Hồ sơ không đạt và không thể bổ sung. Bạn có thể đăng ký lại bằng một hồ sơ mới.",
+        "EXPIRED": "Hồ sơ không được bổ sung trong 14 ngày nên đã hết hạn. Bạn có thể đăng ký lại."
+      },
+      "submittedAt": "Nộp lúc {time}",
+      "reviewDue": "Hạn xử lý dự kiến: {date} (2 ngày làm việc kể từ lúc nộp).",
+      "correctionDue": "Hạn bổ sung: {date}, còn {days} ngày.",
+      "correctionTitle": "{count} mục cần sửa",
+      "otherFieldsLocked": "Các mục khác đã khóa và giữ nguyên như lúc nộp.",
+      "rejectionReason": "Lý do",
+      "adminNote": "Ghi chú của admin",
+      "continueDraft": "Tiếp tục điền hồ sơ",
+      "startCorrection": "Bổ sung hồ sơ",
+      "openWorkspace": "Vào không gian tổ chức",
+      "summaryTitle": "Thông tin đã nộp",
+      "notProvided": "Chưa có"
+    }
   }
 }

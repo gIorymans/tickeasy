@@ -10,10 +10,13 @@
     "design:lint": "designmd lint ../../docs/08-uidesign/DESIGN.md",
     "design:export": "designmd export --format css-tailwind ../../docs/08-uidesign/DESIGN.md > src/styles/theme.css",
     "design:lint:admin": "designmd lint ../../docs/08-uidesign/ADMIN_DESIGN.md",
-    "design:export:admin": "designmd export --format css-tailwind ../../docs/08-uidesign/ADMIN_DESIGN.md | node scripts/prefix-theme.mjs admin > src/styles/admin-theme.css"
+    "design:export:admin": "designmd export --format css-tailwind ../../docs/08-uidesign/ADMIN_DESIGN.md | node scripts/prefix-theme.mjs admin > src/styles/admin-theme.css",
+    "design:lint:org": "designmd lint ../../docs/08-uidesign/ORGANIZATION_DESIGN.md",
+    "design:export:org": "designmd export --format css-tailwind ../../docs/08-uidesign/ORGANIZATION_DESIGN.md | node scripts/extend-theme.mjs src/styles/theme.css ORGANIZATION_DESIGN.md > src/styles/org-theme.css"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
+    "@hookform/resolvers": "^5.9.2",
     "@tanstack/react-query": "^5.104.3",
     "@vis.gl/react-google-maps": "^1.10.1",
     "class-variance-authority": "^0.7.1",
@@ -25,7 +28,9 @@
     "react": "19.3.0",
     "react-aria-components": "^1.22.1",
     "react-dom": "19.3.0",
-    "tailwind-merge": "^3.7.0"
+    "react-hook-form": "^7.90.0",
+    "tailwind-merge": "^3.7.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@google/design.md": "^0.4.0",

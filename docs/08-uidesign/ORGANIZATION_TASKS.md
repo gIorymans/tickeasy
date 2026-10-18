@@ -1,70 +1,70 @@
 # Task giao diện Web App - Ban tổ chức
 
-> Danh sách task giao diện Web App cho không gian tổ chức (Quản lý tổ chức, Người đại diện, Nhân viên quản lý sự kiện) và luồng đăng ký BTC. Không gồm màn hình người mua vé, quản lý nền tảng và app soát vé. Thiết kế: [ORGRANIZATION_DESIGN.md](ORGRANIZATION_DESIGN.md).
+> Danh sách task giao diện Web App cho không gian tổ chức (Quản lý tổ chức, Người đại diện, Nhân viên quản lý sự kiện) và luồng đăng ký BTC. Không gồm màn hình người mua vé, quản lý nền tảng và app soát vé. Thiết kế: [ORGANIZATION_DESIGN.md](ORGANIZATION_DESIGN.md).
 
 
 ---
 
 ## TASK 01 - KHUNG KHÔNG GIAN TỔ CHỨC (HEADER, ĐIỀU HƯỚNG, PHÂN QUYỀN)
 
-- [ ] **1. Header cấp tổ chức**
-  - [ ] Logo Tickeasy, đường chia dọc, logo và tên hiển thị tổ chức kèm vai trò người dùng ("Quản lý tổ chức")
-  - [ ] 5 mục điều hướng chữ: Sự kiện, Mẫu sơ đồ ghế, Nhân sự, Quyết toán, Tổ chức; mục đang chọn gạch chân 2px
-  - [ ] Nhân viên quản lý sự kiện chỉ thấy Sự kiện, Mẫu sơ đồ ghế, Nhân sự
-  - [ ] Chuông thông báo kèm số chưa đọc, menu tài khoản có lối "Chuyển sang mua vé"
-  - [ ] Chuyển ngôn ngữ vi/en, giữ nguyên trang đang xem
-  - [ ] Điện thoại: header thu còn logo tổ chức, tên trang hiện tại, nút menu mở bottom sheet chứa 5 mục
+- [x] **1. Header cấp tổ chức**
+  - [x] Logo Tickeasy, đường chia dọc, logo và tên hiển thị tổ chức kèm vai trò người dùng ("Quản lý tổ chức")
+  - [x] 5 mục điều hướng chữ: Sự kiện, Mẫu sơ đồ ghế, Nhân sự, Quyết toán, Tổ chức; mục đang chọn gạch chân 2px
+  - [x] Nhân viên quản lý sự kiện chỉ thấy Sự kiện, Mẫu sơ đồ ghế, Nhân sự
+  - [x] Chuông thông báo kèm số chưa đọc, menu tài khoản có lối "Chuyển sang mua vé"
+  - [x] Chuyển ngôn ngữ vi/en, giữ nguyên trang đang xem
+  - [x] Điện thoại: header thu còn logo tổ chức, tên trang hiện tại, nút menu mở bottom sheet chứa 5 mục
 
-- [ ] **2. Khung hồ sơ sự kiện (dùng chung các tab của một sự kiện)**
-  - [ ] Phần đầu `event-header`: khối ngày suất gần nhất kèm "+N suất", tên sự kiện (tối đa 2 dòng), thẻ trạng thái, dòng địa điểm · thành phố · số suất · tỷ lệ phí đã chốt (chỉ Quản lý tổ chức)
-  - [ ] Một hành động chính theo trạng thái: Nháp "Gửi duyệt", Bị từ chối "Sửa và gửi lại", Đang bán "Tạm dừng bán" + "Xem trang sự kiện", Tạm dừng bán "Mở bán lại"
-  - [ ] Thông báo trạng thái dưới phần đầu: thay đổi đang chờ duyệt, bị từ chối (ghi chú admin nguyên văn), đang tạm dừng bán (người, thời điểm)
-  - [ ] Hàng tab dính khi cuộn: Tổng quan, Thông tin, Suất diễn, Hạng vé và sơ đồ, Khuyến mãi, Người tham dự, Thông báo, Nhân sự sự kiện, Quyết toán (chỉ Quản lý tổ chức, chỉ hiện khi đã có quyết toán)
-  - [ ] Điện thoại: hàng tab cuộn ngang, tab đang chọn luôn nằm trong vùng nhìn thấy
+- [x] **2. Khung hồ sơ sự kiện (dùng chung các tab của một sự kiện)**
+  - [x] Phần đầu `event-header`: khối ngày suất gần nhất kèm "+N suất", tên sự kiện (tối đa 2 dòng), thẻ trạng thái, dòng địa điểm · thành phố · số suất · tỷ lệ phí đã chốt (chỉ Quản lý tổ chức)
+  - [x] Một hành động chính theo trạng thái: Nháp "Gửi duyệt", Bị từ chối "Sửa và gửi lại", Đang bán "Tạm dừng bán" + "Xem trang sự kiện", Tạm dừng bán "Mở bán lại"
+  - [x] Thông báo trạng thái dưới phần đầu: thay đổi đang chờ duyệt, bị từ chối (ghi chú admin nguyên văn), đang tạm dừng bán (người, thời điểm)
+  - [x] Hàng tab dính khi cuộn: Tổng quan, Thông tin, Suất diễn, Hạng vé và sơ đồ, Khuyến mãi, Người tham dự, Thông báo, Nhân sự sự kiện, Quyết toán (chỉ Quản lý tổ chức, chỉ hiện khi đã có quyết toán)
+  - [x] Điện thoại: hàng tab cuộn ngang, tab đang chọn luôn nằm trong vùng nhìn thấy
 
-- [ ] **3. Phân quyền hiển thị**
-  - [ ] Bảo vệ route không gian tổ chức: chưa đăng nhập về Đăng nhập; chưa là thành viên tổ chức về không gian cá nhân
-  - [ ] Ẩn module, cột, nút mà vai trò không bao giờ có quyền (quyết toán, phí, doanh thu ròng, hủy sự kiện với Nhân viên quản lý sự kiện)
-  - [ ] Nhân viên quản lý sự kiện chỉ thấy sự kiện được gán; mở URL sự kiện không được gán hiện trang "Không có quyền truy cập"
-  - [ ] Quyền bị chặn vì trạng thái dữ liệu: nút vô hiệu kèm lý do
-  - [ ] Vùng chức năng riêng của Người đại diện có ghi chú "Chỉ Người đại diện"; Quản lý tổ chức khác thấy nội dung nhưng không thấy nút
-  - [ ] Tổ chức bị tạm khóa: dải thông báo trên cùng kèm lý do, khóa tạo và gửi duyệt sự kiện mới
-  - [ ] Bị gỡ khỏi tổ chức hoặc đổi vai trò trong phiên: thao tác kế tiếp báo mất quyền và tải lại điều hướng
+- [x] **3. Phân quyền hiển thị**
+  - [x] Bảo vệ route không gian tổ chức: chưa đăng nhập về Đăng nhập; chưa là thành viên tổ chức về không gian cá nhân
+  - [x] Ẩn module, cột, nút mà vai trò không bao giờ có quyền (quyết toán, phí, doanh thu ròng, hủy sự kiện với Nhân viên quản lý sự kiện)
+  - [x] Nhân viên quản lý sự kiện chỉ thấy sự kiện được gán; mở URL sự kiện không được gán hiện trang "Không có quyền truy cập"
+  - [x] Quyền bị chặn vì trạng thái dữ liệu: nút vô hiệu kèm lý do
+  - [x] Vùng chức năng riêng của Người đại diện có ghi chú "Chỉ Người đại diện"; Quản lý tổ chức khác thấy nội dung nhưng không thấy nút
+  - [x] Tổ chức bị tạm khóa: dải thông báo trên cùng kèm lý do, khóa tạo và gửi duyệt sự kiện mới
+  - [x] Bị gỡ khỏi tổ chức hoặc đổi vai trò trong phiên: thao tác kế tiếp báo mất quyền và tải lại điều hướng
 
-- [ ] **4. Thành phần dùng chung**
-  - [ ] Bảng số liệu: tiêu đề dính, cột số căn phải `tnum`, dòng tổng, sắp xếp theo cột, phân trang 50 dòng "1-50 trên 12.000 vé"
-  - [ ] Bảng trên điện thoại: bảng đối tượng chuyển thành danh sách dòng xếp chồng; bảng nhiều cột cuộn ngang trong khung, cột đầu dính trái
-  - [ ] Thẻ trạng thái 5 kiểu (positive, waiting, attention, negative, neutral) theo bảng trong thiết kế
-  - [ ] Định dạng tiền VND đầy đủ, khoản trừ dùng dấu −, tỷ lệ theo quy tắc viết số
-  - [ ] Hộp thoại xác nhận phá hủy: focus ban đầu vào nút "Giữ", Esc đóng, nút `button-danger` động từ cụ thể
-  - [ ] Ô nhập OTP 6 ô, dán cả chuỗi, `autocomplete="one-time-code"`, đếm ngược gửi lại mã
-  - [ ] Vùng tải tệp: định dạng, dung lượng, tỷ lệ khuyến nghị; tên tệp, ảnh thu nhỏ, nút "Thay tệp"
-  - [ ] Trạng thái rỗng (một câu + một hành động), đang tải (khung xương tĩnh), lỗi (giữ dữ liệu đã nhập)
+- [x] **4. Thành phần dùng chung**
+  - [x] Bảng số liệu: tiêu đề dính, cột số căn phải `tnum`, dòng tổng, sắp xếp theo cột, phân trang 50 dòng "1-50 trên 12.000 vé"
+  - [x] Bảng trên điện thoại: bảng đối tượng chuyển thành danh sách dòng xếp chồng; bảng nhiều cột cuộn ngang trong khung, cột đầu dính trái
+  - [x] Thẻ trạng thái 5 kiểu (positive, waiting, attention, negative, neutral) theo bảng trong thiết kế
+  - [x] Định dạng tiền VND đầy đủ, khoản trừ dùng dấu −, tỷ lệ theo quy tắc viết số
+  - [x] Hộp thoại xác nhận phá hủy: focus ban đầu vào nút "Giữ", Esc đóng, nút `button-danger` động từ cụ thể
+  - [x] Ô nhập OTP 6 ô, dán cả chuỗi, `autocomplete="one-time-code"`, đếm ngược gửi lại mã
+  - [x] Vùng tải tệp: định dạng, dung lượng, tỷ lệ khuyến nghị; tên tệp, ảnh thu nhỏ, nút "Thay tệp"
+  - [x] Trạng thái rỗng (một câu + một hành động), đang tải (khung xương tĩnh), lỗi (giữ dữ liệu đã nhập)
 
 ---
 
 ## TASK 02 - SCREEN ĐĂNG KÝ BAN TỔ CHỨC
 
-- [ ] **1. Điều kiện trước khi đăng ký**
-  - [ ] Lối vào từ "Trở thành ban tổ chức" ở footer và menu tài khoản
-  - [ ] Chặn kèm lý do: đã là thành viên tổ chức khác, đang có hồ sơ được xử lý
-  - [ ] Bắt buộc xác minh số điện thoại bằng OTP SMS trước khi nộp
+- [x] **1. Điều kiện trước khi đăng ký**
+  - [x] Lối vào từ "Trở thành ban tổ chức" ở footer và menu tài khoản
+  - [x] Chặn kèm lý do: đã là thành viên tổ chức khác, đang có hồ sơ được xử lý
+  - [x] Bắt buộc xác minh số điện thoại bằng OTP SMS trước khi nộp
 
-- [ ] **2. Biểu mẫu nhiều bước có đánh số**
-  - [ ] Bước 1 Thông tin pháp lý: loại hình (Cá nhân / Hộ kinh doanh hoặc Doanh nghiệp / Tổ chức), tên pháp lý, mã số thuế, giấy tờ theo loại hình (CCCD hai mặt, đăng ký hộ kinh doanh, giấy chứng nhận đăng ký doanh nghiệp)
-  - [ ] Bước 2 Người đại diện: cá nhân đăng ký hoặc người đại diện pháp luật kèm CCCD hai mặt; địa chỉ, email, số điện thoại đã xác minh
-  - [ ] Bước 3 Tài khoản nhận tiền: ngân hàng, số tài khoản, tên chủ tài khoản; ghi chú tên chủ tài khoản phải khớp tên pháp lý
-  - [ ] Bước 4 Hiển thị: tên hiển thị bắt buộc, logo, mô tả
-  - [ ] Bước 5 Hợp đồng: xem và chấp thuận hợp đồng dịch vụ BTC (giữ tiền, phí nền tảng, phí cổng thanh toán, công nợ khi hủy sự kiện), rồi nộp hồ sơ
-  - [ ] Báo lỗi mã số thuế đã được dùng bởi tổ chức đang hoạt động hoặc hồ sơ đang chờ duyệt
-  - [ ] Tự lưu nháp, quay lại bước trước không mất dữ liệu
+- [x] **2. Biểu mẫu nhiều bước có đánh số**
+  - [x] Bước 1 Thông tin pháp lý: loại hình (Cá nhân / Hộ kinh doanh hoặc Doanh nghiệp / Tổ chức), tên pháp lý, mã số thuế, giấy tờ theo loại hình (CCCD hai mặt, đăng ký hộ kinh doanh, giấy chứng nhận đăng ký doanh nghiệp)
+  - [x] Bước 2 Người đại diện: cá nhân đăng ký hoặc người đại diện pháp luật kèm CCCD hai mặt; địa chỉ, email, số điện thoại đã xác minh
+  - [x] Bước 3 Tài khoản nhận tiền: ngân hàng, số tài khoản, tên chủ tài khoản; ghi chú tên chủ tài khoản phải khớp tên pháp lý
+  - [x] Bước 4 Hiển thị: tên hiển thị bắt buộc, logo, mô tả
+  - [x] Bước 5 Hợp đồng: xem và chấp thuận hợp đồng dịch vụ BTC (giữ tiền, phí nền tảng, phí cổng thanh toán, công nợ khi hủy sự kiện), rồi nộp hồ sơ
+  - [x] Báo lỗi mã số thuế đã được dùng bởi tổ chức đang hoạt động hoặc hồ sơ đang chờ duyệt
+  - [x] Tự lưu nháp, quay lại bước trước không mất dữ liệu
 
-- [ ] **3. Trang trạng thái hồ sơ**
-  - [ ] Trạng thái: Nháp, Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn
-  - [ ] Hạn xử lý dự kiến (2 ngày làm việc mỗi lượt nộp)
-  - [ ] Cần bổ sung: liệt kê đúng trường admin yêu cầu sửa kèm ghi chú nguyên văn, chỉ mở các trường đó, còn lại khóa; hiển thị hạn bổ sung 14 ngày
-  - [ ] Từ chối: lý do và ghi chú; Từ chối hoặc Hết hạn có nút đăng ký lại
-  - [ ] Đã duyệt: chuyển vào không gian tổ chức
+- [x] **3. Trang trạng thái hồ sơ**
+  - [x] Trạng thái: Nháp, Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn
+  - [x] Hạn xử lý dự kiến (2 ngày làm việc mỗi lượt nộp)
+  - [x] Cần bổ sung: liệt kê đúng trường admin yêu cầu sửa kèm ghi chú nguyên văn, chỉ mở các trường đó, còn lại khóa; hiển thị hạn bổ sung 14 ngày
+  - [x] Từ chối: lý do và ghi chú; Từ chối hoặc Hết hạn có nút đăng ký lại
+  - [x] Đã duyệt: chuyển vào không gian tổ chức
 
 ---
 
