@@ -4,6 +4,7 @@ import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import type { Ref } from "react";
 import {
   Button,
+  FieldError,
   Label,
   ListBox,
   ListBoxItem,
@@ -22,7 +23,7 @@ export interface SelectOption {
 interface SelectFieldProps {
   label: string;
   options: readonly SelectOption[];
-  /** Id of the selected option. */
+  /** Id of the selected option; empty while nothing is chosen. */
   value: string;
   onChange: (id: string) => void;
   /** Leading icon inside the trigger, e.g. a map pin for cities. */
@@ -36,6 +37,14 @@ interface SelectFieldProps {
    * control lines up with a row of chips; it stays visible either way.
    */
   labelPlacement?: "stacked" | "inline-lg";
+  /** Shown while nothing is chosen. */
+  placeholder?: string;
+  /** What is wrong and how to fix it, below the field. */
+  errorMessage?: string | null;
+  isDisabled?: boolean;
+  onBlur?: () => void;
+  /** `regular` 48px (buyer pages), `compact` 44px (organization workspace). */
+  size?: "regular" | "compact";
   className?: string;
 }
 
@@ -53,6 +62,11 @@ export function SelectField({
   onOpenChange,
   triggerRef,
   labelPlacement = "stacked",
+  placeholder,
+  errorMessage,
+  isDisabled,
+  onBlur,
+  size = "regular",
   className,
 }: SelectFieldProps) {
   const handleChange = (key: Key | null) => {
@@ -61,7 +75,11 @@ export function SelectField({
 
   return (
     <Select
-      value={value}
+      value={value || null}
+      placeholder={placeholder}
+      isInvalid={Boolean(errorMessage)}
+      isDisabled={isDisabled}
+      onBlur={onBlur}
       onChange={handleChange}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
@@ -81,12 +99,17 @@ export function SelectField({
       </Label>
       <Button
         ref={triggerRef}
-        className="flex h-3xl w-full items-center gap-sm rounded-sm border border-border-strong bg-surface px-md text-left text-body-md text-ink outline-none data-[focus-visible]:border-info data-[focus-visible]:ring-1 data-[focus-visible]:ring-info"
+        className={cn(
+          "flex w-full items-center gap-sm rounded-sm border bg-surface px-md text-left text-body-md text-ink outline-none data-[disabled]:bg-neutral data-[disabled]:text-ink-muted data-[focus-visible]:border-info data-[focus-visible]:ring-1 data-[focus-visible]:ring-info",
+          size === "regular" ? "h-3xl" : "h-tap-min",
+          errorMessage ? "border-danger" : "border-border-strong",
+        )}
       >
         {Icon && <Icon aria-hidden size={20} strokeWidth={1.75} className="shrink-0 text-ink-subtle" />}
-        <SelectValue className="min-w-0 flex-1 truncate" />
+        <SelectValue className="min-w-0 flex-1 truncate data-[placeholder]:text-ink-subtle" />
         <ChevronDown aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
       </Button>
+      {errorMessage && <FieldError className="text-body-sm text-danger">{errorMessage}</FieldError>}
       <Popover
         placement="bottom start"
         className="max-h-[320px] w-(--trigger-width) overflow-auto rounded-md bg-surface py-xs shadow-overlay outline-none"

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { ROUTES } from "@/config/routes";
 import { useLogout } from "@/hooks/use-logout";
+import { LogoutStatus } from "./logout-status";
 import type { Account } from "@/types/account";
 
 const MENU_ITEM_CLASS =
@@ -14,7 +15,7 @@ function getDisplayName(account: Account): string {
   return account.displayName ?? account.fullName ?? account.email;
 }
 
-/** Account menu for signed-in buyers: tickets, orders, profile and sign out. */
+/** Account menu for signed-in buyers: tickets, orders, profile, organizer sign-up and sign out. */
 export function AccountMenu({ account }: { account: Account }) {
   const t = useTranslations("Header");
   const logout = useLogout();
@@ -52,6 +53,9 @@ export function AccountMenu({ account }: { account: Account }) {
             <MenuItem href={ROUTES.profile} className={MENU_ITEM_CLASS}>
               {t("profile")}
             </MenuItem>
+            <MenuItem href={ROUTES.organizerRegistration} className={MENU_ITEM_CLASS}>
+              {t("becomeOrganizer")}
+            </MenuItem>
             <Separator className="my-xs h-px bg-border" />
             <MenuItem onAction={() => logout.mutate()} className={MENU_ITEM_CLASS}>
               {t("logout")}
@@ -59,14 +63,7 @@ export function AccountMenu({ account }: { account: Account }) {
           </Menu>
         </Popover>
       </MenuTrigger>
-      {(logout.isPending || logout.isError) && (
-        <p
-          role={logout.isError ? "alert" : "status"}
-          className="absolute top-full right-0 z-10 mt-xs w-[240px] rounded-md bg-surface p-md text-body-sm text-ink shadow-overlay"
-        >
-          {logout.isPending ? t("loggingOut") : t("logoutFailed")}
-        </p>
-      )}
+      <LogoutStatus isPending={logout.isPending} isError={logout.isError} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { ORG_ROUTES } from "./org-routes";
+
 /**
  * Central list of buyer-facing paths (without locale prefix).
  * Screens owned by later tasks are referenced here so navigation stays consistent.
@@ -15,15 +17,25 @@ export const ROUTES = {
   privacyPolicy: "/policies/privacy",
   refundPolicy: "/policies/refund",
   organizerRegistration: "/organizer/register",
+  organizerApplication: "/organizer/application",
 } as const;
 
-/** Path prefixes that require a signed-in buyer (business rule 2.2: no guest checkout). */
+/** Prefix of organizer registration and its status page. */
+const ORGANIZER_PATH_PREFIX = "/organizer";
+
+/**
+ * Path prefixes that require a signed-in account: buyer pages (business rule 2.2: no guest
+ * checkout), organizer registration (rule 3.1: an active account applies) and the organization
+ * workspace.
+ */
 export const PROTECTED_PATH_PREFIXES: readonly string[] = [
   ROUTES.booking,
   ROUTES.myTickets,
   ROUTES.orders,
   ROUTES.profile,
   ROUTES.notifications,
+  ORGANIZER_PATH_PREFIX,
+  ORG_ROUTES.root,
 ];
 
 /** Paths where the offline banner is suppressed because the ticket wallet works offline. */

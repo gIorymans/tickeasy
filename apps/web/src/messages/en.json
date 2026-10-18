@@ -20,7 +20,8 @@
     "logoutFailed": "Could not sign out. Check your connection and try again.",
     "notifications": "Notifications",
     "notificationsUnread": "Notifications, {count} unread",
-    "language": "Language: {current}"
+    "language": "Language: {current}",
+    "becomeOrganizer": "Become an organizer"
   },
   "Locale": {
     "vi": "Tiếng Việt",
@@ -78,7 +79,8 @@
     "privacyPolicy": "Personal data policy",
     "refundPolicy": "General refund policy",
     "organizerRegistration": "Organizer registration",
-    "waitingRoom": "Virtual waiting room"
+    "waitingRoom": "Virtual waiting room",
+    "organizerApplication": "Organizer application"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -305,5 +307,340 @@
     "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets.",
     "viewAllSessions": "{count, plural, other {View all # sessions}}",
     "goToSessions": "Pick a session"
+  },
+  "OrgPages": {
+    "events": "Events",
+    "seatMaps": "Seat map templates",
+    "members": "Staff",
+    "settlements": "Settlements",
+    "organization": "Organization",
+    "eventEditor": "Event creator"
+  },
+  "OrgHeader": {
+    "homeLink": "Tickeasy, back to the organization workspace",
+    "navLabel": "Organization navigation",
+    "role": {
+      "ORG_MANAGER": "Organization manager",
+      "EVENT_MANAGER": "Event manager",
+      "CHECKIN_STAFF": "Check-in staff"
+    },
+    "representative": "Legal representative",
+    "roleWithRepresentative": "{role} · {representative}",
+    "orgLogo": "{name} logo",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "menuTitle": "Navigation",
+    "switchToBuyer": "Switch to buying tickets",
+    "loading": "Loading the organization workspace"
+  },
+  "OrgAccess": {
+    "suspendedTitle": "This organization is suspended",
+    "suspendedBody": "New events cannot be created or submitted for review. Events on sale have been paused; tickets already sold stay valid.",
+    "suspendedReason": "Reason: {reason}",
+    "roleChanged": "Your role in the organization has just changed. Navigation and actions were reloaded for your current role.",
+    "dismiss": "Dismiss notice",
+    "removedTitle": "You are no longer a member of this organization",
+    "removedBody": "Your account was removed from the organization, so the workspace is no longer available. You can still buy tickets and view the ones you bought.",
+    "notMember": "This account does not belong to an organization. Taking you back to ticket buying...",
+    "toLogin": "Sign in to open the organization workspace. Taking you to sign-in...",
+    "checkinStaffTitle": "Check-in staff work in the scanner app",
+    "checkinStaffBody": "The web workspace is for organization managers and event managers only.",
+    "forbiddenTitle": "Access denied",
+    "forbiddenBody": "Your role does not have access to this page. Ask an organization manager if you need access.",
+    "forbiddenEventBody": "You are not assigned to this event. Ask an organization manager to assign you.",
+    "backToEvents": "Back to events",
+    "loadFailed": "The organization could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "representativeOnly": "Legal representative only",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may have changed or the page was removed.",
+    "systemTitle": "The page could not be loaded",
+    "systemBody": "The system is having trouble. Try again in a few minutes."
+  },
+  "OrgPending": {
+    "body": "This screen is being built and cannot be used yet."
+  },
+  "EventProfile": {
+    "state": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Pending review",
+      "APPROVED": "Awaiting sale",
+      "REJECTED": "Rejected",
+      "ON_SALE": "On sale",
+      "SALE_PAUSED": "Sales paused",
+      "COMPLETED": "Ended",
+      "CANCELLED": "Cancelled"
+    },
+    "sessionCount": "{count, plural, one {# session} other {# sessions}}",
+    "feeLocked": "Platform fee {rate} · locked on {date}",
+    "action": {
+      "submit": "Submit for review",
+      "resubmit": "Edit and resubmit",
+      "pause": "Pause sales",
+      "resume": "Resume sales",
+      "viewPublicPage": "View event page"
+    },
+    "blocked": {
+      "suspendedSubmit": "The organization is suspended, so the event cannot be submitted.",
+      "suspendedResume": "The organization is suspended, so sales cannot be resumed.",
+      "notAvailable": "This action is being built and cannot be used yet."
+    },
+    "notice": {
+      "changePendingTitle": "Changes submitted at {dateTime} are waiting for admin review",
+      "changePendingBody": "The ticket page keeps showing the previous details until the admin approves.",
+      "changeReason": "Reason for change: {reason}",
+      "rejectedTitle": "The admin rejected this event",
+      "changeRejectedTitle": "The admin rejected the changes submitted at {dateTime}",
+      "changeRejectedBody": "The ticket page keeps showing the previously approved details.",
+      "adminNote": "Admin note:",
+      "pausedTitle": "Sales paused at {time}, {date} by {name}.",
+      "pausedBySuspensionTitle": "Sales paused at {time}, {date} because the organization is suspended.",
+      "pausedBody": "Buyers holding seats can still pay within 10 minutes."
+    },
+    "tabsLabel": "Event sections",
+    "tabs": {
+      "overview": "Overview",
+      "info": "Details",
+      "sessions": "Sessions",
+      "ticketClasses": "Ticket classes and seat map",
+      "promotions": "Promotions",
+      "attendees": "Attendees",
+      "notifications": "Announcements",
+      "staff": "Event staff",
+      "settlement": "Settlement"
+    },
+    "loading": "Loading event",
+    "loadFailed": "The event could not be loaded. Check your connection and try again.",
+    "notFoundTitle": "Event not found",
+    "notFoundBody": "The event does not exist or does not belong to your organization."
+  },
+  "OrgTable": {
+    "sortBy": "Sort by {column}",
+    "paginationLabel": "Pagination",
+    "range": "{from}-{to} of {total} {item}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "loading": "Loading table"
+  },
+  "OrgFormat": {
+    "quantityOf": "{value} / {total} {unit}",
+    "tableDateTime": "{date} {time}"
+  },
+  "OrgOtp": {
+    "digit": "Digit {index} of {length}",
+    "resendIn": "Resend code in {seconds} seconds",
+    "resend": "Resend code",
+    "resending": "Resending code..."
+  },
+  "OrgUpload": {
+    "dropHint": "Drop a file here or",
+    "choose": "Choose file",
+    "replace": "Replace file",
+    "constraints": "{formats} · up to {size}",
+    "recommendation": "Recommended {value}",
+    "errorType": "The file must be {formats}.",
+    "errorSize": "The file is larger than {size}. Choose a smaller file.",
+    "thumbnail": "Thumbnail of {name}",
+    "dropZone": "File drop area: {label}"
+  },
+  "Stepper": {
+    "label": "Steps",
+    "compact": "Step {current}/{total} · {name}",
+    "done": "(done)"
+  },
+  "OrganizerRegistration": {
+    "title": "Organizer registration",
+    "intro": "Complete the 5 steps below to open an organization workspace on Tickeasy. Your draft is saved after each field. Once submitted, an admin handles it within 2 working days.",
+    "loading": "Loading the application",
+    "loadFailed": "Could not load your registration. Check your connection and try again.",
+    "retry": "Try again",
+    "optional": "(optional)",
+    "back": "Back",
+    "continue": "Continue",
+    "steps": {
+      "legal": "Legal details",
+      "representative": "Representative",
+      "payout": "Payout account",
+      "display": "Public profile",
+      "contract": "Contract"
+    },
+    "fields": {
+      "orgType": "Organizer type",
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "idCardFront": "ID card, front",
+      "idCardBack": "ID card, back",
+      "householdLicense": "Household business registration",
+      "businessLicense": "Business registration certificate",
+      "representativeName": "Representative's full name",
+      "representativeIdNumber": "Representative's ID card number",
+      "address": "Address",
+      "contactEmail": "Contact email",
+      "phone": "Phone number",
+      "bankCode": "Bank",
+      "bankAccountNumber": "Account number",
+      "bankAccountHolder": "Account holder name",
+      "displayName": "Display name",
+      "logo": "Logo",
+      "description": "Description",
+      "acceptedContractVersion": "Acceptance"
+    },
+    "orgType": {
+      "INDIVIDUAL": {
+        "label": "Individual / Household business",
+        "description": "Needs both sides of your ID card; household business registration if you have one."
+      },
+      "BUSINESS": {
+        "label": "Company / Organization",
+        "description": "Needs the business registration certificate and the legal representative's ID card."
+      }
+    },
+    "legal": {
+      "typeTitle": "Type and legal details",
+      "legalNameIndividual": "Full name on your ID card, or the household business name.",
+      "legalNameBusiness": "Exactly as on the business registration certificate.",
+      "taxCodeIndividual": "Personal or household business tax code: 10 or 12 digits.",
+      "taxCodeBusiness": "Enterprise code: 10 digits, or 10 digits plus a branch suffix (0123456789-001).",
+      "documentsTitle": "Documents",
+      "documentsDescription": "Sharp photos showing all four corners, documents not expired. Documents are stored encrypted; only platform admins and the representative can view them."
+    },
+    "representative": {
+      "title": "Representative",
+      "individualDescription": "For an individual or household business, the representative is you. Once approved, you are the organization's representative.",
+      "businessDescription": "The legal representative named on the business registration certificate.",
+      "idNumberHelper": "The 12 digits on the ID card.",
+      "contactTitle": "Contact",
+      "contactDescription": "Tickeasy uses these details to contact you about the application and your events."
+    },
+    "phone": {
+      "helper": "Used for contact and verification only, not for signing in.",
+      "send": "Send verification code",
+      "sending": "Sending code...",
+      "sendFailed": "Could not send the code. Check the phone number and try again.",
+      "codeLabel": "Verification code",
+      "codeSentTo": "A 6-digit code was sent by SMS to {phone}.",
+      "verify": "Verify",
+      "verifying": "Verifying...",
+      "codeInvalid": "The code is wrong or expired. Enter it again or request a new one.",
+      "confirmFailed": "Could not verify. Try again in a few minutes.",
+      "verified": "Verified"
+    },
+    "payout": {
+      "title": "Payout account",
+      "description": "Tickeasy pays the net revenue into this account after each settlement. Companies use a company account; individuals use an account in their own name.",
+      "bankPlaceholder": "Choose a bank",
+      "banksLoading": "Loading banks...",
+      "banksFailed": "Could not load the list of banks.",
+      "holderHelper": "Must match the legal name: {legalName}.",
+      "legalNameMissing": "not entered in step 1",
+      "holderMismatch": "The account holder differs from the legal name. The admin will ask for a correction if the two names do not match."
+    },
+    "display": {
+      "title": "Public profile",
+      "description": "Buyers see the display name, logo and description on event pages. After approval you can edit them right away, without review.",
+      "displayNameHelper": "Up to 100 characters.",
+      "logoRecommendation": "square image, at least 400 x 400",
+      "descriptionCount": "{count} / {max} characters"
+    },
+    "contract": {
+      "title": "Organizer service contract",
+      "description": "Read the terms on holding money, fees and debt before submitting.",
+      "loading": "Loading the contract",
+      "loadFailed": "Could not load the contract.",
+      "version": "Version {version}",
+      "accept": "I have read and accept the organizer service contract, version {version}.",
+      "newVersion": "The contract has a new version. Read it again and accept the current version."
+    },
+    "upload": {
+      "uploading": "Uploading the file...",
+      "failed": "Could not upload the file. Choose it again to retry."
+    },
+    "autosave": {
+      "saving": "Saving draft...",
+      "saved": "Draft saved at {time}",
+      "failed": "Could not save the draft.",
+      "retry": "Save again"
+    },
+    "issues": {
+      "title": "{count, plural, one {# item} other {# items}} left to complete:"
+    },
+    "errors": {
+      "required": "Not filled in.",
+      "documentRequired": "Not uploaded yet.",
+      "selectRequired": "Not selected.",
+      "tooLong": "Longer than allowed.",
+      "taxCodeFormat": "A tax code has 10 or 12 digits, optionally with a branch suffix (0123456789-001).",
+      "taxCodeTaken": "This tax code is used by an active organization or an application under review.",
+      "idNumberFormat": "An ID card number has 12 digits.",
+      "emailFormat": "Enter an email such as name@company.vn.",
+      "phoneFormat": "A phone number has 10 digits and starts with 0.",
+      "phoneNotVerified": "The phone number has not been verified by SMS code.",
+      "bankAccountFormat": "An account number has 6 to 20 digits, without spaces.",
+      "contractNotAccepted": "The contract has not been accepted."
+    },
+    "submit": {
+      "label": "Submit application",
+      "pending": "Submitting...",
+      "correction": "Submit corrections",
+      "correctionPending": "Submitting corrections...",
+      "taxCodeTaken": "This tax code is used by an active organization or an application under review. Check the tax code in step 1.",
+      "alreadyMember": "This account has just joined an organization, so it cannot submit a new application.",
+      "locked": "The application was already submitted or closed and can no longer change. Reload the page to see its status.",
+      "failed": "Could not submit the application. What you entered is kept; try again in a few minutes."
+    },
+    "correction": {
+      "title": "Correct your organizer application",
+      "intro": "The admin asked you to correct the marked items below. Other items are locked. Correction deadline: {date}.",
+      "noteLabel": "Admin asks you to correct:"
+    },
+    "blocked": {
+      "memberTitle": "You already belong to an organization",
+      "memberBody": "This account belongs to {organization}. An account belongs to one organization at a time; to register a new one, leave the current organization first.",
+      "openWorkspace": "Open the organization workspace",
+      "inReviewTitle": "Your application is being handled",
+      "inReviewBody": "You already have an organizer application waiting for review, so you cannot submit another one.",
+      "viewApplication": "View application status"
+    },
+    "reapply": {
+      "rejectedTitle": "Your previous application was rejected",
+      "expiredTitle": "Your previous application expired",
+      "body": "You can apply again. The new application is prefilled from the previous one so you can fix it.",
+      "action": "Apply again",
+      "pending": "Creating a new application...",
+      "failed": "Could not create a new application. Try again in a few minutes."
+    },
+    "status": {
+      "title": "Organizer application",
+      "state": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Waiting for review",
+        "REVIEWING": "Under review",
+        "NEEDS_INFO": "Needs corrections",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "EXPIRED": "Expired"
+      },
+      "explain": {
+        "DRAFT": "The application has not been submitted. Finish the steps and submit it for review.",
+        "SUBMITTED": "The application was submitted and is waiting for an admin to pick it up.",
+        "REVIEWING": "An admin is checking the application against tax authority data.",
+        "NEEDS_INFO": "The admin needs you to correct some items. Only the items below can be edited.",
+        "APPROVED": "Your organization is active. You are its organization manager and representative.",
+        "REJECTED": "The application did not qualify and cannot be corrected. You can apply again with a new application.",
+        "EXPIRED": "The application was not corrected within 14 days and expired. You can apply again."
+      },
+      "submittedAt": "Submitted {time}",
+      "reviewDue": "Expected decision by {date} (2 working days after submission).",
+      "correctionDue": "Correction deadline: {date}, {days, plural, one {# day} other {# days}} left.",
+      "correctionTitle": "{count, plural, one {# item} other {# items}} to correct",
+      "otherFieldsLocked": "Other items are locked and stay as submitted.",
+      "rejectionReason": "Reason",
+      "adminNote": "Admin note",
+      "continueDraft": "Continue the application",
+      "startCorrection": "Correct the application",
+      "openWorkspace": "Open the organization workspace",
+      "summaryTitle": "Submitted details",
+      "notProvided": "Not provided"
+    }
   }
 }

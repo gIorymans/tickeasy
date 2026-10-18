@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./theme.css";
+@import "./org-theme.css";
+@import "./org.css";
 @import "./admin-theme.css";
 @import "./admin.css";
 
