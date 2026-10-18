@@ -92,42 +92,42 @@
 ## TASK 04 - SCREEN EVENT DETAIL
 
 
-- [ ] **1. Thông tin chính**
-  - [ ] Banner 16:9 không chồng chữ; banner lỗi có khung thay thế
-  - [ ] Tên sự kiện, tên ban tổ chức (luôn cạnh tên sự kiện)
-  - [ ] Thời gian, địa điểm, địa chỉ, "Từ ... ₫"
-  - [ ] Thông báo nổi bật khi sự kiện Tạm dừng bán, Đã hủy, Đã kết thúc
-  - [ ] Thông báo khi chưa mở bán: "Mở bán lúc 10:00, 20/10" (theo saleStartAt) (đề xuất)
+- [x] **1. Thông tin chính**
+  - [x] Banner 16:9 không chồng chữ; banner lỗi có khung thay thế
+  - [x] Tên sự kiện, tên ban tổ chức (luôn cạnh tên sự kiện)
+  - [x] Thời gian, địa điểm, địa chỉ, "Từ ... ₫"
+  - [x] Thông báo nổi bật khi sự kiện Tạm dừng bán, Đã hủy, Đã kết thúc
+  - [x] Thông báo khi chưa mở bán: "Mở bán lúc 10:00, 20/10" (theo saleStartAt) (đề xuất)
 
-- [ ] **2. Danh sách suất diễn (đặt trước mô tả)**
-  - [ ] Mỗi dòng: thứ, ngày, giờ, tình trạng (Còn vé, Sắp hết, Hết vé, Tạm dừng bán, Đã hủy)
-  - [ ] Suất hết vé hoặc đã hủy vẫn hiển thị, không chọn được, có lý do
-  - [ ] Nhiều hơn 6 suất thì nhóm theo tháng
-  - [ ] Chọn suất diễn trước khi bấm "Chọn vé"
+- [x] **2. Danh sách suất diễn (đặt trước mô tả)**
+  - [x] Mỗi dòng: thứ, ngày, giờ, tình trạng (Còn vé, Sắp hết, Hết vé, Tạm dừng bán, Đã hủy)
+  - [x] Suất hết vé hoặc đã hủy vẫn hiển thị, không chọn được, có lý do
+  - [x] Nhiều hơn 6 suất thì nhóm theo tháng
+  - [x] Chọn suất diễn trước khi bấm "Chọn vé"
 
-- [ ] **3. Hạng vé và giá**
-  - [ ] Danh sách hạng vé: tên, phân khu, giá
-  - [ ] Giá ưu đãi theo giai đoạn: giá mới, giá gốc gạch ngang, điều kiện kết thúc ("Giá ưu đãi đến 20/10", "Còn 23 vé giá ưu đãi")
-  - [ ] Ưu đãi mua theo nhóm: hiển thị điều kiện (ví dụ "Mua từ 4 vé giảm 10%")
-  - [ ] Giới hạn số vé mỗi tài khoản cho sự kiện
+- [x] **3. Hạng vé và giá**
+  - [x] Danh sách hạng vé: tên, phân khu, giá
+  - [x] Giá ưu đãi theo giai đoạn: giá mới, giá gốc gạch ngang, điều kiện kết thúc ("Giá ưu đãi đến 20/10", "Còn 23 vé giá ưu đãi")
+  - [x] Ưu đãi mua theo nhóm: hiển thị điều kiện (ví dụ "Mua từ 4 vé giảm 10%")
+  - [x] Giới hạn số vé mỗi tài khoản cho sự kiện
 
 - [ ] **4. Nội dung chi tiết**
   - [ ] Mô tả (HTML đã được làm sạch)
-  - [ ] Quy định sự kiện
-  - [ ] Chính sách hoàn vé: Không hoàn hoặc bảng mốc thời gian và tỷ lệ hoàn; ghi rõ hoàn 100% khi sự kiện hoặc suất bị hủy
-  - [ ] FAQ dạng mở/đóng
+  - [x] Quy định sự kiện
+  - [x] Chính sách hoàn vé: Không hoàn hoặc bảng mốc thời gian và tỷ lệ hoàn; ghi rõ hoàn 100% khi sự kiện hoặc suất bị hủy
+  - [x] FAQ dạng mở/đóng
   - [ ] Bản đồ: ảnh tĩnh, chỉ tải Google Maps khi người dùng chạm; nút "Chỉ đường" mở Google Maps
-  - [ ] Thông tin ban tổ chức: tên, logo, mô tả (đề xuất)
+  - [x] Thông tin ban tổ chức: tên, logo, mô tả (đề xuất)
 
-- [ ] **5. Hành động mua vé**
-  - [ ] Điện thoại: thanh dính đáy 72px gồm giá từ và nút "Chọn vé"; desktop: cột mua vé 4/12 dính theo cuộn
-  - [ ] Nút vô hiệu kèm lý do khi chưa chọn suất, hết vé, tạm dừng bán, chưa mở bán hoặc đã hủy
-  - [ ] Guest bấm "Chọn vé": mở luồng đăng nhập rồi quay lại đúng suất diễn đã chọn
-  - [ ] Đã đăng nhập: vào phòng chờ ảo (nếu sự kiện bật) hoặc bước 1 Chọn vé
+- [x] **5. Hành động mua vé**
+  - [x] Điện thoại: thanh dính đáy 72px gồm giá từ và nút "Chọn vé"; desktop: cột mua vé 4/12 dính theo cuộn
+  - [x] Nút vô hiệu kèm lý do khi chưa chọn suất, hết vé, tạm dừng bán, chưa mở bán hoặc đã hủy
+  - [x] Guest bấm "Chọn vé": mở luồng đăng nhập rồi quay lại đúng suất diễn đã chọn
+  - [x] Đã đăng nhập: vào phòng chờ ảo (nếu sự kiện bật) hoặc bước 1 Chọn vé
 
-- [ ] **6. Chia sẻ và SEO (đề xuất)**
-  - [ ] Nút chia sẻ / sao chép link sự kiện
-  - [ ] Metadata, Open Graph, dữ liệu có cấu trúc Event
+- [x] **6. Chia sẻ và SEO (đề xuất)**
+  - [x] Nút chia sẻ / sao chép link sự kiện
+  - [x] Metadata, Open Graph, dữ liệu có cấu trúc Event
 
 ---
 

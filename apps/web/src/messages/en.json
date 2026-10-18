@@ -77,7 +77,8 @@
     "termsOfUse": "Terms of use",
     "privacyPolicy": "Personal data policy",
     "refundPolicy": "General refund policy",
-    "organizerRegistration": "Organizer registration"
+    "organizerRegistration": "Organizer registration",
+    "waitingRoom": "Virtual waiting room"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -173,7 +174,10 @@
     },
     "dateStubMeta": "{month} · {weekday}",
     "longDate": "{weekday}, {day} {month} {year}",
-    "shortDate": "{day} {month} {year}"
+    "shortDate": "{day} {month} {year}",
+    "dayMonth": "{day} {month}",
+    "monthYear": "{monthLong} {year}",
+    "dateTime": "{date} · {time}"
   },
   "DateTime": {
     "weekdayShort": {
@@ -198,6 +202,107 @@
       "m10": "Oct",
       "m11": "Nov",
       "m12": "Dec"
+    },
+    "monthLong": {
+      "m1": "January",
+      "m2": "February",
+      "m3": "March",
+      "m4": "April",
+      "m5": "May",
+      "m6": "June",
+      "m7": "July",
+      "m8": "August",
+      "m9": "September",
+      "m10": "October",
+      "m11": "November",
+      "m12": "December"
     }
+  },
+  "EventDetail": {
+    "loading": "Loading event details",
+    "organizerBy": "Organizer: {name}",
+    "timeLabel": "Date and time",
+    "venueLabel": "Venue",
+    "moreSessions": "{count, plural, one {and # more session} other {and # more sessions}}",
+    "share": "Share",
+    "shareCopied": "Event link copied.",
+    "shareFailed": "Could not copy the link. Copy the address from the browser bar instead.",
+    "notice": {
+      "CANCELLED": {
+        "title": "This event has been cancelled",
+        "body": "Buyers get a 100% refund of the amount paid through MoMo."
+      },
+      "SALE_PAUSED": {
+        "title": "The organizer has paused ticket sales",
+        "body": "You cannot book until sales reopen."
+      },
+      "ENDED": {
+        "title": "This event has ended",
+        "body": "There are no sessions left to book."
+      },
+      "NOT_OPEN": {
+        "title": "Sales open at {time}, {date}",
+        "body": "You can look at the schedule and prices now. The Choose tickets button opens when sales start."
+      }
+    },
+    "sessionsHeading": "Schedule",
+    "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
+    "sessionState": {
+      "AVAILABLE": "Available",
+      "LOW_STOCK": "Selling fast",
+      "SOLD_OUT": "Sold out",
+      "SALE_PAUSED": "Sales paused",
+      "CANCELLED": "Cancelled"
+    },
+    "sessionCancelledNote": "This session has been cancelled. Tickets bought are refunded 100%.",
+    "sessionSelected": "Selected",
+    "noUpcomingSessions": "There are no upcoming sessions.",
+    "ticketClassesHeading": "Ticket classes and prices",
+    "zones": "Zones: {zones}",
+    "earlyBirdPrice": "Early-bird price",
+    "originalPrice": "Original price",
+    "earlyBirdUntil": "Early-bird price until {date}",
+    "earlyBirdRemaining": "{count, plural, one {# early-bird ticket left} other {# early-bird tickets left}}",
+    "groupDiscountPercent": "Buy {count} or more tickets, save {percent}",
+    "groupDiscountAmount": "Buy {count} or more tickets, save {amount}",
+    "accountLimit": "Up to {count} tickets per account for this event.",
+    "noTicketClasses": "The organizer has not published ticket classes yet.",
+    "descriptionHeading": "About",
+    "rulesHeading": "Event rules",
+    "refundHeading": "Refund policy",
+    "refundNone": "No refund if you cancel your ticket.",
+    "refundColumnWhen": "When you ask to cancel",
+    "refundColumnRate": "Refund",
+    "refundTier": "{days, plural, one {At least # day before the show} other {At least # days before the show}}",
+    "refundAfterLast": "{days, plural, one {Less than # day before the show} other {Less than # days before the show}}",
+    "refundNoRefund": "No refund",
+    "refundPaidBasis": "The refund rate applies to the amount you actually paid for the ticket.",
+    "refundCancelled": "If the event or a session is cancelled, you get a 100% refund of the amount paid, whatever the policy.",
+    "faqHeading": "Frequently asked questions",
+    "venueHeading": "Venue",
+    "mapOpen": "Open interactive map",
+    "mapImageAlt": "Map of {venue}",
+    "mapLoading": "Loading map...",
+    "directions": "Directions",
+    "organizerHeading": "Organizer",
+    "organizerLogoAlt": "{name} logo",
+    "purchaseHeading": "Book tickets",
+    "selectedSession": "Selected session",
+    "noSessionSelected": "No session selected",
+    "selectTickets": "Choose tickets",
+    "navigating": "Opening...",
+    "reason": {
+      "chooseSession": "Pick a session in the Schedule to continue.",
+      "checkingSession": "Checking your sign-in...",
+      "CANCELLED": "This event has been cancelled.",
+      "ENDED": "This event has ended.",
+      "SALE_PAUSED": "The organizer has paused ticket sales.",
+      "NOT_OPEN": "Sales open at {time}, {date}.",
+      "SALE_CLOSED": "Ticket sales have closed.",
+      "SOLD_OUT": "Every session is sold out.",
+      "NO_SESSION": "No session is on sale."
+    },
+    "guestHint": "You will sign in before choosing tickets.",
+    "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets."
   }
 }

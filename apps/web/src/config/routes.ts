@@ -47,6 +47,8 @@ export const SEARCH_PRICE_MIN_PARAM = "price_min";
 export const SEARCH_PRICE_MAX_PARAM = "price_max";
 /** Result order: `date` (default, omitted) or `price_asc`. */
 export const SEARCH_SORT_PARAM = "sort";
+/** Session picked on the event detail page, kept so sign-in returns to the same session. */
+export const EVENT_SESSION_PARAM = "session";
 
 /**
  * Event detail path (without locale prefix).
@@ -54,6 +56,32 @@ export const SEARCH_SORT_PARAM = "sort";
  */
 export function eventDetailPath(slug: string): string {
   return `/events/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * Event detail path with one session preselected.
+ * @param slug `events.slug`
+ * @param sessionId `event_sessions` id
+ */
+export function eventSessionPath(slug: string, sessionId: string): string {
+  const query = new URLSearchParams({ [EVENT_SESSION_PARAM]: sessionId });
+  return `${eventDetailPath(slug)}?${query}`;
+}
+
+/**
+ * Virtual waiting room for one session (TASK 06). Under `/booking` so the sign-in guard applies.
+ * @param sessionId `event_sessions` id
+ */
+export function waitingRoomPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
+}
+
+/**
+ * Booking step 1, "Chọn vé" (TASK 07).
+ * @param sessionId `event_sessions` id
+ */
+export function bookingTicketsPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/tickets`;
 }
 
 /**

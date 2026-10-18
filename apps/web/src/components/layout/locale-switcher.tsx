@@ -2,6 +2,7 @@
 
 import { Check, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Suspense } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing, type AppLocale } from "@/i18n/routing";
@@ -12,21 +13,35 @@ function isAppLocale(value: unknown): value is AppLocale {
 
 /** Switches between vi and en while staying on the current page and query. */
 export function LocaleSwitcher() {
+  // The pathname is unknown while prerendering a route with a runtime param.
+  return (
+    <Suspense fallback={<LocaleMenu pathname={null} />}>
+      <LocaleMenuForCurrentPath />
+    </Suspense>
+  );
+}
+
+function LocaleMenuForCurrentPath() {
+  return <LocaleMenu pathname={usePathname()} />;
+}
+
+/** @param pathname locale-free current path; null keeps the trigger disabled */
+function LocaleMenu({ pathname }: { pathname: string | null }) {
   const t = useTranslations("Header");
   const tLocale = useTranslations("Locale");
   const locale = useLocale();
-  const pathname = usePathname();
   const router = useRouter();
   const currentLocale: AppLocale = isAppLocale(locale) ? locale : routing.defaultLocale;
 
   const switchTo = (nextLocale: AppLocale) => {
-    if (nextLocale === currentLocale) return;
+    if (nextLocale === currentLocale || pathname === null) return;
     router.replace(`${pathname}${window.location.search}`, { locale: nextLocale });
   };
 
   return (
     <MenuTrigger>
       <Button
+        isDisabled={pathname === null}
         aria-label={t("language", { current: tLocale(currentLocale) })}
         className="inline-flex h-tap-min min-w-tap-min items-center justify-center gap-xs rounded-sm px-xs text-label-md text-ink"
       >
