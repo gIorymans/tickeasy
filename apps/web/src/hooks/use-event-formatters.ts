@@ -1,5 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
-import { getZonedDateParts } from "@/lib/format/event-date";
+import { EVENT_TIME_ZONE, getZonedDateParts } from "@/lib/format/event-date";
 
 const MONTH_KEYS = ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12"] as const;
 
@@ -14,10 +14,16 @@ export interface EventDateLabels {
   longDate: string;
   /** e.g. "18/10/2026" or "18 Oct 2026". */
   shortDate: string;
+  /** e.g. "20/10" or "20 Oct". */
+  dayMonth: string;
+  /** Month heading, e.g. "Tháng 10/2026" or "October 2026". */
+  monthYear: string;
+  /** `YYYY-MM` in the venue time zone, for grouping by month. */
+  monthKey: string;
 }
 
 /**
- * Date and price formatters for event lists, usable in Server and Client Components.
+ * Date, time and price formatters for event screens, usable in Server and Client Components.
  * Dates are shown in `Asia/Ho_Chi_Minh`; prices are integer VND.
  */
 export function useEventFormatters() {
@@ -30,7 +36,9 @@ export function useEventFormatters() {
     const values = {
       weekday: tDate(`weekdayShort.${parts.weekday}`),
       month: tDate(`monthShort.${MONTH_KEYS[parts.month - 1] ?? "m1"}`),
+      monthLong: tDate(`monthLong.${MONTH_KEYS[parts.month - 1] ?? "m1"}`),
       monthNumber: String(parts.month).padStart(2, "0"),
+      monthNumeric: String(parts.month),
       day: String(parts.day).padStart(2, "0"),
       year: String(parts.year),
     };
@@ -40,11 +48,30 @@ export function useEventFormatters() {
       stubMeta: tEvents("dateStubMeta", values),
       longDate: tEvents("longDate", values),
       shortDate: tEvents("shortDate", values),
+      dayMonth: tEvents("dayMonth", values),
+      monthYear: tEvents("monthYear", values),
+      monthKey: parts.dateKey.slice(0, 7),
     };
   };
+
+  /** Clock time in the venue time zone, e.g. "19:30" or "7:30 PM". */
+  const formatTime = (isoUtc: string): string =>
+    format.dateTime(new Date(isoUtc), {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: EVENT_TIME_ZONE,
+    });
+
+  /** e.g. "T7, 18/10/2026 · 19:30" or "Sat, 18 Oct 2026 · 7:30 PM". */
+  const formatDateTime = (isoUtc: string): string =>
+    tEvents("dateTime", { date: describeDate(isoUtc).longDate, time: formatTime(isoUtc) });
 
   const formatPrice = (amount: number): string =>
     format.number(amount, { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 
-  return { describeDate, formatPrice };
+  /** Whole percent, e.g. 70 → "70%". */
+  const formatPercent = (percent: number): string =>
+    format.number(percent / 100, { style: "percent", maximumFractionDigits: 0 });
+
+  return { describeDate, formatTime, formatDateTime, formatPrice, formatPercent };
 }

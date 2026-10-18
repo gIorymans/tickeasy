@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { useSessionEndWatcher } from "@/hooks/use-session-end-watcher";
 import { getPathname, useRouter } from "@/i18n/navigation";
@@ -33,7 +33,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
           navigate={(href) => router.push(href)}
           useHref={(href) => getPathname({ href, locale })}
         >
-          <SessionEndWatcher />
+          {/* Reads the pathname, which suspends on routes with a runtime param. */}
+          <Suspense fallback={null}>
+            <SessionEndWatcher />
+          </Suspense>
           {children}
         </RouterProvider>
       </I18nProvider>

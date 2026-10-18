@@ -77,7 +77,8 @@
     "termsOfUse": "Điều khoản sử dụng",
     "privacyPolicy": "Chính sách dữ liệu cá nhân",
     "refundPolicy": "Chính sách hoàn vé chung",
-    "organizerRegistration": "Đăng ký ban tổ chức"
+    "organizerRegistration": "Đăng ký ban tổ chức",
+    "waitingRoom": "Phòng chờ ảo"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -173,7 +174,10 @@
     },
     "dateStubMeta": "{month} · {weekday}",
     "longDate": "{weekday}, {day}/{monthNumber}/{year}",
-    "shortDate": "{day}/{monthNumber}/{year}"
+    "shortDate": "{day}/{monthNumber}/{year}",
+    "dayMonth": "{day}/{monthNumber}",
+    "monthYear": "Tháng {monthNumeric}/{year}",
+    "dateTime": "{date} · {time}"
   },
   "DateTime": {
     "weekdayShort": {
@@ -198,6 +202,107 @@
       "m10": "Th10",
       "m11": "Th11",
       "m12": "Th12"
+    },
+    "monthLong": {
+      "m1": "Tháng 1",
+      "m2": "Tháng 2",
+      "m3": "Tháng 3",
+      "m4": "Tháng 4",
+      "m5": "Tháng 5",
+      "m6": "Tháng 6",
+      "m7": "Tháng 7",
+      "m8": "Tháng 8",
+      "m9": "Tháng 9",
+      "m10": "Tháng 10",
+      "m11": "Tháng 11",
+      "m12": "Tháng 12"
     }
+  },
+  "EventDetail": {
+    "loading": "Đang tải thông tin sự kiện",
+    "organizerBy": "Ban tổ chức: {name}",
+    "timeLabel": "Thời gian",
+    "venueLabel": "Địa điểm",
+    "moreSessions": "{count, plural, other {và # suất khác}}",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết sự kiện.",
+    "shareFailed": "Chưa sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.",
+    "notice": {
+      "CANCELLED": {
+        "title": "Sự kiện đã bị hủy",
+        "body": "Người mua được hoàn 100% số tiền đã thanh toán qua MoMo."
+      },
+      "SALE_PAUSED": {
+        "title": "Ban tổ chức đang tạm dừng bán vé",
+        "body": "Bạn chưa thể đặt vé cho đến khi sự kiện được mở bán trở lại."
+      },
+      "ENDED": {
+        "title": "Sự kiện đã kết thúc",
+        "body": "Không còn suất diễn nào để đặt vé."
+      },
+      "NOT_OPEN": {
+        "title": "Mở bán lúc {time}, {date}",
+        "body": "Bạn có thể xem trước lịch diễn và giá vé. Nút Chọn vé mở khi đến giờ bán."
+      }
+    },
+    "sessionsHeading": "Lịch diễn",
+    "sessionsCount": "{count} suất diễn",
+    "sessionState": {
+      "AVAILABLE": "Còn vé",
+      "LOW_STOCK": "Sắp hết",
+      "SOLD_OUT": "Hết vé",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "CANCELLED": "Đã hủy"
+    },
+    "sessionCancelledNote": "Suất diễn đã bị hủy. Vé đã mua được hoàn 100%.",
+    "sessionSelected": "Đã chọn",
+    "noUpcomingSessions": "Không còn suất diễn nào sắp tới.",
+    "ticketClassesHeading": "Hạng vé và giá",
+    "zones": "Phân khu: {zones}",
+    "earlyBirdPrice": "Giá ưu đãi",
+    "originalPrice": "Giá gốc",
+    "earlyBirdUntil": "Giá ưu đãi đến {date}",
+    "earlyBirdRemaining": "{count, plural, other {Còn # vé giá ưu đãi}}",
+    "groupDiscountPercent": "Mua từ {count} vé giảm {percent}",
+    "groupDiscountAmount": "Mua từ {count} vé giảm {amount}",
+    "accountLimit": "Tối đa {count} vé cho mỗi tài khoản cho sự kiện này.",
+    "noTicketClasses": "Ban tổ chức chưa công bố hạng vé.",
+    "descriptionHeading": "Giới thiệu",
+    "rulesHeading": "Quy định sự kiện",
+    "refundHeading": "Chính sách hoàn vé",
+    "refundNone": "Không hoàn tiền khi bạn tự hủy vé.",
+    "refundColumnWhen": "Thời điểm yêu cầu hủy",
+    "refundColumnRate": "Tỷ lệ hoàn",
+    "refundTier": "{days, plural, other {Trước giờ diễn ít nhất # ngày}}",
+    "refundAfterLast": "{days, plural, other {Ít hơn # ngày trước giờ diễn}}",
+    "refundNoRefund": "Không hoàn",
+    "refundPaidBasis": "Tỷ lệ hoàn tính trên số tiền bạn thực trả cho vé.",
+    "refundCancelled": "Sự kiện hoặc suất diễn bị hủy: hoàn 100% số tiền đã thanh toán, áp dụng với mọi chính sách.",
+    "faqHeading": "Câu hỏi thường gặp",
+    "venueHeading": "Địa điểm",
+    "mapOpen": "Mở bản đồ tương tác",
+    "mapImageAlt": "Bản đồ vị trí {venue}",
+    "mapLoading": "Đang tải bản đồ...",
+    "directions": "Chỉ đường",
+    "organizerHeading": "Ban tổ chức",
+    "organizerLogoAlt": "Logo {name}",
+    "purchaseHeading": "Đặt vé",
+    "selectedSession": "Suất đã chọn",
+    "noSessionSelected": "Chưa chọn suất diễn",
+    "selectTickets": "Chọn vé",
+    "navigating": "Đang mở...",
+    "reason": {
+      "chooseSession": "Chọn suất diễn ở mục Lịch diễn để tiếp tục.",
+      "checkingSession": "Đang kiểm tra đăng nhập...",
+      "CANCELLED": "Sự kiện đã bị hủy.",
+      "ENDED": "Sự kiện đã kết thúc.",
+      "SALE_PAUSED": "Ban tổ chức đang tạm dừng bán vé.",
+      "NOT_OPEN": "Mở bán lúc {time}, {date}.",
+      "SALE_CLOSED": "Đã hết thời gian bán vé.",
+      "SOLD_OUT": "Tất cả suất diễn đã hết vé.",
+      "NO_SESSION": "Không còn suất diễn nào mở bán."
+    },
+    "guestHint": "Bạn sẽ đăng nhập trước khi chọn vé.",
+    "waitingRoomHint": "Sự kiện có phòng chờ ảo: bạn sẽ vào hàng chờ trước khi chọn vé."
   }
 }

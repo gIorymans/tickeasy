@@ -18,16 +18,17 @@ function readScenario(): MockCatalogScenario {
   return "default";
 }
 
-function failIfScenarioError(): void {
+/** Fails like the gateway would when the `error` scenario is on. */
+export function failIfScenarioError(): void {
   if (readScenario() === "error") {
     throw new ApiError("CATALOG_UNAVAILABLE", "Mock catalog failure", 503);
   }
 }
 
 /** Mock banners are generated 16:9 images served from `public/mocks/events/<slug>.jpg`. */
-const MEDIA_BASE_URL = "/mocks/events";
+export const MEDIA_BASE_URL = "/mocks/events";
 
-const CITIES: Record<"HCM" | "HN" | "DN" | "CT", CityDto> = {
+export const CITIES: Record<"HCM" | "HN" | "DN" | "CT", CityDto> = {
   HCM: { code: "HCM", name: { vi: "TP. Hồ Chí Minh", en: "Ho Chi Minh City" } },
   HN: { code: "HN", name: { vi: "Hà Nội", en: "Hanoi" } },
   DN: { code: "DN", name: { vi: "Đà Nẵng", en: "Da Nang" } },
@@ -246,6 +247,11 @@ const EVENTS: EventSummaryDto[] = [
     hasBanner: false,
   }),
 ];
+
+/** Summary of one mock event, so the detail mock stays consistent with the lists. */
+export function findMockEventSummary(slug: string): EventSummaryDto | undefined {
+  return EVENTS.find((event) => event.slug === slug);
+}
 
 function paginate<T>(items: T[], page: number, pageSize: number): ApiResponse<T[], PaginationMeta> {
   const start = (page - 1) * pageSize;

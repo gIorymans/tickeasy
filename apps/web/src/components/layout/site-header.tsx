@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 import { ROUTES } from "@/config/routes";
 import { Link } from "@/i18n/navigation";
 import { Container } from "./container";
@@ -30,7 +31,10 @@ export function SiteHeader() {
             Tickeasy
           </Link>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-sm md:gap-lg">
-            <HeaderSearch />
+            {/* Path-dependent parts suspend while prerendering a route with a runtime param. */}
+            <Suspense fallback={null}>
+              <HeaderSearch />
+            </Suspense>
             <div className="flex shrink-0 items-center gap-xs">
               <LocaleSwitcher />
               <HeaderAccount />
@@ -38,7 +42,9 @@ export function SiteHeader() {
           </div>
         </Container>
       </div>
-      <OfflineBanner />
+      <Suspense fallback={null}>
+        <OfflineBanner />
+      </Suspense>
     </header>
   );
 }

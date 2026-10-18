@@ -12,6 +12,7 @@ export const API_PATHS = {
   currentAccount: "/api/v1/accounts/me",
   currentSession: "/api/v1/sessions/current",
   notifications: "/api/v1/notifications",
+  /** List endpoint; one event is read at `${events}/{slug}`. */
   events: "/api/v1/events",
   eventSuggestions: "/api/v1/events/suggestions",
   categories: "/api/v1/categories",
