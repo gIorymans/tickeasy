@@ -1,6 +1,6 @@
 # SLOPRULES
 
-Các mẫu giao diện "AI làm" bị cấm trong Web App người mua vé.
+Các mẫu giao diện "AI làm" bị cấm trong Web App người mua vé. Khu vực Quản lý nền tảng áp dụng cùng danh sách này, trừ các ngoại lệ ghi trong mục Do's and Don'ts của [ADMIN_DESIGN.md](ADMIN_DESIGN.md).
 **Bố cục**
 - Hero khổng lồ kèm khẩu hiệu quảng cáo chung chung.
 - Mọi khu vực đều là thẻ bo tròn giống hệt nhau, cùng đổ bóng xám.
@@ -27,7 +27,7 @@ Các mẫu giao diện "AI làm" bị cấm trong Web App người mua vé.
 - Nhãn IN HOA giãn chữ đặt trên mọi tiêu đề.
 - Tiêu đề cột bảng IN HOA; nút IN HOA.
 - Giữ font mặc định của template (Geist, Inter); serif hiển thị để tạo vẻ "cao cấp".
-- Font ngoài DESIGN.md (Plus Jakarta Sans, JetBrains Mono), kể cả Be Vietnam Pro, Montserrat, Roboto, Poppins, Manrope, Space Grotesk.
+- Font ngoài design system của khu vực (DESIGN.md: Plus Jakarta Sans, JetBrains Mono; ADMIN_DESIGN.md: IBM Plex Sans, IBM Plex Mono), kể cả Be Vietnam Pro, Montserrat, Roboto, Poppins, Manrope, Space Grotesk.
 - Line-height tiêu đề dưới 1,2 (cắt dấu tiếng Việt).
 - Số lớn trang trí ("10K+", "99%").
 
