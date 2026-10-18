@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { EventDetail } from "@/types/event-detail";
 import { DetailSection } from "./detail-section";
+import { ORGANIZER_SECTION_ID } from "./section-ids";
 
 const LOGO_SIZE = 48;
 
@@ -31,7 +32,7 @@ export function OrganizerSection({ organizer }: { organizer: EventDetail["organi
   const t = useTranslations("EventDetail");
 
   return (
-    <DetailSection id="event-organizer" title={t("organizerHeading")}>
+    <DetailSection id={ORGANIZER_SECTION_ID} title={t("organizerHeading")}>
       <div className="flex items-center gap-md">
         {organizer.logoUrl && <OrganizerLogo url={organizer.logoUrl} name={organizer.name} />}
         <p className="text-label-lg break-words text-ink">{organizer.name}</p>

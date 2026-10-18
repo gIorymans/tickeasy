@@ -220,10 +220,9 @@
   },
   "EventDetail": {
     "loading": "Loading event details",
-    "organizerBy": "Organizer: {name}",
+    "organizerBy": "Organizer: <link>{name}</link>",
     "timeLabel": "Date and time",
     "venueLabel": "Venue",
-    "moreSessions": "{count, plural, one {and # more session} other {and # more sessions}}",
     "share": "Share",
     "shareCopied": "Event link copied.",
     "shareFailed": "Could not copy the link. Copy the address from the browser bar instead.",
@@ -303,6 +302,8 @@
       "NO_SESSION": "No session is on sale."
     },
     "guestHint": "You will sign in before choosing tickets.",
-    "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets."
+    "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets.",
+    "viewAllSessions": "{count, plural, other {View all # sessions}}",
+    "goToSessions": "Pick a session"
   }
 }
