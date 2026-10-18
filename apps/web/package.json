@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "design:lint": "designmd lint ../../docs/08-uidesign/DESIGN.md",
-    "design:export": "designmd export --format css-tailwind ../../docs/08-uidesign/DESIGN.md > src/styles/theme.css"
+    "design:export": "designmd export --format css-tailwind ../../docs/08-uidesign/DESIGN.md > src/styles/theme.css",
+    "design:lint:admin": "designmd lint ../../docs/08-uidesign/ADMIN_DESIGN.md",
+    "design:export:admin": "designmd export --format css-tailwind ../../docs/08-uidesign/ADMIN_DESIGN.md | node scripts/prefix-theme.mjs admin > src/styles/admin-theme.css"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
