@@ -1,0 +1,83 @@
+/*
+ * admin-theme.css is generated from ADMIN_DESIGN.md by `npm run design:export:admin` and must not be edited.
+ * Every admin token carries the `admin-` prefix (`bg-admin-primary`, `text-admin-body-md`,
+ * `rounded-admin-md`) so it never overrides the buyer tokens from DESIGN.md.
+ * The CLI does not export line-height, font features or the next/font family variables,
+ * so they are declared here from the same ADMIN_DESIGN.md values.
+ */
+@theme inline {
+  --font-admin-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-admin-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  --font-admin-title-lg: var(--font-ibm-plex-sans);
+  --font-admin-title-md: var(--font-ibm-plex-sans);
+  --font-admin-title-sm: var(--font-ibm-plex-sans);
+  --font-admin-body-md: var(--font-ibm-plex-sans);
+  --font-admin-body-sm: var(--font-ibm-plex-sans);
+  --font-admin-label-md: var(--font-ibm-plex-sans);
+  --font-admin-label-sm: var(--font-ibm-plex-sans);
+  --font-admin-table-head: var(--font-ibm-plex-sans);
+  --font-admin-table-cell: var(--font-ibm-plex-sans);
+  --font-admin-number-md: var(--font-ibm-plex-sans);
+  --font-admin-number-total: var(--font-ibm-plex-sans);
+  --font-admin-metric-value: var(--font-ibm-plex-sans);
+  --font-admin-code-md: var(--font-ibm-plex-mono);
+}
+
+@theme {
+  --text-admin-title-lg--line-height: 1.3;
+  --text-admin-title-lg--font-weight: 600;
+  --text-admin-title-md--line-height: 1.35;
+  --text-admin-title-md--font-weight: 600;
+  --text-admin-title-sm--line-height: 1.4;
+  --text-admin-title-sm--font-weight: 600;
+  --text-admin-body-md--line-height: 1.5;
+  --text-admin-body-md--font-weight: 400;
+  --text-admin-body-sm--line-height: 1.45;
+  --text-admin-body-sm--font-weight: 400;
+  --text-admin-label-md--line-height: 1.3;
+  --text-admin-label-md--font-weight: 500;
+  --text-admin-label-sm--line-height: 1.35;
+  --text-admin-label-sm--font-weight: 500;
+  --text-admin-table-head--line-height: 1.3;
+  --text-admin-table-head--font-weight: 600;
+  --text-admin-table-cell--line-height: 1.4;
+  --text-admin-table-cell--font-weight: 400;
+  --text-admin-number-md--line-height: 1.4;
+  --text-admin-number-md--font-weight: 400;
+  --text-admin-number-total--line-height: 1.4;
+  --text-admin-number-total--font-weight: 600;
+  --text-admin-metric-value--line-height: 1.2;
+  --text-admin-metric-value--font-weight: 600;
+  --text-admin-code-md--line-height: 1.4;
+  --text-admin-code-md--font-weight: 400;
+
+  /* Elevation values from ADMIN_DESIGN.md "Elevation & Depth". */
+  --shadow-admin-overlay: 0 8px 24px rgba(22, 24, 29, 0.16);
+  --shadow-admin-sticky-bar: 0 -4px 16px rgba(22, 24, 29, 0.12);
+}
+
+/* Money, counts and dates line up in columns (ADMIN_DESIGN.md Typography). */
+@utility text-admin-number-md {
+  font-variant-numeric: tabular-nums;
+}
+@utility text-admin-number-total {
+  font-variant-numeric: tabular-nums;
+}
+@utility text-admin-metric-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The admin layout puts `data-surface="admin"` and `adminFontVariables` on its root element,
+ * which swaps the page background, text colour and font set by the buyer base styles.
+ */
+@layer base {
+  [data-surface="admin"] {
+    background-color: var(--color-admin-canvas);
+    color: var(--color-admin-ink);
+    font-family: var(--font-admin-sans);
+    font-size: var(--text-admin-body-md);
+    line-height: var(--text-admin-body-md--line-height);
+  }
+}
