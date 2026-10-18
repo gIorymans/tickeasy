@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { usePurchaseAction, type PurchaseDisabledReason } from "@/hooks/use-purchase-action";
 import { useEventPurchase } from "./event-purchase-context";
+import { SESSIONS_SECTION_ID } from "./section-ids";
 
 /** Sentence explaining why "Chọn vé" is disabled. */
 function usePurchaseReasonText() {
@@ -21,6 +23,16 @@ function usePurchaseReasonText() {
     }
     return t(reason.reason);
   };
+}
+
+/** Jumps to the schedule while no session is picked, so the disabled button has a way forward. */
+function ChooseSessionLink({ id, className }: { id?: string; className?: string }) {
+  const t = useTranslations("EventDetail");
+  return (
+    <a id={id} href={`#${SESSIONS_SECTION_ID}`} className={buttonVariants({ variant: "tertiary", className })}>
+      {t("goToSessions")}
+    </a>
+  );
 }
 
 /** Hint under an enabled button: what happens next for this buyer. */
@@ -84,9 +96,13 @@ export function PurchasePanel() {
         <p className="text-price-lg text-ink">{tEvents("priceFrom", { price: formatPrice(fromPrice) })}</p>
       )}
       <SelectTicketsButton action={action} describedBy={noteId} className="w-full" />
-      <p id={noteId} aria-live="polite" className="text-body-sm text-ink-muted">
-        {action.disabledReason ? reasonText(action.disabledReason) : hint}
-      </p>
+      {action.disabledReason?.reason === "chooseSession" ? (
+        <ChooseSessionLink id={noteId} className="-mt-sm -ml-sm self-start" />
+      ) : (
+        <p id={noteId} aria-live="polite" className="text-body-sm text-ink-muted">
+          {action.disabledReason ? reasonText(action.disabledReason) : hint}
+        </p>
+      )}
     </section>
   );
 }
@@ -123,9 +139,14 @@ export function PurchaseBar() {
               {tEvents("priceFrom", { price: formatPrice(fromPrice) })}
             </p>
           )}
-          <p id={noteId} aria-live="polite" className="line-clamp-2 text-label-sm text-ink-muted">
-            {note}
-          </p>
+          {action.disabledReason?.reason === "chooseSession" ? (
+            // The 72px bar has no room for the sentence and a link, so the link is the note.
+            <ChooseSessionLink id={noteId} className="-ml-sm self-start" />
+          ) : (
+            <p id={noteId} aria-live="polite" className="line-clamp-2 text-label-sm text-ink-muted">
+              {note}
+            </p>
+          )}
         </div>
         <SelectTicketsButton action={action} describedBy={noteId} className="min-w-0 flex-1" />
       </div>

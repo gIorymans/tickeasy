@@ -11,7 +11,7 @@ interface DetailSectionProps {
 export function DetailSection({ id, title, children }: DetailSectionProps) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-lg">
-      <h2 id={id} className="text-headline-md text-ink">
+      <h2 id={id} className="scroll-mt-[calc(var(--spacing-4xl)+var(--spacing-lg))] text-headline-md text-ink">
         {title}
       </h2>
       {children}

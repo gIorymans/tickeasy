@@ -220,10 +220,9 @@
   },
   "EventDetail": {
     "loading": "Đang tải thông tin sự kiện",
-    "organizerBy": "Ban tổ chức: {name}",
+    "organizerBy": "Ban tổ chức: <link>{name}</link>",
     "timeLabel": "Thời gian",
     "venueLabel": "Địa điểm",
-    "moreSessions": "{count, plural, other {và # suất khác}}",
     "share": "Chia sẻ",
     "shareCopied": "Đã sao chép liên kết sự kiện.",
     "shareFailed": "Chưa sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.",
@@ -303,6 +302,8 @@
       "NO_SESSION": "Không còn suất diễn nào mở bán."
     },
     "guestHint": "Bạn sẽ đăng nhập trước khi chọn vé.",
-    "waitingRoomHint": "Sự kiện có phòng chờ ảo: bạn sẽ vào hàng chờ trước khi chọn vé."
+    "waitingRoomHint": "Sự kiện có phòng chờ ảo: bạn sẽ vào hàng chờ trước khi chọn vé.",
+    "viewAllSessions": "{count, plural, other {Xem cả # suất diễn}}",
+    "goToSessions": "Chọn suất diễn"
   }
 }

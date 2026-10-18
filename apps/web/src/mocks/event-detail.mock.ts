@@ -97,18 +97,22 @@ const VENUES: Record<string, VenueExtra> = {
   },
 };
 
+/** Mock organizer logos are generated images served from `public/mocks/organizers/`. */
+const ORGANIZER_LOGO_BASE_URL = "/mocks/organizers";
+
+// thuDo has no logo, so the page is also checked without one.
 const ORGANIZERS = {
   anhDuong: {
     id: "8c1d2e3f-0a4b-4c5d-9e6f-7a8b9c0d1e01",
     display_name: "Công ty Sự kiện Ánh Dương",
-    logo_url: null,
+    logo_url: `${ORGANIZER_LOGO_BASE_URL}/anh-duong.png`,
     description:
       "Đơn vị tổ chức hòa nhạc và đêm nhạc tại TP. Hồ Chí Minh từ năm 2012, phối hợp với các nhà hát và dàn nhạc trong nước.",
   },
   songHan: {
     id: "8c1d2e3f-0a4b-4c5d-9e6f-7a8b9c0d1e02",
     display_name: "Trung tâm Văn hóa Sông Hàn",
-    logo_url: null,
+    logo_url: `${ORGANIZER_LOGO_BASE_URL}/song-han.png`,
     description: "Tổ chức triển lãm, hội thảo và chương trình nghệ thuật tại Đà Nẵng.",
   },
   thuDo: {

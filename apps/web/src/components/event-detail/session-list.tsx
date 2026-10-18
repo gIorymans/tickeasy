@@ -8,6 +8,7 @@ import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { cn } from "@/lib/cn";
 import type { SessionOption, SessionSaleState } from "@/lib/events/event-detail-state";
 import { useEventPurchase } from "./event-purchase-context";
+import { SESSIONS_SECTION_ID } from "./section-ids";
 
 /** More sessions than this are grouped under month headings (DESIGN.md `session-row`). */
 const MAX_UNGROUPED_SESSIONS = 6;
@@ -106,9 +107,12 @@ export function SessionList() {
   const groups = useSessionGroups(sessions);
 
   return (
-    <section aria-labelledby="event-sessions" className="flex flex-col gap-lg">
+    <section aria-labelledby={SESSIONS_SECTION_ID} className="flex flex-col gap-lg">
       <div className="flex flex-wrap items-baseline justify-between gap-x-md gap-y-xs">
-        <h2 id="event-sessions" className="text-headline-md text-ink">
+        <h2
+          id={SESSIONS_SECTION_ID}
+          className="scroll-mt-[calc(var(--spacing-4xl)+var(--spacing-lg))] text-headline-md text-ink"
+        >
           {t("sessionsHeading")}
         </h2>
         {sessions.length > 0 && (
@@ -120,7 +124,7 @@ export function SessionList() {
         <p className="text-body-md text-ink-muted">{t("noUpcomingSessions")}</p>
       ) : (
         <RadioGroup
-          aria-labelledby="event-sessions"
+          aria-labelledby={SESSIONS_SECTION_ID}
           value={selectedSessionId}
           onChange={selectSession}
           className="flex flex-col gap-xl"
