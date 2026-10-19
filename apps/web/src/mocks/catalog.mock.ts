@@ -122,7 +122,7 @@ const EVENTS: EventSummaryDto[] = [
     venueName: { vi: "Trung tâm Hội nghị và Triển lãm Sài Gòn Riverside Palace", en: "Saigon Riverside Palace Convention Centre" },
     city: CITIES.HCM,
     minPrice: 10_000_000,
-    nextSessionStartsAt: "2026-10-19T12:00:00Z",
+    nextSessionStartsAt: "2026-11-21T12:00:00Z",
     isFeatured: true,
   }),
   buildEvent({
@@ -251,6 +251,11 @@ const EVENTS: EventSummaryDto[] = [
 /** Summary of one mock event, so the detail mock stays consistent with the lists. */
 export function findMockEventSummary(slug: string): EventSummaryDto | undefined {
   return EVENTS.find((event) => event.slug === slug);
+}
+
+/** Slugs of every mock event in the lists. */
+export function listMockEventSlugs(): string[] {
+  return EVENTS.map((event) => event.slug);
 }
 
 function paginate<T>(items: T[], page: number, pageSize: number): ApiResponse<T[], PaginationMeta> {

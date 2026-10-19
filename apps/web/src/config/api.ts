@@ -32,6 +32,13 @@ export const API_PATHS = {
   categories: "/api/v1/categories",
   cities: "/api/v1/cities",
   /**
+   * Virtual waiting room run by the gateway (system-architecture.md). Not yet specified in
+   * docs/03-architecture; served by mocks until the gateway contract exists.
+   * `POST` with `{ session_id }` joins the queue (idempotent per account and session while the
+   * entry is waiting); one entry is polled at `${waitingRoomEntries}/{entryId}`.
+   */
+  waitingRoomEntries: "/api/v1/waiting-room-entries",
+  /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
    */
@@ -74,3 +81,15 @@ export const UPCOMING_EVENTS_PAGE_SIZE = 10;
 
 /** How often the pending counts of the admin review queues are refreshed. */
 export const ADMIN_QUEUE_COUNTS_REFRESH_MS = 60_000;
+
+/**
+ * How often the waiting room position is refreshed. Polling until the gateway offers a push
+ * channel (techstack.md: realtime channel not decided yet).
+ */
+export const WAITING_ROOM_POLL_MS = 5_000;
+
+/** Longest pause between reconnect attempts while the waiting room cannot reach the gateway. */
+export const WAITING_ROOM_RETRY_MAX_DELAY_MS = 10_000;
+
+/** Reconnect attempts (about 5 minutes) before the waiting room asks the buyer to retry. */
+export const WAITING_ROOM_MAX_RETRIES = 30;

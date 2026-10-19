@@ -104,6 +104,17 @@ export function waitingRoomPath(sessionId: string): string {
   return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
 }
 
+const WAITING_ROOM_PATH_PATTERN = new RegExp(`^${ROUTES.booking}/[^/]+/waiting-room$`);
+
+/**
+ * Returns true on a waiting room page, which shows its own connection state instead of the
+ * shared offline banner.
+ * @param pathname locale-free pathname
+ */
+export function isWaitingRoomPath(pathname: string): boolean {
+  return WAITING_ROOM_PATH_PATTERN.test(pathname);
+}
+
 /**
  * Booking step 1, "Chọn vé" (TASK 07).
  * @param sessionId `event_sessions` id

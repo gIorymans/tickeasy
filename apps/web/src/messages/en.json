@@ -990,5 +990,71 @@
       "termsRequired": "Agree to the Terms of use and the Personal data policy to sign up.",
       "codeIncomplete": "Enter all {length} digits of the code."
     }
+  },
+  "WaitingRoom": {
+    "eyebrow": "Virtual waiting room",
+    "sessionLabel": "Session",
+    "joining": "Joining the queue",
+    "joiningRetry": "Could not reach the queue yet. Retrying...",
+    "positionHeading": "Your place in the queue",
+    "peopleAhead": "{count, plural, one {person ahead of you} other {people ahead of you}}",
+    "nextInLine": "You are next in line",
+    "progressLabel": "Queue progress",
+    "progressValue": "{percent} of the queue passed",
+    "etaLabel": "Estimated wait",
+    "eta": {
+      "unknown": "Calculating",
+      "lessThanMinute": "Less than 1 minute",
+      "minutes": "About {minutes, plural, one {# minute} other {# minutes}}",
+      "hours": "About {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
+      "hoursOnly": "About {hours, plural, one {# hour} other {# hours}}"
+    },
+    "keepOpen": "Keep this page open. Reloading the page may cost you your place.",
+    "autoRefresh": "Your place and the estimated wait update every {seconds} seconds.",
+    "announcePosition": "{count, plural, one {# person ahead of you} other {# people ahead of you}}. Estimated wait: {eta}.",
+    "announceNextInLine": "You are next in line. Estimated wait: {eta}.",
+    "reconnecting": {
+      "title": "Connection lost. Reconnecting...",
+      "body": "Your place is still held. The position below is the last update."
+    },
+    "reconnected": "Reconnected. You still hold your place in the queue.",
+    "admitted": {
+      "title": "It is your turn",
+      "body": "Opening ticket selection...",
+      "continue": "Choose tickets"
+    },
+    "closed": {
+      "SOLD_OUT": {
+        "title": "This session is sold out",
+        "body": "Tickets for this session sold out while you were waiting. See the other sessions on the event page."
+      },
+      "SALE_PAUSED": {
+        "title": "Sales are paused",
+        "body": "The organizer has just paused ticket sales. Check the event page to see when sales reopen."
+      }
+    },
+    "backToEvent": "Back to the event",
+    "otherTab": {
+      "title": "The queue is open in another tab",
+      "body": "Only one tab can hold your place. Keep waiting in the other tab, or move your place to this tab.",
+      "takeOver": "Hold my place in this tab"
+    },
+    "lost": {
+      "title": "You lost your place in the queue",
+      "body": "Your previous place expired because the page was closed or reloaded. Join the queue again to continue; your new place will be at the back.",
+      "rejoin": "Join the queue again",
+      "rejoining": "Joining the queue again..."
+    },
+    "failed": {
+      "title": "Could not reach the queue",
+      "body": "The system is not responding. Check your network connection and try again.",
+      "retry": "Try again",
+      "retrying": "Trying again..."
+    },
+    "notFound": {
+      "title": "Session not found",
+      "body": "This session does not exist or has been removed. Find another event on the home page."
+    },
+    "backHome": "Back to home"
   }
 }

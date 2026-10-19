@@ -164,16 +164,16 @@
 ## TASK 06 - SCREEN WAITING ROOM (PHÒNG CHỜ ẢO)
 
 
-- [ ] **1. Hàng chờ**
-  - [ ] Tên sự kiện và suất diễn
-  - [ ] Vị trí trong hàng chờ ("1.284 người trước bạn"), thời gian chờ ước tính cập nhật định kỳ, thanh tiến độ mảnh
-  - [ ] Câu hướng dẫn "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt."
-  - [ ] Đến lượt: chuyển thẳng sang bước 1 Chọn vé
+- [x] **1. Hàng chờ**
+  - [x] Tên sự kiện và suất diễn
+  - [x] Vị trí trong hàng chờ ("1.284 người trước bạn"), thời gian chờ ước tính cập nhật định kỳ, thanh tiến độ mảnh
+  - [x] Câu hướng dẫn "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt."
+  - [x] Đến lượt: chuyển thẳng sang bước 1 Chọn vé
 
-- [ ] **2. Ngoại lệ**
-  - [ ] Sự kiện hết vé hoặc tạm dừng bán trong lúc chờ: thông báo và nút về trang sự kiện
-  - [ ] Mất kết nối: giữ lượt khi kết nối lại, báo trạng thái đang kết nối lại
-  - [ ] Mở nhiều tab cùng hàng chờ: báo chỉ một tab được giữ lượt (đề xuất)
+- [x] **2. Ngoại lệ**
+  - [x] Sự kiện hết vé hoặc tạm dừng bán trong lúc chờ: thông báo và nút về trang sự kiện
+  - [x] Mất kết nối: giữ lượt khi kết nối lại, báo trạng thái đang kết nối lại
+  - [x] Mở nhiều tab cùng hàng chờ: báo chỉ một tab được giữ lượt (đề xuất)
 
 ---
 
