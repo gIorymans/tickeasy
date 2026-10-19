@@ -1,15 +1,12 @@
 "use client";
 
 import { Check, Languages } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
-import { usePathname, useRouter } from "@/i18n/navigation";
-import { routing, type AppLocale } from "@/i18n/routing";
-
-function isAppLocale(value: unknown): value is AppLocale {
-  return routing.locales.some((locale) => locale === value);
-}
+import { isAppLocale, useLocaleSwitch } from "@/hooks/use-locale-switch";
+import { usePathname } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 
 /** Switches between vi and en while staying on the current page and query. */
 export function LocaleSwitcher() {
@@ -29,14 +26,7 @@ function LocaleMenuForCurrentPath() {
 function LocaleMenu({ pathname }: { pathname: string | null }) {
   const t = useTranslations("Header");
   const tLocale = useTranslations("Locale");
-  const locale = useLocale();
-  const router = useRouter();
-  const currentLocale: AppLocale = isAppLocale(locale) ? locale : routing.defaultLocale;
-
-  const switchTo = (nextLocale: AppLocale) => {
-    if (nextLocale === currentLocale || pathname === null) return;
-    router.replace(`${pathname}${window.location.search}`, { locale: nextLocale });
-  };
+  const { currentLocale, switchTo } = useLocaleSwitch(pathname);
 
   return (
     <MenuTrigger>

@@ -42,13 +42,21 @@ const ERROR_BY_COOKIE: Record<string, ApiError> = {
   ),
 };
 
-/** Mock of `GET /api/v1/accounts/me`. */
-export function mockGetCurrentAccount(): ApiResponse<AccountDto> {
+/**
+ * Throws the gateway error a mock call would get for the current mock session cookie.
+ * @throws ApiError `AUTH_UNAUTHENTICATED` without a cookie, or the session-ended error it encodes
+ */
+export function assertMockSession(): void {
   const cookie = readMockSessionCookie();
   if (!cookie) {
     throw new ApiError(API_ERROR_CODES.unauthenticated, "No session", 401);
   }
   const error = ERROR_BY_COOKIE[cookie];
   if (error) throw error;
+}
+
+/** Mock of `GET /api/v1/accounts/me`. */
+export function mockGetCurrentAccount(): ApiResponse<AccountDto> {
+  assertMockSession();
   return { data: MOCK_ACCOUNT, meta: {} };
 }

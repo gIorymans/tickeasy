@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 interface FieldShellProps {
@@ -149,6 +150,64 @@ export function TextAreaField({
           className={cn(CONTROL_CLASS, "py-sm", isInvalid ? "border-danger" : "border-border-strong")}
           {...textareaProps}
         />
+      )}
+    </FieldShell>
+  );
+}
+
+type PasswordFieldProps = ShellProps &
+  Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "id" | "type"> & {
+    /** Accessible names of the visibility toggle, e.g. "Hiện mật khẩu" / "Ẩn mật khẩu". */
+    showLabel: string;
+    hideLabel: string;
+    className?: string;
+    ref?: Ref<HTMLInputElement>;
+  };
+
+/** Password input with a show/hide toggle at its end (48px buyer field). */
+export function PasswordField({
+  label,
+  optionalText,
+  labelAddon,
+  notice,
+  helper,
+  error,
+  showLabel,
+  hideLabel,
+  className,
+  ...inputProps
+}: PasswordFieldProps) {
+  const [isVisible, setIsVisible] = useState(false);
+  return (
+    <FieldShell {...{ label, optionalText, labelAddon, notice, helper, error, className }}>
+      {({ id, describedBy, isInvalid }) => (
+        <div className="relative">
+          <input
+            id={id}
+            type={isVisible ? "text" : "password"}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={describedBy}
+            className={cn(
+              CONTROL_CLASS,
+              "h-3xl pr-3xl",
+              isInvalid ? "border-danger" : "border-border-strong",
+            )}
+            {...inputProps}
+          />
+          <button
+            type="button"
+            onClick={() => setIsVisible((value) => !value)}
+            aria-label={isVisible ? hideLabel : showLabel}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 inline-flex w-3xl items-center justify-center rounded-sm text-ink-muted hover:text-ink"
+          >
+            {isVisible ? (
+              <EyeOff aria-hidden size={20} strokeWidth={1.75} />
+            ) : (
+              <Eye aria-hidden size={20} strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
       )}
     </FieldShell>
   );

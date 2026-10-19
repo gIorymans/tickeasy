@@ -1,3 +1,4 @@
+import { ADMIN_ROUTES } from "./admin-routes";
 import { ORG_ROUTES } from "./org-routes";
 
 /**
@@ -26,7 +27,7 @@ const ORGANIZER_PATH_PREFIX = "/organizer";
 /**
  * Path prefixes that require a signed-in account: buyer pages (business rule 2.2: no guest
  * checkout), organizer registration (rule 3.1: an active account applies) and the organization
- * workspace.
+ * workspace and the platform admin area.
  */
 export const PROTECTED_PATH_PREFIXES: readonly string[] = [
   ROUTES.booking,
@@ -36,6 +37,7 @@ export const PROTECTED_PATH_PREFIXES: readonly string[] = [
   ROUTES.notifications,
   ORGANIZER_PATH_PREFIX,
   ORG_ROUTES.root,
+  ADMIN_ROUTES.root,
 ];
 
 /** Paths where the offline banner is suppressed because the ticket wallet works offline. */

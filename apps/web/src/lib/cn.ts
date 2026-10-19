@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Teach tailwind-merge about the DESIGN.md and ORGANIZATION_DESIGN.md typography tokens so `text-label-md`
+// Teach tailwind-merge about the DESIGN.md, ORGANIZATION_DESIGN.md and ADMIN_DESIGN.md typography tokens so `text-label-md`
 // is treated as a font size and not as a text color.
 const twMerge = extendTailwindMerge({
   extend: {
@@ -28,6 +28,19 @@ const twMerge = extendTailwindMerge({
             "figure-lg",
             "figure-md",
             "table-cell",
+            "admin-title-lg",
+            "admin-title-md",
+            "admin-title-sm",
+            "admin-body-md",
+            "admin-body-sm",
+            "admin-label-md",
+            "admin-label-sm",
+            "admin-table-head",
+            "admin-table-cell",
+            "admin-number-md",
+            "admin-number-total",
+            "admin-metric-value",
+            "admin-code-md",
           ],
         },
       ],

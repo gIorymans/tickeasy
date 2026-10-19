@@ -10,6 +10,8 @@ export const IS_MOCK_API =
 
 export const API_PATHS = {
   currentAccount: "/api/v1/accounts/me",
+  /** `POST` signs in with email and password; `DELETE ${currentSession}` signs out. */
+  sessions: "/api/v1/sessions",
   currentSession: "/api/v1/sessions/current",
   notifications: "/api/v1/notifications",
   /** List endpoint; one event is read at `${events}/{slug}`. */
@@ -35,6 +37,18 @@ export const API_PATHS = {
   banks: "/api/v1/banks",
   phoneVerification: "/api/v1/accounts/me/phone/verification",
   phoneVerificationConfirm: "/api/v1/accounts/me/phone/verification/confirm",
+  /**
+   * Platform admin area. Not yet specified in docs/03-architecture; served by mocks until the
+   * gateway contract exists. The staff record answers 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` for
+   * accounts without a platform role (identity `platform_staff_roles`).
+   */
+  currentPlatformStaff: "/api/v1/platform-staff/me",
+  adminQueueCounts: "/api/v1/admin/queue-counts",
+  adminSearch: "/api/v1/admin/search",
+  adminSystemParameters: "/api/v1/admin/system-parameters",
+  adminOrganizerApplications: "/api/v1/admin/organizer-applications",
+  adminAuditLogs: "/api/v1/admin/audit-logs",
+  adminDocumentViews: "/api/v1/admin/document-views",
 } as const;
 
 /** How often the unread notification badge is refreshed. */
@@ -45,3 +59,6 @@ export const FEATURED_EVENTS_LIMIT = 10;
 
 /** Upcoming events loaded per "Show more" step on the home page. */
 export const UPCOMING_EVENTS_PAGE_SIZE = 10;
+
+/** How often the pending counts of the admin review queues are refreshed. */
+export const ADMIN_QUEUE_COUNTS_REFRESH_MS = 60_000;

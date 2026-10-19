@@ -25,15 +25,27 @@ export function withMockLatency<T>(produce: () => T, signal?: AbortSignal): Prom
   });
 }
 
+/** Reads a cookie value in the browser; null on the server or when absent. */
+export function readMockCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const entry = document.cookie.split("; ").find((item) => item.startsWith(`${name}=`));
+  return entry ? decodeURIComponent(entry.split("=")[1] ?? "") : null;
+}
+
 /** Reads the mock session cookie value in the browser; null on the server or when absent. */
 export function readMockSessionCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const entry = document.cookie
-    .split("; ")
-    .find((item) => item.startsWith(`${SESSION_COOKIE_NAME}=`));
-  return entry ? decodeURIComponent(entry.split("=")[1] ?? "") : null;
+  return readMockCookie(SESSION_COOKIE_NAME);
 }
 
 export function clearMockSessionCookie(): void {
   document.cookie = `${SESSION_COOKIE_NAME}=; path=/; max-age=0`;
+}
+
+/**
+ * Writes or (with null) removes a mock cookie, the way the gateway would set its own.
+ * @param name cookie name
+ */
+export function writeMockCookie(name: string, value: string | null): void {
+  document.cookie =
+    value === null ? `${name}=; path=/; max-age=0` : `${name}=${encodeURIComponent(value)}; path=/`;
 }

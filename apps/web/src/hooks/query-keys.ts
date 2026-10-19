@@ -5,6 +5,16 @@ export const QUERY_KEYS = {
   org: ["org"] as const,
   orgMembership: ["org", "membership"] as const,
   orgEvent: (eventId: string, locale: string) => ["org", "events", eventId, locale] as const,
+  /** Prefix of every platform admin query. */
+  admin: ["admin"] as const,
+  adminStaff: ["admin", "staff"] as const,
+  adminQueueCounts: ["admin", "queue-counts"] as const,
+  adminSearch: (locale: string, term: string) => ["admin", "search", locale, term] as const,
+  adminSystemParameters: ["admin", "system-parameters"] as const,
+  /** @param queryKey serialized list query */
+  adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
+  adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
+  adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
   organizerApplication: ["organizer", "application"] as const,
   banks: ["banks"] as const,
   organizerContract: (locale: string) => ["organizer", "contract", locale] as const,

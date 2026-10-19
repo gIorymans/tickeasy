@@ -1,6 +1,8 @@
 /** Error codes the web app reacts to. Codes follow the `<MODULE>_<REASON>` convention. */
 export const API_ERROR_CODES = {
   unauthenticated: "AUTH_UNAUTHENTICATED",
+  /** Sign-in: no account with this email and password. */
+  invalidCredentials: "AUTH_INVALID_CREDENTIALS",
   sessionExpired: "AUTH_SESSION_EXPIRED",
   sessionRevoked: "AUTH_SESSION_REVOKED",
   accountLocked: "AUTH_ACCOUNT_LOCKED",
@@ -21,6 +23,8 @@ export const API_ERROR_CODES = {
   phoneNotVerified: "IDENTITY_PHONE_NOT_VERIFIED",
   /** Verification code wrong or expired. */
   otpInvalid: "IDENTITY_OTP_INVALID",
+  /** The account has no platform admin role (identity `platform_staff_roles`). */
+  platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
 } as const;

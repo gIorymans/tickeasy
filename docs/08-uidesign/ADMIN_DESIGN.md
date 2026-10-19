@@ -120,7 +120,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   app-bar: 48px
-  sidebar: 232px
+  sidebar: 256px
   decision-panel: 360px
   control: 36px
   row: 40px
@@ -156,7 +156,7 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink-muted}"
     typography: "{typography.label-md}"
-    width: 232px
+    width: 256px
   nav-item:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink-muted}"
@@ -572,7 +572,7 @@ Cùng họ với Plex Sans nên ghép không lệch. Chỉ dùng cho `code-md`: 
 **Khung ứng dụng**
 
 - **Thanh trên cùng** (`app-bar`, cao 48px, nền trắng, viền dưới `border`): logo Tickeasy, nhãn môi trường `environment-tag` "Quản trị nền tảng" (nền mực, chữ trắng), ô tìm kiếm toàn cục ở giữa, chuyển ngôn ngữ và tài khoản ở bên phải. Nhãn môi trường luôn hiển thị để admin không nhầm với tab trang người mua đang mở song song.
-- **Thanh điều hướng trái** (`sidebar`, rộng 232px, nền trắng, viền phải `border`): nhóm theo công việc, không theo bảng dữ liệu. Mỗi nhóm có tiêu đề nhỏ `label-sm` màu `ink-subtle`, viết hoa chữ đầu:
+- **Thanh điều hướng trái** (`sidebar`, rộng 256px, nền trắng, viền phải `border`): nhóm theo công việc, không theo bảng dữ liệu. Mỗi nhóm có tiêu đề nhỏ `label-sm` màu `ink-subtle`, viết hoa chữ đầu:
   - *Việc cần xử lý:* Hồ sơ ban tổ chức, Thay đổi pháp lý, Duyệt sự kiện. Mỗi mục có `nav-count` (số việc chờ); có việc quá hạn thì dùng `nav-count-overdue` và ghi rõ "3 quá hạn".
   - *Tiền:* Quyết toán, Công nợ.
   - *Đối tác:* Tổ chức, Người dùng.

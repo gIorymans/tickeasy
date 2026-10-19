@@ -22,3 +22,16 @@ export interface Account {
   /** Contact phone, not a sign-in method (rule 2.1). */
   phone: string | null;
 }
+
+/** Gateway payload of a successful sign-in (`POST /api/v1/sessions`). */
+export interface SignInResultDto {
+  account: AccountDto;
+  /** Platform role code (identity `roles.code`, scope `PLATFORM`), null for other accounts. */
+  platform_role_code: "PLATFORM_ADMIN" | null;
+}
+
+/** Signed-in account and whether it may open the platform admin area. */
+export interface SignInResult {
+  account: Account;
+  isPlatformAdmin: boolean;
+}

@@ -1,3 +1,4 @@
+import { ADMIN_ROUTES } from "@/config/admin-routes";
 import {
   AUTH_REASON_PARAM,
   RETURN_URL_PARAM,
@@ -17,6 +18,19 @@ export function sanitizeReturnUrl(value: string | null | undefined): string | nu
     return null;
   }
   return value;
+}
+
+/**
+ * Page opened after a successful sign-in: the page the account came from, otherwise
+ * "Việc cần xử lý" for a platform admin (not the dashboard) and the home page for everyone else.
+ * @param returnUrl raw `returnUrl` query value
+ * @param isPlatformAdmin true when the account has the platform admin role
+ */
+export function resolvePostLoginPath(
+  returnUrl: string | null | undefined,
+  isPlatformAdmin: boolean,
+): string {
+  return sanitizeReturnUrl(returnUrl) ?? (isPlatformAdmin ? ADMIN_ROUTES.inbox : ROUTES.home);
 }
 
 /**
