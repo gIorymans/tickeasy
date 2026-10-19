@@ -9,7 +9,13 @@ import type {
   SessionAvailability,
   TicketClassDto,
 } from "@/types/event-detail";
-import { CITIES, failIfScenarioError, findMockEventSummary, MEDIA_BASE_URL } from "./catalog.mock";
+import {
+  CITIES,
+  failIfScenarioError,
+  findMockEventSummary,
+  listMockEventSlugs,
+  MEDIA_BASE_URL,
+} from "./catalog.mock";
 
 // Event detail mocks built on top of the list mocks, so a row opened from Home or Search
 // shows the same name, venue, banner and sale state. Scenarios worth reviewing:
@@ -448,4 +454,19 @@ export function mockGetEventDetail(slug: string): ApiResponse<EventDetailDto> {
   }
   const overrides = OVERRIDES[slug]?.(summary) ?? {};
   return { data: buildDetail(summary, overrides), meta: {} };
+}
+
+/**
+ * Event and session of a mock session id, for mocks keyed by session (waiting room, booking).
+ * @returns null when no mock event has this session
+ */
+export function findMockSessionDetail(
+  sessionId: string,
+): { event: EventDetailDto; session: EventSessionDto } | null {
+  for (const slug of [...listMockEventSlugs(), COMPLETED_EVENT.slug]) {
+    const event = mockGetEventDetail(slug).data;
+    const session = event.sessions.find((item) => item.id === sessionId);
+    if (session) return { event, session };
+  }
+  return null;
 }

@@ -3,7 +3,15 @@
 import { useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ORG_ROUTES, orgEventPath } from "@/config/org-routes";
-import { RETURN_URL_PARAM, ROUTES } from "@/config/routes";
+import { eventDetailPath, RETURN_URL_PARAM, ROUTES, waitingRoomPath } from "@/config/routes";
+import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
+import {
+  MOCK_WAITING_ROOM_COOKIE,
+  MOCK_WAITING_ROOM_SCENARIOS,
+  MOCK_WAITING_ROOM_SESSION_ID,
+  resetMockWaitingRoom,
+  type MockWaitingRoomScenario,
+} from "@/mocks/waiting-room.mock";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
   MOCK_ASSIGNED_EVENT_IDS,
@@ -105,6 +113,17 @@ function openAdminWithEndedSession(value: string) {
   writeCookie(SESSION_COOKIE_NAME, value);
   writeCookie(MOCK_PLATFORM_ROLE_COOKIE, "admin");
   window.location.assign(ADMIN_ROUTES.users);
+}
+
+const WAITING_ROOM_EVENT_SLUG = "liveshow-ky-niem-20-nam-ca-hat";
+
+// Empties the mock queue and this tab's remembered entry, so the visit joins with the scenario.
+function openWaitingRoom(scenario: MockWaitingRoomScenario) {
+  signIn();
+  writeCookie(MOCK_WAITING_ROOM_COOKIE, scenario);
+  resetMockWaitingRoom();
+  forgetWaitingRoomEntryId(MOCK_WAITING_ROOM_SESSION_ID);
+  window.location.assign(waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID));
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
@@ -256,6 +275,48 @@ export function DevMockPanel() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Phòng chờ ảo</h2>
+        <p className="text-body-sm text-ink-muted">
+          Đăng nhập rồi vào hàng chờ của suất diễn liveshow kỷ niệm 20 năm (sự kiện mock duy nhất bật phòng
+          chờ). Hàng chờ được làm trống trước mỗi lần mở. Thử mất kết nối thật bằng chế độ Offline của
+          DevTools; thử nhiều tab bằng cách mở hàng chờ rồi mở thêm một tab mới.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_WAITING_ROOM_SCENARIOS.map(({ scenario, label }) => (
+            <li key={scenario} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openWaitingRoom(scenario)}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+          <li className="border-b border-border last:border-b-0">
+            <a
+              href={waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={signIn}
+              className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+            >
+              Mở hàng chờ hiện tại ở tab mới (thử nhiều tab)
+            </a>
+          </li>
+          <li className="border-b border-border last:border-b-0">
+            <a
+              href={eventDetailPath(WAITING_ROOM_EVENT_SLUG)}
+              onClick={signIn}
+              className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+            >
+              Vào từ trang sự kiện (nút Chọn vé)
+            </a>
+          </li>
+        </ul>
       </section>
 
       <section className="flex flex-col gap-md">

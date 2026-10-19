@@ -19,6 +19,10 @@ export const API_ERROR_CODES = {
   /** An event manager opened an event they are not assigned to (rule 6.2). */
   orgEventForbidden: "ORG_EVENT_FORBIDDEN",
   eventNotFound: "CATALOG_EVENT_NOT_FOUND",
+  /** The session id in the URL does not exist. */
+  sessionNotFound: "CATALOG_SESSION_NOT_FOUND",
+  /** The waiting room entry is gone (page closed or not polled for too long); the buyer rejoins. */
+  waitingRoomEntryExpired: "GATEWAY_QUEUE_ENTRY_EXPIRED",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */

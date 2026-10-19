@@ -24,6 +24,8 @@ export const QUERY_KEYS = {
   /** @param filtersKey output of `searchFiltersKey` */
   searchEvents: (locale: string, filtersKey: string) =>
     ["events", "search", locale, filtersKey] as const,
+  /** Queue entry of one session; never shared across visits (`gcTime: 0`). */
+  waitingRoom: (sessionId: string, locale: string) => ["waiting-room", sessionId, locale] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };

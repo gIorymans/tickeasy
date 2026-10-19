@@ -990,5 +990,71 @@
       "termsRequired": "Đồng ý với Điều khoản sử dụng và Chính sách dữ liệu cá nhân để đăng ký.",
       "codeIncomplete": "Nhập đủ {length} số của mã xác thực."
     }
+  },
+  "WaitingRoom": {
+    "eyebrow": "Phòng chờ ảo",
+    "sessionLabel": "Suất diễn",
+    "joining": "Đang vào hàng chờ",
+    "joiningRetry": "Chưa kết nối được với hàng chờ. Đang thử lại...",
+    "positionHeading": "Vị trí của bạn trong hàng chờ",
+    "peopleAhead": "{count, plural, other {người trước bạn}}",
+    "nextInLine": "Bạn là người tiếp theo",
+    "progressLabel": "Tiến độ hàng chờ",
+    "progressValue": "Đã qua {percent} hàng chờ",
+    "etaLabel": "Thời gian chờ ước tính",
+    "eta": {
+      "unknown": "Đang tính",
+      "lessThanMinute": "Dưới 1 phút",
+      "minutes": "Khoảng {minutes} phút",
+      "hours": "Khoảng {hours} giờ {minutes} phút",
+      "hoursOnly": "Khoảng {hours} giờ"
+    },
+    "keepOpen": "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt.",
+    "autoRefresh": "Vị trí và thời gian chờ tự cập nhật mỗi {seconds} giây.",
+    "announcePosition": "{count, plural, other {# người trước bạn}}. Thời gian chờ ước tính: {eta}.",
+    "announceNextInLine": "Bạn là người tiếp theo. Thời gian chờ ước tính: {eta}.",
+    "reconnecting": {
+      "title": "Mất kết nối. Đang kết nối lại...",
+      "body": "Lượt của bạn vẫn được giữ. Vị trí bên dưới là lần cập nhật cuối cùng."
+    },
+    "reconnected": "Đã kết nối lại. Bạn vẫn giữ vị trí trong hàng chờ.",
+    "admitted": {
+      "title": "Đã đến lượt của bạn",
+      "body": "Đang mở bước chọn vé...",
+      "continue": "Chọn vé"
+    },
+    "closed": {
+      "SOLD_OUT": {
+        "title": "Suất diễn đã hết vé",
+        "body": "Vé của suất diễn này đã bán hết trong lúc bạn chờ. Xem các suất diễn khác trên trang sự kiện."
+      },
+      "SALE_PAUSED": {
+        "title": "Sự kiện đang tạm dừng bán",
+        "body": "Ban tổ chức vừa tạm dừng bán vé. Theo dõi trang sự kiện để biết khi nào mở bán lại."
+      }
+    },
+    "backToEvent": "Về trang sự kiện",
+    "otherTab": {
+      "title": "Hàng chờ đang mở ở một tab khác",
+      "body": "Chỉ một tab được giữ lượt của bạn. Tiếp tục chờ ở tab kia, hoặc chuyển lượt sang tab này.",
+      "takeOver": "Giữ lượt ở tab này"
+    },
+    "lost": {
+      "title": "Bạn đã mất lượt trong hàng chờ",
+      "body": "Lượt cũ đã hết hiệu lực vì trang bị đóng hoặc tải lại. Vào lại hàng chờ để tiếp tục, vị trí mới sẽ ở cuối hàng.",
+      "rejoin": "Vào lại hàng chờ",
+      "rejoining": "Đang vào lại hàng chờ..."
+    },
+    "failed": {
+      "title": "Chưa kết nối được với hàng chờ",
+      "body": "Hệ thống chưa phản hồi. Kiểm tra kết nối mạng rồi thử lại.",
+      "retry": "Thử lại",
+      "retrying": "Đang thử lại..."
+    },
+    "notFound": {
+      "title": "Không tìm thấy suất diễn",
+      "body": "Suất diễn này không tồn tại hoặc đã bị gỡ. Tìm sự kiện khác trên trang chủ."
+    },
+    "backHome": "Về trang chủ"
   }
 }
