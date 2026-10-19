@@ -13,6 +13,18 @@ export const API_PATHS = {
   /** `POST` signs in with email and password; `DELETE ${currentSession}` signs out. */
   sessions: "/api/v1/sessions",
   currentSession: "/api/v1/sessions/current",
+  /**
+   * Sign-up, email OTP, password reset and Google sign-in (business rule 2.1). Not yet specified in
+   * docs/03-architecture; served by mocks until the gateway contract exists.
+   * `GET ${googleAuthorization}` is a browser navigation: the gateway redirects to Google, then
+   * back to `return_url` with the session cookie set, or to the sign-in page with `?error=google`.
+   */
+  registrations: "/api/v1/registrations",
+  emailVerifications: "/api/v1/email-verifications",
+  emailVerificationsConfirm: "/api/v1/email-verifications/confirm",
+  passwordResets: "/api/v1/password-resets",
+  passwordResetsConfirm: "/api/v1/password-resets/confirm",
+  googleAuthorization: "/api/v1/oauth/google/authorization",
   notifications: "/api/v1/notifications",
   /** List endpoint; one event is read at `${events}/{slug}`. */
   events: "/api/v1/events",

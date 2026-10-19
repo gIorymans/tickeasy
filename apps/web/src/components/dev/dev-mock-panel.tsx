@@ -21,7 +21,8 @@ import {
   type MockApplicationPreset,
 } from "@/mocks/organizer-application.mock";
 import { MOCK_SESSION_VALUES } from "@/mocks/session.mock";
-import { MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "@/mocks/sign-in.mock";
+import { MOCK_EMAIL_OTP, MOCK_EXPIRED_EMAIL_OTP, MOCK_OTP_MAX_ATTEMPTS } from "@/mocks/auth.mock";
+import { MOCK_CAPTCHA_AFTER_FAILURES, MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "@/mocks/sign-in.mock";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { resolvePostLoginPath } from "@/lib/auth/return-url";
 import {
@@ -199,11 +200,21 @@ export function DevMockPanel() {
           Trang /login dùng các tài khoản mock dưới đây, cùng mật khẩu{" "}
           <span className="font-mono">{MOCK_PASSWORD}</span>:{" "}
           {Object.entries(MOCK_SIGN_IN_ACCOUNTS)
-            .map(([email, { isPlatformAdmin, account }]) =>
-              `${email} (${isPlatformAdmin ? "Quản lý nền tảng" : account.status === "INACTIVE" ? "bị khóa" : "người mua"})`,
+            .map(([email, { isPlatformAdmin, account, emailVerified }]) =>
+              `${email} (${
+                isPlatformAdmin
+                  ? "Quản lý nền tảng"
+                  : account.status === "INACTIVE"
+                    ? "bị khóa"
+                    : emailVerified
+                      ? "người mua"
+                      : "chưa xác thực email"
+              })`,
             )
             .join(", ")}
-          .
+          . Mã OTP email đúng: <span className="font-mono">{MOCK_EMAIL_OTP}</span>, mã hết hạn:{" "}
+          <span className="font-mono">{MOCK_EXPIRED_EMAIL_OTP}</span>, sai {MOCK_OTP_MAX_ATTEMPTS} lần thì
+          mã bị hủy. Sai mật khẩu {MOCK_CAPTCHA_AFTER_FAILURES} lần liên tiếp thì hiện CAPTCHA.
         </p>
         <ul className="flex flex-col bg-surface">
           {[

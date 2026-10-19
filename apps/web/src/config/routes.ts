@@ -9,6 +9,8 @@ export const ROUTES = {
   home: "/",
   search: "/search",
   login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
   myTickets: "/my-tickets",
   orders: "/orders",
   profile: "/profile",
@@ -40,6 +42,16 @@ export const PROTECTED_PATH_PREFIXES: readonly string[] = [
   ADMIN_ROUTES.root,
 ];
 
+/**
+ * Sign-in, sign-up and password reset screens. A `returnUrl` pointing at one of them is ignored,
+ * and the header sign-in button on them keeps the current `returnUrl` instead of adding one.
+ */
+export const AUTH_PATH_PREFIXES: readonly string[] = [
+  ROUTES.login,
+  ROUTES.register,
+  ROUTES.forgotPassword,
+];
+
 /** Paths where the offline banner is suppressed because the ticket wallet works offline. */
 export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
   ROUTES.myTickets,
@@ -48,6 +60,8 @@ export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
 /** Query parameter names shared between the route guard and the login screen. */
 export const RETURN_URL_PARAM = "returnUrl";
 export const AUTH_REASON_PARAM = "reason";
+/** Set by the gateway when it sends the browser back from Google without a session: `google`. */
+export const AUTH_ERROR_PARAM = "error";
 export const SEARCH_KEYWORD_PARAM = "q";
 export const SEARCH_CITY_PARAM = "city";
 export const SEARCH_CATEGORY_PARAM = "category";

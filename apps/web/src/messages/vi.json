@@ -80,7 +80,9 @@
     "refundPolicy": "Chính sách hoàn vé chung",
     "organizerRegistration": "Đăng ký ban tổ chức",
     "waitingRoom": "Phòng chờ ảo",
-    "organizerApplication": "Hồ sơ đăng ký ban tổ chức"
+    "organizerApplication": "Hồ sơ đăng ký ban tổ chức",
+    "register": "Đăng ký",
+    "forgotPassword": "Quên mật khẩu"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -736,17 +738,19 @@
     "loading": "Đang tải biểu mẫu đăng nhập",
     "email": "Email",
     "password": "Mật khẩu",
-    "showPassword": "Hiện mật khẩu",
-    "hidePassword": "Ẩn mật khẩu",
     "submit": "Đăng nhập",
     "submitting": "Đang đăng nhập...",
     "redirecting": "Đang chuyển trang...",
+    "sendingCode": "Đang gửi mã xác thực...",
+    "forgotPassword": "Quên mật khẩu?",
+    "noAccount": "Chưa có tài khoản?",
+    "registerLink": "Đăng ký",
+    "google": "Đăng nhập bằng Google",
     "errors": {
-      "emailRequired": "Nhập email đã dùng để đăng ký.",
-      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
-      "passwordRequired": "Nhập mật khẩu.",
       "invalidCredentials": "Email hoặc mật khẩu không đúng. Kiểm tra lại rồi đăng nhập.",
-      "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại."
+      "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại.",
+      "googleFailed": "Chưa đăng nhập được bằng Google. Thử lại, hoặc đăng nhập bằng email và mật khẩu.",
+      "sendCodeFailed": "Email của tài khoản này chưa được xác thực nhưng chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi đăng nhập lại."
     }
   },
   "AdminUi": {
@@ -874,6 +878,117 @@
       "PARTIALLY_PAID": "Đã chi một phần",
       "PAID": "Đã chi",
       "CANCELLED": "Đã hủy"
+    }
+  },
+  "Register": {
+    "title": "Đăng ký",
+    "loading": "Đang tải biểu mẫu đăng ký",
+    "fullName": "Họ và tên",
+    "email": "Email",
+    "emailHelper": "Dùng để đăng nhập và nhận vé.",
+    "password": "Mật khẩu",
+    "confirmPassword": "Nhập lại mật khẩu",
+    "terms": "Tôi đồng ý với <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách dữ liệu cá nhân</privacy> của Tickeasy.",
+    "newTab": "(mở trong thẻ mới)",
+    "submit": "Đăng ký",
+    "submitting": "Đang tạo tài khoản...",
+    "google": "Đăng ký bằng Google",
+    "hasAccount": "Đã có tài khoản?",
+    "loginLink": "Đăng nhập",
+    "errors": {
+      "emailTaken": "Email {email} đã có tài khoản Tickeasy.",
+      "emailTakenAction": "Đăng nhập bằng email này",
+      "emailTakenField": "Dùng email khác để đăng ký, hoặc đăng nhập bằng email này.",
+      "failed": "Chưa tạo được tài khoản. Kiểm tra kết nối mạng rồi thử lại.",
+      "googleFailed": "Chưa đăng ký được bằng Google. Thử lại, hoặc đăng ký bằng email và mật khẩu."
+    }
+  },
+  "EmailVerification": {
+    "title": "Xác thực email",
+    "description": "Nhập mã {length} số vừa gửi tới {email}. Mã có hiệu lực trong {minutes} phút.",
+    "spamHint": "Không thấy email? Kiểm tra thư mục Spam hoặc Quảng cáo.",
+    "unverifiedNotice": "Tài khoản này chưa hoạt động vì email chưa được xác thực. Nhập mã vừa gửi tới email để kích hoạt tài khoản.",
+    "submit": "Xác thực",
+    "submitting": "Đang kiểm tra mã...",
+    "success": "Đã kích hoạt tài khoản. Đang chuyển trang...",
+    "changeEmail": "Đổi email đăng ký",
+    "backToLogin": "Quay lại đăng nhập"
+  },
+  "ForgotPassword": {
+    "title": "Quên mật khẩu",
+    "loading": "Đang tải biểu mẫu",
+    "description": "Nhập email của tài khoản. Tickeasy gửi mã xác thực tới email này để bạn đặt mật khẩu mới.",
+    "email": "Email",
+    "submit": "Gửi mã xác thực",
+    "submitting": "Đang gửi mã...",
+    "backToLogin": "Quay lại đăng nhập",
+    "resetTitle": "Đặt lại mật khẩu",
+    "resetDescription": "Nếu {email} là email của một tài khoản Tickeasy, mã {length} số đã được gửi tới email này. Mã có hiệu lực trong {minutes} phút.",
+    "newPassword": "Mật khẩu mới",
+    "confirmPassword": "Nhập lại mật khẩu mới",
+    "resetSubmit": "Đặt lại mật khẩu",
+    "resetSubmitting": "Đang đặt lại mật khẩu...",
+    "changeEmail": "Đổi email",
+    "doneTitle": "Đã đặt lại mật khẩu",
+    "doneBody": "Mật khẩu mới đã có hiệu lực.",
+    "sessionsRevoked": "Tài khoản đã được đăng xuất khỏi mọi thiết bị và trình duyệt khác. Ở những nơi đó, đăng nhập lại bằng mật khẩu mới.",
+    "doneAction": "Đăng nhập",
+    "errors": {
+      "requestFailed": "Chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi thử lại.",
+      "resetFailed": "Chưa đặt lại được mật khẩu. Kiểm tra kết nối mạng rồi thử lại."
+    }
+  },
+  "Auth": {
+    "or": "hoặc",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "googleRedirecting": "Đang chuyển sang Google...",
+    "passwordPolicy": "Tối thiểu {min} ký tự, có cả chữ cái và chữ số.",
+    "strength": {
+      "label": "Độ mạnh mật khẩu:",
+      "weak": "Yếu",
+      "fair": "Trung bình",
+      "strong": "Mạnh"
+    },
+    "otp": {
+      "label": "Mã xác thực",
+      "digit": "Số thứ {index} trên {length}",
+      "resendIn": "Gửi lại mã sau {seconds} giây",
+      "resend": "Gửi lại mã",
+      "resending": "Đang gửi lại mã...",
+      "resent": "Đã gửi mã mới tới {email}.",
+      "resendFailed": "Chưa gửi lại được mã. Kiểm tra kết nối mạng rồi thử lại.",
+      "errors": {
+        "invalid": "Mã xác thực không đúng. Kiểm tra email rồi nhập lại.",
+        "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
+        "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
+        "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
+        "failed": "Chưa kiểm tra được mã. Kiểm tra kết nối mạng rồi thử lại."
+      }
+    },
+    "captcha": {
+      "title": "Xác minh bảo mật",
+      "notice": "Hệ thống cần xác minh thêm trước khi đăng nhập. Hoàn tất bước xác minh bên dưới rồi đăng nhập lại.",
+      "required": "Hoàn tất bước xác minh trước khi đăng nhập.",
+      "mockLabel": "Tôi không phải người máy (CAPTCHA giả lập)",
+      "verifying": "Đang xác minh...",
+      "verified": "Đã xác minh. Bấm Đăng nhập để tiếp tục.",
+      "unavailable": "Bước xác minh chưa sẵn sàng. Thử lại sau ít phút hoặc liên hệ bộ phận hỗ trợ."
+    },
+    "errors": {
+      "emailRequired": "Nhập email.",
+      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
+      "emailTooLong": "Email quá dài. Kiểm tra lại địa chỉ email.",
+      "passwordRequired": "Nhập mật khẩu.",
+      "passwordTooShort": "Mật khẩu cần tối thiểu {min} ký tự.",
+      "passwordTooLong": "Mật khẩu tối đa {max} ký tự.",
+      "passwordLetterAndDigit": "Mật khẩu cần có cả chữ cái và chữ số.",
+      "confirmPasswordRequired": "Nhập lại mật khẩu.",
+      "passwordMismatch": "Hai mật khẩu chưa khớp. Nhập lại cho giống nhau.",
+      "fullNameRequired": "Nhập họ và tên.",
+      "fullNameTooLong": "Họ và tên tối đa {max} ký tự.",
+      "termsRequired": "Đồng ý với Điều khoản sử dụng và Chính sách dữ liệu cá nhân để đăng ký.",
+      "codeIncomplete": "Nhập đủ {length} số của mã xác thực."
     }
   }
 }

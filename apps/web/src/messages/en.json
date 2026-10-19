@@ -80,7 +80,9 @@
     "refundPolicy": "General refund policy",
     "organizerRegistration": "Organizer registration",
     "waitingRoom": "Virtual waiting room",
-    "organizerApplication": "Organizer application"
+    "organizerApplication": "Organizer application",
+    "register": "Sign up",
+    "forgotPassword": "Forgot password"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -736,17 +738,19 @@
     "loading": "Loading the sign-in form",
     "email": "Email",
     "password": "Password",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
     "submit": "Sign in",
     "submitting": "Signing in...",
     "redirecting": "Opening the page...",
+    "sendingCode": "Sending a verification code...",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "No account yet?",
+    "registerLink": "Sign up",
+    "google": "Sign in with Google",
     "errors": {
-      "emailRequired": "Enter the email you registered with.",
-      "emailFormat": "Enter a valid email, e.g. name@example.com.",
-      "passwordRequired": "Enter your password.",
       "invalidCredentials": "Incorrect email or password. Check them and sign in again.",
-      "failed": "Could not sign in. Check your connection and try again."
+      "failed": "Could not sign in. Check your connection and try again.",
+      "googleFailed": "Could not sign in with Google. Try again, or sign in with your email and password.",
+      "sendCodeFailed": "This account's email is not verified yet, and the verification code could not be sent. Check your connection and sign in again."
     }
   },
   "AdminUi": {
@@ -874,6 +878,117 @@
       "PARTIALLY_PAID": "Partly paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    }
+  },
+  "Register": {
+    "title": "Sign up",
+    "loading": "Loading the sign-up form",
+    "fullName": "Full name",
+    "email": "Email",
+    "emailHelper": "Used to sign in and to receive your tickets.",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "terms": "I agree to the Tickeasy <terms>Terms of use</terms> and <privacy>Personal data policy</privacy>.",
+    "newTab": "(opens in a new tab)",
+    "submit": "Sign up",
+    "submitting": "Creating your account...",
+    "google": "Sign up with Google",
+    "hasAccount": "Already have an account?",
+    "loginLink": "Sign in",
+    "errors": {
+      "emailTaken": "{email} already has a Tickeasy account.",
+      "emailTakenAction": "Sign in with this email",
+      "emailTakenField": "Use another email to sign up, or sign in with this one.",
+      "failed": "Could not create the account. Check your connection and try again.",
+      "googleFailed": "Could not sign up with Google. Try again, or sign up with your email and a password."
+    }
+  },
+  "EmailVerification": {
+    "title": "Verify your email",
+    "description": "Enter the {length}-digit code just sent to {email}. The code is valid for {minutes} minutes.",
+    "spamHint": "No email? Check your Spam or Promotions folder.",
+    "unverifiedNotice": "This account is not active yet because its email is not verified. Enter the code just sent to your email to activate it.",
+    "submit": "Verify",
+    "submitting": "Checking the code...",
+    "success": "Your account is active. Opening the page...",
+    "changeEmail": "Change sign-up email",
+    "backToLogin": "Back to sign in"
+  },
+  "ForgotPassword": {
+    "title": "Forgot password",
+    "loading": "Loading the form",
+    "description": "Enter the email of your account. Tickeasy sends a verification code to it so you can set a new password.",
+    "email": "Email",
+    "submit": "Send verification code",
+    "submitting": "Sending the code...",
+    "backToLogin": "Back to sign in",
+    "resetTitle": "Reset password",
+    "resetDescription": "If {email} belongs to a Tickeasy account, a {length}-digit code has been sent to it. The code is valid for {minutes} minutes.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "resetSubmit": "Reset password",
+    "resetSubmitting": "Resetting your password...",
+    "changeEmail": "Change email",
+    "doneTitle": "Password reset",
+    "doneBody": "Your new password is now in effect.",
+    "sessionsRevoked": "Your account has been signed out on every other device and browser. Sign in there again with the new password.",
+    "doneAction": "Sign in",
+    "errors": {
+      "requestFailed": "Could not send the verification code. Check your connection and try again.",
+      "resetFailed": "Could not reset the password. Check your connection and try again."
+    }
+  },
+  "Auth": {
+    "or": "or",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "googleRedirecting": "Opening Google...",
+    "passwordPolicy": "At least {min} characters, with both letters and digits.",
+    "strength": {
+      "label": "Password strength:",
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong"
+    },
+    "otp": {
+      "label": "Verification code",
+      "digit": "Digit {index} of {length}",
+      "resendIn": "Resend code in {seconds} seconds",
+      "resend": "Resend code",
+      "resending": "Resending the code...",
+      "resent": "A new code has been sent to {email}.",
+      "resendFailed": "Could not resend the code. Check your connection and try again.",
+      "errors": {
+        "invalid": "Incorrect code. Check your email and enter it again.",
+        "invalidWithAttempts": "Incorrect code. {count, plural, one {# attempt} other {# attempts}} left.",
+        "expired": "This code has expired. Resend the code to get a new one.",
+        "attemptsExceeded": "Too many incorrect codes. Resend the code to get a new one.",
+        "failed": "Could not check the code. Check your connection and try again."
+      }
+    },
+    "captcha": {
+      "title": "Security check",
+      "notice": "We need one more check before signing you in. Complete the check below, then sign in again.",
+      "required": "Complete the security check before signing in.",
+      "mockLabel": "I am not a robot (simulated CAPTCHA)",
+      "verifying": "Checking...",
+      "verified": "Checked. Select Sign in to continue.",
+      "unavailable": "The security check is not available right now. Try again in a few minutes or contact support."
+    },
+    "errors": {
+      "emailRequired": "Enter your email.",
+      "emailFormat": "Enter a valid email, e.g. name@example.com.",
+      "emailTooLong": "This email is too long. Check the address.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "Use at least {min} characters.",
+      "passwordTooLong": "Use at most {max} characters.",
+      "passwordLetterAndDigit": "Use both letters and digits.",
+      "confirmPasswordRequired": "Enter the password again.",
+      "passwordMismatch": "The passwords do not match. Enter the same password twice.",
+      "fullNameRequired": "Enter your full name.",
+      "fullNameTooLong": "Use at most {max} characters.",
+      "termsRequired": "Agree to the Terms of use and the Personal data policy to sign up.",
+      "codeIncomplete": "Enter all {length} digits of the code."
     }
   }
 }
