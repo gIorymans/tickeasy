@@ -1,0 +1,402 @@
+# Task giao diện Web App - Quản lý nền tảng
+
+> Danh sách task giao diện khu vực Quản lý nền tảng (admin) trong Web App. Không gồm màn hình người mua vé và ban tổ chức. Design system: [ADMIN_DESIGN.md](ADMIN_DESIGN.md).
+
+
+---
+
+## TASK 01 - KHUNG CHUNG (APP BAR, SIDEBAR, ĐIỀU HƯỚNG)
+
+- [x] **1. Thanh trên cùng**
+  - [x] Logo Tickeasy và nhãn môi trường "Quản trị nền tảng" luôn hiển thị
+  - [x] Ô tìm kiếm toàn cục ở giữa (chi tiết ở mục 3)
+  - [x] Chuyển ngôn ngữ vi/en, giữ nguyên trang đang xem
+  - [x] Menu tài khoản: tên admin, Đăng xuất
+
+- [x] **2. Thanh điều hướng trái**
+  - [x] Nhóm theo công việc: Việc cần xử lý (Hồ sơ ban tổ chức, Thay đổi pháp lý, Duyệt sự kiện), Tiền (Quyết toán, Công nợ), Đối tác (Tổ chức, Người dùng), Nội dung (Danh mục, Sự kiện nổi bật, Mã giảm giá), Cấu hình (Tỷ lệ phí, Tham số hệ thống); "Tổng quan" nằm cuối
+  - [x] Số việc chờ trên từng mục hàng đợi; có việc quá hạn thì đổi sang kiểu quá hạn và ghi rõ "3 quá hạn"
+  - [x] 768px đến 1279px: thu thành drawer mở từ nút menu; dưới 768px: menu toàn màn hình
+
+- [x] **3. Tìm kiếm toàn cục**
+  - [x] Tìm theo email người dùng, tên hoặc mã số thuế tổ chức, tên hoặc mã sự kiện, mã đơn hàng
+  - [x] Kết quả nhóm theo loại trong popover, đoạn khớp đánh dấu màu dạ quang
+  - [x] Phím tắt `/` để focus, gợi ý phím tắt ngay trong ô
+  - [x] Debounce khi gõ, hủy request cũ khi có request mới
+
+- [x] **4. Đăng nhập và phân quyền**
+  - [x] Route khu vực admin chỉ mở cho tài khoản Quản lý nền tảng; tài khoản khác nhận trang 403
+  - [x] Chưa đăng nhập: chuyển sang Đăng nhập và quay lại đúng trang admin sau khi đăng nhập
+  - [x] Phiên hết hạn hoặc bị thu hồi: đưa về Đăng nhập kèm thông báo lý do
+  - [x] Trang mặc định sau đăng nhập là Việc cần xử lý, không phải Tổng quan
+
+- [x] **5. Trang lỗi chung**
+  - [x] 403: "Bạn không có quyền truy cập khu vực này"
+  - [x] 404: "Không tìm thấy trang" và nút về Việc cần xử lý
+  - [x] Lỗi hệ thống: thông báo kèm nút "Thử lại"; chỉ thay vùng lỗi, không thay cả trang khi một vùng lỗi
+
+---
+
+## TASK 02 - THÀNH PHẦN DÙNG CHUNG
+
+- [x] **1. Bảng dữ liệu**
+  - [x] Tiêu đề cột dính khi cuộn, sắp xếp bằng bấm tiêu đề, trạng thái sắp xếp qua `aria-sort`
+  - [x] Chữ căn trái, số và tiền căn phải với `tnum`; cột đầu là liên kết mở chi tiết, tên dài cắt sau một dòng
+  - [x] Ô trống hiển thị "-"; dòng do chính admin xử lý dùng nền dạ quang kèm chữ "Bạn đang xử lý"
+  - [x] Phân trang "1-50 trong 1.284", chọn 25, 50, 100 dòng mỗi trang
+  - [x] Khung xương tĩnh khi tải; rỗng: một câu và hành động; lọc rỗng: nút "Xóa bộ lọc"
+  - [x] Dưới 768px chuyển thành danh sách dòng xếp chồng, tối đa bốn trường và thẻ trạng thái
+  - [x] Chọn nhiều dòng chỉ để xuất dữ liệu, không có thao tác duyệt, từ chối, khóa, ghi nhận đã chi hàng loạt
+  - [x] Phím `j` / `k` di chuyển dòng, `Enter` mở chi tiết
+
+- [x] **2. Tab lọc trạng thái và bộ lọc**
+  - [x] Tab theo trạng thái nghiệp vụ kèm số đếm ("Chờ duyệt 12")
+  - [x] Tab, bộ lọc, sắp xếp và trang ghi lên query string để chia sẻ link
+
+- [x] **3. Hiển thị dữ liệu**
+  - [x] Thẻ trạng thái năm tông (info, warning, success, danger, neutral), tên trạng thái lấy theo tài liệu nghiệp vụ
+  - [x] Ô tiền định dạng theo ngôn ngữ; số trừ luôn có dấu "−" và màu danger
+  - [x] Ô mã (`code-md`) kèm nút sao chép khi hover hoặc focus dòng
+  - [x] Hạn SLA theo ngày làm việc: "Còn 2 ngày", "Còn 5 giờ" (sắp hết), "Quá hạn 1 ngày" (quá hạn); ngưỡng lấy từ tham số hệ thống
+  - [x] Ngày giờ theo `Asia/Ho_Chi_Minh`, có năm: "17/10/2026 14:05"
+
+- [x] **4. Panel quyết định (trang duyệt)**
+  - [x] Rộng 360px, dính theo cuộn; dưới 1280px chuyển xuống dưới nội dung; dưới 768px thu thành thanh dính đáy
+  - [x] Trạng thái hiện tại và người xử lý; chưa ai nhận thì chỉ có nút "Nhận xử lý"
+  - [x] Checklist tiêu chí; nút Duyệt chỉ bật khi đủ tiêu chí, kèm lý do khi vô hiệu
+  - [x] Thứ tự nút: Duyệt, Yêu cầu bổ sung, Từ chối, Trả về hàng đợi
+  - [x] Yêu cầu bổ sung: chọn trường cần sửa theo nhóm và ghi chú bắt buộc ngay trong panel
+  - [x] Từ chối: hộp thoại chọn lý do từ danh mục, ghi chú bắt buộc, nêu hệ quả
+
+- [x] **5. So sánh thay đổi**
+  - [x] Hai cột "Đang hiển thị" và "Đề xuất", trường đã đổi đánh dấu dạ quang kèm nhãn "Đã đổi"
+  - [x] Công tắc "Chỉ hiện trường đã đổi", bật sẵn khi có trên 10 trường
+  - [x] Số tiền và số lượng hiển thị chênh lệch ("Giá: 500.000 ₫ → 650.000 ₫, +30%")
+
+- [x] **6. Hộp thoại xác nhận**
+  - [x] Tiêu đề là hành động và đối tượng; nội dung nêu hệ quả bằng số liệu thật
+  - [x] Ô lý do bắt buộc khi nghiệp vụ yêu cầu
+  - [x] Nút Hủy bên trái, nút xác nhận bên phải; focus ban đầu ở Hủy; không đóng khi bấm ra ngoài lúc đã nhập lý do
+  - [x] Trạng thái đang xử lý bằng động từ tiếp diễn ("Đang duyệt..."), chống bấm lặp
+
+- [x] **7. Khung xem giấy tờ**
+  - [x] Chỉ tải khi bấm "Xem giấy tờ", không có ảnh thu nhỏ trong danh sách
+  - [x] Phóng to, xoay 90 độ, xem từng mặt
+  - [x] Ghi chú trên khung: mỗi lượt mở giấy tờ được ghi vào nhật ký thao tác
+
+- [x] **8. Nhật ký thao tác và drawer**
+  - [x] Nhật ký ở cuối mọi trang chi tiết: thời điểm, người thực hiện ("Hệ thống" với thao tác tự động), hành động, lý do; mới nhất lên đầu
+  - [x] Drawer 480px xem nhanh bản ghi từ bảng, có liên kết "Mở trang chi tiết"; `Esc` đóng
+
+---
+
+## TASK 03 - SCREEN VIỆC CẦN XỬ LÝ (TRANG MẶC ĐỊNH)
+
+- [ ] **1. Ba bảng ngắn xếp dọc**
+  - [ ] Hồ sơ ban tổ chức và thay đổi pháp lý chờ duyệt
+  - [ ] Sự kiện mới và thay đổi quan trọng chờ duyệt
+  - [ ] Quyết toán cần xử lý: đã tính chưa duyệt chốt, gần hạn giải ngân D+15
+  - [ ] Mỗi bảng tối đa 10 dòng, sắp quá hạn lên đầu, liên kết "Xem tất cả 27"
+  - [ ] Bảng rỗng: một câu ("Không còn hồ sơ chờ duyệt")
+
+- [ ] **2. Nội dung**
+  - [ ] Không lời chào, không biểu đồ, không thẻ chỉ số
+
+---
+
+## TASK 04 - SCREEN HÀNG ĐỢI HỒ SƠ BAN TỔ CHỨC
+
+- [ ] **1. Tab và bộ lọc**
+  - [ ] Tab: Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn
+  - [ ] Dòng mô tả số liệu dưới tiêu đề ("12 hồ sơ chờ, 3 quá hạn")
+  - [ ] Lọc theo tên pháp lý, mã số thuế, loại (Cá nhân / Doanh nghiệp), khoảng ngày nộp, người xử lý
+
+- [ ] **2. Bảng**
+  - [ ] Cột: tên pháp lý, loại, mã số thuế, ngày nộp, hạn SLA, người xử lý, trạng thái
+  - [ ] Mặc định sắp theo hạn SLA tăng dần
+  - [ ] Nút "Nhận xử lý" cuối dòng của hồ sơ chưa có người nhận
+  - [ ] Hồ sơ nộp lại sau bổ sung ghi rõ lần nộp và admin xử lý trước đó (đề xuất)
+
+---
+
+## TASK 05 - SCREEN DUYỆT HỒ SƠ BAN TỔ CHỨC
+
+- [ ] **1. Cột nội dung**
+  - [ ] Thông tin pháp lý theo loại hồ sơ: tên pháp lý, mã số thuế, người đại diện
+  - [ ] Liên hệ: địa chỉ, email, số điện thoại đã xác minh
+  - [ ] Tài khoản nhận tiền: ngân hàng, số tài khoản (`code-md`), tên chủ tài khoản
+  - [ ] Thông tin hiển thị: tên hiển thị, logo, mô tả
+  - [ ] Giấy tờ: CCCD hai mặt, đăng ký hộ kinh doanh hoặc giấy chứng nhận đăng ký doanh nghiệp, qua khung xem giấy tờ
+  - [ ] Phiên bản và thời điểm chấp thuận hợp đồng dịch vụ BTC
+  - [ ] Lịch sử các lần nộp, yêu cầu bổ sung trước đó và ghi chú; nhật ký thao tác
+
+- [ ] **2. Panel quyết định**
+  - [ ] Bốn tiêu chí duyệt dạng checklist: đủ thông tin và giấy tờ hợp lệ; tên pháp lý, mã số thuế, người đại diện khớp giấy tờ và dữ liệu thuế; tên chủ tài khoản khớp tên pháp lý và đúng loại tài khoản; không liên quan tổ chức bị khóa hoặc mạo danh
+  - [ ] Nhận xử lý, Trả về hàng đợi
+  - [ ] Duyệt: thông báo kết quả "Hồ sơ đã được duyệt. Tổ chức được kích hoạt."
+  - [ ] Yêu cầu bổ sung: chọn trường hoặc giấy tờ cần sửa, ghi chú bắt buộc, nêu thời hạn bổ sung 14 ngày
+  - [ ] Từ chối: lý do từ danh mục, ghi chú bắt buộc
+  - [ ] Báo lỗi khi máy chủ từ chối duyệt: người nộp đã gia nhập tổ chức khác, mã số thuế trùng tổ chức đang hoạt động
+  - [ ] Hồ sơ đã có admin khác nhận: chỉ xem, ẩn các nút quyết định
+
+---
+
+## TASK 06 - SCREEN THAY ĐỔI PHÁP LÝ VÀ TÀI KHOẢN NHẬN TIỀN
+
+- [ ] **1. Hàng đợi**
+  - [ ] Tab theo trạng thái; cột: tổ chức, loại thay đổi (pháp lý, tài khoản nhận tiền, người đại diện pháp luật), ngày gửi, hạn SLA, người xử lý, trạng thái
+  - [ ] Nhận xử lý, mặc định sắp theo hạn SLA
+
+- [ ] **2. Trang duyệt**
+  - [ ] So sánh hai cột "Đang hiệu lực" và "Đề xuất", kèm giấy tờ mới
+  - [ ] Ghi rõ "Thông tin cũ vẫn có hiệu lực trong thời gian chờ duyệt"
+  - [ ] Cảnh báo khi tổ chức có kỳ quyết toán chờ chi: không ghi nhận đã chi được cho tới khi yêu cầu này được xử lý
+  - [ ] Panel quyết định dùng lại bốn tiêu chí của hồ sơ ban tổ chức; Duyệt, Yêu cầu bổ sung, Từ chối
+  - [ ] Hiển thị mã số thuế ở chế độ chỉ đọc (không được đổi)
+
+---
+
+## TASK 07 - SCREEN HÀNG ĐỢI DUYỆT SỰ KIỆN
+
+- [ ] **1. Tab và bộ lọc**
+  - [ ] Tab: Sự kiện mới chờ duyệt, Thay đổi quan trọng chờ duyệt, Đã duyệt, Từ chối
+  - [ ] Lọc theo tên hoặc mã sự kiện, tổ chức, danh mục, thành phố, khoảng ngày gửi
+
+- [ ] **2. Bảng**
+  - [ ] Cột: tên sự kiện, ban tổ chức, loại yêu cầu (mới / thay đổi), ngày gửi, suất diễn gần nhất, người xử lý, trạng thái
+  - [ ] Sắp theo suất diễn gần nhất hoặc ngày gửi; sự kiện sắp mở bán lên đầu (đề xuất)
+
+---
+
+## TASK 08 - SCREEN DUYỆT SỰ KIỆN MỚI
+
+- [ ] **1. Bản xem trước có cấu trúc**
+  - [ ] Thông tin: tên, ban tổ chức, danh mục, địa điểm, thành phố, sức chứa, thời gian mở và kết thúc bán
+  - [ ] Banner 16:9, mô tả (HTML đã làm sạch), quy định, FAQ
+  - [ ] Suất diễn: ngày giờ bắt đầu, kết thúc, giờ mở và đóng soát vé
+  - [ ] Hạng vé và giá: tên, loại (có ghế / không đánh số), phân khu, giá, tổng số vé, giới hạn mỗi đơn, thời gian bán
+  - [ ] Sơ đồ ghế đã chọn (chỉ xem)
+  - [ ] Chính sách hoàn vé: Không hoàn hoặc bảng mốc thời gian và tỷ lệ; cảnh báo nếu mức nào vượt tỷ lệ hoàn tối đa
+  - [ ] Ưu đãi do BTC cấu hình: giá theo giai đoạn, ưu đãi nhóm, mã giảm giá
+  - [ ] Tỷ lệ phí sẽ được chốt khi duyệt kèm nguồn (theo sự kiện, theo ban tổ chức, mức chung)
+
+- [ ] **2. Panel quyết định**
+  - [ ] Nhận xử lý, Trả về hàng đợi
+  - [ ] Duyệt: nêu hệ quả "Tỷ lệ phí 5% được chốt cho toàn bộ vé của sự kiện"
+  - [ ] Từ chối: ghi chú lý do bắt buộc
+  - [ ] Cảnh báo khi tổ chức đang bị tạm khóa
+
+---
+
+## TASK 09 - SCREEN DUYỆT THAY ĐỔI QUAN TRỌNG
+
+- [ ] **1. So sánh thay đổi**
+  - [ ] Hai cột "Đang hiển thị" và "Đề xuất"; chỉ đánh dấu các trường thuộc nhóm phải duyệt lại: tên, địa điểm, lịch suất diễn, hủy suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
+  - [ ] Lý do thay đổi BTC đã nhập
+  - [ ] Số liệu ảnh hưởng: số vé đã bán của suất hoặc hạng vé bị thay đổi
+  - [ ] Ghi rõ "Phiên bản đang hiển thị vẫn bán bình thường trong lúc chờ duyệt"
+  - [ ] Ghi rõ tỷ lệ phí đã chốt không đổi
+
+- [ ] **2. Panel quyết định**
+  - [ ] Duyệt: phiên bản mới thay thế phiên bản cũ; nêu số người có vé sẽ nhận thông báo thay đổi (đề xuất)
+  - [ ] Từ chối: ghi chú lý do bắt buộc, phiên bản đang hiển thị giữ nguyên
+
+- [ ] **3. Tra cứu sự kiện và gỡ nội dung vi phạm**
+  - [ ] Trang chi tiết sự kiện chỉ đọc, mở từ tìm kiếm toàn cục và trang tổ chức: trạng thái, tạm dừng bán, tỷ lệ phí đã chốt, lịch sử duyệt
+  - [ ] Gỡ mô tả hoặc banner vi phạm: hộp thoại xác nhận, lý do bắt buộc, ghi nhật ký
+  - [ ] Không có thao tác sửa, tạm dừng hay hủy sự kiện thay BTC
+
+---
+
+## TASK 10 - SCREEN DANH SÁCH QUYẾT TOÁN
+
+- [ ] **1. Tab và bộ lọc**
+  - [ ] Tab: Đã tính, Tạm giữ giải ngân, Đã duyệt, Đã chi một phần, Đã chi, Đã hủy
+  - [ ] Lọc theo sự kiện, tổ chức, khoảng mốc D, sắp đến hạn giải ngân
+
+- [ ] **2. Bảng**
+  - [ ] Cột: sự kiện, ban tổ chức, mốc D, hạn giải ngân D+15, doanh thu ròng, công nợ, trạng thái
+  - [ ] Hạn giải ngân hiển thị như hạn SLA (sắp đến hạn, quá hạn)
+  - [ ] Xuất CSV, toast khi xuất xong
+
+---
+
+## TASK 11 - SCREEN CHI TIẾT QUYẾT TOÁN
+
+- [ ] **1. Đầu trang**
+  - [ ] Tên sự kiện, ban tổ chức, thẻ trạng thái, mốc D, thời điểm lập, hạn giải ngân
+  - [ ] Doanh thu ròng hiển thị cỡ lớn
+
+- [ ] **2. Bảng kê dạng sổ**
+  - [ ] Doanh thu gộp, trừ giảm giá do BTC tài trợ, bù ngân sách sàn tài trợ, trừ phí nền tảng, trừ phí cổng thanh toán (thu và hoàn), trừ tiền hoàn cho người mua, cộng phần BTC hưởng từ vé hoàn, công nợ hủy sự kiện, điều chỉnh
+  - [ ] Dòng tổng doanh thu ròng có gạch đôi; số tiền đầy đủ đến đồng
+  - [ ] Chi tiết theo hạng vé: số lượng, đơn giá, thành tiền
+  - [ ] Dưới 768px giữ dạng bảng, cuộn ngang trong khung, cột đầu dính trái
+
+- [ ] **3. Tài khoản nhận tiền**
+  - [ ] Ngân hàng, số tài khoản, tên chủ tài khoản sẽ nhận
+  - [ ] Cảnh báo khi có yêu cầu đổi tài khoản nhận tiền đang chờ, kèm liên kết tới yêu cầu
+
+- [ ] **4. Hành động**
+  - [ ] Duyệt chốt số liệu (từ Đã tính hoặc Tạm giữ)
+  - [ ] Tạm giữ giải ngân: lý do bắt buộc; mở lại khi đã xử lý xong
+  - [ ] Xác nhận đã chi: tài khoản nhận, số tiền, mã tham chiếu chuyển khoản, thời điểm chuyển, chứng từ (đề xuất); hỗ trợ chi nhiều lần cho tới khi đủ
+  - [ ] Không cho xác nhận đã chi khi có yêu cầu đổi tài khoản nhận tiền đang chờ, nêu lý do
+  - [ ] Ghi chú của kế toán
+
+- [ ] **5. Lịch sử**
+  - [ ] Các lần chi: số tiền, tài khoản thực nhận tại thời điểm chi, mã tham chiếu, người ghi nhận
+  - [ ] Nhật ký thao tác
+
+---
+
+## TASK 12 - SCREEN CÔNG NỢ
+
+- [ ] **1. Danh sách**
+  - [ ] Tab: Chưa trả, Đã trả một phần, Đã trả, Đã hủy
+  - [ ] Cột: ban tổ chức, sự kiện, lý do (đền bù phí cổng do hủy sự kiện, điều chỉnh), số tiền, đã trả, còn lại, ngày phát sinh, trạng thái
+  - [ ] Tổng công nợ chưa thu theo bộ lọc
+
+- [ ] **2. Chi tiết và ghi nhận thanh toán**
+  - [ ] Liên kết tới kỳ quyết toán và sự kiện liên quan
+  - [ ] Ghi nhận BTC trả nợ: số tiền, mã tham chiếu, thời điểm, ghi chú; hộp thoại xác nhận
+  - [ ] Lịch sử các lần trả và nhật ký thao tác
+
+---
+
+## TASK 13 - SCREEN TỔ CHỨC
+
+- [ ] **1. Danh sách**
+  - [ ] Tìm theo tên pháp lý, tên hiển thị, mã số thuế
+  - [ ] Tab: Hoạt động, Tạm khóa
+  - [ ] Cột: tên pháp lý, mã số thuế, Người đại diện, số sự kiện đang bán, tỷ lệ phí riêng, công nợ chưa trả, trạng thái
+  - [ ] Xem nhanh bằng drawer
+
+- [ ] **2. Chi tiết tổ chức**
+  - [ ] Thông tin pháp lý, liên hệ, tài khoản nhận tiền, thông tin hiển thị (logo 24px cạnh tên)
+  - [ ] Thành viên: tên, email, vai trò, Người đại diện
+  - [ ] Sự kiện của tổ chức kèm trạng thái; kỳ quyết toán và công nợ
+  - [ ] Tỷ lệ phí riêng và liên kết sang Tỷ lệ phí
+  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+
+- [ ] **3. Hành động**
+  - [ ] Tạm khóa tổ chức: lý do bắt buộc, hệ quả bằng số liệu thật ("4 sự kiện đang bán sẽ tạm dừng. Vé đã bán vẫn có hiệu lực. Không thể tạo hoặc gửi duyệt sự kiện mới.")
+  - [ ] Mở khóa tổ chức: lý do bắt buộc
+  - [ ] Chỉ định lại Người đại diện: chọn trong số Quản lý tổ chức hiện có, ghi chú văn bản xác nhận ngoài hệ thống
+  - [ ] Gỡ thông tin hiển thị vi phạm (tên hiển thị, logo, mô tả): lý do bắt buộc
+
+---
+
+## TASK 14 - SCREEN NGƯỜI DÙNG
+
+- [ ] **1. Danh sách**
+  - [ ] Tìm theo email, tên
+  - [ ] Tab: Hoạt động, Đã khóa
+  - [ ] Cột: tên, email, phương thức đăng nhập, tổ chức và vai trò (nếu có), ngày tạo, trạng thái
+  - [ ] Xem nhanh bằng drawer
+
+- [ ] **2. Chi tiết người dùng**
+  - [ ] Hồ sơ cơ bản, tư cách thành viên tổ chức
+  - [ ] Số đơn hàng, số vé hợp lệ (chỉ xem, không sửa vé hay đơn)
+  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+
+- [ ] **3. Khóa và mở tài khoản**
+  - [ ] Khóa: lý do bắt buộc, hệ quả "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực."
+  - [ ] Tài khoản là Người đại diện: cảnh báo và gợi ý tạm khóa tổ chức hoặc chỉ định lại Người đại diện, kèm liên kết
+  - [ ] Mở khóa: lý do bắt buộc
+  - [ ] Không có thao tác khóa với tài khoản Quản lý nền tảng
+
+---
+
+## TASK 15 - SCREEN DANH MỤC
+
+- [ ] **1. Danh sách có thứ tự**
+  - [ ] Cột: tên tiếng Việt, tên tiếng Anh, slug, số sự kiện, bật/tắt
+  - [ ] Sắp xếp bằng nút Lên / Xuống; kéo thả là phương án phụ (đề xuất)
+
+- [ ] **2. Tạo và sửa**
+  - [ ] Tên vi, tên en bắt buộc; slug tự sinh, sửa được, kiểm tra trùng
+  - [ ] Tắt danh mục: nêu số sự kiện đang thuộc danh mục và hệ quả trên trang người mua
+
+---
+
+## TASK 16 - SCREEN SỰ KIỆN NỔI BẬT
+
+- [ ] **1. Danh sách đang ghim**
+  - [ ] Banner nhỏ 16:9 rộng 96px, tên sự kiện, ban tổ chức, suất gần nhất, trạng thái bán hiện tại
+  - [ ] Cảnh báo sự kiện đã hủy, đã kết thúc, tạm dừng bán hoặc hết vé đang được ghim
+  - [ ] Sắp thứ tự bằng nút Lên / Xuống; gỡ khỏi nổi bật
+
+- [ ] **2. Thêm sự kiện**
+  - [ ] Tìm sự kiện đã duyệt theo tên hoặc mã; không chọn được sự kiện đã hủy hoặc đã kết thúc
+  - [ ] Thiếu banner hiển thị khung "Chưa có banner"
+
+---
+
+## TASK 17 - SCREEN MÃ GIẢM GIÁ SÀN
+
+- [ ] **1. Danh sách**
+  - [ ] Tab: Hoạt động, Tạm dừng, Hết lượt, Hết hạn, Nháp
+  - [ ] Cột: mã, loại giảm, mức giảm và mức trần, phạm vi, đã dùng trên tổng lượt, hiệu lực, trạng thái
+
+- [ ] **2. Tạo và sửa mã**
+  - [ ] Ghi rõ "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết"
+  - [ ] Mã (duy nhất), loại giảm (phần trăm hoặc số tiền cố định), mức giảm; mức giảm tối đa bắt buộc khi giảm theo phần trăm
+  - [ ] Phạm vi: toàn sàn, theo danh mục hoặc theo sự kiện
+  - [ ] Thời gian hiệu lực, tổng lượt dùng, lượt dùng mỗi tài khoản (mặc định 1), giá trị đơn hàng tối thiểu
+  - [ ] Validate: mã trùng, ngày kết thúc trước ngày bắt đầu, mức giảm không hợp lệ
+
+- [ ] **3. Chi tiết và thao tác**
+  - [ ] Tạm dừng và mở lại; nêu số lượt đã dùng
+  - [ ] Lịch sử sử dụng: đơn hàng, sự kiện, số tiền giảm, thời điểm
+  - [ ] Tổng ngân sách đã chi cho mã (đề xuất)
+
+---
+
+## TASK 18 - SCREEN TỶ LỆ PHÍ
+
+- [ ] **1. Ba vùng theo thứ tự ưu tiên áp dụng**
+  - [ ] Theo sự kiện: tìm sự kiện chưa duyệt lần đầu, đặt tỷ lệ riêng; sự kiện đã chốt phí chỉ hiển thị tỷ lệ đã chốt
+  - [ ] Theo ban tổ chức: tìm tổ chức, đặt tỷ lệ riêng và ghi chú thỏa thuận; xóa để quay về mức chung
+  - [ ] Mức chung toàn nền tảng
+  - [ ] Mỗi mức ghi thời điểm hiệu lực và người cập nhật
+
+- [ ] **2. Lưu**
+  - [ ] Trường tỷ lệ có hậu tố "%" và giới hạn hợp lệ dưới trường
+  - [ ] Câu cố định trên nút Lưu: "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt."
+  - [ ] Trạng thái "Có thay đổi chưa lưu" và cảnh báo khi rời trang
+  - [ ] Lịch sử thay đổi tỷ lệ phí
+
+---
+
+## TASK 19 - SCREEN THAM SỐ HỆ THỐNG
+
+- [ ] **1. Duyệt hồ sơ và nhân sự**
+  - [ ] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
+  - [ ] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
+  - [ ] Thời hạn lời mời nhân sự (7 ngày)
+
+- [ ] **2. Tài chính**
+  - [ ] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
+  - [ ] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
+  - [ ] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
+
+- [ ] **3. Lưu**
+  - [ ] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
+  - [ ] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
+  - [ ] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
+
+---
+
+## TASK 20 - SCREEN TỔNG QUAN (DASHBOARD)
+
+- [ ] **1. Chỉ số**
+  - [ ] Một hàng trong một panel: GMV, số ban tổ chức đang hoạt động, số sự kiện đang bán, số vé bán
+  - [ ] Bộ chọn kỳ (7 ngày, 30 ngày, tháng này, tùy chọn); dòng so sánh kỳ trước bằng chữ
+  - [ ] Số tiền lớn rút gọn ("12,4 tỷ ₫"), hover hiện số đầy đủ
+  - [ ] Doanh thu phí nền tảng, số vé hoàn (đề xuất)
+
+- [ ] **2. Biểu đồ và bảng**
+  - [ ] Biểu đồ đường GMV theo thời gian, chuỗi so sánh kỳ trước; nút "Xem dạng bảng"
+  - [ ] Bảng top sự kiện theo GMV
+  - [ ] Không biểu đồ tròn, không lưới thẻ, không sparkline

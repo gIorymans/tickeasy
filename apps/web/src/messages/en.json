@@ -1,0 +1,879 @@
+{
+  "Metadata": {
+    "siteName": "Tickeasy",
+    "description": "Buy official event tickets from organizers at the listed price, with a full refund if the event is cancelled."
+  },
+  "Header": {
+    "skipToContent": "Skip to main content",
+    "homeLink": "Tickeasy, go to home page",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Event, artist or venue",
+    "searchSubmit": "Search",
+    "login": "Sign in",
+    "accountLoading": "Loading account details",
+    "accountMenu": "Account of {name}",
+    "myTickets": "My tickets",
+    "orders": "Orders",
+    "profile": "Profile",
+    "logout": "Sign out",
+    "loggingOut": "Signing out...",
+    "logoutFailed": "Could not sign out. Check your connection and try again.",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {count} unread",
+    "language": "Language: {current}",
+    "becomeOrganizer": "Become an organizer"
+  },
+  "Locale": {
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "Footer": {
+    "policiesHeading": "Policies",
+    "termsOfUse": "Terms of use",
+    "privacyPolicy": "Personal data policy",
+    "refundPolicy": "General refund policy",
+    "supportHeading": "Support",
+    "supportEmail": "Email",
+    "supportPhone": "Phone",
+    "organizerHeading": "For organizers",
+    "becomeOrganizer": "Become an organizer"
+  },
+  "BottomNav": {
+    "label": "Main navigation",
+    "explore": "Explore",
+    "search": "Search",
+    "myTickets": "My tickets",
+    "account": "Account"
+  },
+  "Offline": {
+    "banner": "You are offline. Information on this page may be out of date."
+  },
+  "Errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may have changed or the page has been removed.",
+    "backHome": "Go to home page",
+    "systemTitle": "This page could not load",
+    "systemBody": "The system is having a problem. Try again in a few minutes.",
+    "retry": "Try again",
+    "errorReference": "Reference: {digest}"
+  },
+  "SessionEnded": {
+    "expired": "Your session has expired. Sign in again to continue.",
+    "revoked": "You were signed out because your account password was changed. Sign in with the new password.",
+    "locked": "Your account has been locked. Contact support for help. Tickets you bought remain valid."
+  },
+  "Pending": {
+    "body": "This screen is under construction and cannot be used yet.",
+    "backHome": "Go to home page"
+  },
+  "Pages": {
+    "home": "Home",
+    "login": "Sign in",
+    "search": "Search",
+    "myTickets": "My tickets",
+    "orders": "Orders",
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "booking": "Booking",
+    "termsOfUse": "Terms of use",
+    "privacyPolicy": "Personal data policy",
+    "refundPolicy": "General refund policy",
+    "organizerRegistration": "Organizer registration",
+    "waitingRoom": "Virtual waiting room",
+    "organizerApplication": "Organizer application"
+  },
+  "Home": {
+    "searchHeading": "Find events",
+    "searchTagline": "Concerts, theatre, sports, conferences and festivals across Vietnam.",
+    "keywordLabel": "Keyword",
+    "keywordPlaceholder": "Event, artist or venue",
+    "cityLabel": "City",
+    "allCities": "All cities",
+    "citiesUnavailable": "The city list could not be loaded. Reload the page to choose a city.",
+    "searchSubmit": "Find events",
+    "featuredHeading": "Featured events",
+    "featuredPrevious": "Previous featured events",
+    "featuredNext": "Next featured events",
+    "featuredError": "Featured events could not be loaded. Check your connection and try again.",
+    "categoriesHeading": "Categories",
+    "categoriesError": "Categories could not be loaded. Check your connection and try again.",
+    "upcomingHeading": "Coming up",
+    "upcomingLoading": "Loading upcoming events",
+    "upcomingError": "Upcoming events could not be loaded. Check your connection and try again.",
+    "upcomingEmptyInCity": "No upcoming events in {city} yet",
+    "upcomingEmpty": "No upcoming events yet",
+    "changeCity": "Change city",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "EventList": {
+    "shownCount": "Showing {shown} of {total} events",
+    "showMore": "Show more",
+    "loadingMore": "Loading more...",
+    "loadMoreError": "More events could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "Search": {
+    "heading": "Search events",
+    "keywordLabel": "Keyword",
+    "keywordPlaceholder": "Event, artist or venue",
+    "suggestionsLabel": "Keyword suggestions",
+    "filtersHeading": "Filters",
+    "openFilters": "Filters",
+    "openFiltersCount": "Filters ({count})",
+    "closeFilters": "Close filters",
+    "showResults": "{count, plural, =0 {Show results} one {Show # event} other {Show # events}}",
+    "showResultsLoading": "Searching...",
+    "cityLabel": "City",
+    "allCities": "All cities",
+    "citiesUnavailable": "The city list could not be loaded. Reload the page to filter by city.",
+    "dateLabel": "Date",
+    "datePreset": {
+      "today": "Today",
+      "weekend": "This weekend",
+      "month": "This month"
+    },
+    "dateFromLabel": "From",
+    "dateToLabel": "To",
+    "dateRangeInvalid": "The end date is before the start date. Choose one of the dates again.",
+    "dateRange": "{from} - {to}",
+    "dateFromOnly": "From {from}",
+    "dateToOnly": "Until {to}",
+    "categoryLabel": "Category",
+    "categoriesUnavailable": "Categories could not be loaded. Reload the page to filter by category.",
+    "priceLabel": "Ticket price",
+    "priceRange": "{min} - {max}",
+    "priceUpTo": "Up to {max}",
+    "priceFromOnly": "From {min}",
+    "keywordChip": "“{keyword}”",
+    "activeFiltersLabel": "Active filters",
+    "removeFilter": "Remove filter {label}",
+    "clearAll": "Clear all",
+    "resultsHeading": "Search results",
+    "resultCount": "{count, plural, one {# event found} other {# events found}}",
+    "updating": "Updating results...",
+    "loading": "Loading search results",
+    "sortLabel": "Sort by",
+    "sort": {
+      "date": "Nearest date",
+      "price_asc": "Price: low to high"
+    },
+    "emptyFiltered": "No matching events found",
+    "emptyAll": "No upcoming events yet",
+    "clearFilters": "Remove filters",
+    "error": "Search results could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Retrying..."
+  },
+  "Events": {
+    "priceFrom": "From {price}",
+    "extraSessions": "+{count} {count, plural, one {session} other {sessions}}",
+    "saleState": {
+      "SOLD_OUT": "Sold out",
+      "SALE_PAUSED": "Sales paused",
+      "CANCELLED": "Cancelled"
+    },
+    "dateStubMeta": "{month} · {weekday}",
+    "longDate": "{weekday}, {day} {month} {year}",
+    "shortDate": "{day} {month} {year}",
+    "dayMonth": "{day} {month}",
+    "monthYear": "{monthLong} {year}",
+    "dateTime": "{date} · {time}"
+  },
+  "DateTime": {
+    "weekdayShort": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "monthShort": {
+      "m1": "Jan",
+      "m2": "Feb",
+      "m3": "Mar",
+      "m4": "Apr",
+      "m5": "May",
+      "m6": "Jun",
+      "m7": "Jul",
+      "m8": "Aug",
+      "m9": "Sep",
+      "m10": "Oct",
+      "m11": "Nov",
+      "m12": "Dec"
+    },
+    "monthLong": {
+      "m1": "January",
+      "m2": "February",
+      "m3": "March",
+      "m4": "April",
+      "m5": "May",
+      "m6": "June",
+      "m7": "July",
+      "m8": "August",
+      "m9": "September",
+      "m10": "October",
+      "m11": "November",
+      "m12": "December"
+    }
+  },
+  "EventDetail": {
+    "loading": "Loading event details",
+    "organizerBy": "Organizer: <link>{name}</link>",
+    "timeLabel": "Date and time",
+    "venueLabel": "Venue",
+    "share": "Share",
+    "shareCopied": "Event link copied.",
+    "shareFailed": "Could not copy the link. Copy the address from the browser bar instead.",
+    "notice": {
+      "CANCELLED": {
+        "title": "This event has been cancelled",
+        "body": "Buyers get a 100% refund of the amount paid through MoMo."
+      },
+      "SALE_PAUSED": {
+        "title": "The organizer has paused ticket sales",
+        "body": "You cannot book until sales reopen."
+      },
+      "ENDED": {
+        "title": "This event has ended",
+        "body": "There are no sessions left to book."
+      },
+      "NOT_OPEN": {
+        "title": "Sales open at {time}, {date}",
+        "body": "You can look at the schedule and prices now. The Choose tickets button opens when sales start."
+      }
+    },
+    "sessionsHeading": "Schedule",
+    "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
+    "sessionState": {
+      "AVAILABLE": "Available",
+      "LOW_STOCK": "Selling fast",
+      "SOLD_OUT": "Sold out",
+      "SALE_PAUSED": "Sales paused",
+      "CANCELLED": "Cancelled"
+    },
+    "sessionCancelledNote": "This session has been cancelled. Tickets bought are refunded 100%.",
+    "sessionSelected": "Selected",
+    "noUpcomingSessions": "There are no upcoming sessions.",
+    "ticketClassesHeading": "Ticket classes and prices",
+    "zones": "Zones: {zones}",
+    "earlyBirdPrice": "Early-bird price",
+    "originalPrice": "Original price",
+    "earlyBirdUntil": "Early-bird price until {date}",
+    "earlyBirdRemaining": "{count, plural, one {# early-bird ticket left} other {# early-bird tickets left}}",
+    "groupDiscountPercent": "Buy {count} or more tickets, save {percent}",
+    "groupDiscountAmount": "Buy {count} or more tickets, save {amount}",
+    "accountLimit": "Up to {count} tickets per account for this event.",
+    "noTicketClasses": "The organizer has not published ticket classes yet.",
+    "descriptionHeading": "About",
+    "rulesHeading": "Event rules",
+    "refundHeading": "Refund policy",
+    "refundNone": "No refund if you cancel your ticket.",
+    "refundColumnWhen": "When you ask to cancel",
+    "refundColumnRate": "Refund",
+    "refundTier": "{days, plural, one {At least # day before the show} other {At least # days before the show}}",
+    "refundAfterLast": "{days, plural, one {Less than # day before the show} other {Less than # days before the show}}",
+    "refundNoRefund": "No refund",
+    "refundPaidBasis": "The refund rate applies to the amount you actually paid for the ticket.",
+    "refundCancelled": "If the event or a session is cancelled, you get a 100% refund of the amount paid, whatever the policy.",
+    "faqHeading": "Frequently asked questions",
+    "venueHeading": "Venue",
+    "mapOpen": "Open interactive map",
+    "mapImageAlt": "Map of {venue}",
+    "mapLoading": "Loading map...",
+    "directions": "Directions",
+    "organizerHeading": "Organizer",
+    "organizerLogoAlt": "{name} logo",
+    "purchaseHeading": "Book tickets",
+    "selectedSession": "Selected session",
+    "noSessionSelected": "No session selected",
+    "selectTickets": "Choose tickets",
+    "navigating": "Opening...",
+    "reason": {
+      "chooseSession": "Pick a session in the Schedule to continue.",
+      "checkingSession": "Checking your sign-in...",
+      "CANCELLED": "This event has been cancelled.",
+      "ENDED": "This event has ended.",
+      "SALE_PAUSED": "The organizer has paused ticket sales.",
+      "NOT_OPEN": "Sales open at {time}, {date}.",
+      "SALE_CLOSED": "Ticket sales have closed.",
+      "SOLD_OUT": "Every session is sold out.",
+      "NO_SESSION": "No session is on sale."
+    },
+    "guestHint": "You will sign in before choosing tickets.",
+    "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets.",
+    "viewAllSessions": "{count, plural, other {View all # sessions}}",
+    "goToSessions": "Pick a session"
+  },
+  "OrgPages": {
+    "events": "Events",
+    "seatMaps": "Seat map templates",
+    "members": "Staff",
+    "settlements": "Settlements",
+    "organization": "Organization",
+    "eventEditor": "Event creator"
+  },
+  "OrgHeader": {
+    "homeLink": "Tickeasy, back to the organization workspace",
+    "navLabel": "Organization navigation",
+    "role": {
+      "ORG_MANAGER": "Organization manager",
+      "EVENT_MANAGER": "Event manager",
+      "CHECKIN_STAFF": "Check-in staff"
+    },
+    "representative": "Legal representative",
+    "roleWithRepresentative": "{role} · {representative}",
+    "orgLogo": "{name} logo",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "menuTitle": "Navigation",
+    "switchToBuyer": "Switch to buying tickets",
+    "loading": "Loading the organization workspace"
+  },
+  "OrgAccess": {
+    "suspendedTitle": "This organization is suspended",
+    "suspendedBody": "New events cannot be created or submitted for review. Events on sale have been paused; tickets already sold stay valid.",
+    "suspendedReason": "Reason: {reason}",
+    "roleChanged": "Your role in the organization has just changed. Navigation and actions were reloaded for your current role.",
+    "dismiss": "Dismiss notice",
+    "removedTitle": "You are no longer a member of this organization",
+    "removedBody": "Your account was removed from the organization, so the workspace is no longer available. You can still buy tickets and view the ones you bought.",
+    "notMember": "This account does not belong to an organization. Taking you back to ticket buying...",
+    "toLogin": "Sign in to open the organization workspace. Taking you to sign-in...",
+    "checkinStaffTitle": "Check-in staff work in the scanner app",
+    "checkinStaffBody": "The web workspace is for organization managers and event managers only.",
+    "forbiddenTitle": "Access denied",
+    "forbiddenBody": "Your role does not have access to this page. Ask an organization manager if you need access.",
+    "forbiddenEventBody": "You are not assigned to this event. Ask an organization manager to assign you.",
+    "backToEvents": "Back to events",
+    "loadFailed": "The organization could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "representativeOnly": "Legal representative only",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may have changed or the page was removed.",
+    "systemTitle": "The page could not be loaded",
+    "systemBody": "The system is having trouble. Try again in a few minutes."
+  },
+  "OrgPending": {
+    "body": "This screen is being built and cannot be used yet."
+  },
+  "EventProfile": {
+    "state": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Pending review",
+      "APPROVED": "Awaiting sale",
+      "REJECTED": "Rejected",
+      "ON_SALE": "On sale",
+      "SALE_PAUSED": "Sales paused",
+      "COMPLETED": "Ended",
+      "CANCELLED": "Cancelled"
+    },
+    "sessionCount": "{count, plural, one {# session} other {# sessions}}",
+    "feeLocked": "Platform fee {rate} · locked on {date}",
+    "action": {
+      "submit": "Submit for review",
+      "resubmit": "Edit and resubmit",
+      "pause": "Pause sales",
+      "resume": "Resume sales",
+      "viewPublicPage": "View event page"
+    },
+    "blocked": {
+      "suspendedSubmit": "The organization is suspended, so the event cannot be submitted.",
+      "suspendedResume": "The organization is suspended, so sales cannot be resumed.",
+      "notAvailable": "This action is being built and cannot be used yet."
+    },
+    "notice": {
+      "changePendingTitle": "Changes submitted at {dateTime} are waiting for admin review",
+      "changePendingBody": "The ticket page keeps showing the previous details until the admin approves.",
+      "changeReason": "Reason for change: {reason}",
+      "rejectedTitle": "The admin rejected this event",
+      "changeRejectedTitle": "The admin rejected the changes submitted at {dateTime}",
+      "changeRejectedBody": "The ticket page keeps showing the previously approved details.",
+      "adminNote": "Admin note:",
+      "pausedTitle": "Sales paused at {time}, {date} by {name}.",
+      "pausedBySuspensionTitle": "Sales paused at {time}, {date} because the organization is suspended.",
+      "pausedBody": "Buyers holding seats can still pay within 10 minutes."
+    },
+    "tabsLabel": "Event sections",
+    "tabs": {
+      "overview": "Overview",
+      "info": "Details",
+      "sessions": "Sessions",
+      "ticketClasses": "Ticket classes and seat map",
+      "promotions": "Promotions",
+      "attendees": "Attendees",
+      "notifications": "Announcements",
+      "staff": "Event staff",
+      "settlement": "Settlement"
+    },
+    "loading": "Loading event",
+    "loadFailed": "The event could not be loaded. Check your connection and try again.",
+    "notFoundTitle": "Event not found",
+    "notFoundBody": "The event does not exist or does not belong to your organization."
+  },
+  "OrgTable": {
+    "sortBy": "Sort by {column}",
+    "paginationLabel": "Pagination",
+    "range": "{from}-{to} of {total} {item}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "loading": "Loading table"
+  },
+  "OrgFormat": {
+    "quantityOf": "{value} / {total} {unit}",
+    "tableDateTime": "{date} {time}"
+  },
+  "OrgOtp": {
+    "digit": "Digit {index} of {length}",
+    "resendIn": "Resend code in {seconds} seconds",
+    "resend": "Resend code",
+    "resending": "Resending code..."
+  },
+  "OrgUpload": {
+    "dropHint": "Drop a file here or",
+    "choose": "Choose file",
+    "replace": "Replace file",
+    "constraints": "{formats} · up to {size}",
+    "recommendation": "Recommended {value}",
+    "errorType": "The file must be {formats}.",
+    "errorSize": "The file is larger than {size}. Choose a smaller file.",
+    "thumbnail": "Thumbnail of {name}",
+    "dropZone": "File drop area: {label}"
+  },
+  "Stepper": {
+    "label": "Steps",
+    "compact": "Step {current}/{total} · {name}",
+    "done": "(done)"
+  },
+  "OrganizerRegistration": {
+    "title": "Organizer registration",
+    "intro": "Complete the 5 steps below to open an organization workspace on Tickeasy. Your draft is saved after each field. Once submitted, an admin handles it within 2 working days.",
+    "loading": "Loading the application",
+    "loadFailed": "Could not load your registration. Check your connection and try again.",
+    "retry": "Try again",
+    "optional": "(optional)",
+    "back": "Back",
+    "continue": "Continue",
+    "steps": {
+      "legal": "Legal details",
+      "representative": "Representative",
+      "payout": "Payout account",
+      "display": "Public profile",
+      "contract": "Contract"
+    },
+    "fields": {
+      "orgType": "Organizer type",
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "idCardFront": "ID card, front",
+      "idCardBack": "ID card, back",
+      "householdLicense": "Household business registration",
+      "businessLicense": "Business registration certificate",
+      "representativeName": "Representative's full name",
+      "representativeIdNumber": "Representative's ID card number",
+      "address": "Address",
+      "contactEmail": "Contact email",
+      "phone": "Phone number",
+      "bankCode": "Bank",
+      "bankAccountNumber": "Account number",
+      "bankAccountHolder": "Account holder name",
+      "displayName": "Display name",
+      "logo": "Logo",
+      "description": "Description",
+      "acceptedContractVersion": "Acceptance"
+    },
+    "orgType": {
+      "INDIVIDUAL": {
+        "label": "Individual / Household business",
+        "description": "Needs both sides of your ID card; household business registration if you have one."
+      },
+      "BUSINESS": {
+        "label": "Company / Organization",
+        "description": "Needs the business registration certificate and the legal representative's ID card."
+      }
+    },
+    "legal": {
+      "typeTitle": "Type and legal details",
+      "legalNameIndividual": "Full name on your ID card, or the household business name.",
+      "legalNameBusiness": "Exactly as on the business registration certificate.",
+      "taxCodeIndividual": "Personal or household business tax code: 10 or 12 digits.",
+      "taxCodeBusiness": "Enterprise code: 10 digits, or 10 digits plus a branch suffix (0123456789-001).",
+      "documentsTitle": "Documents",
+      "documentsDescription": "Sharp photos showing all four corners, documents not expired. Documents are stored encrypted; only platform admins and the representative can view them."
+    },
+    "representative": {
+      "title": "Representative",
+      "individualDescription": "For an individual or household business, the representative is you. Once approved, you are the organization's representative.",
+      "businessDescription": "The legal representative named on the business registration certificate.",
+      "idNumberHelper": "The 12 digits on the ID card.",
+      "contactTitle": "Contact",
+      "contactDescription": "Tickeasy uses these details to contact you about the application and your events."
+    },
+    "phone": {
+      "helper": "Used for contact and verification only, not for signing in.",
+      "send": "Send verification code",
+      "sending": "Sending code...",
+      "sendFailed": "Could not send the code. Check the phone number and try again.",
+      "codeLabel": "Verification code",
+      "codeSentTo": "A 6-digit code was sent by SMS to {phone}.",
+      "verify": "Verify",
+      "verifying": "Verifying...",
+      "codeInvalid": "The code is wrong or expired. Enter it again or request a new one.",
+      "confirmFailed": "Could not verify. Try again in a few minutes.",
+      "verified": "Verified"
+    },
+    "payout": {
+      "title": "Payout account",
+      "description": "Tickeasy pays the net revenue into this account after each settlement. Companies use a company account; individuals use an account in their own name.",
+      "bankPlaceholder": "Choose a bank",
+      "banksLoading": "Loading banks...",
+      "banksFailed": "Could not load the list of banks.",
+      "holderHelper": "Must match the legal name: {legalName}.",
+      "legalNameMissing": "not entered in step 1",
+      "holderMismatch": "The account holder differs from the legal name. The admin will ask for a correction if the two names do not match."
+    },
+    "display": {
+      "title": "Public profile",
+      "description": "Buyers see the display name, logo and description on event pages. After approval you can edit them right away, without review.",
+      "displayNameHelper": "Up to 100 characters.",
+      "logoRecommendation": "square image, at least 400 x 400",
+      "descriptionCount": "{count} / {max} characters"
+    },
+    "contract": {
+      "title": "Organizer service contract",
+      "description": "Read the terms on holding money, fees and debt before submitting.",
+      "loading": "Loading the contract",
+      "loadFailed": "Could not load the contract.",
+      "version": "Version {version}",
+      "accept": "I have read and accept the organizer service contract, version {version}.",
+      "newVersion": "The contract has a new version. Read it again and accept the current version."
+    },
+    "upload": {
+      "uploading": "Uploading the file...",
+      "failed": "Could not upload the file. Choose it again to retry."
+    },
+    "autosave": {
+      "saving": "Saving draft...",
+      "saved": "Draft saved at {time}",
+      "failed": "Could not save the draft.",
+      "retry": "Save again"
+    },
+    "issues": {
+      "title": "{count, plural, one {# item} other {# items}} left to complete:"
+    },
+    "errors": {
+      "required": "Not filled in.",
+      "documentRequired": "Not uploaded yet.",
+      "selectRequired": "Not selected.",
+      "tooLong": "Longer than allowed.",
+      "taxCodeFormat": "A tax code has 10 or 12 digits, optionally with a branch suffix (0123456789-001).",
+      "taxCodeTaken": "This tax code is used by an active organization or an application under review.",
+      "idNumberFormat": "An ID card number has 12 digits.",
+      "emailFormat": "Enter an email such as name@company.vn.",
+      "phoneFormat": "A phone number has 10 digits and starts with 0.",
+      "phoneNotVerified": "The phone number has not been verified by SMS code.",
+      "bankAccountFormat": "An account number has 6 to 20 digits, without spaces.",
+      "contractNotAccepted": "The contract has not been accepted."
+    },
+    "submit": {
+      "label": "Submit application",
+      "pending": "Submitting...",
+      "correction": "Submit corrections",
+      "correctionPending": "Submitting corrections...",
+      "taxCodeTaken": "This tax code is used by an active organization or an application under review. Check the tax code in step 1.",
+      "alreadyMember": "This account has just joined an organization, so it cannot submit a new application.",
+      "locked": "The application was already submitted or closed and can no longer change. Reload the page to see its status.",
+      "failed": "Could not submit the application. What you entered is kept; try again in a few minutes."
+    },
+    "correction": {
+      "title": "Correct your organizer application",
+      "intro": "The admin asked you to correct the marked items below. Other items are locked. Correction deadline: {date}.",
+      "noteLabel": "Admin asks you to correct:"
+    },
+    "blocked": {
+      "memberTitle": "You already belong to an organization",
+      "memberBody": "This account belongs to {organization}. An account belongs to one organization at a time; to register a new one, leave the current organization first.",
+      "openWorkspace": "Open the organization workspace",
+      "inReviewTitle": "Your application is being handled",
+      "inReviewBody": "You already have an organizer application waiting for review, so you cannot submit another one.",
+      "viewApplication": "View application status"
+    },
+    "reapply": {
+      "rejectedTitle": "Your previous application was rejected",
+      "expiredTitle": "Your previous application expired",
+      "body": "You can apply again. The new application is prefilled from the previous one so you can fix it.",
+      "action": "Apply again",
+      "pending": "Creating a new application...",
+      "failed": "Could not create a new application. Try again in a few minutes."
+    },
+    "status": {
+      "title": "Organizer application",
+      "state": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Waiting for review",
+        "REVIEWING": "Under review",
+        "NEEDS_INFO": "Needs corrections",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "EXPIRED": "Expired"
+      },
+      "explain": {
+        "DRAFT": "The application has not been submitted. Finish the steps and submit it for review.",
+        "SUBMITTED": "The application was submitted and is waiting for an admin to pick it up.",
+        "REVIEWING": "An admin is checking the application against tax authority data.",
+        "NEEDS_INFO": "The admin needs you to correct some items. Only the items below can be edited.",
+        "APPROVED": "Your organization is active. You are its organization manager and representative.",
+        "REJECTED": "The application did not qualify and cannot be corrected. You can apply again with a new application.",
+        "EXPIRED": "The application was not corrected within 14 days and expired. You can apply again."
+      },
+      "submittedAt": "Submitted {time}",
+      "reviewDue": "Expected decision by {date} (2 working days after submission).",
+      "correctionDue": "Correction deadline: {date}, {days, plural, one {# day} other {# days}} left.",
+      "correctionTitle": "{count, plural, one {# item} other {# items}} to correct",
+      "otherFieldsLocked": "Other items are locked and stay as submitted.",
+      "rejectionReason": "Reason",
+      "adminNote": "Admin note",
+      "continueDraft": "Continue the application",
+      "startCorrection": "Correct the application",
+      "openWorkspace": "Open the organization workspace",
+      "summaryTitle": "Submitted details",
+      "notProvided": "Not provided"
+    }
+  },
+  "AdminShell": {
+    "skipToContent": "Skip to main content",
+    "homeLink": "Tickeasy, back to Work queue",
+    "environment": "Platform admin",
+    "loading": "Loading the admin area",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation",
+    "menuTitle": "Navigation",
+    "language": "Language: {current}",
+    "accountMenu": "Account {name}",
+    "logout": "Sign out",
+    "loggingOut": "Signing out..."
+  },
+  "AdminNav": {
+    "label": "Admin navigation",
+    "groups": {
+      "queues": "Work queue",
+      "money": "Money",
+      "partners": "Partners",
+      "content": "Content",
+      "config": "Configuration"
+    },
+    "count": "{pending, number} pending",
+    "countWithOverdue": "{pending, number} pending, {overdue, number} overdue",
+    "countsFailed": "Pending counts could not be loaded.",
+    "retry": "Try again",
+    "retrying": "Trying again..."
+  },
+  "AdminPages": {
+    "inbox": "Work queue",
+    "organizerApplications": "Organizer applications",
+    "legalChanges": "Legal changes",
+    "eventReviews": "Event reviews",
+    "settlements": "Settlements",
+    "debts": "Receivables",
+    "organizations": "Organizations",
+    "users": "Users",
+    "categories": "Categories",
+    "featuredEvents": "Featured events",
+    "promotions": "Discount codes",
+    "feeRates": "Fee rates",
+    "systemParameters": "System parameters",
+    "dashboard": "Overview",
+    "userDetail": "User details",
+    "organizationDetail": "Organization details"
+  },
+  "AdminPending": {
+    "body": "This screen is being built and is not available yet."
+  },
+  "AdminAccess": {
+    "forbiddenTitle": "You do not have access to this area",
+    "forbiddenBody": "The admin area is only for platform admin accounts issued by Tickeasy.",
+    "backToBuyer": "Go to the Tickeasy home page",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may have changed or the page has been removed.",
+    "backToInbox": "Back to Work queue",
+    "systemTitle": "This page could not be loaded",
+    "systemBody": "The system ran into a problem loading this page. The navigation still works.",
+    "errorReference": "Reference: {digest}.",
+    "retry": "Try again",
+    "loadFailed": "Your admin account could not be loaded. Check your connection and try again.",
+    "toLogin": "Sign in to open the admin area. Redirecting to sign-in...",
+    "sessionEnded": "Your session has ended. Redirecting to sign-in...",
+    "logoutFailed": "Could not sign out. Check your connection and try again."
+  },
+  "AdminSearch": {
+    "label": "Search the platform",
+    "placeholder": "Email, organization, tax code, event, order code",
+    "placeholderShort": "Search",
+    "minLength": "Type at least {count, number} characters to search.",
+    "searching": "Searching...",
+    "failed": "The search failed because of a connection or system problem. Edit the term or type again to retry.",
+    "empty": "No results for “{term}”.",
+    "groups": {
+      "users": "Users",
+      "organizations": "Organizations",
+      "events": "Events",
+      "orders": "Orders"
+    },
+    "details": {
+      "email": "Email",
+      "taxCode": "Tax code",
+      "eventCode": "Event code",
+      "organization": "Organizer",
+      "buyer": "Buyer",
+      "event": "Event"
+    }
+  },
+  "Login": {
+    "title": "Sign in",
+    "loading": "Loading the sign-in form",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "redirecting": "Opening the page...",
+    "errors": {
+      "emailRequired": "Enter the email you registered with.",
+      "emailFormat": "Enter a valid email, e.g. name@example.com.",
+      "passwordRequired": "Enter your password.",
+      "invalidCredentials": "Incorrect email or password. Check them and sign in again.",
+      "failed": "Could not sign in. Check your connection and try again."
+    }
+  },
+  "AdminUi": {
+    "empty": "No data",
+    "copyValue": "Copy {value}",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select and copy it manually.",
+    "sla": {
+      "due": "{days, number} {days, plural, one {day} other {days}} left",
+      "dueSoon": "{hours, number} {hours, plural, one {hour} other {hours}} left",
+      "overdueDays": "Overdue {days, number} {days, plural, one {day} other {days}}",
+      "overdueHours": "Overdue {hours, number} {hours, plural, one {hour} other {hours}}"
+    },
+    "table": {
+      "loading": "Loading the list",
+      "retry": "Try again",
+      "sortBy": "Sort by {column}",
+      "selectPage": "Select every row on this page",
+      "selectRow": "Select {name}",
+      "mine": "You are handling this",
+      "clearFilters": "Clear filters",
+      "filteredEmpty": "No results with the current filters.",
+      "selected": "{count, number} {count, plural, one {row} other {rows}} selected for export",
+      "exportCsv": "Export CSV",
+      "exported": "Exported {count, number} {count, plural, one {row} other {rows}} to a CSV file.",
+      "clearSelection": "Clear selection"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "pageSize": "Rows per page",
+      "range": "{from}-{to} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "drawer": {
+      "close": "Close",
+      "openDetail": "Open the detail page"
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "reasonLabel": "Reason",
+      "reasonRequired": "Choose a reason from the list.",
+      "noteRequired": "Enter a note. It is saved in the activity log.",
+      "optional": "(optional)",
+      "failed": "Could not complete the action. Check your connection and try again."
+    },
+    "decision": {
+      "title": "Decision",
+      "status": "Status",
+      "assignee": "Handled by",
+      "unassigned": "Not claimed yet",
+      "mine": "You are handling this",
+      "handledByOther": "{name} is handling this application. Only the handler can decide.",
+      "claim": "Claim",
+      "claiming": "Claiming...",
+      "criteria": "Approval criteria",
+      "approve": "Approve application",
+      "approving": "Approving...",
+      "approveDisabled": "Tick all {total, number} criteria to approve ({remaining, number} left).",
+      "requestInfo": "Request changes",
+      "requestingInfo": "Sending the request...",
+      "supplementTitle": "Choose the fields or documents to correct",
+      "supplementNote": "Note to the applicant",
+      "supplementFieldsRequired": "Choose at least one field to correct.",
+      "supplementNoteRequired": "Enter a note saying what to correct.",
+      "sendRequest": "Send change request",
+      "cancelRequest": "Cancel request",
+      "reject": "Reject",
+      "rejecting": "Rejecting...",
+      "rejectNote": "Note to the applicant",
+      "release": "Return to queue",
+      "releasing": "Returning...",
+      "failed": "The decision was not recorded. Check your connection and try again.",
+      "openDecision": "Decide ({done, number}/{total, number} criteria)",
+      "openDetails": "View status",
+      "closeSheet": "Close"
+    },
+    "diff": {
+      "summary": "{changed, number} of {total, number} fields changed",
+      "changedOnly": "Show changed fields only",
+      "field": "Field",
+      "current": "Live version",
+      "proposed": "Proposed",
+      "changed": "Changed",
+      "delta": "{from} → {to}",
+      "deltaWithRate": "{from} → {to}, {rate}"
+    },
+    "documents": {
+      "auditNotice": "Every time documents are opened, it is recorded in the activity log.",
+      "open": "View documents",
+      "opening": "Opening documents...",
+      "retry": "Open documents again",
+      "reopen": "Open again",
+      "openFailed": "The documents could not be opened. Check your connection and try again.",
+      "imageFailed": "The document image could not be loaded. The link may have expired; open it again for a new link.",
+      "none": "This application has no documents.",
+      "sides": "Choose a document",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "rotate": "Rotate 90 degrees"
+    },
+    "audit": {
+      "title": "Activity log",
+      "loading": "Loading the activity log",
+      "failed": "The activity log could not be loaded.",
+      "retry": "Try again",
+      "empty": "No activity yet.",
+      "system": "System"
+    }
+  },
+  "AdminStatus": {
+    "organizerApplication": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Awaiting review",
+      "REVIEWING": "In review",
+      "NEEDS_INFO": "Changes requested",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired"
+    },
+    "settlement": {
+      "CALCULATED": "Calculated",
+      "ON_HOLD": "Payout on hold",
+      "APPROVED": "Figures approved",
+      "PARTIALLY_PAID": "Partly paid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    }
+  }
+}

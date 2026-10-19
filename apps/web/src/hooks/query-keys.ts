@@ -1,0 +1,29 @@
+/** React Query keys shared by hooks that read or invalidate the same data. */
+export const QUERY_KEYS = {
+  session: ["session"] as const,
+  /** Prefix of every organization workspace query, invalidated together on a membership change. */
+  org: ["org"] as const,
+  orgMembership: ["org", "membership"] as const,
+  orgEvent: (eventId: string, locale: string) => ["org", "events", eventId, locale] as const,
+  /** Prefix of every platform admin query. */
+  admin: ["admin"] as const,
+  adminStaff: ["admin", "staff"] as const,
+  adminQueueCounts: ["admin", "queue-counts"] as const,
+  adminSearch: (locale: string, term: string) => ["admin", "search", locale, term] as const,
+  adminSystemParameters: ["admin", "system-parameters"] as const,
+  /** @param queryKey serialized list query */
+  adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
+  adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
+  adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
+  organizerApplication: ["organizer", "application"] as const,
+  banks: ["banks"] as const,
+  organizerContract: (locale: string) => ["organizer", "contract", locale] as const,
+  unreadNotificationCount: ["notifications", "unread-count"] as const,
+  upcomingEvents: (locale: string, cityCode: string | null) =>
+    ["events", "upcoming", locale, cityCode ?? "all"] as const,
+  /** @param filtersKey output of `searchFiltersKey` */
+  searchEvents: (locale: string, filtersKey: string) =>
+    ["events", "search", locale, filtersKey] as const,
+  keywordSuggestions: (locale: string, keyword: string) =>
+    ["events", "suggestions", locale, keyword] as const,
+};

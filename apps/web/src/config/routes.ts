@@ -1,0 +1,108 @@
+import { ADMIN_ROUTES } from "./admin-routes";
+import { ORG_ROUTES } from "./org-routes";
+
+/**
+ * Central list of buyer-facing paths (without locale prefix).
+ * Screens owned by later tasks are referenced here so navigation stays consistent.
+ */
+export const ROUTES = {
+  home: "/",
+  search: "/search",
+  login: "/login",
+  myTickets: "/my-tickets",
+  orders: "/orders",
+  profile: "/profile",
+  notifications: "/notifications",
+  booking: "/booking",
+  termsOfUse: "/policies/terms-of-use",
+  privacyPolicy: "/policies/privacy",
+  refundPolicy: "/policies/refund",
+  organizerRegistration: "/organizer/register",
+  organizerApplication: "/organizer/application",
+} as const;
+
+/** Prefix of organizer registration and its status page. */
+const ORGANIZER_PATH_PREFIX = "/organizer";
+
+/**
+ * Path prefixes that require a signed-in account: buyer pages (business rule 2.2: no guest
+ * checkout), organizer registration (rule 3.1: an active account applies) and the organization
+ * workspace and the platform admin area.
+ */
+export const PROTECTED_PATH_PREFIXES: readonly string[] = [
+  ROUTES.booking,
+  ROUTES.myTickets,
+  ROUTES.orders,
+  ROUTES.profile,
+  ROUTES.notifications,
+  ORGANIZER_PATH_PREFIX,
+  ORG_ROUTES.root,
+  ADMIN_ROUTES.root,
+];
+
+/** Paths where the offline banner is suppressed because the ticket wallet works offline. */
+export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
+  ROUTES.myTickets,
+];
+
+/** Query parameter names shared between the route guard and the login screen. */
+export const RETURN_URL_PARAM = "returnUrl";
+export const AUTH_REASON_PARAM = "reason";
+export const SEARCH_KEYWORD_PARAM = "q";
+export const SEARCH_CITY_PARAM = "city";
+export const SEARCH_CATEGORY_PARAM = "category";
+/** Quick date range: `today`, `weekend` or `month`. */
+export const SEARCH_DATE_PARAM = "date";
+/** Custom date range bounds, `YYYY-MM-DD` in the venue time zone. */
+export const SEARCH_FROM_PARAM = "from";
+export const SEARCH_TO_PARAM = "to";
+/** Starting price bounds, VND integers. */
+export const SEARCH_PRICE_MIN_PARAM = "price_min";
+export const SEARCH_PRICE_MAX_PARAM = "price_max";
+/** Result order: `date` (default, omitted) or `price_asc`. */
+export const SEARCH_SORT_PARAM = "sort";
+/** Session picked on the event detail page, kept so sign-in returns to the same session. */
+export const EVENT_SESSION_PARAM = "session";
+
+/**
+ * Event detail path (without locale prefix).
+ * @param slug URL-friendly event identifier (`events.slug`)
+ */
+export function eventDetailPath(slug: string): string {
+  return `/events/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * Event detail path with one session preselected.
+ * @param slug `events.slug`
+ * @param sessionId `event_sessions` id
+ */
+export function eventSessionPath(slug: string, sessionId: string): string {
+  const query = new URLSearchParams({ [EVENT_SESSION_PARAM]: sessionId });
+  return `${eventDetailPath(slug)}?${query}`;
+}
+
+/**
+ * Virtual waiting room for one session (TASK 06). Under `/booking` so the sign-in guard applies.
+ * @param sessionId `event_sessions` id
+ */
+export function waitingRoomPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
+}
+
+/**
+ * Booking step 1, "Chọn vé" (TASK 07).
+ * @param sessionId `event_sessions` id
+ */
+export function bookingTicketsPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/tickets`;
+}
+
+/**
+ * Returns true when `pathname` equals `prefix` or is nested below it.
+ * @param pathname locale-free pathname, e.g. `/orders/123`
+ * @param prefix route prefix, e.g. `/orders`
+ */
+export function matchesPathPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}

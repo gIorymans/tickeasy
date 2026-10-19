@@ -1,0 +1,221 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useEffect } from "react";
+import { InlineError } from "@/components/feedback/inline-error";
+import { Container } from "@/components/layout/container";
+import { SkeletonBlock } from "@/components/organization/ui/skeleton-block";
+import { StatusTag } from "@/components/organization/ui/status-tag";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { ORG_ROUTES } from "@/config/org-routes";
+import { ROUTES } from "@/config/routes";
+import { QUERY_KEYS } from "@/hooks/query-keys";
+import { useOrgFormatters } from "@/hooks/use-org-formatters";
+import { useOrganizerApplication, useStartNewApplication } from "@/hooks/use-organizer-application";
+import { useRouter } from "@/i18n/navigation";
+import { APPLICATION_STATUS_TONE, daysUntil } from "@/lib/organizer/application-status";
+import { canReapply, isApplicationInReview } from "@/lib/organizer/application-form";
+import type { OrganizerApplication } from "@/types/organizer-application";
+
+/** Status of the organizer application (rule 3.3): what happens next and what the applicant can do. */
+export function ApplicationStatusPage() {
+  const t = useTranslations("OrganizerRegistration");
+  const router = useRouter();
+  const application = useOrganizerApplication();
+
+  // Nothing submitted yet: the form is the only useful page.
+  useEffect(() => {
+    if (application.isSuccess && application.data === null) router.replace(ROUTES.organizerRegistration);
+  }, [application.isSuccess, application.data, router]);
+
+  return (
+    <Container className="py-2xl">
+      <div className="flex max-w-reading-max flex-col gap-xl">
+        <h1 className="text-headline-lg text-ink">{t("status.title")}</h1>
+        {application.isError ? (
+          <InlineError
+            message={t("loadFailed")}
+            action={
+              <Button variant="secondary" size="compact" onClick={() => void application.refetch()}>
+                {t("retry")}
+              </Button>
+            }
+          />
+        ) : application.data ? (
+          <ApplicationStatusDetails application={application.data} />
+        ) : (
+          <div role="status" aria-label={t("loading")} className="flex flex-col gap-md">
+            <SkeletonBlock className="h-xl w-1/4" />
+            <SkeletonBlock className="h-[160px] rounded-none" />
+          </div>
+        )}
+      </div>
+    </Container>
+  );
+}
+
+function ApplicationStatusDetails({ application }: { application: OrganizerApplication }) {
+  const t = useTranslations("OrganizerRegistration");
+  const { describeDate, formatTableDateTime } = useOrgFormatters();
+  const { status } = application;
+
+  return (
+    <>
+      <section className="flex flex-col gap-md bg-surface p-lg md:p-xl">
+        <div className="flex flex-wrap items-center gap-md">
+          <StatusTag tone={APPLICATION_STATUS_TONE[status]}>{t(`status.state.${status}`)}</StatusTag>
+          {application.submittedAt && (
+            <p className="text-body-sm text-ink-subtle tabular-nums">
+              {t("status.submittedAt", { time: formatTableDateTime(application.submittedAt) })}
+            </p>
+          )}
+        </div>
+        <p className="text-body-md text-ink">{t(`status.explain.${status}`)}</p>
+
+        {isApplicationInReview(status) && application.reviewDueAt && (
+          <p className="text-body-md text-ink tabular-nums">
+            {t("status.reviewDue", { date: describeDate(application.reviewDueAt).shortDate })}
+          </p>
+        )}
+
+        {status === "NEEDS_INFO" && <CorrectionRequests application={application} />}
+
+        {status === "REJECTED" && application.rejection && (
+          <dl className="flex flex-col gap-sm bg-danger-surface p-md text-body-sm text-ink">
+            <div className="flex flex-col gap-xs">
+              <dt className="text-label-md">{t("status.rejectionReason")}</dt>
+              <dd>{application.rejection.reason}</dd>
+            </div>
+            <div className="flex flex-col gap-xs">
+              <dt className="text-label-md">{t("status.adminNote")}</dt>
+              <dd className="break-words whitespace-pre-line">{application.rejection.note}</dd>
+            </div>
+          </dl>
+        )}
+
+        <StatusAction application={application} />
+      </section>
+
+      <ApplicationSummary application={application} />
+    </>
+  );
+}
+
+function CorrectionRequests({ application }: { application: OrganizerApplication }) {
+  const t = useTranslations("OrganizerRegistration");
+  const { describeDate } = useOrgFormatters();
+  const dueAt = application.correctionDueAt;
+
+  return (
+    <div className="flex flex-col gap-md">
+      {dueAt && (
+        <p className="text-body-md text-ink tabular-nums">
+          {t("status.correctionDue", {
+            date: describeDate(dueAt).shortDate,
+            days: Math.max(daysUntil(dueAt), 0),
+          })}
+        </p>
+      )}
+      <h2 className="text-headline-sm text-ink">
+        {t("status.correctionTitle", { count: application.requestedCorrections.length })}
+      </h2>
+      <ul className="flex flex-col">
+        {application.requestedCorrections.map((item) => (
+          <li key={item.field} className="flex flex-col gap-xs border-b border-border py-md last:border-b-0">
+            <p className="text-label-md text-ink">{t(`fields.${item.field}`)}</p>
+            <p className="text-body-sm break-words whitespace-pre-line text-ink">{item.note}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-body-sm text-ink-subtle">{t("status.otherFieldsLocked")}</p>
+    </div>
+  );
+}
+
+/** The one next step for the status; none while the admin is working on it. */
+function StatusAction({ application }: { application: OrganizerApplication }) {
+  const t = useTranslations("OrganizerRegistration");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const startNew = useStartNewApplication();
+
+  switch (application.status) {
+    case "DRAFT":
+      return (
+        <ButtonLink href={ROUTES.organizerRegistration} size="compact" className="self-start">
+          {t("status.continueDraft")}
+        </ButtonLink>
+      );
+    case "NEEDS_INFO":
+      return (
+        <ButtonLink href={ROUTES.organizerRegistration} size="compact" className="self-start">
+          {t("status.startCorrection")}
+        </ButtonLink>
+      );
+    case "APPROVED":
+      return (
+        <Button
+          size="compact"
+          className="self-start"
+          // The membership was cached as "none" while applying; read it again before entering.
+          onClick={() => {
+            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.org }).then(() => router.push(ORG_ROUTES.root));
+          }}
+        >
+          {t("status.openWorkspace")}
+        </Button>
+      );
+    default:
+      if (!canReapply(application.status)) return null;
+      return (
+        <div className="flex flex-col items-start gap-sm">
+          <Button
+            size="compact"
+            disabled={startNew.isPending}
+            onClick={() => startNew.mutate(undefined, { onSuccess: () => router.push(ROUTES.organizerRegistration) })}
+          >
+            {startNew.isPending ? t("reapply.pending") : t("reapply.action")}
+          </Button>
+          {startNew.isError && (
+            <p role="alert" className="text-body-sm text-danger">
+              {t("reapply.failed")}
+            </p>
+          )}
+        </div>
+      );
+  }
+}
+
+/** Key facts of the application as submitted, so the applicant knows what is being reviewed. */
+function ApplicationSummary({ application }: { application: OrganizerApplication }) {
+  const t = useTranslations("OrganizerRegistration");
+  const { form } = application;
+  const rows: { label: string; value: string; isCode?: boolean }[] = [
+    { label: t("fields.orgType"), value: t(`orgType.${form.orgType}.label`) },
+    { label: t("fields.legalName"), value: form.legalName },
+    { label: t("fields.taxCode"), value: form.taxCode, isCode: true },
+    { label: t("fields.representativeName"), value: form.representativeName },
+    { label: t("fields.displayName"), value: form.displayName },
+  ];
+
+  return (
+    <section className="flex flex-col gap-md bg-surface p-lg md:p-xl">
+      <h2 className="text-headline-sm text-ink">{t("status.summaryTitle")}</h2>
+      <dl className="flex flex-col">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex flex-col gap-xs border-b border-border py-sm last:border-b-0 md:flex-row md:gap-lg"
+          >
+            <dt className="text-body-sm text-ink-muted md:w-[200px] md:shrink-0">{row.label}</dt>
+            <dd className={row.isCode ? "font-mono text-code-md break-all text-ink" : "text-body-md break-words text-ink"}>
+              {row.value || t("status.notProvided")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

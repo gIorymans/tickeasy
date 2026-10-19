@@ -1,0 +1,303 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { ORG_ROUTES, orgEventPath } from "@/config/org-routes";
+import { RETURN_URL_PARAM, ROUTES } from "@/config/routes";
+import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
+import {
+  MOCK_ASSIGNED_EVENT_IDS,
+  MOCK_ORG_EVENT_SCENARIOS,
+  MOCK_ORG_ROLE_COOKIE,
+  MOCK_ORG_STATUS_COOKIE,
+  MOCK_ORG_ROLES,
+  type MockOrgRole,
+} from "@/mocks/org-workspace.mock";
+import {
+  applyMockApplicationPreset,
+  MOCK_APPLICATION_PRESETS,
+  MOCK_TAKEN_TAX_CODE,
+  MOCK_VALID_OTP,
+  type MockApplicationPreset,
+} from "@/mocks/organizer-application.mock";
+import { MOCK_SESSION_VALUES } from "@/mocks/session.mock";
+import { MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "@/mocks/sign-in.mock";
+import { ADMIN_ROUTES } from "@/config/admin-routes";
+import { resolvePostLoginPath } from "@/lib/auth/return-url";
+import {
+  MOCK_ADMIN_FAILURE_COOKIE,
+  MOCK_PLATFORM_ROLE_COOKIE,
+  type MockAdminFailure,
+} from "@/mocks/admin.mock";
+
+// Dev tool, not a product screen: Vietnamese only, no message catalog.
+const ROLE_LABEL: Record<MockOrgRole, string> = {
+  representative: "Người đại diện (Quản lý tổ chức)",
+  manager: "Quản lý tổ chức",
+  "event-manager": "Nhân viên quản lý sự kiện (được gán 4 sự kiện)",
+  "event-manager-unassigned": "Nhân viên quản lý sự kiện (chưa được gán)",
+  "checkin-staff": "Nhân viên soát vé",
+  none: "Không thuộc tổ chức nào",
+};
+
+const DEFAULT_ROLE: MockOrgRole = "representative";
+
+// Cookies written here are read by the proxy and the mocks; the panel re-renders on each write.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function writeCookie(name: string, value: string | null) {
+  document.cookie = value === null ? `${name}=; path=/; max-age=0` : `${name}=${value}; path=/`;
+  listeners.forEach((listener) => listener());
+}
+
+function readCookie(cookies: string, name: string): string | null {
+  const entry = cookies.split("; ").find((item) => item.startsWith(`${name}=`));
+  return entry ? decodeURIComponent(entry.split("=")[1] ?? "") : null;
+}
+
+function signIn() {
+  writeCookie(SESSION_COOKIE_NAME, MOCK_SESSION_VALUES.active);
+}
+
+// A full page load resets the query cache and the mock's remembered role, so the workspace
+// starts clean instead of reporting a role change mid-session.
+function openWithRole(role: MockOrgRole, path: string) {
+  signIn();
+  writeCookie(MOCK_ORG_ROLE_COOKIE, role);
+  window.location.assign(path);
+}
+
+// Registration needs an account outside any organization; an approved application makes the
+// account the representative, as the gateway would.
+function openApplicationPreset(preset: MockApplicationPreset) {
+  signIn();
+  writeCookie(MOCK_ORG_ROLE_COOKIE, preset === "approved" ? "representative" : "none");
+  applyMockApplicationPreset(preset);
+  const opensForm = preset === "none" || preset === "draft";
+  window.location.assign(opensForm ? ROUTES.organizerRegistration : ROUTES.organizerApplication);
+}
+
+// Signs in as a platform admin and continues to `?returnUrl=` (pasted from the sign-in redirect),
+// or to the default admin page "Việc cần xử lý".
+function signInAsAdmin() {
+  signIn();
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, "admin");
+  const returnUrl = new URLSearchParams(window.location.search).get(RETURN_URL_PARAM);
+  window.location.assign(resolvePostLoginPath(returnUrl, true));
+}
+
+// A personal account without a platform role: the admin area answers 403.
+function openAdminWithoutRole() {
+  signIn();
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, null);
+  window.location.assign(ADMIN_ROUTES.inbox);
+}
+
+// The session cookie is still present, so the proxy lets the page load; the first admin call then
+// reports the ended session and the app sends the admin to sign-in with the reason.
+function openAdminWithEndedSession(value: string) {
+  writeCookie(SESSION_COOKIE_NAME, value);
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, "admin");
+  window.location.assign(ADMIN_ROUTES.users);
+}
+
+const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
+  counts: "Số việc chờ trên thanh điều hướng tải lỗi",
+  search: "Tìm kiếm toàn cục tải lỗi",
+  page: "Trang Việc cần xử lý lỗi khi hiển thị (thử trang lỗi hệ thống)",
+};
+
+export function DevMockPanel() {
+  const cookies = useSyncExternalStore(subscribe, () => document.cookie, () => "");
+  const isSignedIn = readCookie(cookies, SESSION_COOKIE_NAME) === MOCK_SESSION_VALUES.active;
+  const currentRole =
+    MOCK_ORG_ROLES.find((role) => role === readCookie(cookies, MOCK_ORG_ROLE_COOKIE)) ?? DEFAULT_ROLE;
+  const isSuspended = readCookie(cookies, MOCK_ORG_STATUS_COOKIE) === "suspended";
+  const adminFailure = readCookie(cookies, MOCK_ADMIN_FAILURE_COOKIE);
+
+  return (
+    <main className="mx-auto flex w-full max-w-reading-max flex-col gap-2xl px-margin-mobile py-2xl">
+      <header className="flex flex-col gap-sm">
+        <p className="text-label-sm text-ink-subtle">Chỉ có khi chạy npm run dev</p>
+        <h1 className="text-headline-lg text-ink">Đăng nhập giả</h1>
+        <p className="text-body-md text-ink-muted">
+          Chọn vai trò để đăng nhập và vào thẳng không gian tổ chức. Trang này sẽ bị xóa khi có chức năng
+          đăng nhập thật.
+        </p>
+      </header>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Phiên đăng nhập</h2>
+        <div className="flex flex-wrap items-center gap-md bg-surface p-lg">
+          <p className="flex-1 text-body-md text-ink">
+            {isSignedIn ? "Đang đăng nhập (Nguyễn Văn An)" : "Chưa đăng nhập"}
+          </p>
+          {isSignedIn ? (
+            <button
+              type="button"
+              className={buttonVariants({ variant: "secondary", size: "compact" })}
+              onClick={() => writeCookie(SESSION_COOKIE_NAME, null)}
+            >
+              Đăng xuất
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={buttonVariants({ variant: "secondary", size: "compact" })}
+              onClick={signIn}
+            >
+              Đăng nhập giả
+            </button>
+          )}
+          <a href={ROUTES.home} className={buttonVariants({ variant: "tertiary" })} onClick={signIn}>
+            Vào trang người mua
+          </a>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Trạng thái tổ chức</h2>
+        <label className="flex min-h-tap-min cursor-pointer items-center gap-md bg-surface p-lg text-body-md text-ink">
+          <input
+            type="checkbox"
+            className="size-lg accent-ink"
+            checked={isSuspended}
+            onChange={(event) => writeCookie(MOCK_ORG_STATUS_COOKIE, event.target.checked ? "suspended" : null)}
+          />
+          Tổ chức bị tạm khóa
+        </label>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Vào không gian tổ chức với vai trò</h2>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_ORG_ROLES.map((role) => (
+            <li key={role} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center justify-between gap-md p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openWithRole(role, ORG_ROUTES.events)}
+              >
+                <span>{ROLE_LABEL[role]}</span>
+                {isSignedIn && role === currentRole && (
+                  <span className="text-label-sm text-ink-subtle">Vai trò hiện tại</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Khu vực quản trị nền tảng</h2>
+        <p className="text-body-sm text-ink-muted">
+          Trang /login dùng các tài khoản mock dưới đây, cùng mật khẩu{" "}
+          <span className="font-mono">{MOCK_PASSWORD}</span>:{" "}
+          {Object.entries(MOCK_SIGN_IN_ACCOUNTS)
+            .map(([email, { isPlatformAdmin, account }]) =>
+              `${email} (${isPlatformAdmin ? "Quản lý nền tảng" : account.status === "INACTIVE" ? "bị khóa" : "người mua"})`,
+            )
+            .join(", ")}
+          .
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {[
+            { label: "Đăng nhập Quản lý nền tảng (Lê Hoàng Phương Thảo)", onClick: signInAsAdmin },
+            { label: "Mở khu vực quản trị bằng tài khoản thường (403)", onClick: openAdminWithoutRole },
+            {
+              label: "Mở khu vực quản trị với phiên đã hết hạn",
+              onClick: () => openAdminWithEndedSession(MOCK_SESSION_VALUES.expired),
+            },
+            {
+              label: "Mở khu vực quản trị với phiên đã bị thu hồi",
+              onClick: () => openAdminWithEndedSession(MOCK_SESSION_VALUES.revoked),
+            },
+          ].map(({ label, onClick }) => (
+            <li key={label} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={onClick}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col bg-surface">
+          {(Object.keys(ADMIN_FAILURE_LABEL) as MockAdminFailure[]).map((failure) => (
+            <label
+              key={failure}
+              className="flex min-h-tap-min cursor-pointer items-center gap-md border-b border-border p-lg text-body-md text-ink last:border-b-0"
+            >
+              <input
+                type="checkbox"
+                className="size-lg accent-ink"
+                checked={adminFailure === failure}
+                onChange={(event) => writeCookie(MOCK_ADMIN_FAILURE_COOKIE, event.target.checked ? failure : null)}
+              />
+              {ADMIN_FAILURE_LABEL[failure]}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Đăng ký ban tổ chức</h2>
+        <p className="text-body-sm text-ink-muted">
+          Đăng nhập với tài khoản chưa thuộc tổ chức nào rồi mở hồ sơ ở trạng thái đã chọn. Mã SMS hợp lệ:{" "}
+          <span className="font-mono">{MOCK_VALID_OTP}</span>. Mã số thuế đã được dùng:{" "}
+          <span className="font-mono">{MOCK_TAKEN_TAX_CODE}</span>.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_APPLICATION_PRESETS.map(({ preset, scenario }) => (
+            <li key={preset} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openApplicationPreset(preset)}
+              >
+                {scenario}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Sự kiện mock</h2>
+        <p className="text-body-sm text-ink-muted">
+          Mở với vai trò hiện tại: {ROLE_LABEL[currentRole]}.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_ORG_EVENT_SCENARIOS.map(({ id, scenario }) => {
+            const path = orgEventPath(id);
+            return (
+              <li key={id} className="border-b border-border last:border-b-0">
+                <a
+                  href={path}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openWithRole(currentRole, path);
+                  }}
+                  className="flex min-h-tap-min flex-col gap-xs p-lg hover:bg-neutral"
+                >
+                  <span className="text-body-md text-ink underline underline-offset-4">{scenario}</span>
+                  <span className="text-body-sm text-ink-subtle tabular-nums">
+                    …{id.slice(-4)}
+                    {MOCK_ASSIGNED_EVENT_IDS.has(id) && " · được gán cho Nhân viên quản lý sự kiện"}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </main>
+  );
+}
