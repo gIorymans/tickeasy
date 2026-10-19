@@ -1,0 +1,169 @@
+import type { CityDto, EventStatus, LocalizedTextDto } from "./catalog";
+
+// Gateway payload of `GET /api/v1/events/{slug}` (FR21). Fields mirror catalog-service
+// `events` and `event_sessions`; fields marked "Assumed" are not described in docs/07-databases
+// yet and are expected to be composed by the read side (booking inventory, identity, gateway).
+
+/** Values of catalog-service `event_sessions.status`. */
+export type EventSessionStatus = "SCHEDULED" | "CANCELLED" | "COMPLETED";
+
+/** Assumed: ticket availability of one session, computed from booking inventory. */
+export type SessionAvailability = "AVAILABLE" | "LOW_STOCK" | "SOLD_OUT";
+
+/** Values of catalog-service `events.ticketClasses[].seatType`. */
+export type SeatType = "NUMBERED" | "GA";
+
+/** Discount kinds, same values as booking-service `vouchers.discount_type`. */
+export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
+
+export interface EventSessionDto {
+  id: string;
+  session_no: number;
+  /** UTC ISO 8601. */
+  starts_at: string;
+  ends_at: string;
+  status: EventSessionStatus;
+  /** Assumed field. */
+  availability: SessionAvailability;
+}
+
+/**
+ * Assumed: early-bird price of a ticket class (discount-promotion-business 1.1), present only
+ * while configured. Either bound may be null when the offer is limited by the other one only.
+ */
+export interface EarlyBirdOfferDto {
+  /** VND integer. */
+  price: number;
+  /** UTC ISO 8601; the offer ends at this instant. */
+  ends_at: string | null;
+  /** Early-bird tickets left at this price. */
+  remaining_quantity: number | null;
+}
+
+/** Assumed: group discount of a ticket class (discount-promotion-business 1.3). */
+export interface GroupDiscountDto {
+  /** Minimum tickets of this class in one order. */
+  min_quantity: number;
+  discount_type: DiscountType;
+  /** Percent for `PERCENTAGE`, VND integer for `FIXED_AMOUNT`. */
+  discount_value: number;
+}
+
+export interface TicketClassDto {
+  id: string;
+  name: LocalizedTextDto;
+  /** Listed price, VND integer. */
+  price: number;
+  seat_type: SeatType;
+  /** `zones[]` ids resolved to the zone names of the seat map (`seat_maps.zones[].name`). */
+  zones: { id: string; name: string }[];
+  max_per_order: number;
+  sale_start_at: string;
+  sale_end_at: string;
+  early_bird: EarlyBirdOfferDto | null;
+  group_discount: GroupDiscountDto | null;
+}
+
+/**
+ * Assumed structure of `events.refundPolicy`: the template the organizer picked
+ * (pricing-fee-business 5.1). Each tier refunds `refund_percent` when the buyer asks at
+ * least `min_days_before` days before the show; later requests get no refund.
+ */
+export type RefundPolicyDto =
+  | { type: "NO_REFUND" }
+  | { type: "TIME_BASED"; tiers: { min_days_before: number; refund_percent: number }[] };
+
+/** Assumed: public profile of the owning organization (identity-service `organizations`). */
+export interface EventOrganizerDto {
+  id: string;
+  display_name: string;
+  logo_url: string | null;
+  description: string | null;
+}
+
+export interface EventDetailDto {
+  id: string;
+  slug: string;
+  name: LocalizedTextDto;
+  category: { id: string; slug: string; name: LocalizedTextDto };
+  venue: {
+    name: LocalizedTextDto;
+    city: CityDto;
+    address: LocalizedTextDto;
+    location: { type: "Point"; coordinates: [longitude: number, latitude: number] };
+  };
+  /** HTML written by the organizer; never rendered as markup without sanitizing. */
+  description: LocalizedTextDto;
+  banner_url: string;
+  sale_start_at: string;
+  sale_end_at: string;
+  status: EventStatus;
+  is_sale_paused: boolean;
+  min_price: number;
+  max_price: number;
+  rules: LocalizedTextDto;
+  refund_policy: RefundPolicyDto;
+  faqs: { question: LocalizedTextDto; answer: LocalizedTextDto }[];
+  ticket_classes: TicketClassDto[];
+  sessions: EventSessionDto[];
+  organizer: EventOrganizerDto;
+  /** Assumed: per-account ticket limit for the event (booking-reservation-business 2.1, 2 to 4). */
+  max_tickets_per_account: number;
+  /** Assumed: the gateway queues buyers in the virtual waiting room before booking. */
+  is_waiting_room_enabled: boolean;
+  /** `events.cancellation`, null unless cancelled; the announcement is a single-language text. */
+  cancellation: { cancelled_at: string; announcement_text: string } | null;
+}
+
+export interface EventSession {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: EventSessionStatus;
+  availability: SessionAvailability;
+}
+
+export interface TicketClass {
+  id: string;
+  name: string;
+  zoneNames: string[];
+  listPrice: number;
+  earlyBird: { price: number; endsAt: string | null; remainingQuantity: number | null } | null;
+  groupDiscount: { minQuantity: number; type: DiscountType; value: number } | null;
+}
+
+export type RefundPolicy =
+  | { type: "NO_REFUND" }
+  | { type: "TIME_BASED"; tiers: { minDaysBefore: number; refundPercent: number }[] };
+
+/** Event detail localized for the current UI language. */
+export interface EventDetail {
+  id: string;
+  slug: string;
+  name: string;
+  categoryName: string;
+  venue: {
+    name: string;
+    cityName: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+  };
+  descriptionHtml: string;
+  bannerUrl: string;
+  saleStartAt: string;
+  saleEndAt: string;
+  status: EventStatus;
+  isSalePaused: boolean;
+  minPrice: number;
+  maxPrice: number;
+  rules: string;
+  refundPolicy: RefundPolicy;
+  faqs: { question: string; answer: string }[];
+  ticketClasses: TicketClass[];
+  sessions: EventSession[];
+  organizer: { name: string; logoUrl: string | null; description: string | null };
+  maxTicketsPerAccount: number;
+  isWaitingRoomEnabled: boolean;
+  cancellationNotice: string | null;
+}
