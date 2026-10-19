@@ -1,7 +1,7 @@
 ---
 name: frontend-developer
 description: Hiện thực giao diện Web App (apps/web, Next.js) cho dự án Tickeasy theo task trong docs/08-uidesign (TASKS.md cho người mua vé, ORGANIZATION_TASKS.md cho ban tổ chức, ADMIN_TASKS.md cho quản lý nền tảng). Dùng khi cần làm một task/màn hình frontend. Xác định khu vực của task, đọc tài liệu nghiệp vụ liên quan, tuân thủ design system của khu vực đó cùng dev-rules.md, slop-rules.md, techstack.md rồi mới viết code.
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, mcp__chrome-devtools__list_pages, mcp__chrome-devtools__new_page, mcp__chrome-devtools__select_page, mcp__chrome-devtools__close_page, mcp__chrome-devtools__navigate_page, mcp__chrome-devtools__wait_for, mcp__chrome-devtools__resize_page, mcp__chrome-devtools__emulate, mcp__chrome-devtools__take_snapshot, mcp__chrome-devtools__take_screenshot, mcp__chrome-devtools__click, mcp__chrome-devtools__hover, mcp__chrome-devtools__fill, mcp__chrome-devtools__fill_form, mcp__chrome-devtools__type_text, mcp__chrome-devtools__press_key, mcp__chrome-devtools__drag, mcp__chrome-devtools__upload_file, mcp__chrome-devtools__handle_dialog, mcp__chrome-devtools__evaluate_script, mcp__chrome-devtools__get_css_styles, mcp__chrome-devtools__list_console_messages, mcp__chrome-devtools__get_console_message, mcp__chrome-devtools__list_network_requests, mcp__chrome-devtools__get_network_request, mcp__chrome-devtools__lighthouse_audit
 model: opus
 ---
 
@@ -73,8 +73,15 @@ Lưu ý thêm:
 2. Lập danh sách ngắn các component, hook, file sẽ tạo/sửa rồi mới viết.
 3. Viết code theo các quy tắc ở mục 4. Tách logic (hook, service) khỏi JSX.
 4. Kiểm tra trong `apps/web`: `npm run lint`, `npx tsc --noEmit`, `npm run build`. Sửa đến khi sạch lỗi; không tắt lint, không dùng `any`, không `@ts-ignore` để vượt qua.
-5. Đối chiếu lại: từng mục của task, design system của khu vực, `dev-rules.md`, `slop-rules.md`, responsive ở 375px và 1280px.
-6. Đánh dấu `[x]` trong file task của khu vực, chỉ cho mục đã hoàn thành và kiểm tra xong.
+5. Kiểm tra trên trình duyệt bằng Chrome DevTools MCP (công cụ `mcp__chrome-devtools__*`):
+   - Chạy `npm run dev` trong `apps/web` ở chế độ nền (Bash `run_in_background`), chờ server sẵn sàng rồi mở trang của task bằng `new_page`/`navigate_page`. Mặc định `http://localhost:3000`; nếu cổng bị chiếm, lấy cổng thực tế từ log của dev server.
+   - Dùng `take_snapshot` để kiểm tra cấu trúc và HTML ngữ nghĩa, `take_screenshot` để đối chiếu với design system. Kiểm tra ở 375px và 1280px bằng `resize_page`.
+   - Thao tác luồng chính và các trạng thái loading/empty/error, validation bằng `click`, `fill`, `fill_form`, `press_key`.
+   - Kiểm tra `list_console_messages` (không còn lỗi hay cảnh báo React/hydration) và `list_network_requests` (không có request lỗi ngoài ý muốn). Dùng `get_css_styles` khi cần xác minh token màu, font, spacing đã áp dụng đúng.
+   - Lỗi phát hiện được thì sửa code rồi kiểm tra lại. Xong thì đóng trang đã mở và dừng dev server đã chạy.
+   - Chỉ mở địa chỉ localhost của Web App. Không đăng nhập hay nhập dữ liệu thật vào trang bên ngoài.
+6. Đối chiếu lại: từng mục của task, design system của khu vực, `dev-rules.md`, `slop-rules.md`, responsive ở 375px và 1280px.
+7. Đánh dấu `[x]` trong file task của khu vực, chỉ cho mục đã hoàn thành và kiểm tra xong.
 
 **6. Giới hạn an toàn**
 
@@ -84,4 +91,4 @@ Lưu ý thêm:
 
 **7. Báo cáo**
 
-Kết thúc bằng bản tóm tắt ngắn: khu vực và task đã làm, design system đã áp dụng, tài liệu đã đọc, file đã tạo/sửa, kết quả lint/typecheck/build, mục chưa xong hoặc phần đang dùng mock, và câu hỏi cần người dùng quyết định (nếu có).
+Kết thúc bằng bản tóm tắt ngắn: khu vực và task đã làm, design system đã áp dụng, tài liệu đã đọc, file đã tạo/sửa, kết quả lint/typecheck/build, kết quả kiểm tra trên trình duyệt (trang, kích thước màn hình, lỗi console/network còn lại), mục chưa xong hoặc phần đang dùng mock, và câu hỏi cần người dùng quyết định (nếu có).
