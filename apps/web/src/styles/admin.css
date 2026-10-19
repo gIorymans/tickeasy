@@ -55,6 +55,42 @@
   /* Elevation values from ADMIN_DESIGN.md "Elevation & Depth". */
   --shadow-admin-overlay: 0 8px 24px rgba(22, 24, 29, 0.16);
   --shadow-admin-sticky-bar: 0 -4px 16px rgba(22, 24, 29, 0.12);
+
+  /* Motion from ADMIN_DESIGN.md: drawers, dialogs and popovers open in 180ms ease-out, close in 140ms ease-in. */
+  --animate-admin-fade-in: admin-fade-in 180ms ease-out;
+  --animate-admin-fade-out: admin-fade-in 140ms ease-in reverse;
+  --animate-admin-drawer-in: admin-drawer-in 180ms ease-out;
+  --animate-admin-drawer-out: admin-drawer-in 140ms ease-in reverse;
+  /* Record drawers slide in from the right edge. */
+  --animate-admin-drawer-end-in: admin-drawer-end-in 180ms ease-out;
+  --animate-admin-drawer-end-out: admin-drawer-end-in 140ms ease-in reverse;
+
+  @keyframes admin-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes admin-drawer-end-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes admin-drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 }
 
 /* Money, counts and dates line up in columns (ADMIN_DESIGN.md Typography). */

@@ -642,5 +642,238 @@
       "summaryTitle": "Thông tin đã nộp",
       "notProvided": "Chưa có"
     }
+  },
+  "AdminShell": {
+    "skipToContent": "Bỏ qua đến nội dung chính",
+    "homeLink": "Tickeasy, về Việc cần xử lý",
+    "environment": "Quản trị nền tảng",
+    "loading": "Đang tải khu vực quản trị",
+    "openMenu": "Mở điều hướng",
+    "closeMenu": "Đóng điều hướng",
+    "menuTitle": "Điều hướng",
+    "language": "Ngôn ngữ: {current}",
+    "accountMenu": "Tài khoản {name}",
+    "logout": "Đăng xuất",
+    "loggingOut": "Đang đăng xuất..."
+  },
+  "AdminNav": {
+    "label": "Điều hướng quản trị",
+    "groups": {
+      "queues": "Việc cần xử lý",
+      "money": "Tiền",
+      "partners": "Đối tác",
+      "content": "Nội dung",
+      "config": "Cấu hình"
+    },
+    "count": "{pending, number} việc chờ",
+    "countWithOverdue": "{pending, number} việc chờ, {overdue, number} quá hạn",
+    "countsFailed": "Chưa tải được số việc chờ.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại..."
+  },
+  "AdminPages": {
+    "inbox": "Việc cần xử lý",
+    "organizerApplications": "Hồ sơ ban tổ chức",
+    "legalChanges": "Thay đổi pháp lý",
+    "eventReviews": "Duyệt sự kiện",
+    "settlements": "Quyết toán",
+    "debts": "Công nợ",
+    "organizations": "Tổ chức",
+    "users": "Người dùng",
+    "categories": "Danh mục",
+    "featuredEvents": "Sự kiện nổi bật",
+    "promotions": "Mã giảm giá",
+    "feeRates": "Tỷ lệ phí",
+    "systemParameters": "Tham số hệ thống",
+    "dashboard": "Tổng quan",
+    "userDetail": "Chi tiết người dùng",
+    "organizationDetail": "Chi tiết tổ chức"
+  },
+  "AdminPending": {
+    "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
+  },
+  "AdminAccess": {
+    "forbiddenTitle": "Bạn không có quyền truy cập khu vực này",
+    "forbiddenBody": "Khu vực quản trị chỉ dành cho tài khoản Quản lý nền tảng do Tickeasy cấp.",
+    "backToBuyer": "Về trang chủ Tickeasy",
+    "notFoundTitle": "Không tìm thấy trang",
+    "notFoundBody": "Đường dẫn có thể đã thay đổi hoặc trang đã bị gỡ.",
+    "backToInbox": "Về Việc cần xử lý",
+    "systemTitle": "Trang chưa tải được",
+    "systemBody": "Hệ thống gặp sự cố khi tải nội dung trang này. Thanh điều hướng vẫn dùng được.",
+    "errorReference": "Mã tham chiếu: {digest}.",
+    "retry": "Thử lại",
+    "loadFailed": "Chưa tải được thông tin tài khoản quản trị. Kiểm tra kết nối mạng rồi thử lại.",
+    "toLogin": "Cần đăng nhập để mở khu vực quản trị. Đang chuyển đến trang đăng nhập...",
+    "sessionEnded": "Phiên đăng nhập đã kết thúc. Đang chuyển đến trang đăng nhập...",
+    "logoutFailed": "Chưa đăng xuất được. Kiểm tra kết nối mạng rồi thử lại."
+  },
+  "AdminSearch": {
+    "label": "Tìm kiếm toàn nền tảng",
+    "placeholder": "Email, tổ chức, mã số thuế, sự kiện, mã đơn hàng",
+    "placeholderShort": "Tìm kiếm",
+    "minLength": "Nhập ít nhất {count, number} ký tự để tìm.",
+    "searching": "Đang tìm...",
+    "failed": "Chưa tìm được do lỗi kết nối hoặc hệ thống. Sửa từ khóa hoặc gõ lại để thử lại.",
+    "empty": "Không có kết quả cho “{term}”.",
+    "groups": {
+      "users": "Người dùng",
+      "organizations": "Tổ chức",
+      "events": "Sự kiện",
+      "orders": "Đơn hàng"
+    },
+    "details": {
+      "email": "Email",
+      "taxCode": "Mã số thuế",
+      "eventCode": "Mã sự kiện",
+      "organization": "Ban tổ chức",
+      "buyer": "Người mua",
+      "event": "Sự kiện"
+    }
+  },
+  "Login": {
+    "title": "Đăng nhập",
+    "loading": "Đang tải biểu mẫu đăng nhập",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "submit": "Đăng nhập",
+    "submitting": "Đang đăng nhập...",
+    "redirecting": "Đang chuyển trang...",
+    "errors": {
+      "emailRequired": "Nhập email đã dùng để đăng ký.",
+      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
+      "passwordRequired": "Nhập mật khẩu.",
+      "invalidCredentials": "Email hoặc mật khẩu không đúng. Kiểm tra lại rồi đăng nhập.",
+      "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại."
+    }
+  },
+  "AdminUi": {
+    "empty": "Không có dữ liệu",
+    "copyValue": "Sao chép {value}",
+    "copied": "Đã sao chép",
+    "copyFailed": "Chưa sao chép được. Chọn và sao chép thủ công.",
+    "sla": {
+      "due": "Còn {days, number} ngày",
+      "dueSoon": "Còn {hours, number} giờ",
+      "overdueDays": "Quá hạn {days, number} ngày",
+      "overdueHours": "Quá hạn {hours, number} giờ"
+    },
+    "table": {
+      "loading": "Đang tải danh sách",
+      "retry": "Thử lại",
+      "sortBy": "Sắp xếp theo {column}",
+      "selectPage": "Chọn mọi dòng trên trang này",
+      "selectRow": "Chọn {name}",
+      "mine": "Bạn đang xử lý",
+      "clearFilters": "Xóa bộ lọc",
+      "filteredEmpty": "Không có kết quả với bộ lọc đang chọn.",
+      "selected": "Đã chọn {count, number} dòng để xuất",
+      "exportCsv": "Xuất CSV",
+      "exported": "Đã xuất {count, number} dòng ra tệp CSV.",
+      "clearSelection": "Bỏ chọn"
+    },
+    "pagination": {
+      "label": "Phân trang",
+      "pageSize": "Số dòng mỗi trang",
+      "range": "{from}-{to} trong {total}",
+      "previous": "Trang trước",
+      "next": "Trang sau"
+    },
+    "drawer": {
+      "close": "Đóng",
+      "openDetail": "Mở trang chi tiết"
+    },
+    "confirm": {
+      "cancel": "Hủy",
+      "reasonLabel": "Lý do",
+      "reasonRequired": "Chọn một lý do trong danh mục.",
+      "noteRequired": "Nhập ghi chú. Ghi chú được lưu vào nhật ký thao tác.",
+      "optional": "(không bắt buộc)",
+      "failed": "Chưa thực hiện được. Kiểm tra kết nối mạng rồi thử lại."
+    },
+    "decision": {
+      "title": "Quyết định",
+      "status": "Trạng thái",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa có người nhận",
+      "mine": "Bạn đang xử lý",
+      "handledByOther": "{name} đang xử lý hồ sơ này. Chỉ người đang xử lý mới ra quyết định.",
+      "claim": "Nhận xử lý",
+      "claiming": "Đang nhận...",
+      "criteria": "Tiêu chí duyệt",
+      "approve": "Duyệt hồ sơ",
+      "approving": "Đang duyệt...",
+      "approveDisabled": "Đánh dấu đủ {total, number} tiêu chí để duyệt (còn {remaining, number}).",
+      "requestInfo": "Yêu cầu bổ sung",
+      "requestingInfo": "Đang gửi yêu cầu...",
+      "supplementTitle": "Chọn trường hoặc giấy tờ cần sửa",
+      "supplementNote": "Ghi chú cho người nộp",
+      "supplementFieldsRequired": "Chọn ít nhất một trường cần sửa.",
+      "supplementNoteRequired": "Nhập ghi chú nói rõ cần sửa gì.",
+      "sendRequest": "Gửi yêu cầu bổ sung",
+      "cancelRequest": "Hủy yêu cầu",
+      "reject": "Từ chối",
+      "rejecting": "Đang từ chối...",
+      "rejectNote": "Ghi chú gửi người nộp",
+      "release": "Trả về hàng đợi",
+      "releasing": "Đang trả về...",
+      "failed": "Chưa ghi nhận được quyết định. Kiểm tra kết nối mạng rồi thử lại.",
+      "openDecision": "Quyết định ({done, number}/{total, number} tiêu chí)",
+      "openDetails": "Xem trạng thái",
+      "closeSheet": "Đóng"
+    },
+    "diff": {
+      "summary": "{changed, number} trên {total, number} trường đã đổi",
+      "changedOnly": "Chỉ hiện trường đã đổi",
+      "field": "Trường",
+      "current": "Đang hiển thị",
+      "proposed": "Đề xuất",
+      "changed": "Đã đổi",
+      "delta": "{from} → {to}",
+      "deltaWithRate": "{from} → {to}, {rate}"
+    },
+    "documents": {
+      "auditNotice": "Mỗi lượt mở giấy tờ được ghi vào nhật ký thao tác.",
+      "open": "Xem giấy tờ",
+      "opening": "Đang mở giấy tờ...",
+      "retry": "Mở lại giấy tờ",
+      "reopen": "Mở lại",
+      "openFailed": "Chưa mở được giấy tờ. Kiểm tra kết nối mạng rồi thử lại.",
+      "imageFailed": "Không tải được ảnh giấy tờ. Đường dẫn có thể đã hết hạn, mở lại để lấy đường dẫn mới.",
+      "none": "Hồ sơ không có giấy tờ nào.",
+      "sides": "Chọn giấy tờ",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "rotate": "Xoay 90 độ"
+    },
+    "audit": {
+      "title": "Nhật ký thao tác",
+      "loading": "Đang tải nhật ký thao tác",
+      "failed": "Chưa tải được nhật ký thao tác.",
+      "retry": "Thử lại",
+      "empty": "Chưa có thao tác nào.",
+      "system": "Hệ thống"
+    }
+  },
+  "AdminStatus": {
+    "organizerApplication": {
+      "DRAFT": "Nháp",
+      "SUBMITTED": "Chờ duyệt",
+      "REVIEWING": "Đang xem xét",
+      "NEEDS_INFO": "Cần bổ sung",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Từ chối",
+      "EXPIRED": "Hết hạn"
+    },
+    "settlement": {
+      "CALCULATED": "Đã tính",
+      "ON_HOLD": "Tạm giữ giải ngân",
+      "APPROVED": "Đã duyệt chốt",
+      "PARTIALLY_PAID": "Đã chi một phần",
+      "PAID": "Đã chi",
+      "CANCELLED": "Đã hủy"
+    }
   }
 }

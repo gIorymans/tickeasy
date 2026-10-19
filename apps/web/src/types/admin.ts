@@ -1,0 +1,188 @@
+import type { AccountStatus } from "./account";
+import type { AdminQueueKey } from "@/config/admin-routes";
+
+/** Platform role code from identity `roles.code` (scope `PLATFORM`). */
+export type PlatformRoleCode = "PLATFORM_ADMIN";
+
+/** Gateway payload of the signed-in platform admin (identity `accounts` + `platform_staff_roles`). */
+export interface PlatformStaffDto {
+  account_id: string;
+  email: string;
+  display_name: string | null;
+  full_name: string | null;
+  role_code: PlatformRoleCode;
+  assigned_at: string;
+}
+
+/** Signed-in platform admin as used by the UI. */
+export interface PlatformStaff {
+  accountId: string;
+  email: string;
+  /** Display name, full name or email, whichever is set first. */
+  name: string;
+  roleCode: PlatformRoleCode;
+}
+
+/** Pending and overdue items of one review queue; overdue means past the SLA. */
+export interface QueueCountDto {
+  pending: number;
+  overdue: number;
+}
+
+/** Gateway payload of the review queue counts shown in the sidebar. */
+export interface QueueCountsDto {
+  organizer_applications: QueueCountDto;
+  legal_changes: QueueCountDto;
+  event_reviews: QueueCountDto;
+}
+
+export type QueueCounts = Record<AdminQueueKey, QueueCountDto>;
+
+/** Multilingual text as stored by catalog-service (`vi`, `en`). */
+interface LocalizedText {
+  vi: string;
+  en: string;
+}
+
+export interface AdminSearchUserDto {
+  id: string;
+  email: string;
+  display_name: string | null;
+  full_name: string | null;
+  status: AccountStatus;
+}
+
+export interface AdminSearchOrganizationDto {
+  id: string;
+  legal_name: string;
+  display_name: string;
+  /** Required for `BUSINESS`, may be null for `INDIVIDUAL`. */
+  tax_code: string | null;
+}
+
+export interface AdminSearchEventDto {
+  /** Catalog `events` ObjectId, used as the event code. */
+  id: string;
+  name: LocalizedText;
+  organization_name: string;
+}
+
+export interface AdminSearchOrderDto {
+  /** Booking `orders` id, used as the order code. */
+  id: string;
+  buyer_account_id: string;
+  contact_email: string | null;
+  event_name: LocalizedText;
+}
+
+/** Gateway payload of `GET /api/v1/admin/search`, at most `limit` items per type. */
+export interface AdminSearchDto {
+  users: AdminSearchUserDto[];
+  organizations: AdminSearchOrganizationDto[];
+  events: AdminSearchEventDto[];
+  orders: AdminSearchOrderDto[];
+}
+
+export type AdminSearchResultType = "users" | "organizations" | "events" | "orders";
+
+/** One labelled detail line of a search result; `isCode` renders it in `code-md`. */
+export interface AdminSearchDetail {
+  label: "email" | "taxCode" | "eventCode" | "organization" | "buyer" | "event";
+  value: string;
+  isCode: boolean;
+}
+
+/** One search result, ready to render and link. */
+export interface AdminSearchResult {
+  /** Unique across groups: `<type>:<id>`. */
+  id: string;
+  type: AdminSearchResultType;
+  title: string;
+  titleIsCode: boolean;
+  details: AdminSearchDetail[];
+  /** Locale-free admin path opened by the result. */
+  href: string;
+}
+
+export interface AdminSearchGroup {
+  id: AdminSearchResultType;
+  items: AdminSearchResult[];
+}
+
+/** System parameters the admin UI reads (business rule 7.2); durations as stored by the gateway. */
+export interface SystemParametersDto {
+  organizer_application_sla_business_days: number;
+  /** Below this much working time left, an SLA is shown as "due soon" (in hours). */
+  sla_due_soon_hours: number;
+  supplement_deadline_days: number;
+  supplement_reminder_days: number;
+  invitation_expiry_days: number;
+}
+
+export interface SystemParameters {
+  applicationSlaBusinessDays: number;
+  slaDueSoonHours: number;
+}
+
+/**
+ * Organizer application status (business rule 3.3). Not yet in docs/07-databases; codes chosen
+ * after the business names: Nháp, Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn.
+ */
+export type OrganizerApplicationStatus =
+  | "DRAFT"
+  | "SUBMITTED"
+  | "REVIEWING"
+  | "NEEDS_INFO"
+  | "APPROVED"
+  | "REJECTED"
+  | "EXPIRED";
+
+/** Settlement status from analytics `settlements.status`. */
+export type SettlementStatus =
+  | "CALCULATED"
+  | "ON_HOLD"
+  | "APPROVED"
+  | "PARTIALLY_PAID"
+  | "PAID"
+  | "CANCELLED";
+
+export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
+
+export interface OrganizerApplicationRowDto {
+  id: string;
+  legal_name: string;
+  org_type: OrganizationType;
+  tax_code: string | null;
+  submitted_at: string;
+  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
+  sla_due_at: string | null;
+  status: OrganizerApplicationStatus;
+  assignee: { account_id: string; name: string } | null;
+  submission_count: number;
+  contact_email: string;
+}
+
+/** Status tabs of the queue with their counts, returned in `meta`. */
+export interface OrganizerApplicationListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<Exclude<OrganizerApplicationStatus, "DRAFT">, number>;
+}
+
+/** One entry of a record's audit log; `actor` is null for system actions. */
+export interface AuditEntryDto {
+  id: string;
+  occurred_at: string;
+  actor: { account_id: string; name: string } | null;
+  action: string;
+  note: string | null;
+}
+
+/** One side of an identity or registration document, served through a short-lived URL. */
+export interface DocumentPageDto {
+  id: string;
+  label: string;
+  url: string;
+}

@@ -7,86 +7,86 @@
 
 ## TASK 01 - KHUNG CHUNG (APP BAR, SIDEBAR, ĐIỀU HƯỚNG)
 
-- [ ] **1. Thanh trên cùng**
-  - [ ] Logo Tickeasy và nhãn môi trường "Quản trị nền tảng" luôn hiển thị
-  - [ ] Ô tìm kiếm toàn cục ở giữa (chi tiết ở mục 3)
-  - [ ] Chuyển ngôn ngữ vi/en, giữ nguyên trang đang xem
-  - [ ] Menu tài khoản: tên admin, Đăng xuất
+- [x] **1. Thanh trên cùng**
+  - [x] Logo Tickeasy và nhãn môi trường "Quản trị nền tảng" luôn hiển thị
+  - [x] Ô tìm kiếm toàn cục ở giữa (chi tiết ở mục 3)
+  - [x] Chuyển ngôn ngữ vi/en, giữ nguyên trang đang xem
+  - [x] Menu tài khoản: tên admin, Đăng xuất
 
-- [ ] **2. Thanh điều hướng trái**
-  - [ ] Nhóm theo công việc: Việc cần xử lý (Hồ sơ ban tổ chức, Thay đổi pháp lý, Duyệt sự kiện), Tiền (Quyết toán, Công nợ), Đối tác (Tổ chức, Người dùng), Nội dung (Danh mục, Sự kiện nổi bật, Mã giảm giá), Cấu hình (Tỷ lệ phí, Tham số hệ thống); "Tổng quan" nằm cuối
-  - [ ] Số việc chờ trên từng mục hàng đợi; có việc quá hạn thì đổi sang kiểu quá hạn và ghi rõ "3 quá hạn"
-  - [ ] 768px đến 1279px: thu thành drawer mở từ nút menu; dưới 768px: menu toàn màn hình
+- [x] **2. Thanh điều hướng trái**
+  - [x] Nhóm theo công việc: Việc cần xử lý (Hồ sơ ban tổ chức, Thay đổi pháp lý, Duyệt sự kiện), Tiền (Quyết toán, Công nợ), Đối tác (Tổ chức, Người dùng), Nội dung (Danh mục, Sự kiện nổi bật, Mã giảm giá), Cấu hình (Tỷ lệ phí, Tham số hệ thống); "Tổng quan" nằm cuối
+  - [x] Số việc chờ trên từng mục hàng đợi; có việc quá hạn thì đổi sang kiểu quá hạn và ghi rõ "3 quá hạn"
+  - [x] 768px đến 1279px: thu thành drawer mở từ nút menu; dưới 768px: menu toàn màn hình
 
-- [ ] **3. Tìm kiếm toàn cục**
-  - [ ] Tìm theo email người dùng, tên hoặc mã số thuế tổ chức, tên hoặc mã sự kiện, mã đơn hàng
-  - [ ] Kết quả nhóm theo loại trong popover, đoạn khớp đánh dấu màu dạ quang
-  - [ ] Phím tắt `/` để focus, gợi ý phím tắt ngay trong ô
-  - [ ] Debounce khi gõ, hủy request cũ khi có request mới
+- [x] **3. Tìm kiếm toàn cục**
+  - [x] Tìm theo email người dùng, tên hoặc mã số thuế tổ chức, tên hoặc mã sự kiện, mã đơn hàng
+  - [x] Kết quả nhóm theo loại trong popover, đoạn khớp đánh dấu màu dạ quang
+  - [x] Phím tắt `/` để focus, gợi ý phím tắt ngay trong ô
+  - [x] Debounce khi gõ, hủy request cũ khi có request mới
 
-- [ ] **4. Đăng nhập và phân quyền**
-  - [ ] Route khu vực admin chỉ mở cho tài khoản Quản lý nền tảng; tài khoản khác nhận trang 403
-  - [ ] Chưa đăng nhập: chuyển sang Đăng nhập và quay lại đúng trang admin sau khi đăng nhập
-  - [ ] Phiên hết hạn hoặc bị thu hồi: đưa về Đăng nhập kèm thông báo lý do
-  - [ ] Trang mặc định sau đăng nhập là Việc cần xử lý, không phải Tổng quan
+- [x] **4. Đăng nhập và phân quyền**
+  - [x] Route khu vực admin chỉ mở cho tài khoản Quản lý nền tảng; tài khoản khác nhận trang 403
+  - [x] Chưa đăng nhập: chuyển sang Đăng nhập và quay lại đúng trang admin sau khi đăng nhập
+  - [x] Phiên hết hạn hoặc bị thu hồi: đưa về Đăng nhập kèm thông báo lý do
+  - [x] Trang mặc định sau đăng nhập là Việc cần xử lý, không phải Tổng quan
 
-- [ ] **5. Trang lỗi chung**
-  - [ ] 403: "Bạn không có quyền truy cập khu vực này"
-  - [ ] 404: "Không tìm thấy trang" và nút về Việc cần xử lý
-  - [ ] Lỗi hệ thống: thông báo kèm nút "Thử lại"; chỉ thay vùng lỗi, không thay cả trang khi một vùng lỗi
+- [x] **5. Trang lỗi chung**
+  - [x] 403: "Bạn không có quyền truy cập khu vực này"
+  - [x] 404: "Không tìm thấy trang" và nút về Việc cần xử lý
+  - [x] Lỗi hệ thống: thông báo kèm nút "Thử lại"; chỉ thay vùng lỗi, không thay cả trang khi một vùng lỗi
 
 ---
 
 ## TASK 02 - THÀNH PHẦN DÙNG CHUNG
 
-- [ ] **1. Bảng dữ liệu**
-  - [ ] Tiêu đề cột dính khi cuộn, sắp xếp bằng bấm tiêu đề, trạng thái sắp xếp qua `aria-sort`
-  - [ ] Chữ căn trái, số và tiền căn phải với `tnum`; cột đầu là liên kết mở chi tiết, tên dài cắt sau một dòng
-  - [ ] Ô trống hiển thị "-"; dòng do chính admin xử lý dùng nền dạ quang kèm chữ "Bạn đang xử lý"
-  - [ ] Phân trang "1-50 trong 1.284", chọn 25, 50, 100 dòng mỗi trang
-  - [ ] Khung xương tĩnh khi tải; rỗng: một câu và hành động; lọc rỗng: nút "Xóa bộ lọc"
-  - [ ] Dưới 768px chuyển thành danh sách dòng xếp chồng, tối đa bốn trường và thẻ trạng thái
-  - [ ] Chọn nhiều dòng chỉ để xuất dữ liệu, không có thao tác duyệt, từ chối, khóa, ghi nhận đã chi hàng loạt
-  - [ ] Phím `j` / `k` di chuyển dòng, `Enter` mở chi tiết
+- [x] **1. Bảng dữ liệu**
+  - [x] Tiêu đề cột dính khi cuộn, sắp xếp bằng bấm tiêu đề, trạng thái sắp xếp qua `aria-sort`
+  - [x] Chữ căn trái, số và tiền căn phải với `tnum`; cột đầu là liên kết mở chi tiết, tên dài cắt sau một dòng
+  - [x] Ô trống hiển thị "-"; dòng do chính admin xử lý dùng nền dạ quang kèm chữ "Bạn đang xử lý"
+  - [x] Phân trang "1-50 trong 1.284", chọn 25, 50, 100 dòng mỗi trang
+  - [x] Khung xương tĩnh khi tải; rỗng: một câu và hành động; lọc rỗng: nút "Xóa bộ lọc"
+  - [x] Dưới 768px chuyển thành danh sách dòng xếp chồng, tối đa bốn trường và thẻ trạng thái
+  - [x] Chọn nhiều dòng chỉ để xuất dữ liệu, không có thao tác duyệt, từ chối, khóa, ghi nhận đã chi hàng loạt
+  - [x] Phím `j` / `k` di chuyển dòng, `Enter` mở chi tiết
 
-- [ ] **2. Tab lọc trạng thái và bộ lọc**
-  - [ ] Tab theo trạng thái nghiệp vụ kèm số đếm ("Chờ duyệt 12")
-  - [ ] Tab, bộ lọc, sắp xếp và trang ghi lên query string để chia sẻ link
+- [x] **2. Tab lọc trạng thái và bộ lọc**
+  - [x] Tab theo trạng thái nghiệp vụ kèm số đếm ("Chờ duyệt 12")
+  - [x] Tab, bộ lọc, sắp xếp và trang ghi lên query string để chia sẻ link
 
-- [ ] **3. Hiển thị dữ liệu**
-  - [ ] Thẻ trạng thái năm tông (info, warning, success, danger, neutral), tên trạng thái lấy theo tài liệu nghiệp vụ
-  - [ ] Ô tiền định dạng theo ngôn ngữ; số trừ luôn có dấu "−" và màu danger
-  - [ ] Ô mã (`code-md`) kèm nút sao chép khi hover hoặc focus dòng
-  - [ ] Hạn SLA theo ngày làm việc: "Còn 2 ngày", "Còn 5 giờ" (sắp hết), "Quá hạn 1 ngày" (quá hạn); ngưỡng lấy từ tham số hệ thống
-  - [ ] Ngày giờ theo `Asia/Ho_Chi_Minh`, có năm: "17/10/2026 14:05"
+- [x] **3. Hiển thị dữ liệu**
+  - [x] Thẻ trạng thái năm tông (info, warning, success, danger, neutral), tên trạng thái lấy theo tài liệu nghiệp vụ
+  - [x] Ô tiền định dạng theo ngôn ngữ; số trừ luôn có dấu "−" và màu danger
+  - [x] Ô mã (`code-md`) kèm nút sao chép khi hover hoặc focus dòng
+  - [x] Hạn SLA theo ngày làm việc: "Còn 2 ngày", "Còn 5 giờ" (sắp hết), "Quá hạn 1 ngày" (quá hạn); ngưỡng lấy từ tham số hệ thống
+  - [x] Ngày giờ theo `Asia/Ho_Chi_Minh`, có năm: "17/10/2026 14:05"
 
-- [ ] **4. Panel quyết định (trang duyệt)**
-  - [ ] Rộng 360px, dính theo cuộn; dưới 1280px chuyển xuống dưới nội dung; dưới 768px thu thành thanh dính đáy
-  - [ ] Trạng thái hiện tại và người xử lý; chưa ai nhận thì chỉ có nút "Nhận xử lý"
-  - [ ] Checklist tiêu chí; nút Duyệt chỉ bật khi đủ tiêu chí, kèm lý do khi vô hiệu
-  - [ ] Thứ tự nút: Duyệt, Yêu cầu bổ sung, Từ chối, Trả về hàng đợi
-  - [ ] Yêu cầu bổ sung: chọn trường cần sửa theo nhóm và ghi chú bắt buộc ngay trong panel
-  - [ ] Từ chối: hộp thoại chọn lý do từ danh mục, ghi chú bắt buộc, nêu hệ quả
+- [x] **4. Panel quyết định (trang duyệt)**
+  - [x] Rộng 360px, dính theo cuộn; dưới 1280px chuyển xuống dưới nội dung; dưới 768px thu thành thanh dính đáy
+  - [x] Trạng thái hiện tại và người xử lý; chưa ai nhận thì chỉ có nút "Nhận xử lý"
+  - [x] Checklist tiêu chí; nút Duyệt chỉ bật khi đủ tiêu chí, kèm lý do khi vô hiệu
+  - [x] Thứ tự nút: Duyệt, Yêu cầu bổ sung, Từ chối, Trả về hàng đợi
+  - [x] Yêu cầu bổ sung: chọn trường cần sửa theo nhóm và ghi chú bắt buộc ngay trong panel
+  - [x] Từ chối: hộp thoại chọn lý do từ danh mục, ghi chú bắt buộc, nêu hệ quả
 
-- [ ] **5. So sánh thay đổi**
-  - [ ] Hai cột "Đang hiển thị" và "Đề xuất", trường đã đổi đánh dấu dạ quang kèm nhãn "Đã đổi"
-  - [ ] Công tắc "Chỉ hiện trường đã đổi", bật sẵn khi có trên 10 trường
-  - [ ] Số tiền và số lượng hiển thị chênh lệch ("Giá: 500.000 ₫ → 650.000 ₫, +30%")
+- [x] **5. So sánh thay đổi**
+  - [x] Hai cột "Đang hiển thị" và "Đề xuất", trường đã đổi đánh dấu dạ quang kèm nhãn "Đã đổi"
+  - [x] Công tắc "Chỉ hiện trường đã đổi", bật sẵn khi có trên 10 trường
+  - [x] Số tiền và số lượng hiển thị chênh lệch ("Giá: 500.000 ₫ → 650.000 ₫, +30%")
 
-- [ ] **6. Hộp thoại xác nhận**
-  - [ ] Tiêu đề là hành động và đối tượng; nội dung nêu hệ quả bằng số liệu thật
-  - [ ] Ô lý do bắt buộc khi nghiệp vụ yêu cầu
-  - [ ] Nút Hủy bên trái, nút xác nhận bên phải; focus ban đầu ở Hủy; không đóng khi bấm ra ngoài lúc đã nhập lý do
-  - [ ] Trạng thái đang xử lý bằng động từ tiếp diễn ("Đang duyệt..."), chống bấm lặp
+- [x] **6. Hộp thoại xác nhận**
+  - [x] Tiêu đề là hành động và đối tượng; nội dung nêu hệ quả bằng số liệu thật
+  - [x] Ô lý do bắt buộc khi nghiệp vụ yêu cầu
+  - [x] Nút Hủy bên trái, nút xác nhận bên phải; focus ban đầu ở Hủy; không đóng khi bấm ra ngoài lúc đã nhập lý do
+  - [x] Trạng thái đang xử lý bằng động từ tiếp diễn ("Đang duyệt..."), chống bấm lặp
 
-- [ ] **7. Khung xem giấy tờ**
-  - [ ] Chỉ tải khi bấm "Xem giấy tờ", không có ảnh thu nhỏ trong danh sách
-  - [ ] Phóng to, xoay 90 độ, xem từng mặt
-  - [ ] Ghi chú trên khung: mỗi lượt mở giấy tờ được ghi vào nhật ký thao tác
+- [x] **7. Khung xem giấy tờ**
+  - [x] Chỉ tải khi bấm "Xem giấy tờ", không có ảnh thu nhỏ trong danh sách
+  - [x] Phóng to, xoay 90 độ, xem từng mặt
+  - [x] Ghi chú trên khung: mỗi lượt mở giấy tờ được ghi vào nhật ký thao tác
 
-- [ ] **8. Nhật ký thao tác và drawer**
-  - [ ] Nhật ký ở cuối mọi trang chi tiết: thời điểm, người thực hiện ("Hệ thống" với thao tác tự động), hành động, lý do; mới nhất lên đầu
-  - [ ] Drawer 480px xem nhanh bản ghi từ bảng, có liên kết "Mở trang chi tiết"; `Esc` đóng
+- [x] **8. Nhật ký thao tác và drawer**
+  - [x] Nhật ký ở cuối mọi trang chi tiết: thời điểm, người thực hiện ("Hệ thống" với thao tác tự động), hành động, lý do; mới nhất lên đầu
+  - [x] Drawer 480px xem nhanh bản ghi từ bảng, có liên kết "Mở trang chi tiết"; `Esc` đóng
 
 ---
 

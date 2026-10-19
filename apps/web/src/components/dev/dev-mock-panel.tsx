@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ORG_ROUTES, orgEventPath } from "@/config/org-routes";
-import { ROUTES } from "@/config/routes";
+import { RETURN_URL_PARAM, ROUTES } from "@/config/routes";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
   MOCK_ASSIGNED_EVENT_IDS,
@@ -21,6 +21,14 @@ import {
   type MockApplicationPreset,
 } from "@/mocks/organizer-application.mock";
 import { MOCK_SESSION_VALUES } from "@/mocks/session.mock";
+import { MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "@/mocks/sign-in.mock";
+import { ADMIN_ROUTES } from "@/config/admin-routes";
+import { resolvePostLoginPath } from "@/lib/auth/return-url";
+import {
+  MOCK_ADMIN_FAILURE_COOKIE,
+  MOCK_PLATFORM_ROLE_COOKIE,
+  type MockAdminFailure,
+} from "@/mocks/admin.mock";
 
 // Dev tool, not a product screen: Vietnamese only, no message catalog.
 const ROLE_LABEL: Record<MockOrgRole, string> = {
@@ -74,12 +82,43 @@ function openApplicationPreset(preset: MockApplicationPreset) {
   window.location.assign(opensForm ? ROUTES.organizerRegistration : ROUTES.organizerApplication);
 }
 
+// Signs in as a platform admin and continues to `?returnUrl=` (pasted from the sign-in redirect),
+// or to the default admin page "Việc cần xử lý".
+function signInAsAdmin() {
+  signIn();
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, "admin");
+  const returnUrl = new URLSearchParams(window.location.search).get(RETURN_URL_PARAM);
+  window.location.assign(resolvePostLoginPath(returnUrl, true));
+}
+
+// A personal account without a platform role: the admin area answers 403.
+function openAdminWithoutRole() {
+  signIn();
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, null);
+  window.location.assign(ADMIN_ROUTES.inbox);
+}
+
+// The session cookie is still present, so the proxy lets the page load; the first admin call then
+// reports the ended session and the app sends the admin to sign-in with the reason.
+function openAdminWithEndedSession(value: string) {
+  writeCookie(SESSION_COOKIE_NAME, value);
+  writeCookie(MOCK_PLATFORM_ROLE_COOKIE, "admin");
+  window.location.assign(ADMIN_ROUTES.users);
+}
+
+const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
+  counts: "Số việc chờ trên thanh điều hướng tải lỗi",
+  search: "Tìm kiếm toàn cục tải lỗi",
+  page: "Trang Việc cần xử lý lỗi khi hiển thị (thử trang lỗi hệ thống)",
+};
+
 export function DevMockPanel() {
   const cookies = useSyncExternalStore(subscribe, () => document.cookie, () => "");
   const isSignedIn = readCookie(cookies, SESSION_COOKIE_NAME) === MOCK_SESSION_VALUES.active;
   const currentRole =
     MOCK_ORG_ROLES.find((role) => role === readCookie(cookies, MOCK_ORG_ROLE_COOKIE)) ?? DEFAULT_ROLE;
   const isSuspended = readCookie(cookies, MOCK_ORG_STATUS_COOKIE) === "suspended";
+  const adminFailure = readCookie(cookies, MOCK_ADMIN_FAILURE_COOKIE);
 
   return (
     <main className="mx-auto flex w-full max-w-reading-max flex-col gap-2xl px-margin-mobile py-2xl">
@@ -152,6 +191,60 @@ export function DevMockPanel() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Khu vực quản trị nền tảng</h2>
+        <p className="text-body-sm text-ink-muted">
+          Trang /login dùng các tài khoản mock dưới đây, cùng mật khẩu{" "}
+          <span className="font-mono">{MOCK_PASSWORD}</span>:{" "}
+          {Object.entries(MOCK_SIGN_IN_ACCOUNTS)
+            .map(([email, { isPlatformAdmin, account }]) =>
+              `${email} (${isPlatformAdmin ? "Quản lý nền tảng" : account.status === "INACTIVE" ? "bị khóa" : "người mua"})`,
+            )
+            .join(", ")}
+          .
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {[
+            { label: "Đăng nhập Quản lý nền tảng (Lê Hoàng Phương Thảo)", onClick: signInAsAdmin },
+            { label: "Mở khu vực quản trị bằng tài khoản thường (403)", onClick: openAdminWithoutRole },
+            {
+              label: "Mở khu vực quản trị với phiên đã hết hạn",
+              onClick: () => openAdminWithEndedSession(MOCK_SESSION_VALUES.expired),
+            },
+            {
+              label: "Mở khu vực quản trị với phiên đã bị thu hồi",
+              onClick: () => openAdminWithEndedSession(MOCK_SESSION_VALUES.revoked),
+            },
+          ].map(({ label, onClick }) => (
+            <li key={label} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={onClick}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col bg-surface">
+          {(Object.keys(ADMIN_FAILURE_LABEL) as MockAdminFailure[]).map((failure) => (
+            <label
+              key={failure}
+              className="flex min-h-tap-min cursor-pointer items-center gap-md border-b border-border p-lg text-body-md text-ink last:border-b-0"
+            >
+              <input
+                type="checkbox"
+                className="size-lg accent-ink"
+                checked={adminFailure === failure}
+                onChange={(event) => writeCookie(MOCK_ADMIN_FAILURE_COOKIE, event.target.checked ? failure : null)}
+              />
+              {ADMIN_FAILURE_LABEL[failure]}
+            </label>
+          ))}
+        </div>
       </section>
 
       <section className="flex flex-col gap-md">

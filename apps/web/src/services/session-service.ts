@@ -3,7 +3,8 @@ import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import { clearMockSessionCookie, withMockLatency } from "@/mocks/mock-utils";
 import { mockGetCurrentAccount } from "@/mocks/session.mock";
-import type { Account, AccountDto } from "@/types/account";
+import { mockSignIn } from "@/mocks/sign-in.mock";
+import type { Account, AccountDto, SignInResult, SignInResultDto } from "@/types/account";
 
 function toAccount(dto: AccountDto): Account {
   return {
@@ -53,4 +54,23 @@ export async function endCurrentSession(): Promise<void> {
  */
 export function forgetEndedSession(): void {
   if (IS_MOCK_API) clearMockSessionCookie();
+}
+
+/**
+ * Signs in with email and password; the gateway sets the session cookie.
+ * @throws ApiError `AUTH_INVALID_CREDENTIALS` for a wrong email or password,
+ *   `AUTH_ACCOUNT_LOCKED` for a locked account, or when the call failed
+ */
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockSignIn(email, password))
+    : await apiRequest<SignInResultDto>(API_PATHS.sessions, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+  return {
+    account: toAccount(response.data.account),
+    isPlatformAdmin: response.data.platform_role_code === "PLATFORM_ADMIN",
+  };
 }

@@ -135,11 +135,11 @@
 
 
 - [ ] **1. Đăng nhập**
-  - [ ] Đăng nhập bằng email và mật khẩu
+  - [x] Đăng nhập bằng email và mật khẩu
   - [ ] Đăng nhập bằng Google
   - [ ] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
-  - [ ] Quay lại trang trước sau khi đăng nhập (returnUrl), nhất là từ luồng đặt vé
-  - [ ] Hiện/ẩn mật khẩu
+  - [x] Quay lại trang trước sau khi đăng nhập (returnUrl), nhất là từ luồng đặt vé
+  - [x] Hiện/ẩn mật khẩu
   - [ ] CAPTCHA chỉ hiện khi hệ thống phát hiện dấu hiệu bot
 
 - [ ] **2. Đăng ký**
