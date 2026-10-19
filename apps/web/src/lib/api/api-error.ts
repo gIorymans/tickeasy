@@ -6,6 +6,12 @@ export const API_ERROR_CODES = {
   sessionExpired: "AUTH_SESSION_EXPIRED",
   sessionRevoked: "AUTH_SESSION_REVOKED",
   accountLocked: "AUTH_ACCOUNT_LOCKED",
+  /** Sign-in: the account registered with email has not confirmed its email OTP yet (rule 2.1). */
+  emailNotVerified: "AUTH_EMAIL_NOT_VERIFIED",
+  /** Sign-in: the gateway saw bot signals and wants a CAPTCHA token with the next attempt (NFR06). */
+  captchaRequired: "AUTH_CAPTCHA_REQUIRED",
+  /** Sign-up: the email already belongs to an account (rule 2.1: one account per email). */
+  emailTaken: "IDENTITY_EMAIL_TAKEN",
   /** The account was removed from the organization after the page loaded (rule 5.3). */
   orgMembershipRevoked: "ORG_MEMBERSHIP_REVOKED",
   /** The member's role changed after the page loaded (rule 5.3). */
@@ -21,8 +27,12 @@ export const API_ERROR_CODES = {
   taxCodeTaken: "IDENTITY_TAX_CODE_TAKEN",
   /** Organizer application: the phone must be verified by SMS code before submitting. */
   phoneNotVerified: "IDENTITY_PHONE_NOT_VERIFIED",
-  /** Verification code wrong or expired. */
+  /** Verification code wrong (or, for the SMS code, expired). `details[0].remaining_attempts` when known. */
   otpInvalid: "IDENTITY_OTP_INVALID",
+  /** Email verification code past its validity; a new one must be sent. */
+  otpExpired: "IDENTITY_OTP_EXPIRED",
+  /** Too many wrong codes; the code is void and a new one must be sent. */
+  otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
   network: "CLIENT_NETWORK_ERROR",

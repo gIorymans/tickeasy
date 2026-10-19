@@ -5,27 +5,37 @@ import { useTranslations } from "next-intl";
 import { AUTH_REASON_PARAM } from "@/config/routes";
 import { SUPPORT_CONTACT } from "@/config/site";
 import { parseSessionEndReason } from "@/lib/auth/session-end-reason";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 interface AuthNoticeProps {
-  tone: "info" | "danger";
+  tone: "info" | "danger" | "success";
   message: string;
   /** Adds the support email and phone, for a locked account (business rule 2.3). */
   showSupport?: boolean;
+  /** Extra line or follow-up link, e.g. "Đăng nhập bằng email này". */
+  children?: ReactNode;
 }
 
-/** Notice block of the sign-in screen: session ended, wrong credentials, locked account. */
-export function AuthNotice({ tone, message, showSupport = false }: AuthNoticeProps) {
+const TONE_CLASS: Record<AuthNoticeProps["tone"], string> = {
+  info: "bg-info-surface",
+  danger: "bg-danger-surface",
+  success: "bg-success-surface",
+};
+
+/**
+ * Notice block of the account screens: session ended, wrong credentials, locked account, account
+ * activated. Failures interrupt screen readers (`alert`); other notices are read politely.
+ */
+export function AuthNotice({ tone, message, showSupport = false, children }: AuthNoticeProps) {
   const tFooter = useTranslations("Footer");
   return (
     <div
-      role="alert"
-      className={cn(
-        "p-lg text-body-sm text-ink",
-        tone === "danger" ? "bg-danger-surface" : "bg-info-surface",
-      )}
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn("p-lg text-body-sm text-ink", TONE_CLASS[tone])}
     >
       <p>{message}</p>
+      {children}
       {showSupport && SUPPORT_CONTACT.email && (
         <p className="mt-xs">
           {tFooter("supportEmail")}:{" "}

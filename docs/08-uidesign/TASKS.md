@@ -136,28 +136,28 @@
 
 - [ ] **1. Đăng nhập**
   - [x] Đăng nhập bằng email và mật khẩu
-  - [ ] Đăng nhập bằng Google
-  - [ ] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
+  - [x] Đăng nhập bằng Google
+  - [x] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
   - [x] Quay lại trang trước sau khi đăng nhập (returnUrl), nhất là từ luồng đặt vé
   - [x] Hiện/ẩn mật khẩu
   - [ ] CAPTCHA chỉ hiện khi hệ thống phát hiện dấu hiệu bot
 
-- [ ] **2. Đăng ký**
-  - [ ] Họ tên, email, mật khẩu, xác nhận mật khẩu; chỉ báo độ mạnh mật khẩu (đề xuất)
-  - [ ] Bắt buộc chấp thuận Điều khoản sử dụng và Chính sách dữ liệu cá nhân, có link xem nội dung
-  - [ ] Đăng ký bằng Google
-  - [ ] Báo lỗi email đã tồn tại kèm link sang Đăng nhập
+- [x] **2. Đăng ký**
+  - [x] Họ tên, email, mật khẩu, xác nhận mật khẩu; chỉ báo độ mạnh mật khẩu (đề xuất)
+  - [x] Bắt buộc chấp thuận Điều khoản sử dụng và Chính sách dữ liệu cá nhân, có link xem nội dung
+  - [x] Đăng ký bằng Google
+  - [x] Báo lỗi email đã tồn tại kèm link sang Đăng nhập
 
-- [ ] **3. Xác thực OTP email**
-  - [ ] Ô nhập OTP, hỗ trợ dán cả mã
-  - [ ] Đếm ngược và nút "Gửi lại mã"
-  - [ ] Báo lỗi mã sai, mã hết hạn, nhập sai quá số lần
-  - [ ] Kích hoạt tài khoản thành công rồi quay lại returnUrl
+- [x] **3. Xác thực OTP email**
+  - [x] Ô nhập OTP, hỗ trợ dán cả mã
+  - [x] Đếm ngược và nút "Gửi lại mã"
+  - [x] Báo lỗi mã sai, mã hết hạn, nhập sai quá số lần
+  - [x] Kích hoạt tài khoản thành công rồi quay lại returnUrl
 
-- [ ] **4. Quên và đặt lại mật khẩu**
-  - [ ] Nhập email nhận OTP
-  - [ ] Nhập OTP và mật khẩu mới
-  - [ ] Thông báo các phiên đăng nhập khác đã bị đăng xuất
+- [x] **4. Quên và đặt lại mật khẩu**
+  - [x] Nhập email nhận OTP
+  - [x] Nhập OTP và mật khẩu mới
+  - [x] Thông báo các phiên đăng nhập khác đã bị đăng xuất
 
 ---
 

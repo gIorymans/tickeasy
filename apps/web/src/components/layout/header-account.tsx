@@ -1,12 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { matchesPathPrefix, ROUTES } from "@/config/routes";
+import { AUTH_PATH_PREFIXES, matchesPathPrefix, RETURN_URL_PARAM, ROUTES } from "@/config/routes";
 import { useSession } from "@/hooks/use-session";
 import { Link, usePathname } from "@/i18n/navigation";
-import { buildLoginPath } from "@/lib/auth/return-url";
+import { buildAuthPath, buildLoginPath } from "@/lib/auth/return-url";
 import { cn } from "@/lib/cn";
 import { AccountMenu } from "./account-menu";
 import { NotificationBell } from "./notification-bell";
@@ -38,14 +39,20 @@ function HeaderAccountForCurrentPath() {
   const t = useTranslations("Header");
   const session = useSession();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   if (session.status === "loading") return <AccountLoading />;
 
   if (session.status === "guest") {
-    const onLoginPage = matchesPathPrefix(pathname, ROUTES.login);
+    // On the account screens themselves, keep the page the visitor originally came from.
+    const onAuthPage = AUTH_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
     return (
       <Link
-        href={onLoginPage ? ROUTES.login : buildLoginPath(pathname)}
+        href={
+          onAuthPage
+            ? buildAuthPath(ROUTES.login, searchParams.get(RETURN_URL_PARAM))
+            : buildLoginPath(pathname)
+        }
         className={cn(buttonVariants({ variant: "secondary" }), "h-tap-min px-lg")}
       >
         {t("login")}
