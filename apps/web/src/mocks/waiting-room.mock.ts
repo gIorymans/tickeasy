@@ -189,3 +189,14 @@ export function mockGetWaitingRoomEntry(entryId: string): ApiResponse<WaitingRoo
   }
   return { data: project(entry), meta: {} };
 }
+
+/**
+ * True once a queue entry of this browser reached the front for the session, the way the
+ * gateway attaches the admission to the session cookie. Read by the booking mock.
+ * @param sessionId `event_sessions` id
+ */
+export function hasMockAdmission(sessionId: string): boolean {
+  return readEntries().some(
+    (entry) => entry.sessionId === sessionId && project(entry).status === "ADMITTED",
+  );
+}

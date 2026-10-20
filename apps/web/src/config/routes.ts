@@ -124,6 +124,23 @@ export function bookingTicketsPath(sessionId: string): string {
 }
 
 /**
+ * Booking step 2, "Thông tin" (TASK 08). Planned route; TASK 07 only shows the hold timer there.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingDetailsPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/details`;
+}
+
+/**
+ * Prefix shared by every step of one session's booking flow, used to tell "moving between
+ * steps" from "leaving the booking" while tickets are held.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingFlowPrefix(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}`;
+}
+
+/**
  * Returns true when `pathname` equals `prefix` or is nested below it.
  * @param pathname locale-free pathname, e.g. `/orders/123`
  * @param prefix route prefix, e.g. `/orders`

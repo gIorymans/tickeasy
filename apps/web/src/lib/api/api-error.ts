@@ -23,6 +23,25 @@ export const API_ERROR_CODES = {
   sessionNotFound: "CATALOG_SESSION_NOT_FOUND",
   /** The waiting room entry is gone (page closed or not polled for too long); the buyer rejoins. */
   waitingRoomEntryExpired: "GATEWAY_QUEUE_ENTRY_EXPIRED",
+  /**
+   * Booking step 1 opened without the waiting room admission the event requires; the buyer
+   * joins the queue first.
+   */
+  admissionRequired: "GATEWAY_ADMISSION_REQUIRED",
+  /** Hold: a picked seat was sold or held by another buyer meanwhile. `details[0]` names the seat. */
+  seatUnavailable: "BOOKING_SEAT_UNAVAILABLE",
+  /** Hold: a ticket class has fewer tickets left than requested. `details[0].remaining_quantity`. */
+  ticketsSoldOut: "BOOKING_TICKETS_SOLD_OUT",
+  /** Hold: tickets already bought plus this order exceed the per-account limit (rule 2.1). */
+  accountLimitExceeded: "BOOKING_ACCOUNT_LIMIT_EXCEEDED",
+  /** Hold: the organizer paused sales; new holds are refused (event-management 3.1). */
+  salePaused: "BOOKING_SALE_PAUSED",
+  /** Hold: the selection leaves a single empty seat (rule 2.1, orphan seat check). */
+  orphanSeat: "BOOKING_ORPHAN_SEAT",
+  /** Hold: the account already holds tickets for this event. */
+  activeReservationExists: "BOOKING_ACTIVE_RESERVATION_EXISTS",
+  /** The hold expired or was released; its tickets are back on sale. */
+  reservationNotFound: "BOOKING_RESERVATION_NOT_FOUND",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */

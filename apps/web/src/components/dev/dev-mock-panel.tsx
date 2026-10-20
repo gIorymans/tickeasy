@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ORG_ROUTES, orgEventPath } from "@/config/org-routes";
-import { eventDetailPath, RETURN_URL_PARAM, ROUTES, waitingRoomPath } from "@/config/routes";
+import { bookingTicketsPath, eventDetailPath, RETURN_URL_PARAM, ROUTES, waitingRoomPath } from "@/config/routes";
 import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
 import {
   MOCK_WAITING_ROOM_COOKIE,
@@ -12,6 +12,14 @@ import {
   resetMockWaitingRoom,
   type MockWaitingRoomScenario,
 } from "@/mocks/waiting-room.mock";
+import {
+  findMockUpcomingSessionId,
+  MOCK_BOOKING_COOKIE,
+  MOCK_BOOKING_SCENARIOS,
+  resetMockBooking,
+  type MockBookingScenario,
+} from "@/mocks/booking.mock";
+import { clearStoredBookingFlow } from "@/stores/booking-store";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
   MOCK_ASSIGNED_EVENT_IDS,
@@ -124,6 +132,39 @@ function openWaitingRoom(scenario: MockWaitingRoomScenario) {
   resetMockWaitingRoom();
   forgetWaitingRoomEntryId(MOCK_WAITING_ROOM_SESSION_ID);
   window.location.assign(waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID));
+}
+
+interface BookingTarget {
+  label: string;
+  /** Event whose nearest upcoming session opens, resolved on click (it depends on the clock). */
+  slug?: string;
+  /** Fixed session, for sessions that are cancelled, over or missing. */
+  sessionId?: string;
+}
+
+// Each target is one kind of event; the scenario radio picks what the gateway answers.
+const BOOKING_TARGETS: BookingTarget[] = [
+  { label: "Chỉ vé không đánh số (GA): Concert rock mùa thu", slug: "concert-rock-mua-thu" },
+  {
+    label: "Chỉ vé có ghế, 4 phân khu (một màu nhạt có viền): Đêm nhạc Trịnh Công Sơn",
+    slug: "dem-nhac-trinh-cong-son-2026",
+  },
+  { label: "Kết hợp ghế có số và vé GA, ưu đãi nhóm: Vòng chung kết bóng rổ", slug: "vong-chung-ket-bong-ro-quoc-gia" },
+  { label: "Hạng vé hết vé, chưa mở bán, hết thời gian bán kèm ghế VIP: Đêm jazz Hồ Tây", slug: "dem-jazz-ho-tay" },
+  { label: "Sự kiện đang tạm dừng bán: Hội thảo chuyển đổi số", slug: "hoi-thao-chuyen-doi-so-mien-trung" },
+  { label: "Suất diễn đã bị hủy: Triển lãm ảnh Hội An", sessionId: "6711b2e0d3c2b4e5f6070007-s5" },
+  { label: "Suất diễn đã diễn ra: Đêm nhạc mùa hè 2026", sessionId: "6711b2e0d3c2b4e5f6070099-s1" },
+  { label: "Suất diễn không tồn tại", sessionId: "khong-ton-tai" },
+];
+
+// Starts the scenario from a clean state: no mock hold, no stored selection or hold in this tab.
+function openBooking(target: BookingTarget) {
+  const sessionId = target.sessionId ?? (target.slug ? findMockUpcomingSessionId(target.slug) : null);
+  if (!sessionId) return;
+  signIn();
+  resetMockBooking();
+  clearStoredBookingFlow();
+  window.location.assign(bookingTicketsPath(sessionId));
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
@@ -315,6 +356,60 @@ export function DevMockPanel() {
             >
               Vào từ trang sự kiện (nút Chọn vé)
             </a>
+          </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Đặt vé bước 1: Chọn vé</h2>
+        <p className="text-body-sm text-ink-muted">
+          Chọn kịch bản rồi mở một loại sự kiện. Mỗi lần mở, giữ chỗ mock và lựa chọn đã lưu của tab được làm
+          trống; các lỗi một lần (xung đột ghế, hết vé, vượt giới hạn, tạm dừng bán) chỉ xảy ra ở lần giữ chỗ
+          đầu tiên. Ghế F5, F6 của mọi phân khu từ 6 hàng còn trống giữa F4 và F7 đã bán: chọn riêng F6 để thử
+          ghế lẻ. Thử tải lại trang ở bước 1 hoặc bước 2 để kiểm tra lưu trạng thái.
+        </p>
+        <fieldset className="flex flex-col bg-surface">
+          <legend className="sr-only">Kịch bản đặt vé</legend>
+          {MOCK_BOOKING_SCENARIOS.map(({ scenario, label }) => (
+            <label
+              key={scenario}
+              className="flex min-h-tap-min cursor-pointer items-center gap-md border-b border-border p-lg text-body-md text-ink last:border-b-0"
+            >
+              <input
+                type="radio"
+                name="booking-scenario"
+                className="size-lg accent-ink"
+                checked={(readCookie(cookies, MOCK_BOOKING_COOKIE) ?? "normal") === scenario}
+                onChange={() => writeCookie(MOCK_BOOKING_COOKIE, scenario satisfies MockBookingScenario)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <ul className="flex flex-col bg-surface">
+          {BOOKING_TARGETS.map((target) => (
+            <li key={target.label} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openBooking(target)}
+              >
+                {target.label}
+              </button>
+            </li>
+          ))}
+          <li className="border-b border-border last:border-b-0">
+            <button
+              type="button"
+              className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+              onClick={() => {
+                resetMockBooking();
+                clearStoredBookingFlow();
+                openWaitingRoom("admitted");
+              }}
+            >
+              Chỉ vé có ghế, 2 vé mỗi tài khoản, qua phòng chờ ảo (đến lượt sau khoảng 15 giây): Liveshow 20 năm
+            </button>
           </li>
         </ul>
       </section>

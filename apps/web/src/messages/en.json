@@ -82,7 +82,9 @@
     "waitingRoom": "Virtual waiting room",
     "organizerApplication": "Organizer application",
     "register": "Sign up",
-    "forgotPassword": "Forgot password"
+    "forgotPassword": "Forgot password",
+    "bookingTickets": "Choose tickets",
+    "bookingDetails": "Booking details"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -1056,5 +1058,199 @@
       "body": "This session does not exist or has been removed. Find another event on the home page."
     },
     "backHome": "Back to home"
+  },
+  "Booking": {
+    "steps": {
+      "label": "Booking steps",
+      "tickets": "Tickets",
+      "details": "Details",
+      "payment": "Payment",
+      "done": "done"
+    },
+    "header": {
+      "sessionLabel": "Session",
+      "changeSession": "Change session"
+    },
+    "loading": "Loading booking details",
+    "loadError": "Booking details could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Trying again...",
+    "backToEvent": "Back to event",
+    "backHome": "Back to home",
+    "myTickets": "View my tickets",
+    "notFound": {
+      "title": "Session not found",
+      "body": "This session does not exist or was removed. Find another event on the home page."
+    },
+    "notice": {
+      "CANCELLED": {
+        "title": "This session was cancelled",
+        "body": "Tickets for this session cannot be booked. See the other sessions on the event page."
+      },
+      "ENDED": {
+        "title": "This session has already taken place",
+        "body": "Tickets for this session are no longer sold. See the other sessions on the event page."
+      },
+      "SALE_PAUSED": {
+        "title": "Sales are paused",
+        "body": "The organizer has paused ticket sales. Follow the event page to know when sales resume."
+      },
+      "SALE_PAUSED_NOW": {
+        "title": "The organizer just paused sales",
+        "body": "Your tickets were not held. Follow the event page to know when sales resume."
+      },
+      "SOLD_OUT": {
+        "title": "This session is sold out",
+        "body": "Every ticket class of this session is sold out. See the other sessions on the event page."
+      },
+      "LIMIT_REACHED": {
+        "title": "You have bought the maximum number of tickets",
+        "body": "Each account can buy up to {max} tickets for this event and you have bought {purchased}."
+      }
+    },
+    "classes": {
+      "heading": "Ticket classes",
+      "accountLimit": "Up to {max} tickets per account for this event.",
+      "purchased": "{allowance, plural, one {You have bought {purchased} tickets, so you can choose # more.} other {You have bought {purchased} tickets, so you can choose # more.}}",
+      "state": {
+        "SOLD_OUT": "Sold out",
+        "NOT_OPEN": "Not on sale yet",
+        "SALE_ENDED": "Sales ended"
+      },
+      "opensAt": "On sale at {time}, {date}",
+      "chooseSeats": "Choose seats",
+      "seatsPicked": "{count, plural, one {# seat chosen} other {# seats chosen}}",
+      "limit": {
+        "REMAINING": "{count, plural, one {Only # ticket left} other {Only # tickets left}}",
+        "MAX_PER_ORDER": "{count, plural, one {Up to # ticket of this class per order} other {Up to # tickets of this class per order}}",
+        "ACCOUNT": "{count, plural, one {Up to # ticket per account} other {Up to # tickets per account}}",
+        "ACCOUNT_PURCHASED": "Up to {max} tickets per account, you have bought {purchased}"
+      }
+    },
+    "stepper": {
+      "label": "Number of {name} tickets",
+      "decrease": "Remove 1 {name} ticket",
+      "increase": "Add 1 {name} ticket"
+    },
+    "seats": {
+      "heading": "Choose seats",
+      "modeLabel": "How to choose seats",
+      "modeMap": "Map",
+      "modeList": "List",
+      "listHint": "List mode works with a keyboard and screen readers.",
+      "legendLabel": "Seat status legend",
+      "legend": {
+        "available": "Available",
+        "selected": "Selected",
+        "unavailable": "Unavailable",
+        "orphan": "Single empty seat"
+      },
+      "stage": "Stage",
+      "overviewLabel": "Overview map: {zones}. Choose a zone in the list below.",
+      "zonesHeading": "Zones",
+      "zoneSeatsLeft": "{count, plural, =0 {No seats left} one {# seat left} other {# seats left}}",
+      "zoneTicketsLeft": "{count, plural, =0 {Sold out} one {# ticket left} other {# tickets left}}",
+      "gaZoneHint": "Unnumbered tickets, choose the quantity under Ticket classes",
+      "openZone": "View seats",
+      "allZones": "All zones",
+      "zoneHeading": "Zone {name}",
+      "mapLabel": "Seat map of zone {zone}: {available} of {total} seats available. Use List mode to choose seats with a keyboard.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetZoom": "Fit to frame",
+      "panHint": "Drag to move the map. Pinch, or hold Ctrl and scroll, to zoom.",
+      "loading": "Loading the seat map",
+      "loadError": "Seats of this zone could not be loaded. Check your connection and try again.",
+      "autoRefresh": "Seat status refreshes every {seconds} seconds.",
+      "tableCaption": "Seats in zone {zone}",
+      "column": {
+        "seat": "Seat",
+        "row": "Row",
+        "price": "Price",
+        "status": "Status"
+      },
+      "seatName": "Seat {label}",
+      "orphan": "A single seat cannot be left empty: seat {labels}",
+      "taken": "Seat {labels} was just taken. Please choose another seat.",
+      "selectedHeading": "Selected seats",
+      "selectedEmpty": "No seats selected.",
+      "removeSeat": "Remove seat {label}",
+      "remove": "Remove"
+    },
+    "summary": {
+      "heading": "Order summary",
+      "empty": "No tickets selected.",
+      "seat": "Seat {label}",
+      "quantity": "{quantity} × {price}",
+      "subtotal": "Subtotal",
+      "totalNote": "Group discounts, vouchers and the total are confirmed in the Details step.",
+      "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
+      "open": "Show order summary",
+      "close": "Close order summary"
+    },
+    "hold": {
+      "submit": "Hold and continue",
+      "submitting": "Holding...",
+      "issue": {
+        "EMPTY": "Choose at least 1 ticket",
+        "CLASS_CLOSED": "{className} is no longer on sale. Remove these tickets to continue.",
+        "OVER_REMAINING": "{remaining, plural, =0 {{className} is sold out. Remove these tickets to continue.} one {Only # {className} ticket is left. Lower the quantity to continue.} other {Only # {className} tickets are left. Lower the quantity to continue.}}",
+        "OVER_ACCOUNT": "{allowed, plural, =0 {You have bought the maximum number of tickets for this event.} one {You can buy # more ticket for this event. Remove {excess} to continue.} other {You can buy # more tickets for this event. Remove {excess} to continue.}}"
+      },
+      "failure": {
+        "soldOut": "{remaining, plural, =0 {{className} just sold out and was removed from your order. Please choose another class.} one {Only # {className} ticket is left, so the quantity was lowered. Hold again to continue.} other {Only # {className} tickets are left, so the quantity was lowered. Hold again to continue.}}",
+        "accountLimit": "Your account already has {purchased} tickets for this event, out of {max}. Lower the quantity and hold again.",
+        "orphanSeat": "A single seat cannot be left empty. Choose your seats again and hold again.",
+        "activeReservation": "You already hold tickets for this event in another booking.",
+        "network": "We could not reach the system, so your tickets were not held. Check your connection and hold again.",
+        "unknown": "The system could not hold your tickets. Nothing was held, please try again."
+      }
+    },
+    "timer": {
+      "label": "Holding your tickets",
+      "remaining": "Time left",
+      "cancel": "Cancel hold",
+      "announce": "{minutes, plural, one {# minute left on your hold.} other {# minutes left on your hold.}}"
+    },
+    "expired": {
+      "title": "Your hold has expired",
+      "body": "The tickets you held were released to other buyers. Choose tickets again to continue.",
+      "action": "Choose tickets again"
+    },
+    "released": {
+      "title": "Your hold has ended",
+      "body": "The tickets you held were released, possibly because you cancelled in another tab. Choose tickets again to continue."
+    },
+    "cancelDialog": {
+      "title": "Cancel your hold?",
+      "body": "The tickets you hold will be released to other buyers right away.",
+      "confirm": "Cancel hold",
+      "confirming": "Cancelling hold...",
+      "keep": "Keep my hold",
+      "failed": "The hold could not be cancelled. Check your connection and try again."
+    },
+    "leaveDialog": {
+      "title": "Leave booking?",
+      "body": "Your tickets stay held until the timer ends. If you do not come back to finish booking, they will be released.",
+      "stay": "Continue booking",
+      "leave": "Leave page"
+    },
+    "activeDialog": {
+      "title": "You are holding tickets for this event",
+      "bodySameSession": "You have {time} left to finish booking the tickets you hold for this session. Continue that booking, or cancel it to choose again.",
+      "bodyOtherSession": "You have {time} left to finish booking the tickets you hold for another session of this event. Continue that booking, or cancel it to choose again.",
+      "continue": "Continue that booking",
+      "cancel": "Cancel and choose again",
+      "cancelling": "Cancelling hold...",
+      "failed": "The hold could not be cancelled. Check your connection and try again."
+    },
+    "details": {
+      "title": "Ticket recipient details",
+      "body": "This step is under construction. Your tickets stay held for the time shown on the countdown bar.",
+      "back": "Back to tickets",
+      "noHoldTitle": "You are not holding tickets for this session",
+      "noHoldBody": "Choose tickets and hold them before entering recipient details.",
+      "noHoldAction": "Choose tickets"
+    }
   }
 }

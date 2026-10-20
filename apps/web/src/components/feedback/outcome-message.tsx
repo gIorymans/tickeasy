@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-interface WaitingRoomMessageProps {
+interface OutcomeMessageProps {
   title: string;
   body: string;
-  /** `h1` when no event header is shown above (the place or the session is unknown). */
+  /** `h1` when no event header is shown above (the event or the session is unknown). */
   headingLevel: 1 | 2;
   /** `warning` for paused sales (DESIGN.md semantic colours); other outcomes are neutral facts. */
   tone?: "neutral" | "warning";
@@ -12,10 +12,10 @@ interface WaitingRoomMessageProps {
 }
 
 /**
- * Outcome that replaces the position: admitted, sold out, paused, lost place, another tab,
- * failure. One sentence of what happened and the next action (DESIGN.md empty and error states).
+ * Outcome block of a flow screen (waiting room, booking): what happened in one sentence and the
+ * next action (DESIGN.md empty and error states).
  */
-export function WaitingRoomMessage({ title, body, headingLevel, tone = "neutral", actions }: WaitingRoomMessageProps) {
+export function OutcomeMessage({ title, body, headingLevel, tone = "neutral", actions }: OutcomeMessageProps) {
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (

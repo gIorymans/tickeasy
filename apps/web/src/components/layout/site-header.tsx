@@ -6,7 +6,7 @@ import { Container } from "./container";
 import { HeaderAccount } from "./header-account";
 import { HeaderSearch } from "./header-search";
 import { LocaleSwitcher } from "./locale-switcher";
-import { MAIN_CONTENT_ID } from "./layout-constants";
+import { HEADER_SLOT_ID, MAIN_CONTENT_ID } from "./layout-constants";
 import { OfflineBanner } from "./offline-banner";
 
 /** Global header: logo, compact search, language, notifications and account. */
@@ -42,6 +42,7 @@ export function SiteHeader() {
           </div>
         </Container>
       </div>
+      <div id={HEADER_SLOT_ID} />
       <Suspense fallback={null}>
         <OfflineBanner />
       </Suspense>

@@ -127,6 +127,13 @@ export interface TicketClass {
   id: string;
   name: string;
   zoneNames: string[];
+  /** `seat_maps.zones[].id` this class sells, in the same order as `zoneNames`. */
+  zoneIds: string[];
+  seatType: SeatType;
+  maxPerOrder: number;
+  /** UTC ISO 8601 sale window of the class. */
+  saleStartAt: string;
+  saleEndAt: string;
   listPrice: number;
   earlyBird: { price: number; endsAt: string | null; remainingQuantity: number | null } | null;
   groupDiscount: { minQuantity: number; type: DiscountType; value: number } | null;
