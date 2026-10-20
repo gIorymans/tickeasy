@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { bookingDetailsPath } from "@/config/routes";
 import { toLocalDeadline, useIsPast, useSecondsLeft } from "@/hooks/use-deadline";
 import { QUERY_KEYS } from "@/hooks/query-keys";
@@ -39,6 +39,14 @@ export function ActiveReservationDialog({ booking }: { booking: SessionBooking }
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.booking });
     },
   });
+
+  // With cacheComponents step 1 stays mounted (hidden) after "Tiếp tục phiên cũ"; ask again when
+  // the buyer comes back to it.
+  const { reset: resetRelease } = release;
+  useEffect(() => () => {
+    setContinuing(false);
+    resetRelease();
+  }, [resetRelease]);
 
   if (!active) return null;
 

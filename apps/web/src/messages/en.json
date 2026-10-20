@@ -84,7 +84,10 @@
     "register": "Sign up",
     "forgotPassword": "Forgot password",
     "bookingTickets": "Choose tickets",
-    "bookingDetails": "Booking details"
+    "bookingDetails": "Booking details",
+    "bookingPayment": "Booking payment",
+    "paymentResult": "Payment result",
+    "ticketDetail": "Ticket details"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -1186,7 +1189,8 @@
       "totalNote": "Group discounts, vouchers and the total are confirmed in the Details step.",
       "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
       "open": "Show order summary",
-      "close": "Close order summary"
+      "close": "Close order summary",
+      "payableCaption": "{count, plural, one {Total · # ticket} other {Total · # tickets}}"
     },
     "hold": {
       "submit": "Hold and continue",
@@ -1245,12 +1249,258 @@
       "failed": "The hold could not be cancelled. Check your connection and try again."
     },
     "details": {
-      "title": "Ticket recipient details",
-      "body": "This step is under construction. Your tickets stay held for the time shown on the countdown bar.",
       "back": "Back to tickets",
       "noHoldTitle": "You are not holding tickets for this session",
       "noHoldBody": "Choose tickets and hold them before entering recipient details.",
-      "noHoldAction": "Choose tickets"
+      "noHoldAction": "Choose tickets",
+      "loadError": "We could not load the order summary. Your tickets are still held. Check your connection and try again.",
+      "continue": "Continue",
+      "continuing": "Saving details...",
+      "continueFailure": {
+        "invalid": "Some recipient details are not valid. Fix the highlighted fields, then select Continue.",
+        "profile": "Recipient details are saved, but your profile was not updated. Select Continue to retry, or untick Update my profile.",
+        "network": "We could not reach the system, so your details were not saved. Check your connection and select Continue again.",
+        "unknown": "The system could not save the recipient details. Your tickets are still held; select Continue to try again."
+      }
+    },
+    "recipient": {
+      "heading": "Ticket recipient",
+      "intro": "Filled in from your profile. Change them if someone else will use the tickets.",
+      "fullName": "Full name",
+      "optional": "(optional)",
+      "email": "Email",
+      "emailHelper": "Tickets and the order confirmation are sent to this email.",
+      "phone": "Phone number",
+      "phoneHelper": "Used to find your tickets at the gate if needed.",
+      "idCard": "Citizen ID number",
+      "idCardHelper": "The organizer checks identity at the gate. Enter the citizen ID number of the ticket holder.",
+      "updateProfile": "Update my profile",
+      "updateProfileHelper": "Save this name and phone number for your next booking. Your sign-in email stays the same.",
+      "errors": {
+        "fullNameTooLong": "Full name can be at most {max} characters. Shorten it.",
+        "emailRequired": "Enter an email to receive the tickets.",
+        "emailFormat": "This email is not valid, for example name@example.com.",
+        "emailTooLong": "This email is too long. Check the address.",
+        "phoneRequired": "Enter a phone number so your tickets can be found at the gate.",
+        "phoneFormat": "A phone number has 10 digits and starts with 0, for example 0901234567.",
+        "idCardRequired": "Enter the citizen ID number of the ticket holder.",
+        "idCardFormat": "A citizen ID number has exactly {length} digits, printed on the front of the card."
+      }
+    },
+    "voucher": {
+      "label": "Voucher code",
+      "helper": "One code per order.",
+      "replaceHelper": "One code per order. Applying another code replaces the current one.",
+      "apply": "Apply",
+      "applying": "Applying...",
+      "applied": "Code applied",
+      "saving": "{amount} off",
+      "appliedStatus": "Code {code} applied, {amount} off.",
+      "remove": "Remove",
+      "removing": "Removing...",
+      "removeLabel": "Remove code {code}",
+      "removeFailed": "We could not remove the code. Check your connection and try again.",
+      "emptyCode": "Enter a voucher code, then select Apply.",
+      "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
+      "errors": {
+        "notFound": "Code {code} does not exist. Check each character of the code.",
+        "notStarted": "Code {code} can only be used from {time}, {date}. Apply it again then.",
+        "notStartedNoDate": "Code {code} cannot be used yet. Apply it again later.",
+        "expired": "Code {code} expired at {time}, {date}. Use another code if you have one.",
+        "expiredNoDate": "Code {code} has expired. Use another code if you have one.",
+        "exhausted": "Code {code} has no uses left. Use another code if you have one.",
+        "alreadyUsed": "Your account has used code {code} as many times as allowed. Use another code if you have one.",
+        "minOrder": "Code {code} needs at least {amount} of tickets. Add tickets or use another code.",
+        "minOrderNoAmount": "This order does not reach the minimum amount for code {code}. Add tickets or use another code.",
+        "classNotEligible": "Code {code} does not apply to the ticket classes you chose. Use another code or choose another class.",
+        "notCombinable": "Code {code} cannot be combined with the early-bird price of your tickets. Use another code if you have one.",
+        "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
+        "network": "We could not reach the system, so the code was not applied. Check your connection and try again.",
+        "unknown": "The system could not apply code {code}. Please try again."
+      }
+    },
+    "pricing": {
+      "subtotal": "Subtotal",
+      "groupDiscount": "Group discount",
+      "voucherDiscount": "Voucher {code}",
+      "minus": "-{amount}",
+      "total": "Total"
+    },
+    "refund": {
+      "fullPolicy": "See the full policy",
+      "newTab": "(opens in a new tab)"
+    },
+    "payment": {
+      "noHoldBody": "Choose tickets and hold them before paying.",
+      "back": "Back to Details",
+      "recipientHeading": "Ticket recipient",
+      "edit": "Edit",
+      "editRecipient": "Edit ticket recipient",
+      "recipientMissing": "No ticket recipient yet. Enter one in the Details step before paying.",
+      "enterRecipient": "Enter ticket recipient",
+      "changeVoucher": "Change voucher",
+      "addVoucher": "Add a voucher",
+      "methodsHeading": "Payment method",
+      "methodsLoading": "Loading payment methods...",
+      "methodsError": "Payment methods could not be loaded. Your tickets are still held. Check your connection and try again.",
+      "methodsEmpty": "No payment method is available right now. Your tickets are still held; try again in a few minutes.",
+      "noMethod": "No payment method to choose yet",
+      "terms": "I agree to the <terms>ticket purchase terms</terms> and the <refund>event's refund policy</refund>.",
+      "termsRequired": "Tick to agree to the ticket purchase terms and the refund policy before paying.",
+      "pay": "Pay with {method}",
+      "payGeneric": "Pay",
+      "paying": "Creating payment...",
+      "failure": {
+        "priceChanged": "A ticket price just changed, so the total changed from {previous} to {current}. Check your order, then press Pay with {method} to pay the new price, or cancel the hold to choose other tickets.",
+        "voucherInvalid": "Voucher {code} no longer applies (expired or used up) and was removed from your order. Check the new total, then pay, or go back to Details to use another voucher.",
+        "recipientMissing": "Enter the ticket recipient in the Details step before paying.",
+        "network": "The payment could not be created because the system is unreachable. You have not been charged and your tickets are still held. Check your connection, then press Pay with {method} to try again.",
+        "unknown": "The system could not create the payment. You have not been charged and your tickets are still held. Press Pay with {method} to try again."
+      },
+      "holdEnded": {
+        "title": "Your hold just ran out",
+        "body": "The payment was not created because your hold has ended. You have not been charged and the tickets were released to other buyers. Choose tickets again to continue."
+      },
+      "eventCancelled": {
+        "title": "The event has been cancelled",
+        "body": "The organizer just cancelled the event, so it can no longer be paid for. You have not been charged and the held tickets were released. Find another event on the home page.",
+        "action": "Find another event"
+      },
+      "handoff": {
+        "title": "Opening the payment page",
+        "body": "The payment page is opening. If it does not open within a few seconds, press Open payment page.",
+        "open": "Open payment page"
+      }
     }
+  },
+  "Orders": {
+    "code": {
+      "copy": "Copy",
+      "copyLabel": "Copy order code",
+      "copied": "Order code copied.",
+      "copyFailed": "Could not copy. Select the code and copy it manually."
+    }
+  },
+  "PaymentResult": {
+    "loading": "Loading the payment result",
+    "orderCode": "Order code",
+    "ticketEmail": "Ticket email",
+    "confirming": {
+      "title": "Confirming your payment with MoMo",
+      "body": "Tickeasy is waiting for MoMo to confirm the transaction, which can take up to 3 minutes. Keep this page open, the result will show here.",
+      "reconnecting": "Cannot reach the server. The page is retrying."
+    },
+    "processing": {
+      "title": "Your order is being processed",
+      "body": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email {email}. You can also follow the order in Orders.",
+      "bodyNoEmail": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email you. You can also follow the order in Orders.",
+      "stillWatching": "This page still updates by itself when the result arrives.",
+      "reconnecting": "Cannot reach the server. The page keeps retrying and updates when the result arrives.",
+      "orders": "View Orders"
+    },
+    "paid": {
+      "title": "Payment successful",
+      "body": "MoMo confirmed your payment. Your e-tickets are in My tickets and are sent to the ticket email.",
+      "bodyNoEmail": "MoMo confirmed your payment. Your e-tickets are in My tickets.",
+      "qrOpensAt": "The entry QR code opens from {time}, 24 hours before the show.",
+      "qrOpen": "The entry QR code is open in My tickets.",
+      "myTickets": "View my tickets"
+    },
+    "calendar": {
+      "heading": "Add to calendar",
+      "ics": "Download calendar file (.ics)",
+      "google": "Google Calendar",
+      "newTab": "(opens in a new tab)",
+      "description": "Tickeasy order code: {code}"
+    },
+    "failed": {
+      "failedTitle": "Payment unsuccessful",
+      "cancelledTitle": "You cancelled the payment",
+      "failedKept": "MoMo reported the transaction as unsuccessful, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "cancelledKept": "The MoMo transaction was cancelled, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "failedReleased": "MoMo reported the transaction as unsuccessful, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "cancelledReleased": "The MoMo transaction was cancelled, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "payAgain": "Pay again",
+      "chooseAgain": "Choose tickets again"
+    },
+    "lateRefund": {
+      "title": "Your order will be refunded",
+      "body": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy automatically refunds 100% of {amount} to your MoMo account, there is nothing you need to do.",
+      "refundedTitle": "Your order was refunded",
+      "refundedBody": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy refunded 100% of {amount} to your MoMo account.",
+      "track": "Track your order"
+    },
+    "notFound": {
+      "title": "Order not found",
+      "body": "This order does not exist or does not belong to the signed-in account. See the orders you placed in Orders.",
+      "orders": "View Orders"
+    }
+  },
+  "MyTickets": {
+    "heading": "My tickets",
+    "loading": "Loading tickets",
+    "tabs": {
+      "label": "Ticket lists",
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "sections": {
+      "soon": "Within the next 24 hours",
+      "later": "Coming up",
+      "past": "Past tickets"
+    },
+    "status": {
+      "valid": "Valid",
+      "locked": "QR not open",
+      "used": "Used",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded",
+      "expired": "Expired"
+    },
+    "card": {
+      "openQr": "Open QR code",
+      "openQrLabel": "Open QR code: {event}",
+      "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
+      "ticketsLabel": "Tickets in this order",
+      "ticketNumber": "Ticket {index}/{total}",
+      "row": "Row {row}",
+      "seat": "Seat {number}",
+      "qrOpensAt": "QR code opens at {time}, {date}",
+      "checkedInAt": "Checked in at {time}, {date}",
+      "viewTicket": "View ticket"
+    },
+    "notice": {
+      "timeChanged": "The organizer moved the session from {previous} to {current}.",
+      "venueChanged": "The organizer moved the venue from {previous} to {current}.",
+      "sessionCancelled": "This session was cancelled",
+      "eventCancelled": "This event was cancelled",
+      "cancelledBody": "You get 100% of what you paid back to your MoMo wallet.",
+      "refundPending": "Refunding {amount} for {count, plural, one {# ticket} other {# tickets}}.",
+      "refundSuccess": "Refunded {amount} for {count, plural, one {# ticket} other {# tickets}}.",
+      "refundFailed": "The refund of {amount} for {count, plural, one {# ticket} other {# tickets}} did not go through. Contact support at the bottom of the page to have it handled.",
+      "refundNotStarted": "Tickeasy will email you when the refund starts."
+    },
+    "empty": {
+      "none": "You have no tickets yet",
+      "noUpcoming": "You have no upcoming tickets",
+      "noPast": "You have no past tickets yet",
+      "findEvents": "Find events"
+    },
+    "error": {
+      "upcoming": "Your tickets could not be loaded. Try again in a few minutes.",
+      "upcomingOffline": "You are offline and this device has no saved tickets. Connect to the internet and try again.",
+      "past": "Your past tickets could not be loaded. Try again in a few minutes.",
+      "pastOffline": "You are offline. Past tickets are only available online.",
+      "more": "More tickets could not be loaded. Try again.",
+      "retry": "Try again"
+    },
+    "offline": {
+      "live": "You are offline. Tickets and QR codes saved on this device still work.",
+      "wallet": "You are offline. Showing the tickets saved on this device at {time}, {date}.",
+      "unreachable": "The server cannot be reached. Showing the tickets saved on this device at {time}, {date}.",
+      "walletUnavailable": "This browser cannot save tickets on the device, so they will not open without a connection."
+    },
+    "loadMore": "Show more",
+    "loadingMore": "Loading more..."
   }
 }

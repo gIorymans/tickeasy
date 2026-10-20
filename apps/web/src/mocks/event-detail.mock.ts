@@ -27,6 +27,8 @@ import {
 // - dem-nhac-mua-he-2026: completed event (detail only) whose banner URL is broken
 // - hoi-nghi-khoi-nghiep-sai-gon: sales open at 10:00, 20/10; "23 early-bird tickets left"
 // - concert-rock-mua-thu, vong-chung-ket-bong-ro-quoc-gia: group discounts (percent, fixed amount)
+// - vong-chung-ket-bong-ro-quoc-gia, liveshow-ky-niem-20-nam-ca-hat: checkout asks for the CCCD number
+// - trien-lam-anh-di-san-hoi-an: a 0 ₫ child ticket next to the paid admission
 // - giai-chay-dem-ha-noi-2026: single session, no refund
 // - liveshow-ky-niem-20-nam-ca-hat: virtual waiting room, 2 tickets per account
 // - dem-nhac-acoustic-cuoi-tuan: no banner
@@ -275,6 +277,7 @@ function buildDetail(summary: EventSummaryDto, overrides: DetailOverrides = {}):
     organizer: ORGANIZERS.anhDuong,
     max_tickets_per_account: 4,
     is_waiting_room_enabled: false,
+    is_identity_check_required: false,
     cancellation: null,
     ...fields,
     ticket_classes: classes,
@@ -313,6 +316,7 @@ const OVERRIDES: Record<string, (summary: EventSummaryDto) => DetailOverrides> =
   }),
   "liveshow-ky-niem-20-nam-ca-hat": (summary) => ({
     is_waiting_room_enabled: true,
+    is_identity_check_required: true,
     max_tickets_per_account: 2,
     sessionPlan: { count: 1, intervalDays: 1, availabilityAt: { 0: "LOW_STOCK" } },
     ticket_classes: [
@@ -348,6 +352,10 @@ const OVERRIDES: Record<string, (summary: EventSummaryDto) => DetailOverrides> =
     },
     ticket_classes: [
       ticketClass(`${summary.id}-tc1`, { vi: "Vé vào cửa", en: "Admission" }, 120_000),
+      // Booking step 2: an order of these tickets only costs 0 ₫, so no voucher applies.
+      ticketClass(`${summary.id}-tc2`, { vi: "Vé trẻ em dưới 6 tuổi", en: "Child under 6" }, 0, {
+        max_per_order: 2,
+      }),
     ],
   }),
   "concert-rock-mua-thu": (summary) => ({
@@ -363,6 +371,7 @@ const OVERRIDES: Record<string, (summary: EventSummaryDto) => DetailOverrides> =
   }),
   "vong-chung-ket-bong-ro-quoc-gia": (summary) => ({
     organizer: ORGANIZERS.thuDo,
+    is_identity_check_required: true,
     ticket_classes: [
       ticketClass(`${summary.id}-tc1`, { vi: "Khán đài B", en: "Stand B" }, 150_000, {
         zones: [{ id: "ZONE_STAND_B", name: "B" }],
@@ -470,6 +479,7 @@ const COMPLETED_EVENT: EventDetailDto = {
   organizer: ORGANIZERS.anhDuong,
   max_tickets_per_account: 4,
   is_waiting_room_enabled: false,
+  is_identity_check_required: false,
   cancellation: null,
 };
 

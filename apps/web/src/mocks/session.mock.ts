@@ -55,8 +55,30 @@ export function assertMockSession(): void {
   if (error) throw error;
 }
 
+/** Profile edits made in mock mode, kept per tab so a reload shows them. */
+const PROFILE_STORAGE_KEY = "tickeasy_mock_profile";
+
+type ProfilePatch = Partial<Pick<AccountDto, "full_name" | "phone">>;
+
+function readProfilePatch(): ProfilePatch {
+  if (typeof sessionStorage === "undefined") return {};
+  try {
+    return JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) ?? "{}") as ProfilePatch;
+  } catch {
+    // A hand-edited value only resets the mock profile edits.
+    return {};
+  }
+}
+
 /** Mock of `GET /api/v1/accounts/me`. */
 export function mockGetCurrentAccount(): ApiResponse<AccountDto> {
   assertMockSession();
-  return { data: MOCK_ACCOUNT, meta: {} };
+  return { data: { ...MOCK_ACCOUNT, ...readProfilePatch() }, meta: {} };
+}
+
+/** Mock of `PATCH /api/v1/accounts/me`: updates the full name and the contact phone. */
+export function mockUpdateCurrentAccount(patch: ProfilePatch): ApiResponse<AccountDto> {
+  assertMockSession();
+  sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...readProfilePatch(), ...patch }));
+  return mockGetCurrentAccount();
 }
