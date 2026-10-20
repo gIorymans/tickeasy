@@ -70,27 +70,27 @@
 
 ## TASK 03 - SCREEN DANH SÁCH SỰ KIỆN
 
-- [ ] **1. Tiêu đề và bộ lọc**
-  - [ ] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
-  - [ ] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
-  - [ ] Tìm theo tên sự kiện (đề xuất)
+- [x] **1. Tiêu đề và bộ lọc**
+  - [x] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
+  - [x] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
+  - [x] Tìm theo tên sự kiện (đề xuất)
 
-- [ ] **2. Danh sách theo việc cần làm**
-  - [ ] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
-  - [ ] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
-  - [ ] Nhóm "Nháp và chờ duyệt"
-  - [ ] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
+- [x] **2. Danh sách theo việc cần làm**
+  - [x] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
+  - [x] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
+  - [x] Nhóm "Nháp và chờ duyệt"
+  - [x] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
 
-- [ ] **3. Dòng sự kiện**
-  - [ ] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
-  - [ ] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
-  - [ ] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
-  - [ ] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
-  - [ ] Điện thoại: cột số xuống dưới tên sự kiện
+- [x] **3. Dòng sự kiện**
+  - [x] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
+  - [x] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
+  - [x] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
+  - [x] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
+  - [x] Điện thoại: cột số xuống dưới tên sự kiện
 
-- [ ] **4. Trạng thái rỗng**
-  - [ ] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
-  - [ ] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
+- [x] **4. Trạng thái rỗng**
+  - [x] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
+  - [x] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
 
 ---
 
