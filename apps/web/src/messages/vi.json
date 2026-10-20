@@ -80,7 +80,11 @@
     "refundPolicy": "Chính sách hoàn vé chung",
     "organizerRegistration": "Đăng ký ban tổ chức",
     "waitingRoom": "Phòng chờ ảo",
-    "organizerApplication": "Hồ sơ đăng ký ban tổ chức"
+    "organizerApplication": "Hồ sơ đăng ký ban tổ chức",
+    "register": "Đăng ký",
+    "forgotPassword": "Quên mật khẩu",
+    "bookingTickets": "Chọn vé",
+    "bookingDetails": "Thông tin đặt vé"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -736,17 +740,19 @@
     "loading": "Đang tải biểu mẫu đăng nhập",
     "email": "Email",
     "password": "Mật khẩu",
-    "showPassword": "Hiện mật khẩu",
-    "hidePassword": "Ẩn mật khẩu",
     "submit": "Đăng nhập",
     "submitting": "Đang đăng nhập...",
     "redirecting": "Đang chuyển trang...",
+    "sendingCode": "Đang gửi mã xác thực...",
+    "forgotPassword": "Quên mật khẩu?",
+    "noAccount": "Chưa có tài khoản?",
+    "registerLink": "Đăng ký",
+    "google": "Đăng nhập bằng Google",
     "errors": {
-      "emailRequired": "Nhập email đã dùng để đăng ký.",
-      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
-      "passwordRequired": "Nhập mật khẩu.",
       "invalidCredentials": "Email hoặc mật khẩu không đúng. Kiểm tra lại rồi đăng nhập.",
-      "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại."
+      "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại.",
+      "googleFailed": "Chưa đăng nhập được bằng Google. Thử lại, hoặc đăng nhập bằng email và mật khẩu.",
+      "sendCodeFailed": "Email của tài khoản này chưa được xác thực nhưng chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi đăng nhập lại."
     }
   },
   "AdminUi": {
@@ -874,6 +880,377 @@
       "PARTIALLY_PAID": "Đã chi một phần",
       "PAID": "Đã chi",
       "CANCELLED": "Đã hủy"
+    }
+  },
+  "Register": {
+    "title": "Đăng ký",
+    "loading": "Đang tải biểu mẫu đăng ký",
+    "fullName": "Họ và tên",
+    "email": "Email",
+    "emailHelper": "Dùng để đăng nhập và nhận vé.",
+    "password": "Mật khẩu",
+    "confirmPassword": "Nhập lại mật khẩu",
+    "terms": "Tôi đồng ý với <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách dữ liệu cá nhân</privacy> của Tickeasy.",
+    "newTab": "(mở trong thẻ mới)",
+    "submit": "Đăng ký",
+    "submitting": "Đang tạo tài khoản...",
+    "google": "Đăng ký bằng Google",
+    "hasAccount": "Đã có tài khoản?",
+    "loginLink": "Đăng nhập",
+    "errors": {
+      "emailTaken": "Email {email} đã có tài khoản Tickeasy.",
+      "emailTakenAction": "Đăng nhập bằng email này",
+      "emailTakenField": "Dùng email khác để đăng ký, hoặc đăng nhập bằng email này.",
+      "failed": "Chưa tạo được tài khoản. Kiểm tra kết nối mạng rồi thử lại.",
+      "googleFailed": "Chưa đăng ký được bằng Google. Thử lại, hoặc đăng ký bằng email và mật khẩu."
+    }
+  },
+  "EmailVerification": {
+    "title": "Xác thực email",
+    "description": "Nhập mã {length} số vừa gửi tới {email}. Mã có hiệu lực trong {minutes} phút.",
+    "spamHint": "Không thấy email? Kiểm tra thư mục Spam hoặc Quảng cáo.",
+    "unverifiedNotice": "Tài khoản này chưa hoạt động vì email chưa được xác thực. Nhập mã vừa gửi tới email để kích hoạt tài khoản.",
+    "submit": "Xác thực",
+    "submitting": "Đang kiểm tra mã...",
+    "success": "Đã kích hoạt tài khoản. Đang chuyển trang...",
+    "changeEmail": "Đổi email đăng ký",
+    "backToLogin": "Quay lại đăng nhập"
+  },
+  "ForgotPassword": {
+    "title": "Quên mật khẩu",
+    "loading": "Đang tải biểu mẫu",
+    "description": "Nhập email của tài khoản. Tickeasy gửi mã xác thực tới email này để bạn đặt mật khẩu mới.",
+    "email": "Email",
+    "submit": "Gửi mã xác thực",
+    "submitting": "Đang gửi mã...",
+    "backToLogin": "Quay lại đăng nhập",
+    "resetTitle": "Đặt lại mật khẩu",
+    "resetDescription": "Nếu {email} là email của một tài khoản Tickeasy, mã {length} số đã được gửi tới email này. Mã có hiệu lực trong {minutes} phút.",
+    "newPassword": "Mật khẩu mới",
+    "confirmPassword": "Nhập lại mật khẩu mới",
+    "resetSubmit": "Đặt lại mật khẩu",
+    "resetSubmitting": "Đang đặt lại mật khẩu...",
+    "changeEmail": "Đổi email",
+    "doneTitle": "Đã đặt lại mật khẩu",
+    "doneBody": "Mật khẩu mới đã có hiệu lực.",
+    "sessionsRevoked": "Tài khoản đã được đăng xuất khỏi mọi thiết bị và trình duyệt khác. Ở những nơi đó, đăng nhập lại bằng mật khẩu mới.",
+    "doneAction": "Đăng nhập",
+    "errors": {
+      "requestFailed": "Chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi thử lại.",
+      "resetFailed": "Chưa đặt lại được mật khẩu. Kiểm tra kết nối mạng rồi thử lại."
+    }
+  },
+  "Auth": {
+    "or": "hoặc",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "googleRedirecting": "Đang chuyển sang Google...",
+    "passwordPolicy": "Tối thiểu {min} ký tự, có cả chữ cái và chữ số.",
+    "strength": {
+      "label": "Độ mạnh mật khẩu:",
+      "weak": "Yếu",
+      "fair": "Trung bình",
+      "strong": "Mạnh"
+    },
+    "otp": {
+      "label": "Mã xác thực",
+      "digit": "Số thứ {index} trên {length}",
+      "resendIn": "Gửi lại mã sau {seconds} giây",
+      "resend": "Gửi lại mã",
+      "resending": "Đang gửi lại mã...",
+      "resent": "Đã gửi mã mới tới {email}.",
+      "resendFailed": "Chưa gửi lại được mã. Kiểm tra kết nối mạng rồi thử lại.",
+      "errors": {
+        "invalid": "Mã xác thực không đúng. Kiểm tra email rồi nhập lại.",
+        "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
+        "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
+        "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
+        "failed": "Chưa kiểm tra được mã. Kiểm tra kết nối mạng rồi thử lại."
+      }
+    },
+    "captcha": {
+      "title": "Xác minh bảo mật",
+      "notice": "Hệ thống cần xác minh thêm trước khi đăng nhập. Hoàn tất bước xác minh bên dưới rồi đăng nhập lại.",
+      "required": "Hoàn tất bước xác minh trước khi đăng nhập.",
+      "mockLabel": "Tôi không phải người máy (CAPTCHA giả lập)",
+      "verifying": "Đang xác minh...",
+      "verified": "Đã xác minh. Bấm Đăng nhập để tiếp tục.",
+      "unavailable": "Bước xác minh chưa sẵn sàng. Thử lại sau ít phút hoặc liên hệ bộ phận hỗ trợ."
+    },
+    "errors": {
+      "emailRequired": "Nhập email.",
+      "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
+      "emailTooLong": "Email quá dài. Kiểm tra lại địa chỉ email.",
+      "passwordRequired": "Nhập mật khẩu.",
+      "passwordTooShort": "Mật khẩu cần tối thiểu {min} ký tự.",
+      "passwordTooLong": "Mật khẩu tối đa {max} ký tự.",
+      "passwordLetterAndDigit": "Mật khẩu cần có cả chữ cái và chữ số.",
+      "confirmPasswordRequired": "Nhập lại mật khẩu.",
+      "passwordMismatch": "Hai mật khẩu chưa khớp. Nhập lại cho giống nhau.",
+      "fullNameRequired": "Nhập họ và tên.",
+      "fullNameTooLong": "Họ và tên tối đa {max} ký tự.",
+      "termsRequired": "Đồng ý với Điều khoản sử dụng và Chính sách dữ liệu cá nhân để đăng ký.",
+      "codeIncomplete": "Nhập đủ {length} số của mã xác thực."
+    }
+  },
+  "WaitingRoom": {
+    "eyebrow": "Phòng chờ ảo",
+    "sessionLabel": "Suất diễn",
+    "joining": "Đang vào hàng chờ",
+    "joiningRetry": "Chưa kết nối được với hàng chờ. Đang thử lại...",
+    "positionHeading": "Vị trí của bạn trong hàng chờ",
+    "peopleAhead": "{count, plural, other {người trước bạn}}",
+    "nextInLine": "Bạn là người tiếp theo",
+    "progressLabel": "Tiến độ hàng chờ",
+    "progressValue": "Đã qua {percent} hàng chờ",
+    "etaLabel": "Thời gian chờ ước tính",
+    "eta": {
+      "unknown": "Đang tính",
+      "lessThanMinute": "Dưới 1 phút",
+      "minutes": "Khoảng {minutes} phút",
+      "hours": "Khoảng {hours} giờ {minutes} phút",
+      "hoursOnly": "Khoảng {hours} giờ"
+    },
+    "keepOpen": "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt.",
+    "autoRefresh": "Vị trí và thời gian chờ tự cập nhật mỗi {seconds} giây.",
+    "announcePosition": "{count, plural, other {# người trước bạn}}. Thời gian chờ ước tính: {eta}.",
+    "announceNextInLine": "Bạn là người tiếp theo. Thời gian chờ ước tính: {eta}.",
+    "reconnecting": {
+      "title": "Mất kết nối. Đang kết nối lại...",
+      "body": "Lượt của bạn vẫn được giữ. Vị trí bên dưới là lần cập nhật cuối cùng."
+    },
+    "reconnected": "Đã kết nối lại. Bạn vẫn giữ vị trí trong hàng chờ.",
+    "admitted": {
+      "title": "Đã đến lượt của bạn",
+      "body": "Đang mở bước chọn vé...",
+      "continue": "Chọn vé"
+    },
+    "closed": {
+      "SOLD_OUT": {
+        "title": "Suất diễn đã hết vé",
+        "body": "Vé của suất diễn này đã bán hết trong lúc bạn chờ. Xem các suất diễn khác trên trang sự kiện."
+      },
+      "SALE_PAUSED": {
+        "title": "Sự kiện đang tạm dừng bán",
+        "body": "Ban tổ chức vừa tạm dừng bán vé. Theo dõi trang sự kiện để biết khi nào mở bán lại."
+      }
+    },
+    "backToEvent": "Về trang sự kiện",
+    "otherTab": {
+      "title": "Hàng chờ đang mở ở một tab khác",
+      "body": "Chỉ một tab được giữ lượt của bạn. Tiếp tục chờ ở tab kia, hoặc chuyển lượt sang tab này.",
+      "takeOver": "Giữ lượt ở tab này"
+    },
+    "lost": {
+      "title": "Bạn đã mất lượt trong hàng chờ",
+      "body": "Lượt cũ đã hết hiệu lực vì trang bị đóng hoặc tải lại. Vào lại hàng chờ để tiếp tục, vị trí mới sẽ ở cuối hàng.",
+      "rejoin": "Vào lại hàng chờ",
+      "rejoining": "Đang vào lại hàng chờ..."
+    },
+    "failed": {
+      "title": "Chưa kết nối được với hàng chờ",
+      "body": "Hệ thống chưa phản hồi. Kiểm tra kết nối mạng rồi thử lại.",
+      "retry": "Thử lại",
+      "retrying": "Đang thử lại..."
+    },
+    "notFound": {
+      "title": "Không tìm thấy suất diễn",
+      "body": "Suất diễn này không tồn tại hoặc đã bị gỡ. Tìm sự kiện khác trên trang chủ."
+    },
+    "backHome": "Về trang chủ"
+  },
+  "Booking": {
+    "steps": {
+      "label": "Các bước đặt vé",
+      "tickets": "Chọn vé",
+      "details": "Thông tin",
+      "payment": "Thanh toán",
+      "done": "đã xong"
+    },
+    "header": {
+      "sessionLabel": "Suất diễn",
+      "changeSession": "Đổi suất diễn"
+    },
+    "loading": "Đang tải thông tin đặt vé",
+    "loadError": "Chưa tải được thông tin đặt vé. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại...",
+    "backToEvent": "Về trang sự kiện",
+    "backHome": "Về trang chủ",
+    "myTickets": "Xem vé của tôi",
+    "notFound": {
+      "title": "Không tìm thấy suất diễn",
+      "body": "Suất diễn này không tồn tại hoặc đã bị gỡ. Tìm sự kiện khác trên trang chủ."
+    },
+    "notice": {
+      "CANCELLED": {
+        "title": "Suất diễn đã bị hủy",
+        "body": "Không thể đặt vé cho suất diễn này. Xem các suất khác trên trang sự kiện."
+      },
+      "ENDED": {
+        "title": "Suất diễn đã diễn ra",
+        "body": "Suất diễn này không còn bán vé. Xem các suất khác trên trang sự kiện."
+      },
+      "SALE_PAUSED": {
+        "title": "Sự kiện đang tạm dừng bán",
+        "body": "Ban tổ chức đang tạm dừng bán vé. Theo dõi trang sự kiện để biết khi nào mở bán lại."
+      },
+      "SALE_PAUSED_NOW": {
+        "title": "Ban tổ chức vừa tạm dừng bán vé",
+        "body": "Vé bạn chọn chưa được giữ. Theo dõi trang sự kiện để biết khi nào mở bán lại."
+      },
+      "SOLD_OUT": {
+        "title": "Suất diễn đã hết vé",
+        "body": "Tất cả hạng vé của suất diễn này đã bán hết. Xem các suất khác trên trang sự kiện."
+      },
+      "LIMIT_REACHED": {
+        "title": "Bạn đã mua đủ số vé cho phép",
+        "body": "Mỗi tài khoản được mua tối đa {max} vé cho sự kiện này và bạn đã mua {purchased} vé."
+      }
+    },
+    "classes": {
+      "heading": "Hạng vé",
+      "accountLimit": "Tối đa {max} vé cho mỗi tài khoản cho sự kiện này.",
+      "purchased": "{allowance, plural, other {Bạn đã mua {purchased} vé nên còn chọn được # vé.}}",
+      "state": {
+        "SOLD_OUT": "Hết vé",
+        "NOT_OPEN": "Chưa mở bán",
+        "SALE_ENDED": "Hết thời gian bán"
+      },
+      "opensAt": "Mở bán lúc {time}, {date}",
+      "chooseSeats": "Chọn ghế",
+      "seatsPicked": "{count, plural, other {Đã chọn # ghế}}",
+      "limit": {
+        "REMAINING": "{count, plural, other {Chỉ còn # vé}}",
+        "MAX_PER_ORDER": "{count, plural, other {Tối đa # vé hạng này cho mỗi đơn hàng}}",
+        "ACCOUNT": "{count, plural, other {Tối đa # vé cho mỗi tài khoản}}",
+        "ACCOUNT_PURCHASED": "Tối đa {max} vé cho mỗi tài khoản, bạn đã mua {purchased} vé"
+      }
+    },
+    "stepper": {
+      "label": "Số lượng vé {name}",
+      "decrease": "Bớt 1 vé {name}",
+      "increase": "Thêm 1 vé {name}"
+    },
+    "seats": {
+      "heading": "Chọn ghế",
+      "modeLabel": "Cách chọn ghế",
+      "modeMap": "Sơ đồ",
+      "modeList": "Danh sách",
+      "listHint": "Chế độ Danh sách dùng được với bàn phím và trình đọc màn hình.",
+      "legendLabel": "Chú giải trạng thái ghế",
+      "legend": {
+        "available": "Còn trống",
+        "selected": "Đang chọn",
+        "unavailable": "Không chọn được",
+        "orphan": "Ghế lẻ bị bỏ trống"
+      },
+      "stage": "Sân khấu",
+      "overviewLabel": "Sơ đồ tổng quan: {zones}. Chọn phân khu trong danh sách bên dưới.",
+      "zonesHeading": "Phân khu",
+      "zoneSeatsLeft": "{count, plural, =0 {Hết ghế} other {Còn # ghế}}",
+      "zoneTicketsLeft": "{count, plural, =0 {Hết vé} other {Còn # vé}}",
+      "gaZoneHint": "Vé không đánh số, chọn số lượng ở mục Hạng vé",
+      "openZone": "Xem ghế",
+      "allZones": "Tất cả phân khu",
+      "zoneHeading": "Phân khu {name}",
+      "mapLabel": "Sơ đồ ghế phân khu {zone}: {available} trên {total} ghế còn trống. Dùng chế độ Danh sách để chọn ghế bằng bàn phím.",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "resetZoom": "Vừa khung",
+      "panHint": "Kéo để di chuyển sơ đồ. Chụm hai ngón, hoặc giữ Ctrl và cuộn chuột, để phóng to.",
+      "loading": "Đang tải sơ đồ ghế",
+      "loadError": "Chưa tải được ghế của phân khu này. Kiểm tra kết nối mạng rồi thử lại.",
+      "autoRefresh": "Tình trạng ghế tự cập nhật mỗi {seconds} giây.",
+      "tableCaption": "Ghế phân khu {zone}",
+      "column": {
+        "seat": "Ghế",
+        "row": "Hàng",
+        "price": "Giá",
+        "status": "Tình trạng"
+      },
+      "seatName": "Ghế {label}",
+      "orphan": "Không thể để trống một ghế lẻ: ghế {labels}",
+      "taken": "Ghế {labels} vừa có người chọn. Vui lòng chọn ghế khác.",
+      "selectedHeading": "Ghế đã chọn",
+      "selectedEmpty": "Chưa chọn ghế nào.",
+      "removeSeat": "Bỏ chọn ghế {label}",
+      "remove": "Bỏ chọn"
+    },
+    "summary": {
+      "heading": "Tóm tắt đơn hàng",
+      "empty": "Chưa chọn vé nào.",
+      "seat": "Ghế {label}",
+      "quantity": "{quantity} × {price}",
+      "subtotal": "Tạm tính",
+      "totalNote": "Ưu đãi nhóm, mã giảm giá và tổng thanh toán được xác nhận ở bước Thông tin.",
+      "ticketCount": "{count, plural, other {# vé}}",
+      "open": "Xem tóm tắt đơn hàng",
+      "close": "Đóng tóm tắt đơn hàng"
+    },
+    "hold": {
+      "submit": "Giữ chỗ và tiếp tục",
+      "submitting": "Đang giữ chỗ...",
+      "issue": {
+        "EMPTY": "Chọn ít nhất 1 vé",
+        "CLASS_CLOSED": "Hạng {className} không còn bán. Bỏ vé hạng này để tiếp tục.",
+        "OVER_REMAINING": "{remaining, plural, =0 {Hạng {className} đã hết vé. Bỏ vé hạng này để tiếp tục.} other {Hạng {className} chỉ còn # vé. Giảm số lượng để tiếp tục.}}",
+        "OVER_ACCOUNT": "{allowed, plural, =0 {Bạn đã mua đủ số vé cho phép của sự kiện này.} other {Bạn chỉ còn mua được # vé cho sự kiện này. Bỏ bớt {excess} vé để tiếp tục.}}"
+      },
+      "failure": {
+        "soldOut": "{remaining, plural, =0 {Hạng {className} vừa hết vé nên đã được bỏ khỏi đơn. Vui lòng chọn hạng vé khác.} other {Hạng {className} chỉ còn # vé, số lượng đã được giảm theo. Bấm giữ chỗ lại để tiếp tục.}}",
+        "accountLimit": "Tài khoản của bạn đã có {purchased} vé cho sự kiện này, tối đa {max} vé. Giảm số vé rồi giữ chỗ lại.",
+        "orphanSeat": "Không thể để trống một ghế lẻ. Chọn lại ghế rồi giữ chỗ lại.",
+        "activeReservation": "Bạn đang có một phiên giữ chỗ khác cho sự kiện này.",
+        "network": "Không kết nối được hệ thống nên vé chưa được giữ. Kiểm tra mạng rồi giữ chỗ lại.",
+        "unknown": "Hệ thống chưa giữ được chỗ cho bạn. Vé chưa được giữ, vui lòng thử lại."
+      }
+    },
+    "timer": {
+      "label": "Đang giữ chỗ cho bạn",
+      "remaining": "Thời gian còn lại",
+      "cancel": "Hủy giữ chỗ",
+      "announce": "{minutes, plural, other {Còn # phút giữ chỗ cho bạn.}}"
+    },
+    "expired": {
+      "title": "Hết thời gian giữ chỗ",
+      "body": "Vé bạn giữ đã được nhả cho người mua khác. Chọn lại vé để tiếp tục đặt.",
+      "action": "Chọn lại vé"
+    },
+    "released": {
+      "title": "Phiên giữ chỗ đã kết thúc",
+      "body": "Vé đang giữ đã được nhả, có thể do bạn hủy ở một tab khác. Chọn lại vé để tiếp tục đặt."
+    },
+    "cancelDialog": {
+      "title": "Hủy giữ chỗ?",
+      "body": "Vé bạn đang giữ sẽ được nhả ngay cho người mua khác.",
+      "confirm": "Hủy giữ chỗ",
+      "confirming": "Đang hủy giữ chỗ...",
+      "keep": "Tiếp tục giữ chỗ",
+      "failed": "Chưa hủy được giữ chỗ. Kiểm tra kết nối mạng rồi thử lại."
+    },
+    "leaveDialog": {
+      "title": "Rời trang đặt vé?",
+      "body": "Vé vẫn được giữ cho bạn đến khi hết giờ. Nếu không quay lại hoàn tất đặt vé, vé sẽ tự được nhả.",
+      "stay": "Tiếp tục đặt vé",
+      "leave": "Rời trang"
+    },
+    "activeDialog": {
+      "title": "Bạn đang giữ chỗ cho sự kiện này",
+      "bodySameSession": "Bạn còn {time} để hoàn tất đặt các vé đang giữ của suất diễn này. Tiếp tục phiên cũ, hoặc hủy để chọn vé lại từ đầu.",
+      "bodyOtherSession": "Bạn còn {time} để hoàn tất đặt các vé đang giữ của một suất diễn khác trong sự kiện này. Tiếp tục phiên cũ, hoặc hủy để chọn vé lại từ đầu.",
+      "continue": "Tiếp tục phiên cũ",
+      "cancel": "Hủy và chọn lại",
+      "cancelling": "Đang hủy giữ chỗ...",
+      "failed": "Chưa hủy được phiên giữ chỗ. Kiểm tra kết nối mạng rồi thử lại."
+    },
+    "details": {
+      "title": "Thông tin người nhận vé",
+      "body": "Bước này đang được xây dựng. Vé của bạn vẫn được giữ theo thời gian trên thanh đếm ngược.",
+      "back": "Quay lại chọn vé",
+      "noHoldTitle": "Bạn chưa giữ vé nào cho suất diễn này",
+      "noHoldBody": "Chọn vé và giữ chỗ trước khi nhập thông tin người nhận vé.",
+      "noHoldAction": "Chọn vé"
     }
   }
 }

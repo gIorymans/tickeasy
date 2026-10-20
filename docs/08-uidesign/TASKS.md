@@ -136,86 +136,86 @@
 
 - [ ] **1. Đăng nhập**
   - [x] Đăng nhập bằng email và mật khẩu
-  - [ ] Đăng nhập bằng Google
-  - [ ] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
+  - [x] Đăng nhập bằng Google
+  - [x] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
   - [x] Quay lại trang trước sau khi đăng nhập (returnUrl), nhất là từ luồng đặt vé
   - [x] Hiện/ẩn mật khẩu
   - [ ] CAPTCHA chỉ hiện khi hệ thống phát hiện dấu hiệu bot
 
-- [ ] **2. Đăng ký**
-  - [ ] Họ tên, email, mật khẩu, xác nhận mật khẩu; chỉ báo độ mạnh mật khẩu (đề xuất)
-  - [ ] Bắt buộc chấp thuận Điều khoản sử dụng và Chính sách dữ liệu cá nhân, có link xem nội dung
-  - [ ] Đăng ký bằng Google
-  - [ ] Báo lỗi email đã tồn tại kèm link sang Đăng nhập
+- [x] **2. Đăng ký**
+  - [x] Họ tên, email, mật khẩu, xác nhận mật khẩu; chỉ báo độ mạnh mật khẩu (đề xuất)
+  - [x] Bắt buộc chấp thuận Điều khoản sử dụng và Chính sách dữ liệu cá nhân, có link xem nội dung
+  - [x] Đăng ký bằng Google
+  - [x] Báo lỗi email đã tồn tại kèm link sang Đăng nhập
 
-- [ ] **3. Xác thực OTP email**
-  - [ ] Ô nhập OTP, hỗ trợ dán cả mã
-  - [ ] Đếm ngược và nút "Gửi lại mã"
-  - [ ] Báo lỗi mã sai, mã hết hạn, nhập sai quá số lần
-  - [ ] Kích hoạt tài khoản thành công rồi quay lại returnUrl
+- [x] **3. Xác thực OTP email**
+  - [x] Ô nhập OTP, hỗ trợ dán cả mã
+  - [x] Đếm ngược và nút "Gửi lại mã"
+  - [x] Báo lỗi mã sai, mã hết hạn, nhập sai quá số lần
+  - [x] Kích hoạt tài khoản thành công rồi quay lại returnUrl
 
-- [ ] **4. Quên và đặt lại mật khẩu**
-  - [ ] Nhập email nhận OTP
-  - [ ] Nhập OTP và mật khẩu mới
-  - [ ] Thông báo các phiên đăng nhập khác đã bị đăng xuất
+- [x] **4. Quên và đặt lại mật khẩu**
+  - [x] Nhập email nhận OTP
+  - [x] Nhập OTP và mật khẩu mới
+  - [x] Thông báo các phiên đăng nhập khác đã bị đăng xuất
 
 ---
 
 ## TASK 06 - SCREEN WAITING ROOM (PHÒNG CHỜ ẢO)
 
 
-- [ ] **1. Hàng chờ**
-  - [ ] Tên sự kiện và suất diễn
-  - [ ] Vị trí trong hàng chờ ("1.284 người trước bạn"), thời gian chờ ước tính cập nhật định kỳ, thanh tiến độ mảnh
-  - [ ] Câu hướng dẫn "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt."
-  - [ ] Đến lượt: chuyển thẳng sang bước 1 Chọn vé
+- [x] **1. Hàng chờ**
+  - [x] Tên sự kiện và suất diễn
+  - [x] Vị trí trong hàng chờ ("1.284 người trước bạn"), thời gian chờ ước tính cập nhật định kỳ, thanh tiến độ mảnh
+  - [x] Câu hướng dẫn "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt."
+  - [x] Đến lượt: chuyển thẳng sang bước 1 Chọn vé
 
-- [ ] **2. Ngoại lệ**
-  - [ ] Sự kiện hết vé hoặc tạm dừng bán trong lúc chờ: thông báo và nút về trang sự kiện
-  - [ ] Mất kết nối: giữ lượt khi kết nối lại, báo trạng thái đang kết nối lại
-  - [ ] Mở nhiều tab cùng hàng chờ: báo chỉ một tab được giữ lượt (đề xuất)
+- [x] **2. Ngoại lệ**
+  - [x] Sự kiện hết vé hoặc tạm dừng bán trong lúc chờ: thông báo và nút về trang sự kiện
+  - [x] Mất kết nối: giữ lượt khi kết nối lại, báo trạng thái đang kết nối lại
+  - [x] Mở nhiều tab cùng hàng chờ: báo chỉ một tab được giữ lượt (đề xuất)
 
 ---
 
 ## TASK 07 - SCREEN BOOKING STEP 1 - CHỌN VÉ
 
 
-- [ ] **1. Khung đặt vé**
-  - [ ] Chỉ báo 3 bước: 1 Chọn vé, 2 Thông tin, 3 Thanh toán
-  - [ ] Tên sự kiện, suất diễn đang chọn, nút "Đổi suất diễn"
-  - [ ] Tóm tắt đơn hàng: điện thoại thu gọn ở thanh dính đáy (chạm để mở); desktop ở cột phải 4/12 dạng cuống vé
+- [x] **1. Khung đặt vé**
+  - [x] Chỉ báo 3 bước: 1 Chọn vé, 2 Thông tin, 3 Thanh toán
+  - [x] Tên sự kiện, suất diễn đang chọn, nút "Đổi suất diễn"
+  - [x] Tóm tắt đơn hàng: điện thoại thu gọn ở thanh dính đáy (chạm để mở); desktop ở cột phải 4/12 dạng cuống vé
 
-- [ ] **2. Chọn vé không đánh số (GA)**
-  - [ ] Bộ chọn số lượng theo hạng vé
-  - [ ] Khóa nút cộng khi chạm giới hạn mỗi đơn (maxPerOrder) hoặc giới hạn tài khoản (tính cả vé đã mua trước đó), kèm dòng giải thích
-  - [ ] Hiển thị hạng vé hết vé, chưa mở bán hoặc đã hết thời gian bán
+- [x] **2. Chọn vé không đánh số (GA)**
+  - [x] Bộ chọn số lượng theo hạng vé
+  - [x] Khóa nút cộng khi chạm giới hạn mỗi đơn (maxPerOrder) hoặc giới hạn tài khoản (tính cả vé đã mua trước đó), kèm dòng giải thích
+  - [x] Hiển thị hạng vé hết vé, chưa mở bán hoặc đã hết thời gian bán
 
-- [ ] **3. Chọn ghế (vé có ghế)**
-  - [ ] Sơ đồ hai tầng: tổng quan phân khu (màu, giá, tình trạng) và lưới ghế khi chạm phân khu
-  - [ ] Phóng to, thu nhỏ, kéo; ghế tối thiểu 28px trên điện thoại
-  - [ ] Trạng thái ghế: còn trống, đang chọn, không chọn được (đã bán hoặc người khác đang giữ), không phụ thuộc màu
-  - [ ] Chú giải trạng thái luôn hiển thị phía trên sơ đồ
-  - [ ] Cập nhật trạng thái ghế gần thời gian thực (ghế người khác vừa giữ chuyển xám)
-  - [ ] Kiểm tra ghế lẻ: tô viền ghế bị bỏ trống và báo "Không thể để trống một ghế lẻ: ghế F5"
-  - [ ] Chế độ chọn ghế bằng danh sách (hàng, ghế, giá) cho bàn phím và trình đọc màn hình
-  - [ ] Danh sách ghế đã chọn, bỏ chọn từng ghế
-  - [ ] Kết hợp ghế có số và vé GA trong cùng đơn khi sự kiện có cả hai loại
+- [x] **3. Chọn ghế (vé có ghế)**
+  - [x] Sơ đồ hai tầng: tổng quan phân khu (màu, giá, tình trạng) và lưới ghế khi chạm phân khu
+  - [x] Phóng to, thu nhỏ, kéo; ghế tối thiểu 28px trên điện thoại
+  - [x] Trạng thái ghế: còn trống, đang chọn, không chọn được (đã bán hoặc người khác đang giữ), không phụ thuộc màu
+  - [x] Chú giải trạng thái luôn hiển thị phía trên sơ đồ
+  - [x] Cập nhật trạng thái ghế gần thời gian thực (ghế người khác vừa giữ chuyển xám)
+  - [x] Kiểm tra ghế lẻ: tô viền ghế bị bỏ trống và báo "Không thể để trống một ghế lẻ: ghế F5"
+  - [x] Chế độ chọn ghế bằng danh sách (hàng, ghế, giá) cho bàn phím và trình đọc màn hình
+  - [x] Danh sách ghế đã chọn, bỏ chọn từng ghế
+  - [x] Kết hợp ghế có số và vé GA trong cùng đơn khi sự kiện có cả hai loại
 
-- [ ] **4. Giữ chỗ**
-  - [ ] Nút "Giữ chỗ và tiếp tục", vô hiệu kèm lý do khi chưa chọn vé ("Chọn ít nhất 1 vé")
-  - [ ] Trạng thái đang xử lý "Đang giữ chỗ...", chống bấm lặp
-  - [ ] Xung đột ghế: "Ghế F6 vừa có người chọn. Vui lòng chọn ghế khác.", bỏ ghế đó khỏi lựa chọn và làm mới sơ đồ
-  - [ ] Hết vé, vượt giới hạn tài khoản, sự kiện vừa tạm dừng bán: báo lỗi cụ thể
-  - [ ] Giữ chỗ thành công: bắt đầu thanh đếm ngược 10 phút dính dưới header, sang bước 2
-  - [ ] Đã có phiên giữ chỗ còn hiệu lực cho sự kiện này: hỏi tiếp tục phiên cũ hay hủy để chọn lại (đề xuất)
+- [x] **4. Giữ chỗ**
+  - [x] Nút "Giữ chỗ và tiếp tục", vô hiệu kèm lý do khi chưa chọn vé ("Chọn ít nhất 1 vé")
+  - [x] Trạng thái đang xử lý "Đang giữ chỗ...", chống bấm lặp
+  - [x] Xung đột ghế: "Ghế F6 vừa có người chọn. Vui lòng chọn ghế khác.", bỏ ghế đó khỏi lựa chọn và làm mới sơ đồ
+  - [x] Hết vé, vượt giới hạn tài khoản, sự kiện vừa tạm dừng bán: báo lỗi cụ thể
+  - [x] Giữ chỗ thành công: bắt đầu thanh đếm ngược 10 phút dính dưới header, sang bước 2
+  - [x] Đã có phiên giữ chỗ còn hiệu lực cho sự kiện này: hỏi tiếp tục phiên cũ hay hủy để chọn lại (đề xuất)
 
-- [ ] **5. Thanh đếm ngược giữ chỗ (dùng chung bước 1 đến 3)**
-  - [ ] "Đang giữ chỗ cho bạn" và mm:ss, đồng bộ theo giờ máy chủ (expiresAt)
-  - [ ] Dưới 60 giây chuyển sang nền đỏ
-  - [ ] aria-live ở mốc 5 phút, 1 phút và khi hết giờ
-  - [ ] Hết giờ: thay nội dung bằng "Hết thời gian giữ chỗ" và nút "Chọn lại vé"
-  - [ ] Rời trang khi đang giữ chỗ: hỏi xác nhận; nút "Hủy giữ chỗ" để nhả ghế ngay (đề xuất)
-  - [ ] Lưu trạng thái luồng đặt vé để tải lại trang không mất phiên giữ chỗ
+- [x] **5. Thanh đếm ngược giữ chỗ (dùng chung bước 1 đến 3)**
+  - [x] "Đang giữ chỗ cho bạn" và mm:ss, đồng bộ theo giờ máy chủ (expiresAt)
+  - [x] Dưới 60 giây chuyển sang nền đỏ
+  - [x] aria-live ở mốc 5 phút, 1 phút và khi hết giờ
+  - [x] Hết giờ: thay nội dung bằng "Hết thời gian giữ chỗ" và nút "Chọn lại vé"
+  - [x] Rời trang khi đang giữ chỗ: hỏi xác nhận; nút "Hủy giữ chỗ" để nhả ghế ngay (đề xuất)
+  - [x] Lưu trạng thái luồng đặt vé để tải lại trang không mất phiên giữ chỗ
 
 ---
 

@@ -9,7 +9,13 @@ import type {
   SessionAvailability,
   TicketClassDto,
 } from "@/types/event-detail";
-import { CITIES, failIfScenarioError, findMockEventSummary, MEDIA_BASE_URL } from "./catalog.mock";
+import {
+  CITIES,
+  failIfScenarioError,
+  findMockEventSummary,
+  listMockEventSlugs,
+  MEDIA_BASE_URL,
+} from "./catalog.mock";
 
 // Event detail mocks built on top of the list mocks, so a row opened from Home or Search
 // shows the same name, venue, banner and sale state. Scenarios worth reviewing:
@@ -24,6 +30,7 @@ import { CITIES, failIfScenarioError, findMockEventSummary, MEDIA_BASE_URL } fro
 // - giai-chay-dem-ha-noi-2026: single session, no refund
 // - liveshow-ky-niem-20-nam-ca-hat: virtual waiting room, 2 tickets per account
 // - dem-nhac-acoustic-cuoi-tuan: no banner
+// - dem-jazz-ho-tay: ticket classes on sale, sale ended, not open yet and (in booking) sold out
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -197,7 +204,12 @@ function ticketClass(
   id: string,
   name: LocalizedTextDto,
   price: number,
-  options: Partial<Pick<TicketClassDto, "seat_type" | "zones" | "early_bird" | "group_discount" | "max_per_order">> = {},
+  options: Partial<
+    Pick<
+      TicketClassDto,
+      "seat_type" | "zones" | "early_bird" | "group_discount" | "max_per_order" | "sale_start_at" | "sale_end_at"
+    >
+  > = {},
 ): TicketClassDto {
   return {
     id,
@@ -206,8 +218,8 @@ function ticketClass(
     seat_type: options.seat_type ?? "GA",
     zones: options.zones ?? [],
     max_per_order: options.max_per_order ?? 4,
-    sale_start_at: "2026-09-01T03:00:00Z",
-    sale_end_at: "2026-12-31T16:59:59Z",
+    sale_start_at: options.sale_start_at ?? "2026-09-01T03:00:00Z",
+    sale_end_at: options.sale_end_at ?? "2026-12-31T16:59:59Z",
     early_bird: options.early_bird ?? null,
     group_discount: options.group_discount ?? null,
   };
@@ -362,6 +374,32 @@ const OVERRIDES: Record<string, (summary: EventSummaryDto) => DetailOverrides> =
       }),
     ],
   }),
+  // Booking step 1: every ticket class state next to numbered seats. The table class is sold
+  // out in the booking mock inventory.
+  "dem-jazz-ho-tay": (summary) => ({
+    ticket_classes: [
+      ticketClass(`${summary.id}-tc1`, { vi: "Vé đứng", en: "Standing" }, 450_000, {
+        zones: [{ id: "ZONE_STANDING", name: "Khu đứng" }],
+      }),
+      ticketClass(`${summary.id}-tc2`, { vi: "Vé đứng mở bán sớm", en: "Early standing" }, 450_000, {
+        zones: [{ id: "ZONE_STANDING", name: "Khu đứng" }],
+        // Sales of this class ended at 23:59:59 on 10/10 in Asia/Ho_Chi_Minh.
+        sale_end_at: "2026-10-10T16:59:59Z",
+      }),
+      ticketClass(`${summary.id}-tc3`, { vi: "Vé phút chót", en: "Last-minute" }, 500_000, {
+        zones: [{ id: "ZONE_STANDING", name: "Khu đứng" }],
+        // Opens at 10:00 on 28/10 in Asia/Ho_Chi_Minh.
+        sale_start_at: "2026-10-28T03:00:00Z",
+      }),
+      ticketClass(`${summary.id}-tc4`, { vi: "Bàn tròn 4 người", en: "Table for four" }, 1_200_000, {
+        zones: [{ id: "ZONE_TABLE", name: "Khu bàn" }],
+      }),
+      ticketClass(`${summary.id}-tc5`, { vi: "Ghế VIP", en: "VIP seat" }, 900_000, {
+        seat_type: "NUMBERED",
+        zones: [{ id: "ZONE_VIP", name: "VIP" }],
+      }),
+    ],
+  }),
   "hoi-nghi-khoi-nghiep-sai-gon": (summary) => ({
     // Sales open at 10:00 on 20/10 in Asia/Ho_Chi_Minh.
     sale_start_at: "2026-10-20T03:00:00Z",
@@ -448,4 +486,19 @@ export function mockGetEventDetail(slug: string): ApiResponse<EventDetailDto> {
   }
   const overrides = OVERRIDES[slug]?.(summary) ?? {};
   return { data: buildDetail(summary, overrides), meta: {} };
+}
+
+/**
+ * Event and session of a mock session id, for mocks keyed by session (waiting room, booking).
+ * @returns null when no mock event has this session
+ */
+export function findMockSessionDetail(
+  sessionId: string,
+): { event: EventDetailDto; session: EventSessionDto } | null {
+  for (const slug of [...listMockEventSlugs(), COMPLETED_EVENT.slug]) {
+    const event = mockGetEventDetail(slug).data;
+    const session = event.sessions.find((item) => item.id === sessionId);
+    if (session) return { event, session };
+  }
+  return null;
 }

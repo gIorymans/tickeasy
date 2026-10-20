@@ -4,7 +4,15 @@ import { isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import { mockGetEventDetail } from "@/mocks/event-detail.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
-import type { EventDetail, EventDetailDto, RefundPolicy } from "@/types/event-detail";
+import type {
+  EventDetail,
+  EventDetailDto,
+  EventSession,
+  EventSessionDto,
+  RefundPolicy,
+  TicketClass,
+  TicketClassDto,
+} from "@/types/event-detail";
 
 /** Event statuses a buyer may open; drafts and rejected events stay private. */
 const PUBLIC_STATUSES: ReadonlySet<EventDetailDto["status"]> = new Set([
@@ -20,6 +28,44 @@ function toRefundPolicy(dto: EventDetailDto["refund_policy"]): RefundPolicy {
     tiers: dto.tiers
       .map((tier) => ({ minDaysBefore: tier.min_days_before, refundPercent: tier.refund_percent }))
       .sort((a, b) => b.minDaysBefore - a.minDaysBefore),
+  };
+}
+
+/**
+ * Localized ticket class, shared by the event page and booking step 1 so both show the same
+ * names, zones and prices.
+ */
+export function toTicketClass(item: TicketClassDto, locale: AppLocale): TicketClass {
+  return {
+    id: item.id,
+    name: item.name[locale],
+    zoneNames: item.zones.map((zone) => zone.name),
+    zoneIds: item.zones.map((zone) => zone.id),
+    seatType: item.seat_type,
+    maxPerOrder: item.max_per_order,
+    saleStartAt: item.sale_start_at,
+    saleEndAt: item.sale_end_at,
+    listPrice: item.price,
+    earlyBird: item.early_bird && {
+      price: item.early_bird.price,
+      endsAt: item.early_bird.ends_at,
+      remainingQuantity: item.early_bird.remaining_quantity,
+    },
+    groupDiscount: item.group_discount && {
+      minQuantity: item.group_discount.min_quantity,
+      type: item.group_discount.discount_type,
+      value: item.group_discount.discount_value,
+    },
+  };
+}
+
+export function toEventSession(session: EventSessionDto): EventSession {
+  return {
+    id: session.id,
+    startsAt: session.starts_at,
+    endsAt: session.ends_at,
+    status: session.status,
+    availability: session.availability,
   };
 }
 
@@ -48,29 +94,8 @@ function toEventDetail(dto: EventDetailDto, locale: AppLocale): EventDetail {
     rules: dto.rules[locale],
     refundPolicy: toRefundPolicy(dto.refund_policy),
     faqs: dto.faqs.map((faq) => ({ question: faq.question[locale], answer: faq.answer[locale] })),
-    ticketClasses: dto.ticket_classes.map((item) => ({
-      id: item.id,
-      name: item.name[locale],
-      zoneNames: item.zones.map((zone) => zone.name),
-      listPrice: item.price,
-      earlyBird: item.early_bird && {
-        price: item.early_bird.price,
-        endsAt: item.early_bird.ends_at,
-        remainingQuantity: item.early_bird.remaining_quantity,
-      },
-      groupDiscount: item.group_discount && {
-        minQuantity: item.group_discount.min_quantity,
-        type: item.group_discount.discount_type,
-        value: item.group_discount.discount_value,
-      },
-    })),
-    sessions: dto.sessions.map((session) => ({
-      id: session.id,
-      startsAt: session.starts_at,
-      endsAt: session.ends_at,
-      status: session.status,
-      availability: session.availability,
-    })),
+    ticketClasses: dto.ticket_classes.map((item) => toTicketClass(item, locale)),
+    sessions: dto.sessions.map(toEventSession),
     organizer: {
       name: dto.organizer.display_name,
       logoUrl: dto.organizer.logo_url,

@@ -3,7 +3,7 @@
 import { Compass, Search, Ticket, UserRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
-import { matchesPathPrefix, ROUTES } from "@/config/routes";
+import { AUTH_PATH_PREFIXES, matchesPathPrefix, ROUTES } from "@/config/routes";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 
@@ -28,7 +28,7 @@ const ITEMS: readonly BottomNavItem[] = [
     href: ROUTES.profile,
     labelKey: "account",
     icon: UserRound,
-    activePrefixes: [ROUTES.profile, ROUTES.orders, ROUTES.notifications, ROUTES.login],
+    activePrefixes: [ROUTES.profile, ROUTES.orders, ROUTES.notifications, ...AUTH_PATH_PREFIXES],
   },
 ];
 

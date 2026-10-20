@@ -6,7 +6,8 @@ import { mockGetCurrentAccount } from "@/mocks/session.mock";
 import { mockSignIn } from "@/mocks/sign-in.mock";
 import type { Account, AccountDto, SignInResult, SignInResultDto } from "@/types/account";
 
-function toAccount(dto: AccountDto): Account {
+/** Maps the gateway account payload to the UI shape. */
+export function toAccount(dto: AccountDto): Account {
   return {
     id: dto.id,
     email: dto.email,
@@ -56,21 +57,32 @@ export function forgetEndedSession(): void {
   if (IS_MOCK_API) clearMockSessionCookie();
 }
 
+/** Maps a new session payload to the UI shape. */
+export function toSignInResult(dto: SignInResultDto): SignInResult {
+  return {
+    account: toAccount(dto.account),
+    isPlatformAdmin: dto.platform_role_code === "PLATFORM_ADMIN",
+  };
+}
+
 /**
  * Signs in with email and password; the gateway sets the session cookie.
+ * @param captchaToken token of the CAPTCHA challenge, only once the gateway asked for one
  * @throws ApiError `AUTH_INVALID_CREDENTIALS` for a wrong email or password,
- *   `AUTH_ACCOUNT_LOCKED` for a locked account, or when the call failed
+ *   `AUTH_ACCOUNT_LOCKED` for a locked account, `AUTH_EMAIL_NOT_VERIFIED` when the email code was
+ *   never confirmed, `AUTH_CAPTCHA_REQUIRED` when bot signals were seen, or when the call failed
  */
-export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+export async function signInWithPassword(
+  email: string,
+  password: string,
+  captchaToken: string | null = null,
+): Promise<SignInResult> {
   const response = IS_MOCK_API
-    ? await withMockLatency(() => mockSignIn(email, password))
+    ? await withMockLatency(() => mockSignIn(email, password, captchaToken))
     : await apiRequest<SignInResultDto>(API_PATHS.sessions, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, captcha_token: captchaToken }),
       });
-  return {
-    account: toAccount(response.data.account),
-    isPlatformAdmin: response.data.platform_role_code === "PLATFORM_ADMIN",
-  };
+  return toSignInResult(response.data);
 }

@@ -9,6 +9,8 @@ export const ROUTES = {
   home: "/",
   search: "/search",
   login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
   myTickets: "/my-tickets",
   orders: "/orders",
   profile: "/profile",
@@ -40,6 +42,16 @@ export const PROTECTED_PATH_PREFIXES: readonly string[] = [
   ADMIN_ROUTES.root,
 ];
 
+/**
+ * Sign-in, sign-up and password reset screens. A `returnUrl` pointing at one of them is ignored,
+ * and the header sign-in button on them keeps the current `returnUrl` instead of adding one.
+ */
+export const AUTH_PATH_PREFIXES: readonly string[] = [
+  ROUTES.login,
+  ROUTES.register,
+  ROUTES.forgotPassword,
+];
+
 /** Paths where the offline banner is suppressed because the ticket wallet works offline. */
 export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
   ROUTES.myTickets,
@@ -48,6 +60,8 @@ export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
 /** Query parameter names shared between the route guard and the login screen. */
 export const RETURN_URL_PARAM = "returnUrl";
 export const AUTH_REASON_PARAM = "reason";
+/** Set by the gateway when it sends the browser back from Google without a session: `google`. */
+export const AUTH_ERROR_PARAM = "error";
 export const SEARCH_KEYWORD_PARAM = "q";
 export const SEARCH_CITY_PARAM = "city";
 export const SEARCH_CATEGORY_PARAM = "category";
@@ -90,12 +104,40 @@ export function waitingRoomPath(sessionId: string): string {
   return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
 }
 
+const WAITING_ROOM_PATH_PATTERN = new RegExp(`^${ROUTES.booking}/[^/]+/waiting-room$`);
+
+/**
+ * Returns true on a waiting room page, which shows its own connection state instead of the
+ * shared offline banner.
+ * @param pathname locale-free pathname
+ */
+export function isWaitingRoomPath(pathname: string): boolean {
+  return WAITING_ROOM_PATH_PATTERN.test(pathname);
+}
+
 /**
  * Booking step 1, "Chọn vé" (TASK 07).
  * @param sessionId `event_sessions` id
  */
 export function bookingTicketsPath(sessionId: string): string {
   return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/tickets`;
+}
+
+/**
+ * Booking step 2, "Thông tin" (TASK 08). Planned route; TASK 07 only shows the hold timer there.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingDetailsPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/details`;
+}
+
+/**
+ * Prefix shared by every step of one session's booking flow, used to tell "moving between
+ * steps" from "leaving the booking" while tickets are held.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingFlowPrefix(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}`;
 }
 
 /**

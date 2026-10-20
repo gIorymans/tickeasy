@@ -6,6 +6,12 @@ export const API_ERROR_CODES = {
   sessionExpired: "AUTH_SESSION_EXPIRED",
   sessionRevoked: "AUTH_SESSION_REVOKED",
   accountLocked: "AUTH_ACCOUNT_LOCKED",
+  /** Sign-in: the account registered with email has not confirmed its email OTP yet (rule 2.1). */
+  emailNotVerified: "AUTH_EMAIL_NOT_VERIFIED",
+  /** Sign-in: the gateway saw bot signals and wants a CAPTCHA token with the next attempt (NFR06). */
+  captchaRequired: "AUTH_CAPTCHA_REQUIRED",
+  /** Sign-up: the email already belongs to an account (rule 2.1: one account per email). */
+  emailTaken: "IDENTITY_EMAIL_TAKEN",
   /** The account was removed from the organization after the page loaded (rule 5.3). */
   orgMembershipRevoked: "ORG_MEMBERSHIP_REVOKED",
   /** The member's role changed after the page loaded (rule 5.3). */
@@ -13,6 +19,29 @@ export const API_ERROR_CODES = {
   /** An event manager opened an event they are not assigned to (rule 6.2). */
   orgEventForbidden: "ORG_EVENT_FORBIDDEN",
   eventNotFound: "CATALOG_EVENT_NOT_FOUND",
+  /** The session id in the URL does not exist. */
+  sessionNotFound: "CATALOG_SESSION_NOT_FOUND",
+  /** The waiting room entry is gone (page closed or not polled for too long); the buyer rejoins. */
+  waitingRoomEntryExpired: "GATEWAY_QUEUE_ENTRY_EXPIRED",
+  /**
+   * Booking step 1 opened without the waiting room admission the event requires; the buyer
+   * joins the queue first.
+   */
+  admissionRequired: "GATEWAY_ADMISSION_REQUIRED",
+  /** Hold: a picked seat was sold or held by another buyer meanwhile. `details[0]` names the seat. */
+  seatUnavailable: "BOOKING_SEAT_UNAVAILABLE",
+  /** Hold: a ticket class has fewer tickets left than requested. `details[0].remaining_quantity`. */
+  ticketsSoldOut: "BOOKING_TICKETS_SOLD_OUT",
+  /** Hold: tickets already bought plus this order exceed the per-account limit (rule 2.1). */
+  accountLimitExceeded: "BOOKING_ACCOUNT_LIMIT_EXCEEDED",
+  /** Hold: the organizer paused sales; new holds are refused (event-management 3.1). */
+  salePaused: "BOOKING_SALE_PAUSED",
+  /** Hold: the selection leaves a single empty seat (rule 2.1, orphan seat check). */
+  orphanSeat: "BOOKING_ORPHAN_SEAT",
+  /** Hold: the account already holds tickets for this event. */
+  activeReservationExists: "BOOKING_ACTIVE_RESERVATION_EXISTS",
+  /** The hold expired or was released; its tickets are back on sale. */
+  reservationNotFound: "BOOKING_RESERVATION_NOT_FOUND",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */
@@ -21,8 +50,12 @@ export const API_ERROR_CODES = {
   taxCodeTaken: "IDENTITY_TAX_CODE_TAKEN",
   /** Organizer application: the phone must be verified by SMS code before submitting. */
   phoneNotVerified: "IDENTITY_PHONE_NOT_VERIFIED",
-  /** Verification code wrong or expired. */
+  /** Verification code wrong (or, for the SMS code, expired). `details[0].remaining_attempts` when known. */
   otpInvalid: "IDENTITY_OTP_INVALID",
+  /** Email verification code past its validity; a new one must be sent. */
+  otpExpired: "IDENTITY_OTP_EXPIRED",
+  /** Too many wrong codes; the code is void and a new one must be sent. */
+  otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
   network: "CLIENT_NETWORK_ERROR",

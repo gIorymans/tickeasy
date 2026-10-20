@@ -1,31 +1,26 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@/i18n/navigation";
-import { resolvePostLoginPath } from "@/lib/auth/return-url";
+import { useMutation } from "@tanstack/react-query";
 import { signInWithPassword } from "@/services/session-service";
+import { useCompleteSignIn } from "./use-complete-sign-in";
 
 interface SignInInput {
   email: string;
   password: string;
+  /** Only sent once the gateway asked for a CAPTCHA. */
+  captchaToken: string | null;
 }
 
 /**
- * Signs in with email and password, drops data cached as a guest (or for a previous account),
- * then opens the page the visitor came from, or the default page of the account: "Việc cần xử lý"
- * for a platform admin, the home page otherwise. The current locale is kept.
+ * Signs in with email and password, then continues to `returnUrl` (see `useCompleteSignIn`).
  * @param returnUrl raw `returnUrl` query value; unsafe values are ignored
  */
 export function useSignIn(returnUrl: string | null) {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+  const completeSignIn = useCompleteSignIn(returnUrl);
 
   return useMutation({
-    mutationFn: ({ email, password }: SignInInput) => signInWithPassword(email, password),
-    onSuccess: (result) => {
-      queryClient.clear();
-      router.replace(resolvePostLoginPath(returnUrl, result.isPlatformAdmin));
-      router.refresh();
-    },
+    mutationFn: ({ email, password, captchaToken }: SignInInput) =>
+      signInWithPassword(email, password, captchaToken),
+    onSuccess: completeSignIn,
   });
 }

@@ -13,12 +13,39 @@ export const API_PATHS = {
   /** `POST` signs in with email and password; `DELETE ${currentSession}` signs out. */
   sessions: "/api/v1/sessions",
   currentSession: "/api/v1/sessions/current",
+  /**
+   * Sign-up, email OTP, password reset and Google sign-in (business rule 2.1). Not yet specified in
+   * docs/03-architecture; served by mocks until the gateway contract exists.
+   * `GET ${googleAuthorization}` is a browser navigation: the gateway redirects to Google, then
+   * back to `return_url` with the session cookie set, or to the sign-in page with `?error=google`.
+   */
+  registrations: "/api/v1/registrations",
+  emailVerifications: "/api/v1/email-verifications",
+  emailVerificationsConfirm: "/api/v1/email-verifications/confirm",
+  passwordResets: "/api/v1/password-resets",
+  passwordResetsConfirm: "/api/v1/password-resets/confirm",
+  googleAuthorization: "/api/v1/oauth/google/authorization",
   notifications: "/api/v1/notifications",
   /** List endpoint; one event is read at `${events}/{slug}`. */
   events: "/api/v1/events",
   eventSuggestions: "/api/v1/events/suggestions",
   categories: "/api/v1/categories",
   cities: "/api/v1/cities",
+  /**
+   * Virtual waiting room run by the gateway (system-architecture.md). Not yet specified in
+   * docs/03-architecture; served by mocks until the gateway contract exists.
+   * `POST` with `{ session_id }` joins the queue (idempotent per account and session while the
+   * entry is waiting); one entry is polled at `${waitingRoomEntries}/{entryId}`.
+   */
+  waitingRoomEntries: "/api/v1/waiting-room-entries",
+  /**
+   * Booking step 1 (FR22, FR23). Not yet specified in docs/03-architecture; served by mocks until
+   * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
+   * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
+   * `${reservations}/{id}` and released early with `DELETE ${reservations}/{id}`.
+   */
+  eventSessions: "/api/v1/event-sessions",
+  reservations: "/api/v1/reservations",
   /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
@@ -62,3 +89,27 @@ export const UPCOMING_EVENTS_PAGE_SIZE = 10;
 
 /** How often the pending counts of the admin review queues are refreshed. */
 export const ADMIN_QUEUE_COUNTS_REFRESH_MS = 60_000;
+
+/**
+ * How often the waiting room position is refreshed. Polling until the gateway offers a push
+ * channel (techstack.md: realtime channel not decided yet).
+ */
+export const WAITING_ROOM_POLL_MS = 5_000;
+
+/** Longest pause between reconnect attempts while the waiting room cannot reach the gateway. */
+export const WAITING_ROOM_RETRY_MAX_DELAY_MS = 10_000;
+
+/** Reconnect attempts (about 5 minutes) before the waiting room asks the buyer to retry. */
+export const WAITING_ROOM_MAX_RETRIES = 30;
+
+/**
+ * How often the seats of the open zone are refreshed, so seats other buyers just held turn grey.
+ * Polling until the realtime channel is decided (techstack.md: SSE or WebSocket).
+ */
+export const BOOKING_SEAT_POLL_MS = 5_000;
+
+/** The hold timer turns red below this many milliseconds (DESIGN.md `hold-timer-urgent`). */
+export const HOLD_URGENT_MS = 60_000;
+
+/** Remaining hold times announced to screen readers (DESIGN.md Accessibility): 5 and 1 minutes. */
+export const HOLD_ANNOUNCE_MARKS_MS: readonly number[] = [5 * 60_000, 60_000];

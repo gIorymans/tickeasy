@@ -80,7 +80,11 @@
     "refundPolicy": "General refund policy",
     "organizerRegistration": "Organizer registration",
     "waitingRoom": "Virtual waiting room",
-    "organizerApplication": "Organizer application"
+    "organizerApplication": "Organizer application",
+    "register": "Sign up",
+    "forgotPassword": "Forgot password",
+    "bookingTickets": "Choose tickets",
+    "bookingDetails": "Booking details"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -736,17 +740,19 @@
     "loading": "Loading the sign-in form",
     "email": "Email",
     "password": "Password",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
     "submit": "Sign in",
     "submitting": "Signing in...",
     "redirecting": "Opening the page...",
+    "sendingCode": "Sending a verification code...",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "No account yet?",
+    "registerLink": "Sign up",
+    "google": "Sign in with Google",
     "errors": {
-      "emailRequired": "Enter the email you registered with.",
-      "emailFormat": "Enter a valid email, e.g. name@example.com.",
-      "passwordRequired": "Enter your password.",
       "invalidCredentials": "Incorrect email or password. Check them and sign in again.",
-      "failed": "Could not sign in. Check your connection and try again."
+      "failed": "Could not sign in. Check your connection and try again.",
+      "googleFailed": "Could not sign in with Google. Try again, or sign in with your email and password.",
+      "sendCodeFailed": "This account's email is not verified yet, and the verification code could not be sent. Check your connection and sign in again."
     }
   },
   "AdminUi": {
@@ -874,6 +880,377 @@
       "PARTIALLY_PAID": "Partly paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    }
+  },
+  "Register": {
+    "title": "Sign up",
+    "loading": "Loading the sign-up form",
+    "fullName": "Full name",
+    "email": "Email",
+    "emailHelper": "Used to sign in and to receive your tickets.",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "terms": "I agree to the Tickeasy <terms>Terms of use</terms> and <privacy>Personal data policy</privacy>.",
+    "newTab": "(opens in a new tab)",
+    "submit": "Sign up",
+    "submitting": "Creating your account...",
+    "google": "Sign up with Google",
+    "hasAccount": "Already have an account?",
+    "loginLink": "Sign in",
+    "errors": {
+      "emailTaken": "{email} already has a Tickeasy account.",
+      "emailTakenAction": "Sign in with this email",
+      "emailTakenField": "Use another email to sign up, or sign in with this one.",
+      "failed": "Could not create the account. Check your connection and try again.",
+      "googleFailed": "Could not sign up with Google. Try again, or sign up with your email and a password."
+    }
+  },
+  "EmailVerification": {
+    "title": "Verify your email",
+    "description": "Enter the {length}-digit code just sent to {email}. The code is valid for {minutes} minutes.",
+    "spamHint": "No email? Check your Spam or Promotions folder.",
+    "unverifiedNotice": "This account is not active yet because its email is not verified. Enter the code just sent to your email to activate it.",
+    "submit": "Verify",
+    "submitting": "Checking the code...",
+    "success": "Your account is active. Opening the page...",
+    "changeEmail": "Change sign-up email",
+    "backToLogin": "Back to sign in"
+  },
+  "ForgotPassword": {
+    "title": "Forgot password",
+    "loading": "Loading the form",
+    "description": "Enter the email of your account. Tickeasy sends a verification code to it so you can set a new password.",
+    "email": "Email",
+    "submit": "Send verification code",
+    "submitting": "Sending the code...",
+    "backToLogin": "Back to sign in",
+    "resetTitle": "Reset password",
+    "resetDescription": "If {email} belongs to a Tickeasy account, a {length}-digit code has been sent to it. The code is valid for {minutes} minutes.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "resetSubmit": "Reset password",
+    "resetSubmitting": "Resetting your password...",
+    "changeEmail": "Change email",
+    "doneTitle": "Password reset",
+    "doneBody": "Your new password is now in effect.",
+    "sessionsRevoked": "Your account has been signed out on every other device and browser. Sign in there again with the new password.",
+    "doneAction": "Sign in",
+    "errors": {
+      "requestFailed": "Could not send the verification code. Check your connection and try again.",
+      "resetFailed": "Could not reset the password. Check your connection and try again."
+    }
+  },
+  "Auth": {
+    "or": "or",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "googleRedirecting": "Opening Google...",
+    "passwordPolicy": "At least {min} characters, with both letters and digits.",
+    "strength": {
+      "label": "Password strength:",
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong"
+    },
+    "otp": {
+      "label": "Verification code",
+      "digit": "Digit {index} of {length}",
+      "resendIn": "Resend code in {seconds} seconds",
+      "resend": "Resend code",
+      "resending": "Resending the code...",
+      "resent": "A new code has been sent to {email}.",
+      "resendFailed": "Could not resend the code. Check your connection and try again.",
+      "errors": {
+        "invalid": "Incorrect code. Check your email and enter it again.",
+        "invalidWithAttempts": "Incorrect code. {count, plural, one {# attempt} other {# attempts}} left.",
+        "expired": "This code has expired. Resend the code to get a new one.",
+        "attemptsExceeded": "Too many incorrect codes. Resend the code to get a new one.",
+        "failed": "Could not check the code. Check your connection and try again."
+      }
+    },
+    "captcha": {
+      "title": "Security check",
+      "notice": "We need one more check before signing you in. Complete the check below, then sign in again.",
+      "required": "Complete the security check before signing in.",
+      "mockLabel": "I am not a robot (simulated CAPTCHA)",
+      "verifying": "Checking...",
+      "verified": "Checked. Select Sign in to continue.",
+      "unavailable": "The security check is not available right now. Try again in a few minutes or contact support."
+    },
+    "errors": {
+      "emailRequired": "Enter your email.",
+      "emailFormat": "Enter a valid email, e.g. name@example.com.",
+      "emailTooLong": "This email is too long. Check the address.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "Use at least {min} characters.",
+      "passwordTooLong": "Use at most {max} characters.",
+      "passwordLetterAndDigit": "Use both letters and digits.",
+      "confirmPasswordRequired": "Enter the password again.",
+      "passwordMismatch": "The passwords do not match. Enter the same password twice.",
+      "fullNameRequired": "Enter your full name.",
+      "fullNameTooLong": "Use at most {max} characters.",
+      "termsRequired": "Agree to the Terms of use and the Personal data policy to sign up.",
+      "codeIncomplete": "Enter all {length} digits of the code."
+    }
+  },
+  "WaitingRoom": {
+    "eyebrow": "Virtual waiting room",
+    "sessionLabel": "Session",
+    "joining": "Joining the queue",
+    "joiningRetry": "Could not reach the queue yet. Retrying...",
+    "positionHeading": "Your place in the queue",
+    "peopleAhead": "{count, plural, one {person ahead of you} other {people ahead of you}}",
+    "nextInLine": "You are next in line",
+    "progressLabel": "Queue progress",
+    "progressValue": "{percent} of the queue passed",
+    "etaLabel": "Estimated wait",
+    "eta": {
+      "unknown": "Calculating",
+      "lessThanMinute": "Less than 1 minute",
+      "minutes": "About {minutes, plural, one {# minute} other {# minutes}}",
+      "hours": "About {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
+      "hoursOnly": "About {hours, plural, one {# hour} other {# hours}}"
+    },
+    "keepOpen": "Keep this page open. Reloading the page may cost you your place.",
+    "autoRefresh": "Your place and the estimated wait update every {seconds} seconds.",
+    "announcePosition": "{count, plural, one {# person ahead of you} other {# people ahead of you}}. Estimated wait: {eta}.",
+    "announceNextInLine": "You are next in line. Estimated wait: {eta}.",
+    "reconnecting": {
+      "title": "Connection lost. Reconnecting...",
+      "body": "Your place is still held. The position below is the last update."
+    },
+    "reconnected": "Reconnected. You still hold your place in the queue.",
+    "admitted": {
+      "title": "It is your turn",
+      "body": "Opening ticket selection...",
+      "continue": "Choose tickets"
+    },
+    "closed": {
+      "SOLD_OUT": {
+        "title": "This session is sold out",
+        "body": "Tickets for this session sold out while you were waiting. See the other sessions on the event page."
+      },
+      "SALE_PAUSED": {
+        "title": "Sales are paused",
+        "body": "The organizer has just paused ticket sales. Check the event page to see when sales reopen."
+      }
+    },
+    "backToEvent": "Back to the event",
+    "otherTab": {
+      "title": "The queue is open in another tab",
+      "body": "Only one tab can hold your place. Keep waiting in the other tab, or move your place to this tab.",
+      "takeOver": "Hold my place in this tab"
+    },
+    "lost": {
+      "title": "You lost your place in the queue",
+      "body": "Your previous place expired because the page was closed or reloaded. Join the queue again to continue; your new place will be at the back.",
+      "rejoin": "Join the queue again",
+      "rejoining": "Joining the queue again..."
+    },
+    "failed": {
+      "title": "Could not reach the queue",
+      "body": "The system is not responding. Check your network connection and try again.",
+      "retry": "Try again",
+      "retrying": "Trying again..."
+    },
+    "notFound": {
+      "title": "Session not found",
+      "body": "This session does not exist or has been removed. Find another event on the home page."
+    },
+    "backHome": "Back to home"
+  },
+  "Booking": {
+    "steps": {
+      "label": "Booking steps",
+      "tickets": "Tickets",
+      "details": "Details",
+      "payment": "Payment",
+      "done": "done"
+    },
+    "header": {
+      "sessionLabel": "Session",
+      "changeSession": "Change session"
+    },
+    "loading": "Loading booking details",
+    "loadError": "Booking details could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "retrying": "Trying again...",
+    "backToEvent": "Back to event",
+    "backHome": "Back to home",
+    "myTickets": "View my tickets",
+    "notFound": {
+      "title": "Session not found",
+      "body": "This session does not exist or was removed. Find another event on the home page."
+    },
+    "notice": {
+      "CANCELLED": {
+        "title": "This session was cancelled",
+        "body": "Tickets for this session cannot be booked. See the other sessions on the event page."
+      },
+      "ENDED": {
+        "title": "This session has already taken place",
+        "body": "Tickets for this session are no longer sold. See the other sessions on the event page."
+      },
+      "SALE_PAUSED": {
+        "title": "Sales are paused",
+        "body": "The organizer has paused ticket sales. Follow the event page to know when sales resume."
+      },
+      "SALE_PAUSED_NOW": {
+        "title": "The organizer just paused sales",
+        "body": "Your tickets were not held. Follow the event page to know when sales resume."
+      },
+      "SOLD_OUT": {
+        "title": "This session is sold out",
+        "body": "Every ticket class of this session is sold out. See the other sessions on the event page."
+      },
+      "LIMIT_REACHED": {
+        "title": "You have bought the maximum number of tickets",
+        "body": "Each account can buy up to {max} tickets for this event and you have bought {purchased}."
+      }
+    },
+    "classes": {
+      "heading": "Ticket classes",
+      "accountLimit": "Up to {max} tickets per account for this event.",
+      "purchased": "{allowance, plural, one {You have bought {purchased} tickets, so you can choose # more.} other {You have bought {purchased} tickets, so you can choose # more.}}",
+      "state": {
+        "SOLD_OUT": "Sold out",
+        "NOT_OPEN": "Not on sale yet",
+        "SALE_ENDED": "Sales ended"
+      },
+      "opensAt": "On sale at {time}, {date}",
+      "chooseSeats": "Choose seats",
+      "seatsPicked": "{count, plural, one {# seat chosen} other {# seats chosen}}",
+      "limit": {
+        "REMAINING": "{count, plural, one {Only # ticket left} other {Only # tickets left}}",
+        "MAX_PER_ORDER": "{count, plural, one {Up to # ticket of this class per order} other {Up to # tickets of this class per order}}",
+        "ACCOUNT": "{count, plural, one {Up to # ticket per account} other {Up to # tickets per account}}",
+        "ACCOUNT_PURCHASED": "Up to {max} tickets per account, you have bought {purchased}"
+      }
+    },
+    "stepper": {
+      "label": "Number of {name} tickets",
+      "decrease": "Remove 1 {name} ticket",
+      "increase": "Add 1 {name} ticket"
+    },
+    "seats": {
+      "heading": "Choose seats",
+      "modeLabel": "How to choose seats",
+      "modeMap": "Map",
+      "modeList": "List",
+      "listHint": "List mode works with a keyboard and screen readers.",
+      "legendLabel": "Seat status legend",
+      "legend": {
+        "available": "Available",
+        "selected": "Selected",
+        "unavailable": "Unavailable",
+        "orphan": "Single empty seat"
+      },
+      "stage": "Stage",
+      "overviewLabel": "Overview map: {zones}. Choose a zone in the list below.",
+      "zonesHeading": "Zones",
+      "zoneSeatsLeft": "{count, plural, =0 {No seats left} one {# seat left} other {# seats left}}",
+      "zoneTicketsLeft": "{count, plural, =0 {Sold out} one {# ticket left} other {# tickets left}}",
+      "gaZoneHint": "Unnumbered tickets, choose the quantity under Ticket classes",
+      "openZone": "View seats",
+      "allZones": "All zones",
+      "zoneHeading": "Zone {name}",
+      "mapLabel": "Seat map of zone {zone}: {available} of {total} seats available. Use List mode to choose seats with a keyboard.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetZoom": "Fit to frame",
+      "panHint": "Drag to move the map. Pinch, or hold Ctrl and scroll, to zoom.",
+      "loading": "Loading the seat map",
+      "loadError": "Seats of this zone could not be loaded. Check your connection and try again.",
+      "autoRefresh": "Seat status refreshes every {seconds} seconds.",
+      "tableCaption": "Seats in zone {zone}",
+      "column": {
+        "seat": "Seat",
+        "row": "Row",
+        "price": "Price",
+        "status": "Status"
+      },
+      "seatName": "Seat {label}",
+      "orphan": "A single seat cannot be left empty: seat {labels}",
+      "taken": "Seat {labels} was just taken. Please choose another seat.",
+      "selectedHeading": "Selected seats",
+      "selectedEmpty": "No seats selected.",
+      "removeSeat": "Remove seat {label}",
+      "remove": "Remove"
+    },
+    "summary": {
+      "heading": "Order summary",
+      "empty": "No tickets selected.",
+      "seat": "Seat {label}",
+      "quantity": "{quantity} × {price}",
+      "subtotal": "Subtotal",
+      "totalNote": "Group discounts, vouchers and the total are confirmed in the Details step.",
+      "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
+      "open": "Show order summary",
+      "close": "Close order summary"
+    },
+    "hold": {
+      "submit": "Hold and continue",
+      "submitting": "Holding...",
+      "issue": {
+        "EMPTY": "Choose at least 1 ticket",
+        "CLASS_CLOSED": "{className} is no longer on sale. Remove these tickets to continue.",
+        "OVER_REMAINING": "{remaining, plural, =0 {{className} is sold out. Remove these tickets to continue.} one {Only # {className} ticket is left. Lower the quantity to continue.} other {Only # {className} tickets are left. Lower the quantity to continue.}}",
+        "OVER_ACCOUNT": "{allowed, plural, =0 {You have bought the maximum number of tickets for this event.} one {You can buy # more ticket for this event. Remove {excess} to continue.} other {You can buy # more tickets for this event. Remove {excess} to continue.}}"
+      },
+      "failure": {
+        "soldOut": "{remaining, plural, =0 {{className} just sold out and was removed from your order. Please choose another class.} one {Only # {className} ticket is left, so the quantity was lowered. Hold again to continue.} other {Only # {className} tickets are left, so the quantity was lowered. Hold again to continue.}}",
+        "accountLimit": "Your account already has {purchased} tickets for this event, out of {max}. Lower the quantity and hold again.",
+        "orphanSeat": "A single seat cannot be left empty. Choose your seats again and hold again.",
+        "activeReservation": "You already hold tickets for this event in another booking.",
+        "network": "We could not reach the system, so your tickets were not held. Check your connection and hold again.",
+        "unknown": "The system could not hold your tickets. Nothing was held, please try again."
+      }
+    },
+    "timer": {
+      "label": "Holding your tickets",
+      "remaining": "Time left",
+      "cancel": "Cancel hold",
+      "announce": "{minutes, plural, one {# minute left on your hold.} other {# minutes left on your hold.}}"
+    },
+    "expired": {
+      "title": "Your hold has expired",
+      "body": "The tickets you held were released to other buyers. Choose tickets again to continue.",
+      "action": "Choose tickets again"
+    },
+    "released": {
+      "title": "Your hold has ended",
+      "body": "The tickets you held were released, possibly because you cancelled in another tab. Choose tickets again to continue."
+    },
+    "cancelDialog": {
+      "title": "Cancel your hold?",
+      "body": "The tickets you hold will be released to other buyers right away.",
+      "confirm": "Cancel hold",
+      "confirming": "Cancelling hold...",
+      "keep": "Keep my hold",
+      "failed": "The hold could not be cancelled. Check your connection and try again."
+    },
+    "leaveDialog": {
+      "title": "Leave booking?",
+      "body": "Your tickets stay held until the timer ends. If you do not come back to finish booking, they will be released.",
+      "stay": "Continue booking",
+      "leave": "Leave page"
+    },
+    "activeDialog": {
+      "title": "You are holding tickets for this event",
+      "bodySameSession": "You have {time} left to finish booking the tickets you hold for this session. Continue that booking, or cancel it to choose again.",
+      "bodyOtherSession": "You have {time} left to finish booking the tickets you hold for another session of this event. Continue that booking, or cancel it to choose again.",
+      "continue": "Continue that booking",
+      "cancel": "Cancel and choose again",
+      "cancelling": "Cancelling hold...",
+      "failed": "The hold could not be cancelled. Check your connection and try again."
+    },
+    "details": {
+      "title": "Ticket recipient details",
+      "body": "This step is under construction. Your tickets stay held for the time shown on the countdown bar.",
+      "back": "Back to tickets",
+      "noHoldTitle": "You are not holding tickets for this session",
+      "noHoldBody": "Choose tickets and hold them before entering recipient details.",
+      "noHoldAction": "Choose tickets"
     }
   }
 }

@@ -1,0 +1,119 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { OutcomeMessage } from "@/components/feedback/outcome-message";
+import { Container } from "@/components/layout/container";
+import { Button } from "@/components/ui/button";
+import { bookingFlowPrefix, bookingTicketsPath } from "@/config/routes";
+import { useBookingHold, type BookingHold } from "@/hooks/use-booking-hold";
+import { useBookingStoreHydrated } from "@/hooks/use-booking-store-hydrated";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { useRouter } from "@/i18n/navigation";
+import { BookingDialog } from "./booking-dialog";
+import { BookingSkeleton } from "./booking-skeleton";
+import { BookingSteps, type BookingStep } from "./booking-steps";
+import { HoldTimerBar } from "./hold-timer-bar";
+
+const BookingHoldContext = createContext<BookingHold | null>(null);
+
+/** Hold of the current booking flow, for steps rendered inside `BookingShell`. */
+export function useBookingFlowHold(): BookingHold {
+  const hold = useContext(BookingHoldContext);
+  if (!hold) throw new Error("useBookingFlowHold must be used inside BookingShell");
+  return hold;
+}
+
+interface BookingShellProps {
+  sessionId: string;
+  step: BookingStep;
+  children: ReactNode;
+}
+
+/**
+ * Frame shared by booking steps 1 to 3: step indicator, the hold countdown under the header, the
+ * leave confirmation and "Hủy giữ chỗ". When the hold runs out the page content is replaced by
+ * "Hết thời gian giữ chỗ" and "Chọn lại vé" (DESIGN.md `hold-timer`). Children render only once
+ * the stored flow is read back, so a reload never shows an empty selection first.
+ */
+export function BookingShell({ sessionId, step, children }: BookingShellProps) {
+  const t = useTranslations("Booking");
+  const router = useRouter();
+  const isHydrated = useBookingStoreHydrated();
+  const hold = useBookingHold(sessionId);
+  const { state } = hold;
+  const isHolding = state.kind === "active";
+  const guard = useLeaveGuard(isHolding, bookingFlowPrefix(sessionId));
+  const [isCancelOpen, setCancelOpen] = useState(false);
+  const isOver = state.kind === "expired" || state.kind === "released";
+  const overKey = state.kind === "released" ? "released" : "expired";
+
+  const chooseAgain = () => {
+    hold.forget();
+    if (step !== "tickets") router.push(bookingTicketsPath(sessionId));
+  };
+
+  const cancelHold = async () => {
+    if (!(await hold.release())) return;
+    setCancelOpen(false);
+    if (step !== "tickets") router.push(bookingTicketsPath(sessionId));
+  };
+
+  let content: ReactNode = children;
+  if (!isHydrated) content = <BookingSkeleton />;
+  else if (isOver) {
+    content = (
+      <OutcomeMessage
+        headingLevel={1}
+        title={t(`${overKey}.title`)}
+        body={t(`${overKey}.body`)}
+        actions={
+          <Button onClick={chooseAgain} className="w-full sm:w-auto">
+            {t("expired.action")}
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <BookingHoldContext.Provider value={hold}>
+      {isHolding && <HoldTimerBar deadline={state.deadline} onCancel={() => setCancelOpen(true)} />}
+      <Container className="flex flex-col gap-xl py-xl md:gap-2xl md:py-2xl">
+        <BookingSteps current={step} />
+        {content}
+      </Container>
+      {/* The timer bar announces the 5 and 1 minute marks; the end of the hold is read here. */}
+      <p role="status" aria-live="assertive" aria-atomic="true" className="sr-only">
+        {isOver ? t(`${overKey}.title`) : ""}
+      </p>
+
+      <BookingDialog
+        isOpen={isCancelOpen && isHolding}
+        title={t("cancelDialog.title")}
+        primaryLabel={t("cancelDialog.keep")}
+        onPrimary={() => setCancelOpen(false)}
+        secondaryLabel={t("cancelDialog.confirm")}
+        onSecondary={() => void cancelHold()}
+        isSecondaryPending={hold.isReleasing}
+        secondaryPendingLabel={t("cancelDialog.confirming")}
+        errorMessage={hold.releaseFailed ? t("cancelDialog.failed") : null}
+        onDismiss={() => setCancelOpen(false)}
+      >
+        <p className="text-body-md text-ink">{t("cancelDialog.body")}</p>
+      </BookingDialog>
+
+      <BookingDialog
+        isOpen={guard.pendingHref !== null}
+        title={t("leaveDialog.title")}
+        primaryLabel={t("leaveDialog.stay")}
+        onPrimary={guard.stay}
+        secondaryLabel={t("leaveDialog.leave")}
+        onSecondary={guard.confirmLeave}
+        onDismiss={guard.stay}
+      >
+        <p className="text-body-md text-ink">{t("leaveDialog.body")}</p>
+      </BookingDialog>
+    </BookingHoldContext.Provider>
+  );
+}
