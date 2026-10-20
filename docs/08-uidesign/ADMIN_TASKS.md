@@ -92,15 +92,15 @@
 
 ## TASK 03 - SCREEN VIỆC CẦN XỬ LÝ (TRANG MẶC ĐỊNH)
 
-- [ ] **1. Ba bảng ngắn xếp dọc**
-  - [ ] Hồ sơ ban tổ chức và thay đổi pháp lý chờ duyệt
-  - [ ] Sự kiện mới và thay đổi quan trọng chờ duyệt
-  - [ ] Quyết toán cần xử lý: đã tính chưa duyệt chốt, gần hạn giải ngân D+15
-  - [ ] Mỗi bảng tối đa 10 dòng, sắp quá hạn lên đầu, liên kết "Xem tất cả 27"
-  - [ ] Bảng rỗng: một câu ("Không còn hồ sơ chờ duyệt")
+- [x] **1. Ba bảng ngắn xếp dọc**
+  - [x] Hồ sơ ban tổ chức và thay đổi pháp lý chờ duyệt
+  - [x] Sự kiện mới và thay đổi quan trọng chờ duyệt
+  - [x] Quyết toán cần xử lý: đã tính chưa duyệt chốt, gần hạn giải ngân D+15
+  - [x] Mỗi bảng tối đa 10 dòng, sắp quá hạn lên đầu, liên kết "Xem tất cả 27"
+  - [x] Bảng rỗng: một câu ("Không còn hồ sơ chờ duyệt")
 
-- [ ] **2. Nội dung**
-  - [ ] Không lời chào, không biểu đồ, không thẻ chỉ số
+- [x] **2. Nội dung**
+  - [x] Không lời chào, không biểu đồ, không thẻ chỉ số
 
 ---
 

@@ -678,6 +678,55 @@
     "retry": "Try again",
     "retrying": "Trying again..."
   },
+  "AdminInbox": {
+    "viewAll": "View all {count, number}",
+    "organizerPanel": {
+      "title": "Organizer applications & legal changes awaiting review",
+      "empty": "No applications pending review."
+    },
+    "organizerTable": {
+      "caption": "Organizer applications and legal changes awaiting review",
+      "legalName": "Legal name",
+      "type": "Type",
+      "individual": "Individual",
+      "business": "Business",
+      "requestType": "Request",
+      "requestNew": "New application",
+      "requestLegal": "Legal change",
+      "requestBank": "Bank account change",
+      "submittedAt": "Submitted",
+      "sla": "SLA deadline",
+      "status": "Status"
+    },
+    "eventPanel": {
+      "title": "New events & important changes awaiting review",
+      "empty": "No events pending review."
+    },
+    "eventTable": {
+      "caption": "New events and important changes awaiting review",
+      "eventName": "Event",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "newEvent": "New event",
+      "importantChange": "Important change",
+      "nearestShow": "Next show",
+      "status": "Status",
+      "statusSubmitted": "Awaiting review",
+      "statusReviewing": "In review"
+    },
+    "settlementPanel": {
+      "title": "Settlements requiring action",
+      "empty": "No settlements requiring action."
+    },
+    "settlementTable": {
+      "caption": "Settlements requiring action",
+      "eventName": "Event",
+      "organizer": "Organizer",
+      "netRevenue": "Net revenue",
+      "payoutDue": "Payout deadline",
+      "status": "Status"
+    }
+  },
   "AdminPages": {
     "inbox": "Work queue",
     "organizerApplications": "Organizer applications",

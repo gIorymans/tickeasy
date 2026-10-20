@@ -678,6 +678,55 @@
     "retry": "Thử lại",
     "retrying": "Đang thử lại..."
   },
+  "AdminInbox": {
+    "viewAll": "Xem tất cả {count, number}",
+    "organizerPanel": {
+      "title": "Hồ sơ ban tổ chức & thay đổi pháp lý chờ duyệt",
+      "empty": "Không còn hồ sơ chờ duyệt."
+    },
+    "organizerTable": {
+      "caption": "Hồ sơ ban tổ chức và thay đổi pháp lý chờ duyệt",
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "individual": "Cá nhân",
+      "business": "Doanh nghiệp",
+      "requestType": "Yêu cầu",
+      "requestNew": "Hồ sơ mới",
+      "requestLegal": "Thay đổi pháp lý",
+      "requestBank": "Đổi tài khoản nhận tiền",
+      "submittedAt": "Ngày nộp",
+      "sla": "Hạn SLA",
+      "status": "Trạng thái"
+    },
+    "eventPanel": {
+      "title": "Sự kiện mới & thay đổi quan trọng chờ duyệt",
+      "empty": "Không còn sự kiện chờ duyệt."
+    },
+    "eventTable": {
+      "caption": "Sự kiện mới và thay đổi quan trọng chờ duyệt",
+      "eventName": "Tên sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "newEvent": "Sự kiện mới",
+      "importantChange": "Thay đổi quan trọng",
+      "nearestShow": "Suất diễn gần nhất",
+      "status": "Trạng thái",
+      "statusSubmitted": "Chờ duyệt",
+      "statusReviewing": "Đang xem xét"
+    },
+    "settlementPanel": {
+      "title": "Quyết toán cần xử lý",
+      "empty": "Không có quyết toán nào cần xử lý."
+    },
+    "settlementTable": {
+      "caption": "Quyết toán cần xử lý",
+      "eventName": "Sự kiện",
+      "organizer": "Ban tổ chức",
+      "netRevenue": "Doanh thu ròng",
+      "payoutDue": "Hạn giải ngân",
+      "status": "Trạng thái"
+    }
+  },
   "AdminPages": {
     "inbox": "Việc cần xử lý",
     "organizerApplications": "Hồ sơ ban tổ chức",
