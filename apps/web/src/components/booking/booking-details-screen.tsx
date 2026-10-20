@@ -26,12 +26,11 @@ import { PriceBreakdown } from "./price-breakdown";
 import { RecipientForm } from "./recipient-form";
 import { RefundPolicyBrief } from "./refund-policy-brief";
 import { BarSummaryButton, StickyBottomBar } from "./sticky-bottom-bar";
+import { MobileSummaryAnchor, StickySummaryAside, SUMMARY_DESKTOP_QUERY, useSummaryAnchor } from "./summary-layout";
 import { FreeOrderNote, VoucherField } from "./voucher-field";
 
 const RECIPIENT_FORM_ID = "recipient-form";
 const MOBILE_SUMMARY_ID = "checkout-summary";
-/** Same breakpoint as Tailwind `lg`, where the summary moves to the right column. */
-const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /** Step 2 once the checkout and the account are loaded. */
 function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Account | null }) {
@@ -39,12 +38,12 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
   const tSummary = useTranslations("Booking.summary");
   const router = useRouter();
   const { formatPrice } = useEventFormatters();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isDesktop = useMediaQuery(SUMMARY_DESKTOP_QUERY);
   const voucher = useVoucher(checkout.reservationId);
   const proceed = useContinueToPayment(checkout.reservationId, () => router.push(bookingPaymentPath(checkout.sessionId)));
   const requiresIdCard = checkout.event.isIdentityCheckRequired;
   const failureRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLDivElement>(null);
+  const summaryAnchor = useSummaryAnchor();
 
   const failureMessage = proceed.failure ? t(`continueFailure.${proceed.failure.kind}`) : null;
   const action: ContinueActionState = {
@@ -61,11 +60,6 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
 
   const submit = (values: RecipientFormValues) =>
     proceed.submit({ recipient: recipientFromForm(values, requiresIdCard), updateProfile: values.updateProfile });
-
-  const showSummary = () => {
-    summaryRef.current?.scrollIntoView({ block: "start" });
-    summaryRef.current?.focus({ preventScroll: true });
-  };
 
   const summary = (headingId: string, footer?: ReactNode) => (
     <OrderSummary
@@ -111,14 +105,9 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
             </div>
           )}
           {!isDesktop && (
-            <div
-              id={MOBILE_SUMMARY_ID}
-              ref={summaryRef}
-              tabIndex={-1}
-              className="scroll-mt-[calc(var(--spacing-4xl)+56px+var(--spacing-md))] outline-none"
-            >
+            <MobileSummaryAnchor id={MOBILE_SUMMARY_ID} anchorRef={summaryAnchor.ref}>
               {summary("order-summary-heading")}
-            </div>
+            </MobileSummaryAnchor>
           )}
           <RefundPolicyBrief policy={checkout.event.refundPolicy} eventSlug={checkout.event.slug} />
           <ButtonLink href={bookingTicketsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
@@ -126,14 +115,7 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
           </ButtonLink>
         </div>
         {isDesktop && (
-          <aside className="lg:col-span-4">
-            {/* Sticks below the header and the hold timer; scrolls on its own when taller than the
-                window so "Tiếp tục" stays reachable. The outer half of each stub notch is clipped:
-                it has the page colour anyway. */}
-            <div className="sticky top-[calc(var(--spacing-4xl)+56px+var(--spacing-xl))] max-h-[calc(100dvh-var(--spacing-4xl)-56px-var(--spacing-xl)*2)] overflow-x-hidden overflow-y-auto">
-              {summary("order-summary-heading", <ContinueActionPanel action={action} />)}
-            </div>
-          </aside>
+          <StickySummaryAside>{summary("order-summary-heading", <ContinueActionPanel action={action} />)}</StickySummaryAside>
         )}
       </div>
       {!isDesktop && (
@@ -145,7 +127,7 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
             srLabel={tSummary("open")}
             direction="down"
             aria-controls={MOBILE_SUMMARY_ID}
-            onClick={showSummary}
+            onClick={summaryAnchor.show}
           />
           <ContinueButton action={action} className="shrink-0" />
         </StickyBottomBar>

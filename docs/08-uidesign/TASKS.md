@@ -249,19 +249,19 @@
 
 ## TASK 09 - SCREEN BOOKING STEP 3 - THANH TOÁN
 
-- [ ] **1. Xác nhận đơn**
-  - [ ] Tóm tắt đơn hàng cuối cùng và thông tin người nhận vé, có link sửa về bước 2
-  - [ ] Chấp thuận điều khoản mua vé và chính sách hoàn vé của sự kiện
+- [x] **1. Xác nhận đơn**
+  - [x] Tóm tắt đơn hàng cuối cùng và thông tin người nhận vé, có link sửa về bước 2
+  - [x] Chấp thuận điều khoản mua vé và chính sách hoàn vé của sự kiện
 
-- [ ] **2. Phương thức thanh toán**
-  - [ ] Danh sách phương thức lấy từ API (chỉ phương thức đang bật)
-  - [ ] Nút "Thanh toán bằng MoMo", trạng thái "Đang tạo thanh toán...", chống bấm lặp
-  - [ ] Tạo đơn kèm idempotency key để bấm lặp hoặc mạng chập chờn không tạo giao dịch trùng
-  - [ ] Chuyển hướng sang trang thanh toán MoMo; thanh đếm ngược dừng hiển thị khi đã chuyển
+- [x] **2. Phương thức thanh toán**
+  - [x] Danh sách phương thức lấy từ API (chỉ phương thức đang bật)
+  - [x] Nút "Thanh toán bằng MoMo", trạng thái "Đang tạo thanh toán...", chống bấm lặp
+  - [x] Tạo đơn kèm idempotency key để bấm lặp hoặc mạng chập chờn không tạo giao dịch trùng
+  - [x] Chuyển hướng sang trang thanh toán MoMo; thanh đếm ngược dừng hiển thị khi đã chuyển
 
-- [ ] **3. Lỗi trước khi chuyển sang MoMo**
-  - [ ] Giữ chỗ vừa hết hạn, giá hoặc mã giảm giá thay đổi, sự kiện bị hủy: báo rõ và hướng dẫn chọn lại
-  - [ ] Không tạo được giao dịch: cho thử lại trong thời gian giữ chỗ
+- [x] **3. Lỗi trước khi chuyển sang MoMo**
+  - [x] Giữ chỗ vừa hết hạn, giá hoặc mã giảm giá thay đổi, sự kiện bị hủy: báo rõ và hướng dẫn chọn lại
+  - [x] Không tạo được giao dịch: cho thử lại trong thời gian giữ chỗ
 
 ---
 

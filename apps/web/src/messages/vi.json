@@ -1329,10 +1329,46 @@
       "newTab": "(mở trong thẻ mới)"
     },
     "payment": {
-      "title": "Thanh toán",
-      "body": "Bước thanh toán đang được xây dựng. Vé của bạn vẫn được giữ theo thời gian trên thanh đếm ngược.",
+      "noHoldBody": "Chọn vé và giữ chỗ trước khi thanh toán.",
       "back": "Quay lại bước Thông tin",
-      "noHoldBody": "Chọn vé và giữ chỗ trước khi thanh toán."
+      "recipientHeading": "Người nhận vé",
+      "edit": "Sửa",
+      "editRecipient": "Sửa thông tin người nhận vé",
+      "recipientMissing": "Chưa có thông tin người nhận vé. Nhập ở bước Thông tin trước khi thanh toán.",
+      "enterRecipient": "Nhập thông tin người nhận vé",
+      "changeVoucher": "Đổi mã giảm giá",
+      "addVoucher": "Thêm mã giảm giá",
+      "methodsHeading": "Phương thức thanh toán",
+      "methodsLoading": "Đang tải phương thức thanh toán...",
+      "methodsError": "Chưa tải được phương thức thanh toán. Vé của bạn vẫn đang được giữ. Kiểm tra kết nối mạng rồi thử lại.",
+      "methodsEmpty": "Hiện chưa có phương thức thanh toán nào khả dụng. Vé của bạn vẫn đang được giữ, thử lại sau ít phút.",
+      "noMethod": "Chưa có phương thức thanh toán để chọn",
+      "terms": "Tôi đồng ý với <terms>điều khoản mua vé</terms> và <refund>chính sách hoàn vé của sự kiện</refund>.",
+      "termsRequired": "Đánh dấu đồng ý điều khoản mua vé và chính sách hoàn vé để thanh toán.",
+      "pay": "Thanh toán bằng {method}",
+      "payGeneric": "Thanh toán",
+      "paying": "Đang tạo thanh toán...",
+      "failure": {
+        "priceChanged": "Giá vé vừa thay đổi nên tổng thanh toán đổi từ {previous} thành {current}. Kiểm tra lại đơn hàng rồi bấm Thanh toán bằng {method} để thanh toán với giá mới, hoặc hủy giữ chỗ để chọn vé khác.",
+        "voucherInvalid": "Mã {code} không còn áp dụng được (đã hết hạn hoặc hết lượt) nên đã được gỡ khỏi đơn. Kiểm tra tổng thanh toán mới rồi thanh toán, hoặc quay lại bước Thông tin để dùng mã khác.",
+        "recipientMissing": "Nhập thông tin người nhận vé ở bước Thông tin trước khi thanh toán.",
+        "network": "Không kết nối được hệ thống nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Kiểm tra mạng rồi bấm Thanh toán bằng {method} để thử lại.",
+        "unknown": "Hệ thống chưa tạo được giao dịch thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Bấm Thanh toán bằng {method} để thử lại."
+      },
+      "holdEnded": {
+        "title": "Thời gian giữ chỗ vừa hết",
+        "body": "Chưa tạo được thanh toán vì phiên giữ chỗ đã kết thúc. Bạn chưa bị trừ tiền và vé đã được nhả cho người mua khác. Chọn lại vé để tiếp tục đặt."
+      },
+      "eventCancelled": {
+        "title": "Sự kiện đã bị hủy",
+        "body": "Ban tổ chức vừa hủy sự kiện nên không thể thanh toán. Bạn chưa bị trừ tiền và vé đang giữ đã được nhả. Tìm sự kiện khác trên trang chủ.",
+        "action": "Tìm sự kiện khác"
+      },
+      "handoff": {
+        "title": "Đang chuyển sang trang thanh toán",
+        "body": "Trang thanh toán đang mở. Nếu trang không tự mở sau vài giây, bấm Mở trang thanh toán.",
+        "open": "Mở trang thanh toán"
+      }
     }
   }
 }

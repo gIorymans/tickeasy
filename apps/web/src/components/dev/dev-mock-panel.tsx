@@ -367,7 +367,7 @@ export function DevMockPanel() {
       </section>
 
       <section className="flex flex-col gap-md">
-        <h2 className="text-headline-sm text-ink">Đặt vé bước 1 và 2: Chọn vé, Thông tin</h2>
+        <h2 className="text-headline-sm text-ink">Đặt vé bước 1 đến 3: Chọn vé, Thông tin, Thanh toán</h2>
         <p className="text-body-sm text-ink-muted">
           Chọn kịch bản rồi mở một loại sự kiện. Mỗi lần mở, giữ chỗ mock và lựa chọn đã lưu của tab được làm
           trống; các lỗi một lần (xung đột ghế, hết vé, vượt giới hạn, tạm dừng bán) chỉ xảy ra ở lần giữ chỗ
@@ -386,6 +386,11 @@ export function DevMockPanel() {
             </li>
           ))}
         </ul>
+        <p className="text-body-sm text-ink-muted">
+          Bước 3: chỉ MoMo đang bật (VNPAY đã cấu hình nhưng tắt). Thanh toán thành công mở trang MoMo giả lập, hiển
+          thị số giao dịch đã tạo cho phiên giữ chỗ để kiểm tra idempotency key. Kịch bản giữ chỗ sắp hết hạn (70
+          giây) dùng để thử hết giờ ở bước 3. Các lỗi bước 3 có ghi &quot;lần đầu&quot; chỉ xảy ra một lần mỗi lượt.
+        </p>
         <fieldset className="flex flex-col bg-surface">
           <legend className="sr-only">Kịch bản đặt vé</legend>
           {MOCK_BOOKING_SCENARIOS.map(({ scenario, label }) => (

@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 /**
  * Phones and tablets: 72px bar fixed above the tab bar (DESIGN.md Layout, booking), holding the
@@ -34,12 +35,20 @@ interface BarSummaryButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
 }
 
 /** Left part of the bar: amount and caption; tapping it shows the full order summary. */
-export function BarSummaryButton({ amount, caption, captionId, srLabel, direction, ...buttonProps }: BarSummaryButtonProps) {
+export function BarSummaryButton({
+  amount,
+  caption,
+  captionId,
+  srLabel,
+  direction,
+  className,
+  ...buttonProps
+}: BarSummaryButtonProps) {
   const Icon = direction === "up" ? ChevronUp : ChevronDown;
   return (
     <button
       type="button"
-      className="-ml-sm flex h-full min-w-0 flex-1 items-center gap-xs rounded-sm px-sm text-left"
+      className={cn("-ml-sm flex h-full min-w-0 flex-1 items-center gap-xs rounded-sm px-sm text-left", className)}
       {...buttonProps}
     >
       <span className="flex min-w-0 flex-1 flex-col">

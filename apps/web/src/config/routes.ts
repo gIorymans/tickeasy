@@ -132,7 +132,7 @@ export function bookingDetailsPath(sessionId: string): string {
 }
 
 /**
- * Booking step 3, "Thanh toán" (TASK 09). Planned route; TASK 08 only shows the hold timer there.
+ * Booking step 3, "Thanh toán" (TASK 09): confirmation, payment method and the hand-off to MoMo.
  * @param sessionId `event_sessions` id
  */
 export function bookingPaymentPath(sessionId: string): string {

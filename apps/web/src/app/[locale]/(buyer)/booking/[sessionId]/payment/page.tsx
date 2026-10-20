@@ -7,7 +7,7 @@ import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildPageMetadata("bookingPayment");
 
-/** Booking step 3 "Thanh toán": built in TASK 09; for now only the shared hold countdown. */
+/** Booking step 3 "Thanh toán" (TASK 09). */
 export default async function BookingPaymentPage() {
   await resolvePageLocale();
   return (

@@ -35,10 +35,12 @@ function recheckHoldIfGone(queryClient: QueryClient, error: unknown, reservation
 }
 
 /**
- * Step 2 data of the current hold, priced by the gateway.
+ * Step 2 and 3 data of the current hold, priced by the gateway.
  * @param reservationId hold of this tab
+ * @param refetchOnMount `"always"` on step 3, so the final summary is read again from the gateway
+ *   rather than shown from what step 2 cached
  */
-export function useCheckout(reservationId: string) {
+export function useCheckout(reservationId: string, refetchOnMount: boolean | "always" = true) {
   const locale = useLocale();
   const queryClient = useQueryClient();
 
@@ -53,6 +55,7 @@ export function useCheckout(reservationId: string) {
       }
     },
     retry: (failureCount, error) => isTransientBookingError(error) && failureCount < 2,
+    refetchOnMount,
   });
 }
 
@@ -203,7 +206,11 @@ export function useContinueToPayment(reservationId: string, onDone: () => void) 
   const mutation = useMutation({
     mutationFn: async ({ recipient, updateProfile }: ContinueInput) => {
       stageRef.current = "recipient";
-      await saveRecipient(reservationId, recipient);
+      const saved = await saveRecipient(reservationId, recipient);
+      // Step 3 shows the recipient saved on the hold, whatever the UI language of the cached copy.
+      queryClient.setQueriesData<Checkout>({ queryKey: QUERY_KEYS.checkoutOf(reservationId) }, (current) =>
+        current ? { ...current, recipient: saved } : current,
+      );
       if (!updateProfile) return;
       stageRef.current = "profile";
       await updateProfileContact({ fullName: recipient.fullName, phone: recipient.phone });
