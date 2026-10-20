@@ -19,6 +19,8 @@ export const QUERY_KEYS = {
   banks: ["banks"] as const,
   organizerContract: (locale: string) => ["organizer", "contract", locale] as const,
   unreadNotificationCount: ["notifications", "unread-count"] as const,
+  notifications: ["notifications", "list"] as const,
+  notificationList: (locale: string) => ["notifications", "list", locale] as const,
   upcomingEvents: (locale: string, cityCode: string | null) =>
     ["events", "upcoming", locale, cityCode ?? "all"] as const,
   /** @param filtersKey output of `searchFiltersKey` */
