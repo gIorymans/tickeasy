@@ -53,7 +53,7 @@ export interface UpcomingTickets {
 }
 
 /** Locale-prefixed paths of the pages the offline wallet keeps: the list and the open QR codes. */
-function walletPagePaths(ticketIds: string[]): string[] {
+export function walletPagePaths(ticketIds: string[]): string[] {
   const hrefs = [ROUTES.myTickets, ...ticketIds.map(ticketDetailPath)];
   return routing.locales.flatMap((locale) => hrefs.map((href) => getPathname({ href, locale })));
 }

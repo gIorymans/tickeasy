@@ -45,6 +45,15 @@ export const QUERY_KEYS = {
   pastTickets: ["my-tickets", "past"] as const,
   /** Snapshot of the upcoming tickets saved on this device (offline wallet). */
   ticketWallet: ["my-tickets", "wallet"] as const,
+  /** Detail of one ticket, kept in its gateway shape so both UI languages render from it. */
+  ticketDetail: (ticketId: string) => ["my-tickets", "detail", ticketId] as const,
+  /** Copy of one ticket saved on this device (offline wallet). */
+  offlineTicket: (ticketId: string) => ["my-tickets", "offline-ticket", ticketId] as const,
+  /** QR state of one ticket and, while `ACTIVE`, its key. Never persisted outside the wallet. */
+  qrCredential: (ticketId: string) => ["my-tickets", "qr-credential", ticketId] as const,
+  /** QR key of one ticket saved on this device. */
+  offlineQrKey: (ticketId: string) => ["my-tickets", "offline-qr-key", ticketId] as const,
+  cancellationQuote: (orderId: string) => ["my-tickets", "cancellation-quote", orderId] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };

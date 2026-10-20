@@ -87,7 +87,8 @@
     "bookingDetails": "Booking details",
     "bookingPayment": "Booking payment",
     "paymentResult": "Payment result",
-    "ticketDetail": "Ticket details"
+    "ticketDetail": "Ticket details",
+    "cancelTicket": "Request cancellation"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -1502,5 +1503,86 @@
     },
     "loadMore": "Show more",
     "loadingMore": "Loading more..."
+  },
+  "TicketDetail": {
+    "back": "My tickets",
+    "loading": "Loading ticket",
+    "qr": {
+      "label": "Entry QR code",
+      "imageLabel": "Ticket QR code, for the gate staff to scan",
+      "changesIn": "{seconds, plural, one {Code changes in # second} other {Code changes in # seconds}}",
+      "ticketCode": "Ticket code",
+      "offline": "You are offline. The code still works.",
+      "unreachable": "Cannot reach the server. The code still works.",
+      "offlineState": "You are offline. The ticket state is the copy saved on this device.",
+      "unreachableState": "Cannot reach the server. The ticket state is the copy saved on this device.",
+      "loading": "Opening the QR code",
+      "signFailed": "This device could not create the QR code. Reload the page or open the ticket in another browser.",
+      "error": "Could not load the QR code. Try again in a few minutes.",
+      "retry": "Try again",
+      "lockedTitle": "QR code opens at {time}, {date}",
+      "lockedBody": "The QR code is shown only within 24 hours before the show.",
+      "usedTitle": "Ticket scanned at {time}, {date}",
+      "usedTitleNoTime": "Ticket scanned",
+      "usedBody": "Each ticket admits once.",
+      "expiredTitle": "Ticket expired",
+      "expiredBody": "Check-in for the session closed before the ticket was scanned.",
+      "cancelledTitle": "Ticket cancelled",
+      "refundedTitle": "Ticket refunded",
+      "voidedBody": "The ticket can no longer be used at the gate.",
+      "missingKeyTitle": "This device has not saved the ticket's QR code",
+      "missingKeyBody": "You are offline. Connect, then open the ticket again to save the code for offline use."
+    },
+    "info": {
+      "heading": "Ticket details",
+      "session": "Session",
+      "venue": "Venue",
+      "zone": "Zone",
+      "row": "Row",
+      "seat": "Seat",
+      "gate": "Entry gate",
+      "gateNotAssigned": "Not announced yet",
+      "orderCode": "Order code",
+      "recipient": "Ticket holder",
+      "phone": "Phone",
+      "incomplete": "You are offline. The entry gate, ticket holder, gate guidance and cancellation policy show once you are online."
+    },
+    "entry": {
+      "heading": "Entry",
+      "checkinOpens": "Check-in opens at {time}, {date}",
+      "checkinCloses": "Check-in closes at {time}, {date}",
+      "instructionsHeading": "Guidance from the organizer",
+      "noInstructions": "The organizer has not sent gate guidance yet.",
+      "directions": "Directions",
+      "newTab": "(opens Google Maps in a new tab)"
+    },
+    "cancel": {
+      "heading": "Cancellation policy",
+      "request": "Request cancellation",
+      "checking": "Checking whether the ticket can be cancelled...",
+      "offline": "Connect to the internet to request a cancellation.",
+      "error": "Could not check whether the ticket can be cancelled. Try again in a few minutes.",
+      "retry": "Try again",
+      "blocked": {
+        "NON_REFUNDABLE": "This ticket cannot be cancelled: the event's policy gives no refund.",
+        "PAST_LAST_TIER": "This ticket cannot be cancelled: the last refund deadline has passed.",
+        "TICKET_CHECKED_IN": "This ticket cannot be cancelled: a ticket of the order was already scanned.",
+        "CANCELLATION_IN_PROGRESS": "A cancellation of this ticket's order is being processed.",
+        "unknown": "This ticket cannot be cancelled right now."
+      }
+    },
+    "notFound": {
+      "title": "Ticket not found",
+      "body": "No ticket matches this link. Open My tickets to pick the ticket again."
+    },
+    "forbidden": {
+      "title": "You cannot view this ticket",
+      "body": "The ticket belongs to another account. Sign in with the account that bought it to see the QR code."
+    },
+    "error": {
+      "load": "Could not load the ticket. Try again in a few minutes.",
+      "offline": "You are offline and this device has not saved this ticket. Connect, then try again.",
+      "retry": "Try again"
+    }
   }
 }

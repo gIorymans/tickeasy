@@ -59,6 +59,10 @@ export const API_PATHS = {
    * (`paymentResultPath`), whose redirect parameters are never trusted.
    */
   paymentMethods: "/api/v1/payment-methods",
+  /**
+   * Buyer cancellation (buyer-order-cancellation-flow.md 6): `GET ${orders}/{id}/cancellation-quote`
+   * tells whether the order can be cancelled now and how much would be refunded.
+   */
   orders: "/api/v1/orders",
   /**
    * "Vé của tôi" (FR26). Not yet specified in docs/03-architecture; served by mocks until the
@@ -66,7 +70,11 @@ export const API_PATHS = {
    * not over yet; `timeframe=past&page=&page_size=` pages through the others, newest first.
    */
   myTickets: "/api/v1/accounts/me/tickets",
-  /** QR credential of one ticket: `GET ${tickets}/{ticketId}/qr-credential` (dynamic-qr-flow.md 1.1). */
+  /**
+   * QR credential of one ticket: `GET ${tickets}/{ticketId}/qr-credential` (dynamic-qr-flow.md 1.1).
+   * Ticket detail (TASK 12): `GET ${tickets}/{ticketId}`, not yet specified in docs/03-architecture;
+   * served by mocks until the gateway contract exists.
+   */
   tickets: "/api/v1/tickets",
   /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
@@ -157,3 +165,12 @@ export const PAST_TICKETS_PAGE_SIZE = 10;
 
 /** How often "Vé của tôi" reads the upcoming tickets again while it stays open. */
 export const MY_TICKETS_REFRESH_MS = 5 * 60_000;
+
+/**
+ * How often the ticket detail asks the gateway for the QR state again while it stays open, so the
+ * code stops showing as soon as the ticket is scanned or voided (dynamic-qr-flow.md 1.2).
+ */
+export const QR_CREDENTIAL_REFRESH_MS = 60_000;
+
+/** Step length of the dynamic QR code when the credential does not say (dynamic-qr-flow.md 1.1). */
+export const QR_DEFAULT_STEP_SECONDS = 30;

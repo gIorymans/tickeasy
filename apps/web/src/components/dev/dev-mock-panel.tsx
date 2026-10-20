@@ -9,6 +9,7 @@ import {
   paymentResultPath,
   RETURN_URL_PARAM,
   ROUTES,
+  ticketDetailPath,
   waitingRoomPath,
 } from "@/config/routes";
 import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
@@ -28,7 +29,12 @@ import {
 } from "@/mocks/booking.mock";
 import { MOCK_VOUCHER_CODES } from "@/mocks/checkout.mock";
 import { MOCK_MOMO_OUTCOMES, seedMockPaymentResult, type MockMomoOutcome } from "@/mocks/payment.mock";
-import { MOCK_TICKETS_COOKIE, MOCK_TICKETS_SCENARIOS, type MockTicketsScenario } from "@/mocks/tickets.mock";
+import {
+  MOCK_TICKETS_COOKIE,
+  MOCK_TICKETS_SCENARIOS,
+  mockTicketDetailLinks,
+  type MockTicketsScenario,
+} from "@/mocks/tickets.mock";
 import { clearStoredBookingFlow } from "@/stores/booking-store";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
@@ -197,6 +203,13 @@ function openMyTickets(scenario: MockTicketsScenario) {
   signIn();
   writeCookie(MOCK_TICKETS_COOKIE, scenario);
   window.location.assign(ROUTES.myTickets);
+}
+
+// Signs in with the full ticket list and opens one ticket detail.
+function openTicketDetail(ticketId: string) {
+  signIn();
+  writeCookie(MOCK_TICKETS_COOKIE, "normal");
+  window.location.assign(ticketDetailPath(ticketId));
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
@@ -515,6 +528,30 @@ export function DevMockPanel() {
                   <span className="shrink-0 text-label-sm text-ink-subtle">Đang chọn</span>
                 )}
               </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Chi tiết vé và mã QR động</h2>
+        <p className="text-body-sm text-ink-muted">
+          Đăng nhập rồi mở chi tiết vé ở trạng thái đã chọn (kịch bản danh sách vé đặt về đủ loại vé). Thử offline:
+          mở vé có mã QR khi có mạng, bật chế độ Offline của DevTools rồi tải lại trang.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {mockTicketDetailLinks().map(({ ticketId, label }) => (
+            <li key={ticketId} className="border-b border-border last:border-b-0">
+              <a
+                href={ticketDetailPath(ticketId)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openTicketDetail(ticketId);
+                }}
+                className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+              >
+                {label}
+              </a>
             </li>
           ))}
         </ul>
