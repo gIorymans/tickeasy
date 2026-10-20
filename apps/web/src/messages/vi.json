@@ -87,7 +87,8 @@
     "bookingDetails": "Thông tin đặt vé",
     "bookingPayment": "Thanh toán đặt vé",
     "paymentResult": "Kết quả thanh toán",
-    "ticketDetail": "Chi tiết vé"
+    "ticketDetail": "Chi tiết vé",
+    "cancelTicket": "Yêu cầu hủy vé"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -1502,5 +1503,86 @@
     },
     "loadMore": "Xem thêm",
     "loadingMore": "Đang tải thêm..."
+  },
+  "TicketDetail": {
+    "back": "Vé của tôi",
+    "loading": "Đang tải vé",
+    "qr": {
+      "label": "Mã QR vào cổng",
+      "imageLabel": "Mã QR của vé, đưa cho nhân viên soát vé quét",
+      "changesIn": "{seconds, plural, other {Mã đổi sau # giây}}",
+      "ticketCode": "Mã vé",
+      "offline": "Bạn đang offline. Mã vẫn dùng được.",
+      "unreachable": "Chưa kết nối được máy chủ. Mã vẫn dùng được.",
+      "offlineState": "Bạn đang offline. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "unreachableState": "Chưa kết nối được máy chủ. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "loading": "Đang mở mã QR",
+      "signFailed": "Thiết bị này chưa tạo được mã QR. Tải lại trang hoặc mở vé bằng trình duyệt khác.",
+      "error": "Chưa tải được mã QR. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "lockedTitle": "Mã QR mở lúc {time}, {date}",
+      "lockedBody": "Mã QR chỉ hiển thị trong 24 giờ trước giờ diễn.",
+      "usedTitle": "Vé đã được soát lúc {time}, {date}",
+      "usedTitleNoTime": "Vé đã được soát",
+      "usedBody": "Mỗi vé chỉ vào cổng được một lần.",
+      "expiredTitle": "Vé đã hết hạn",
+      "expiredBody": "Đã qua giờ đóng soát vé của suất diễn mà vé chưa được soát.",
+      "cancelledTitle": "Vé đã bị hủy",
+      "refundedTitle": "Vé đã được hoàn tiền",
+      "voidedBody": "Vé không còn dùng được để vào cổng.",
+      "missingKeyTitle": "Thiết bị chưa lưu mã QR của vé này",
+      "missingKeyBody": "Bạn đang offline. Kết nối mạng rồi mở lại vé để lưu mã dùng khi mất mạng."
+    },
+    "info": {
+      "heading": "Thông tin vé",
+      "session": "Suất diễn",
+      "venue": "Địa điểm",
+      "zone": "Khu",
+      "row": "Hàng",
+      "seat": "Ghế",
+      "gate": "Cổng vào",
+      "gateNotAssigned": "Chưa thông báo",
+      "orderCode": "Mã đơn hàng",
+      "recipient": "Người nhận vé",
+      "phone": "Số điện thoại",
+      "incomplete": "Bạn đang offline. Cổng vào, người nhận vé, hướng dẫn vào cổng và chính sách hủy vé sẽ hiện khi có mạng."
+    },
+    "entry": {
+      "heading": "Vào cổng",
+      "checkinOpens": "Mở soát vé lúc {time}, {date}",
+      "checkinCloses": "Đóng soát vé lúc {time}, {date}",
+      "instructionsHeading": "Hướng dẫn của ban tổ chức",
+      "noInstructions": "Ban tổ chức chưa gửi hướng dẫn vào cổng.",
+      "directions": "Chỉ đường",
+      "newTab": "(mở Google Maps trong thẻ mới)"
+    },
+    "cancel": {
+      "heading": "Chính sách hủy vé",
+      "request": "Yêu cầu hủy vé",
+      "checking": "Đang kiểm tra điều kiện hủy vé...",
+      "offline": "Cần kết nối mạng để yêu cầu hủy vé.",
+      "error": "Chưa kiểm tra được điều kiện hủy vé. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "blocked": {
+        "NON_REFUNDABLE": "Vé này không hủy được vì sự kiện áp dụng chính sách không hoàn tiền.",
+        "PAST_LAST_TIER": "Vé này không hủy được vì đã qua mốc cuối cùng được hoàn tiền.",
+        "TICKET_CHECKED_IN": "Vé này không hủy được vì đơn hàng có vé đã được soát.",
+        "CANCELLATION_IN_PROGRESS": "Đơn hàng của vé đang được xử lý yêu cầu hủy.",
+        "unknown": "Vé này hiện không hủy được."
+      }
+    },
+    "notFound": {
+      "title": "Không tìm thấy vé",
+      "body": "Không có vé nào ứng với đường dẫn này. Mở Vé của tôi để chọn lại vé."
+    },
+    "forbidden": {
+      "title": "Bạn không có quyền xem vé này",
+      "body": "Vé thuộc tài khoản khác. Đăng nhập bằng tài khoản đã mua vé để xem mã QR."
+    },
+    "error": {
+      "load": "Chưa tải được vé. Thử lại sau ít phút.",
+      "offline": "Bạn đang offline và thiết bị này chưa lưu vé này. Kết nối mạng rồi thử lại.",
+      "retry": "Thử lại"
+    }
   }
 }

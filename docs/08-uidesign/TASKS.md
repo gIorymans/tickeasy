@@ -310,30 +310,30 @@
 ## TASK 12 - SCREEN TICKET DETAIL (CHI TIẾT VÉ VÀ QR ĐỘNG)
 
 
-- [ ] **1. Khung QR động**
-  - [ ] Nằm trên cùng, thấy ngay không cần cuộn; QR đen trên trắng, cạnh tối thiểu 280px trên điện thoại
-  - [ ] Sinh mã tại client từ qrKey theo chu kỳ 30 giây, đồng bộ theo serverTime; viền khung đổi màu theo bước
-  - [ ] "Mã đổi sau 12 giây" và mã vé; đổi mã tức thì, không hiệu ứng mờ
-  - [ ] Offline: "Bạn đang offline. Mã vẫn dùng được."
-  - [ ] Tăng độ sáng / giữ màn hình sáng khi đang hiển thị QR (Wake Lock API) (đề xuất)
-  - [ ] Không ghi log qrKey
+- [x] **1. Khung QR động**
+  - [x] Nằm trên cùng, thấy ngay không cần cuộn; QR đen trên trắng, cạnh tối thiểu 280px trên điện thoại
+  - [x] Sinh mã tại client từ qrKey theo chu kỳ 30 giây, đồng bộ theo serverTime; viền khung đổi màu theo bước
+  - [x] "Mã đổi sau 12 giây" và mã vé; đổi mã tức thì, không hiệu ứng mờ
+  - [x] Offline: "Bạn đang offline. Mã vẫn dùng được."
+  - [x] Tăng độ sáng / giữ màn hình sáng khi đang hiển thị QR (Wake Lock API) (đề xuất)
+  - [x] Không ghi log qrKey
 
-- [ ] **2. Trạng thái thay cho QR**
-  - [ ] LOCKED: "Mã QR mở lúc 19:30, 17/10"
-  - [ ] USED: Đã sử dụng kèm thời điểm soát vé
-  - [ ] EXPIRED: Hết hạn
-  - [ ] VOIDED: Đã hủy hoặc Đã hoàn tiền
-  - [ ] Lỗi không tìm thấy vé, không có quyền xem vé
+- [x] **2. Trạng thái thay cho QR**
+  - [x] LOCKED: "Mã QR mở lúc 19:30, 17/10"
+  - [x] USED: Đã sử dụng kèm thời điểm soát vé
+  - [x] EXPIRED: Hết hạn
+  - [x] VOIDED: Đã hủy hoặc Đã hoàn tiền
+  - [x] Lỗi không tìm thấy vé, không có quyền xem vé
 
-- [ ] **3. Thông tin vé**
-  - [ ] Suất diễn, địa điểm, hạng vé, khu, hàng, ghế, cổng vào, mã vé, mã đơn hàng (sao chép được)
-  - [ ] Tên người nhận vé, số điện thoại đã che một phần
-  - [ ] Hướng dẫn vào cổng, giờ mở soát vé
-  - [ ] Nút chỉ đường đến địa điểm (đề xuất)
+- [x] **3. Thông tin vé**
+  - [x] Suất diễn, địa điểm, hạng vé, khu, hàng, ghế, cổng vào, mã vé, mã đơn hàng (sao chép được)
+  - [x] Tên người nhận vé, số điện thoại đã che một phần
+  - [x] Hướng dẫn vào cổng, giờ mở soát vé
+  - [x] Nút chỉ đường đến địa điểm (đề xuất)
 
-- [ ] **4. Hủy vé**
-  - [ ] Chính sách hủy vé của sự kiện
-  - [ ] Nút "Yêu cầu hủy vé" chỉ hiện khi vé còn hợp lệ và chính sách cho phép; ẩn hoặc kèm lý do khi không được hủy
+- [x] **4. Hủy vé**
+  - [x] Chính sách hủy vé của sự kiện
+  - [x] Nút "Yêu cầu hủy vé" chỉ hiện khi vé còn hợp lệ và chính sách cho phép; ẩn hoặc kèm lý do khi không được hủy
 
 ---
 

@@ -87,6 +87,10 @@ export const API_ERROR_CODES = {
   otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
+  /** Ticket detail or QR credential: no ticket has this id (dynamic-qr-flow.md 1.1). */
+  ticketNotFound: "TICKET_NOT_FOUND",
+  /** Ticket detail or QR credential: the ticket belongs to another account (dynamic-qr-flow.md 1.1). */
+  ticketAccessDenied: "TICKET_ACCESS_DENIED",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
 } as const;

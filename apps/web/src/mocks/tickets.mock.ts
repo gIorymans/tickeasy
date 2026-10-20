@@ -2,8 +2,16 @@ import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import type { ApiResponse, PaginationMeta } from "@/lib/api/types";
 import type { ServerTimeMeta } from "@/types/booking";
 import type { LocalizedTextDto } from "@/types/catalog";
-import type { QrCredentialDto, TicketDto, TicketStatus } from "@/types/ticket";
+import type {
+  CancellationBlockedReason,
+  CancellationQuoteDto,
+  QrCredentialDto,
+  TicketDetailDto,
+  TicketDto,
+  TicketStatus,
+} from "@/types/ticket";
 import { findMockEventSummary } from "./catalog.mock";
+import { mockGetEventDetail } from "./event-detail.mock";
 import { mockHash } from "./seat-map.mock";
 import { readMockCookie } from "./mock-utils";
 import { assertMockSession } from "./session.mock";
@@ -21,7 +29,7 @@ export const MOCK_TICKETS_SCENARIOS: { scenario: MockTicketsScenario; label: str
   {
     scenario: "normal",
     label:
-      "Đủ loại vé: 2 đơn diễn trong 24 giờ tới, đổi giờ, đổi địa điểm, suất bị hủy (đang hoàn), sự kiện bị hủy (đã hoàn), vé đã hoàn tiền, 12 đơn đã qua",
+      "Đủ loại vé: 2 đơn diễn trong 24 giờ tới, đổi giờ, đổi địa điểm, suất bị hủy (đang hoàn), sự kiện bị hủy (đã hoàn), vé đã hoàn tiền, vé không hoàn, 12 đơn đã qua",
   },
   { scenario: "empty", label: "Chưa có vé nào" },
   { scenario: "past-only", label: "Không có vé sắp tới, chỉ có vé đã qua" },
@@ -35,6 +43,12 @@ const DAY_MS = 24 * HOUR_MS;
 const SLOW_LATENCY_MS = 3_000;
 /** Check-in closes this long after the session starts (catalog `checkinClosesAt`). */
 const CHECKIN_CLOSE_AFTER_MS = 2 * HOUR_MS;
+/** Check-in opens this long before the session starts (catalog `checkinOpensAt`). */
+const CHECKIN_OPEN_BEFORE_MS = 2 * HOUR_MS;
+/** Recipient printed on every mock ticket: the mock buyer. */
+const MOCK_RECIPIENT = { name: "Nguyễn Văn An", phone: "0901234567" };
+/** A ticket that exists but belongs to another account, to try `TICKET_ACCESS_DENIED`. */
+export const MOCK_FOREIGN_TICKET_ID = "d9b3e4c2-0000-4f30-9c32-000000000001";
 const QR_LEAD_MS = DAY_MS;
 const QR_STEP_SECONDS = 30;
 
@@ -83,6 +97,10 @@ interface MockOrder {
   /** Session time before the organizer moved it, in hours from the current hour. */
   previousStartsInH?: number;
   previousVenue?: LocalizedTextDto;
+  /** Entry gate of the order's zone; absent when the organizer has not assigned one. */
+  gate?: LocalizedTextDto;
+  /** Gate guidance published by the organizer; absent when none yet. */
+  entryInstructions?: LocalizedTextDto;
   seats: MockSeat[];
 }
 
@@ -102,6 +120,11 @@ const UPCOMING_ORDERS: MockOrder[] = [
     slug: "concert-rock-mua-thu",
     startsInH: 5,
     durationH: 3,
+    gate: text("Cổng 2 (khu đứng)", "Gate 2 (standing area)"),
+    entryInstructions: text(
+      "Xếp hàng theo lối Cổng 2 trên đường Nguyễn Du. Mở mã QR trước khi đến lượt và tăng độ sáng màn hình.\nKhông mang chai thủy tinh, đồ ăn và ô dài vào khu sự kiện.",
+      "Queue at Gate 2 on Nguyen Du Street. Open the QR code before your turn and turn up the screen brightness.\nGlass bottles, food and long umbrellas are not allowed inside.",
+    ),
     seats: [
       { className: STANDING, zone: STANDING_ZONE },
       { className: STANDING, zone: STANDING_ZONE },
@@ -112,6 +135,11 @@ const UPCOMING_ORDERS: MockOrder[] = [
     slug: "dem-nhac-trinh-cong-son-2026",
     startsInH: 20,
     previousStartsInH: 44,
+    gate: text("Cổng A", "Gate A"),
+    entryInstructions: text(
+      "Khán giả hạng VIP vào bằng Cổng A, bên trái sảnh chính. Nhân viên sẽ dẫn bạn đến hàng ghế.",
+      "VIP guests enter through Gate A, left of the main hall. Staff will show you to your row.",
+    ),
     seats: [{ className: VIP, zone: ZONE_A, row: "F", number: "12" }],
   },
   {
@@ -154,6 +182,7 @@ const UPCOMING_ORDERS: MockOrder[] = [
     slug: "le-hoi-phao-hoa-quoc-te-da-nang",
     startsInH: 12 * 24 + 3,
     previousVenue: text("Cầu Rồng, bờ Đông sông Hàn", "Dragon Bridge, east bank of the Han River"),
+    gate: text("Cổng số 4, khán đài A", "Gate 4, Stand A"),
     seats: [{ className: VIP, zone: text("Khán đài A", "Stand A"), row: "B", number: "21" }],
   },
   {
@@ -172,6 +201,17 @@ const UPCOMING_ORDERS: MockOrder[] = [
         refund: { status: "SUCCESS", refund_amount: 1_200_000, reason: "EVENT_CANCELLED" },
       },
     ],
+  },
+  {
+    // The event's policy is "Không hoàn", so the ticket detail says why it cannot be cancelled.
+    orderId: "b7f1c2a0-0007-4d1e-9a10-000000000007",
+    slug: "giai-chay-dem-ha-noi-2026",
+    startsInH: 9 * 24 + 1,
+    entryInstructions: text(
+      "Nhận số đeo tại lều vận động viên trước giờ xuất phát 60 phút, xuất trình mã QR khi nhận.",
+      "Collect your bib at the runners tent 60 minutes before the start and show the QR code there.",
+    ),
+    seats: [{ className: RUNNER }],
   },
 ];
 
@@ -227,6 +267,11 @@ function baseTime(): number {
   return Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
 }
 
+/** Id of the ticket at `index` in a mock order, stable across calls. */
+function mockTicketId(orderId: string, index: number): string {
+  return `${orderId.slice(0, 24)}${String(index + 1).padStart(12, "0")}`;
+}
+
 function toTicketDtos(order: MockOrder, base: number): TicketDto[] {
   const summary = findMockEventSummary(order.slug);
   if (!summary) return [];
@@ -239,7 +284,7 @@ function toTicketDtos(order: MockOrder, base: number): TicketDto[] {
   return order.seats.map((seat, index) => {
     const status = seat.status ?? "VALID";
     return {
-      id: `${order.orderId.slice(0, 24)}${String(index + 1).padStart(12, "0")}`,
+      id: mockTicketId(order.orderId, index),
       order_id: order.orderId,
       status,
       ticket_class_name: seat.className,
@@ -280,6 +325,34 @@ function upcomingTickets(): TicketDto[] {
   if (scenario === "empty" || scenario === "past-only") return [];
   const base = baseTime();
   return UPCOMING_ORDERS.flatMap((order) => toTicketDtos(order, base));
+}
+
+/** Every mock order the scenario lists, upcoming and past, for lookups by ticket or order id. */
+function allOrders(): MockOrder[] {
+  const scenario = readTicketsScenario();
+  if (scenario === "empty") return [];
+  return scenario === "past-only" ? pastOrders() : [...UPCOMING_ORDERS, ...pastOrders()];
+}
+
+interface MockTicketMatch {
+  order: MockOrder;
+  ticket: TicketDto;
+}
+
+/**
+ * Throws what the gateway answers for a ticket that is not the buyer's (dynamic-qr-flow.md 1.1).
+ * @throws ApiError `TICKET_ACCESS_DENIED` (403) for `MOCK_FOREIGN_TICKET_ID`, `TICKET_NOT_FOUND` (404)
+ */
+function requireMockTicket(ticketId: string): MockTicketMatch {
+  if (ticketId === MOCK_FOREIGN_TICKET_ID) {
+    throw new ApiError("TICKET_ACCESS_DENIED", `Ticket ${ticketId} belongs to another account`, 403);
+  }
+  const base = baseTime();
+  for (const order of allOrders()) {
+    const ticket = toTicketDtos(order, base).find((item) => item.id === ticketId);
+    if (ticket) return { order, ticket };
+  }
+  throw new ApiError("TICKET_NOT_FOUND", `Ticket ${ticketId} not found`, 404);
 }
 
 function serverMeta(): ServerTimeMeta {
@@ -329,13 +402,12 @@ export function mockGetPastTickets(page: number, pageSize: number): ApiResponse<
 /**
  * Mock of `GET /api/v1/tickets/{ticketId}/qr-credential`, deciding the QR state the way
  * dynamic-qr-flow.md 1.1 describes.
- * @throws ApiError `TICKET_NOT_FOUND` (404) for a ticket of another account or none at all
+ * @throws ApiError `TICKET_NOT_FOUND` (404), `TICKET_ACCESS_DENIED` (403) for `MOCK_FOREIGN_TICKET_ID`
  */
 export function mockGetQrCredential(ticketId: string): ApiResponse<QrCredentialDto, ServerTimeMeta> {
   assertMockOnline();
   assertMockSession();
-  const ticket = upcomingTickets().find((item) => item.id === ticketId);
-  if (!ticket) throw new ApiError("TICKET_NOT_FOUND", `Ticket ${ticketId} not found`, 404);
+  const { ticket } = requireMockTicket(ticketId);
 
   const now = Date.now();
   const startsAt = Date.parse(ticket.session.starts_at);
@@ -359,4 +431,85 @@ export function mockGetQrCredential(ticketId: string): ApiResponse<QrCredentialD
     },
     meta,
   };
+}
+
+/**
+ * Mock of `GET /api/v1/tickets/{ticketId}`: the list fields plus venue, check-in times, gate,
+ * recipient and the order's refund policy (the event's policy in the mocks).
+ * @throws ApiError `TICKET_NOT_FOUND` (404), `TICKET_ACCESS_DENIED` (403), network error offline
+ */
+export function mockGetTicketDetail(ticketId: string): ApiResponse<TicketDetailDto, ServerTimeMeta> {
+  assertMockOnline();
+  assertMockSession();
+  const { order, ticket } = requireMockTicket(ticketId);
+  const event = mockGetEventDetail(order.slug).data;
+  const startsAt = Date.parse(ticket.session.starts_at);
+  return {
+    data: {
+      ...ticket,
+      event: { ...ticket.event, venue_address: event.venue.address, venue_location: event.venue.location },
+      session: {
+        ...ticket.session,
+        checkin_opens_at: iso(startsAt - CHECKIN_OPEN_BEFORE_MS),
+        checkin_closes_at: iso(startsAt + CHECKIN_CLOSE_AFTER_MS),
+      },
+      gate_name: order.gate ?? null,
+      entry_instructions: order.entryInstructions ?? null,
+      recipient: MOCK_RECIPIENT,
+      refund_policy: event.refund_policy,
+    },
+    meta: serverMeta(),
+  };
+}
+
+/**
+ * Mock of `GET /api/v1/orders/{orderId}/cancellation-quote`, judged on the event's policy and the
+ * time left before the session (pricing-fee-business 5.1).
+ * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404), network error offline
+ */
+export function mockGetCancellationQuote(orderId: string): ApiResponse<CancellationQuoteDto> {
+  assertMockOnline();
+  assertMockSession();
+  const order = allOrders().find((item) => item.orderId === orderId);
+  if (!order) throw new ApiError(API_ERROR_CODES.orderNotFound, `Order ${orderId} not found`, 404);
+  const tickets = toTicketDtos(order, baseTime());
+  const blocked = (reason: CancellationBlockedReason): ApiResponse<CancellationQuoteDto> => ({
+    data: { is_cancellable: false, blocked_reason: reason },
+    meta: {},
+  });
+
+  if (tickets.some((ticket) => ticket.status === "CHECKED_IN")) return blocked("TICKET_CHECKED_IN");
+  const policy = mockGetEventDetail(order.slug).data.refund_policy;
+  if (policy.type === "NO_REFUND") return blocked("NON_REFUNDABLE");
+  const startsAt = baseTime() + order.startsInH * HOUR_MS;
+  const hoursLeft = (startsAt - Date.now()) / HOUR_MS;
+  if (!policy.tiers.some((tier) => hoursLeft >= tier.min_days_before * 24)) return blocked("PAST_LAST_TIER");
+  return { data: { is_cancellable: true, blocked_reason: null }, meta: {} };
+}
+
+/**
+ * Ticket detail pages to open from /dev/mock, one per state of the screen. Ids only, so the dev
+ * page renders the same list on the server and in the browser.
+ */
+export function mockTicketDetailLinks(): { ticketId: string; label: string }[] {
+  const upcoming = (orderNo: number, index = 0): string =>
+    mockTicketId(`b7f1c2a0-${String(orderNo).padStart(4, "0")}-4d1e-9a10-${String(orderNo).padStart(12, "0")}`, index);
+  const past = pastOrders();
+  const usedOrder = past.find((order) => order.seats.some((seat) => seat.status === "CHECKED_IN"));
+  const expiredOrder = past.find((order) => order.slug === "giai-chay-dem-ha-noi-2026");
+
+  const links: { ticketId: string | null; label: string }[] = [
+    { ticketId: upcoming(1), label: "Mã QR đang mở, có cổng và hướng dẫn vào cổng" },
+    { ticketId: upcoming(2), label: "Mã QR đang mở, suất vừa đổi giờ" },
+    { ticketId: upcoming(3), label: "Chưa mở QR, đã qua mốc hoàn cuối, chưa có cổng" },
+    { ticketId: upcoming(5), label: "Chưa mở QR, được yêu cầu hủy vé" },
+    { ticketId: upcoming(7), label: "Chưa mở QR, chính sách không hoàn" },
+    { ticketId: upcoming(3, 2), label: "Đã hoàn tiền" },
+    { ticketId: upcoming(4), label: "Đã hủy, suất bị hủy và đang hoàn tiền" },
+    { ticketId: usedOrder ? mockTicketId(usedOrder.orderId, 0) : null, label: "Đã sử dụng" },
+    { ticketId: expiredOrder ? mockTicketId(expiredOrder.orderId, 0) : null, label: "Hết hạn (chưa soát, suất đã qua)" },
+    { ticketId: "00000000-0000-4000-8000-000000000000", label: "Vé không tồn tại" },
+    { ticketId: MOCK_FOREIGN_TICKET_ID, label: "Vé của tài khoản khác (không có quyền xem)" },
+  ];
+  return links.flatMap((link) => (link.ticketId ? [{ ticketId: link.ticketId, label: link.label }] : []));
 }

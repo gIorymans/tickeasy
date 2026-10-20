@@ -3,13 +3,15 @@ import { apiRequest } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
 import { withMockLatency } from "@/mocks/mock-utils";
 import {
+  mockGetCancellationQuote,
   mockGetPastTickets,
   mockGetQrCredential,
+  mockGetTicketDetail,
   mockGetUpcomingTickets,
   mockTicketsLatencyMs,
 } from "@/mocks/tickets.mock";
 import type { ServerTimeMeta } from "@/types/booking";
-import type { QrCredentialDto, TicketDto } from "@/types/ticket";
+import type { CancellationQuoteDto, QrCredentialDto, TicketDetailDto, TicketDto } from "@/types/ticket";
 import { clockOffset } from "./booking-service";
 
 /**
@@ -83,4 +85,40 @@ export async function fetchQrCredential(ticketId: string, signal?: AbortSignal):
         { signal },
       );
   return { credential: response.data, clockOffsetMs: clockOffset(response.meta) };
+}
+
+/** Ticket detail with the gateway clock offset it was read with. */
+export interface TicketDetailResult {
+  detail: TicketDetailDto;
+  clockOffsetMs: number;
+}
+
+/**
+ * One ticket of the buyer with its venue, check-in times, gate, recipient and the refund policy of
+ * its order. Assumed contract: `GET /api/v1/tickets/{ticketId}`.
+ * @throws ApiError `TICKET_NOT_FOUND` (404), `TICKET_ACCESS_DENIED` (403), `CLIENT_NETWORK_ERROR`,
+ *   or any gateway failure
+ */
+export async function fetchTicketDetail(ticketId: string, signal?: AbortSignal): Promise<TicketDetailResult> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockGetTicketDetail(ticketId), signal, mockTicketsLatencyMs())
+    : await apiRequest<TicketDetailDto, ServerTimeMeta>(`${API_PATHS.tickets}/${encodeURIComponent(ticketId)}`, {
+        signal,
+      });
+  return { detail: response.data, clockOffsetMs: clockOffset(response.meta) };
+}
+
+/**
+ * Whether the buyer may ask to cancel the order now (buyer-order-cancellation-flow.md 6). Only for
+ * display: the gateway checks again when the request is sent.
+ * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404), `CLIENT_NETWORK_ERROR`, or any gateway failure
+ */
+export async function fetchCancellationQuote(orderId: string, signal?: AbortSignal): Promise<CancellationQuoteDto> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockGetCancellationQuote(orderId), signal)
+    : await apiRequest<CancellationQuoteDto>(
+        `${API_PATHS.orders}/${encodeURIComponent(orderId)}/cancellation-quote`,
+        { signal },
+      );
+  return response.data;
 }

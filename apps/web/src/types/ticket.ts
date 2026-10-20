@@ -1,4 +1,5 @@
 import type { EventStatus, LocalizedTextDto } from "./catalog";
+import type { RefundPolicy, RefundPolicyDto } from "./event-detail";
 import type { RefundStatus } from "./payment";
 
 // Assumed gateway payloads of "Vé của tôi" (FR26) and the QR credential (FR28). The ticket list is
@@ -120,4 +121,72 @@ export interface GroupRefundSummary {
   status: RefundStatus;
   amount: number;
   ticketCount: number;
+}
+
+/**
+ * Assumed: `GET /api/v1/tickets/{ticketId}`, one ticket of the signed-in buyer with what the detail
+ * screen shows besides the list fields (TASK 12). Not specified in docs/03-architecture yet: venue
+ * address and location come from catalog `events.venue`, check-in times from `event_sessions`, the
+ * recipient from ticketing `tickets.customer_*` and the policy from booking
+ * `orders.refund_policy_snapshot` (the one the buyer accepted, not the event's current one).
+ * @throws 404 `TICKET_NOT_FOUND`, 403 `TICKET_ACCESS_DENIED` like the QR credential
+ */
+export interface TicketDetailDto extends TicketDto {
+  event: TicketDto["event"] & {
+    venue_address: LocalizedTextDto;
+    venue_location: { type: "Point"; coordinates: [longitude: number, latitude: number] };
+  };
+  session: TicketDto["session"] & {
+    /** UTC ISO 8601, `event_sessions.checkinOpensAt`. */
+    checkin_opens_at: string;
+    /** UTC ISO 8601, `event_sessions.checkinClosesAt`. */
+    checkin_closes_at: string;
+  };
+  /** Assumed: entry gate the organizer assigned to the ticket's zone; null when not assigned. */
+  gate_name: LocalizedTextDto | null;
+  /** Assumed: gate guidance the organizer published (FR16, FR36); null when none yet. */
+  entry_instructions: LocalizedTextDto | null;
+  /** Ticket recipient (`tickets.customer_name`, `tickets.customer_phone`). */
+  recipient: { name: string | null; phone: string };
+  refund_policy: RefundPolicyDto;
+}
+
+/** Assumed: why the gateway refuses a buyer cancellation right now (buyer-order-cancellation-flow 3). */
+export type CancellationBlockedReason =
+  /** The order's policy is "Không hoàn" (pricing-fee-business 5.1). */
+  | "NON_REFUNDABLE"
+  /** Past the last refund tier of the policy. */
+  | "PAST_LAST_TIER"
+  /** A ticket of the order was already scanned (ticketing-service 3.1). */
+  | "TICKET_CHECKED_IN"
+  /** The order already has a cancellation being processed. */
+  | "CANCELLATION_IN_PROGRESS";
+
+/**
+ * Assumed subset of `GET /api/v1/orders/{orderId}/cancellation-quote` (buyer-order-cancellation-flow
+ * 6): whether the buyer may ask to cancel now. The amounts it also answers belong to TASK 13.
+ */
+export interface CancellationQuoteDto {
+  is_cancellable: boolean;
+  /** Null when `is_cancellable`. */
+  blocked_reason: CancellationBlockedReason | null;
+}
+
+/** Ticket detail localized for the current UI language. */
+export interface TicketDetail {
+  group: TicketGroup;
+  ticket: Ticket;
+  /**
+   * False when the detail comes from the ticket list saved on the device (offline, the detail was
+   * never opened online): only the fields of the list are known and the others are null.
+   */
+  isComplete: boolean;
+  venueAddress: string | null;
+  venueLocation: { latitude: number; longitude: number } | null;
+  checkinOpensAt: string | null;
+  checkinClosesAt: string | null;
+  gateName: string | null;
+  entryInstructions: string | null;
+  recipient: { name: string | null; phone: string } | null;
+  refundPolicy: RefundPolicy | null;
 }
