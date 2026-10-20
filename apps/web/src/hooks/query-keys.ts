@@ -4,6 +4,8 @@ export const QUERY_KEYS = {
   /** Prefix of every organization workspace query, invalidated together on a membership change. */
   org: ["org"] as const,
   orgMembership: ["org", "membership"] as const,
+  orgEventList: (locale: string, membershipId: string, role: string) =>
+    ["org", "event-list", locale, membershipId, role] as const,
   orgEvent: (eventId: string, locale: string) => ["org", "events", eventId, locale] as const,
   /** Prefix of every platform admin query. */
   admin: ["admin"] as const,

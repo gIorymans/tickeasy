@@ -1,4 +1,44 @@
 {
+  "OrgEventList": {
+    "title": "Sự kiện",
+    "create": "Tạo sự kiện",
+    "all": "Tất cả",
+    "filterLabel": "Lọc theo trạng thái sự kiện",
+    "searchLabel": "Tìm theo tên sự kiện",
+    "searchPlaceholder": "Nhập tên sự kiện",
+    "clearSearch": "Xóa từ khóa tìm kiếm",
+    "openEvent": "Xem tổng quan: {name}",
+    "dateMissing": "Chưa có suất diễn",
+    "ticketsSold": "Vé đã bán / phát hành",
+    "grossRevenue": "Doanh thu gộp",
+    "tickets": "vé",
+    "notAvailable": "Chưa có số liệu",
+    "settlementHeld": "Quyết toán tạm giữ",
+    "loading": "Đang tải danh sách sự kiện",
+    "loadError": "Chưa tải được danh sách sự kiện. Kiểm tra kết nối rồi thử lại.",
+    "retry": "Tải lại danh sách",
+    "retrying": "Đang tải lại...",
+    "empty": "Chưa có sự kiện nào",
+    "unassigned": "Bạn chưa được gán sự kiện nào. Liên hệ Quản lý tổ chức để được gán sự kiện, hoặc tạo sự kiện mới.",
+    "suspended": "Tổ chức đang bị tạm khóa, chưa thể tạo sự kiện mới.",
+    "noMatches": "Không có sự kiện khớp với tên và trạng thái đã chọn.",
+    "resetFilters": "Xóa bộ lọc",
+    "resultCount": "{count, plural, other {# sự kiện}}",
+    "groups": {
+      "attention": "Cần xử lý",
+      "upcoming": "Đang bán và sắp diễn",
+      "drafts": "Nháp và chờ duyệt",
+      "completed": "Đã kết thúc",
+      "cancelled": "Đã hủy"
+    },
+    "next": {
+      "REVIEW_REQUIRED": "Admin yêu cầu sửa {count} mục",
+      "CHANGE_REJECTED": "Thay đổi bị từ chối. Xem ghi chú để sửa và gửi lại.",
+      "REFUND_POLICY_MISSING": "Còn thiếu chính sách hoàn vé",
+      "SETTLEMENT_READY": "Quyết toán sẵn sàng",
+      "SETTLEMENT_HELD": "Quyết toán tạm giữ. Xem lý do trong hồ sơ sự kiện."
+    }
+  },
   "Metadata": {
     "siteName": "Tickeasy",
     "description": "Mua vé sự kiện chính thức từ ban tổ chức, giá vé niêm yết, hoàn 100% khi sự kiện bị hủy."
