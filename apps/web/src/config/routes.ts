@@ -140,6 +140,27 @@ export function bookingPaymentPath(sessionId: string): string {
 }
 
 /**
+ * Payment result of one order (TASK 10), where MoMo sends the browser back after paying. Under
+ * `/orders`, so the sign-in guard applies.
+ * @param orderId `orders.id`
+ */
+export function paymentResultPath(orderId: string): string {
+  return `${ROUTES.orders}/${encodeURIComponent(orderId)}/payment-result`;
+}
+
+/**
+ * Ticket detail with the dynamic QR (TASK 12). Under `/my-tickets`, so the sign-in guard applies and
+ * the offline wallet serves it.
+ * @param ticketId `tickets.id`
+ */
+export function ticketDetailPath(ticketId: string): string {
+  return `${ROUTES.myTickets}/${encodeURIComponent(ticketId)}`;
+}
+
+/** Query parameter of the "Vé của tôi" tab: `past`, or absent for upcoming tickets. */
+export const MY_TICKETS_TAB_PARAM = "tab";
+
+/**
  * Prefix shared by every step of one session's booking flow, used to tell "moving between
  * steps" from "leaving the booking" while tickets are held.
  * @param sessionId `event_sessions` id

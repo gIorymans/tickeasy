@@ -69,6 +69,8 @@ export const API_ERROR_CODES = {
   priceChanged: "BOOKING_PRICE_CHANGED",
   /** Order: the event was cancelled; the hold is released and nothing was charged. */
   eventCancelled: "BOOKING_EVENT_CANCELLED",
+  /** Order: no order with this id belongs to the account. */
+  orderNotFound: "BOOKING_ORDER_NOT_FOUND",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */

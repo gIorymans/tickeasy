@@ -3,10 +3,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ROUTES } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
+import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import { endCurrentSession } from "@/services/session-service";
 
+async function signOut(): Promise<void> {
+  await endCurrentSession();
+  // Tickets and QR keys saved for offline use must not outlive the session (dynamic-qr-flow.md 2.3).
+  await clearOfflineWallet();
+}
+
 /**
- * Signs the account out, drops every cached personal query and leaves the area.
+ * Signs the account out, drops every cached personal query and the offline ticket wallet, and
+ * leaves the area.
  * @param redirectTo locale-free page opened afterwards; the home page for buyers and organizers
  */
 export function useLogout(redirectTo: string = ROUTES.home) {
@@ -14,7 +22,7 @@ export function useLogout(redirectTo: string = ROUTES.home) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: endCurrentSession,
+    mutationFn: signOut,
     onSuccess: () => {
       queryClient.clear();
       router.replace(redirectTo);

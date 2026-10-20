@@ -35,7 +35,7 @@ function reservationPath(reservationId: string): string {
  * Gateway clock minus the browser clock. Taken when the response arrives, so network latency
  * makes the countdown end slightly early rather than late.
  */
-function clockOffset(meta: ServerTimeMeta): number {
+export function clockOffset(meta: ServerTimeMeta): number {
   const serverTime = Date.parse(meta.server_time);
   return Number.isNaN(serverTime) ? 0 : serverTime - Date.now();
 }

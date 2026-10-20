@@ -267,43 +267,43 @@
 
 ## TASK 10 - SCREEN PAYMENT RESULT (KẾT QUẢ THANH TOÁN)
 
-- [ ] **1. Trang chờ xác nhận**
-  - [ ] Sau khi MoMo chuyển về, không tin tham số redirect; hỏi trạng thái đơn từ máy chủ định kỳ
-  - [ ] "Đang xác nhận thanh toán với MoMo", không báo thất bại sớm trong thời gian ân hạn 2 đến 3 phút
-  - [ ] Quá thời gian chờ mà chưa có kết quả: báo đơn đang được xử lý, sẽ gửi email khi có kết quả, kèm link Đơn hàng
+- [x] **1. Trang chờ xác nhận**
+  - [x] Sau khi MoMo chuyển về, không tin tham số redirect; hỏi trạng thái đơn từ máy chủ định kỳ
+  - [x] "Đang xác nhận thanh toán với MoMo", không báo thất bại sớm trong thời gian ân hạn 2 đến 3 phút
+  - [x] Quá thời gian chờ mà chưa có kết quả: báo đơn đang được xử lý, sẽ gửi email khi có kết quả, kèm link Đơn hàng
 
-- [ ] **2. Thành công**
-  - [ ] Mã đơn hàng kèm nút "Sao chép"
-  - [ ] Tóm tắt vé đã mua, email đã nhận vé
-  - [ ] Nút "Xem vé của tôi"; ghi chú QR mở trước giờ diễn 24 giờ
-  - [ ] Thêm vào lịch (file .ics / Google Calendar) (đề xuất)
+- [x] **2. Thành công**
+  - [x] Mã đơn hàng kèm nút "Sao chép"
+  - [x] Tóm tắt vé đã mua, email đã nhận vé
+  - [x] Nút "Xem vé của tôi"; ghi chú QR mở trước giờ diễn 24 giờ
+  - [x] Thêm vào lịch (file .ics / Google Calendar) (đề xuất)
 
-- [ ] **3. Thất bại hoặc hủy**
-  - [ ] Báo giao dịch không thành công hoặc đã hủy, ghế đã được nhả
-  - [ ] Còn thời gian giữ chỗ: nút thanh toán lại; hết thời gian: nút "Chọn lại vé"
+- [x] **3. Thất bại hoặc hủy**
+  - [x] Báo giao dịch không thành công hoặc đã hủy, ghế đã được nhả
+  - [x] Còn thời gian giữ chỗ: nút thanh toán lại; hết thời gian: nút "Chọn lại vé"
 
-- [ ] **4. Thanh toán về trễ**
-  - [ ] Ghế không còn: báo đơn sẽ được hoàn 100% tự động, kèm link theo dõi đơn hàng
+- [x] **4. Thanh toán về trễ**
+  - [x] Ghế không còn: báo đơn sẽ được hoàn 100% tự động, kèm link theo dõi đơn hàng
 
 ---
 
 ## TASK 11 - SCREEN MY TICKETS (VÉ CỦA TÔI)
 
 
-- [ ] **1. Danh sách vé**
-  - [ ] Hai tab Sắp tới và Đã qua
-  - [ ] Sắp tới xếp theo giờ diễn gần nhất; vé diễn trong 24 giờ tới nằm trên cùng kèm lối tắt "Mở mã QR"
-  - [ ] Thẻ vé dạng cuống vé: tên sự kiện, ngày giờ, địa điểm, hạng vé, khu, hàng, ghế, thẻ trạng thái
-  - [ ] Thẻ trạng thái: Hợp lệ, Chưa mở QR, Đã sử dụng, Đã hủy, Đã hoàn tiền
-  - [ ] Vé thuộc sự kiện vừa đổi giờ hoặc địa điểm: hiển thị thông báo thay đổi phía trên thẻ
-  - [ ] Vé thuộc suất bị hủy: thông báo hủy kèm tình trạng hoàn tiền
-  - [ ] Nhóm nhiều vé cùng đơn và cùng suất diễn (đề xuất)
-  - [ ] Empty: "Bạn chưa có vé nào" và nút "Tìm sự kiện"
+- [x] **1. Danh sách vé**
+  - [x] Hai tab Sắp tới và Đã qua
+  - [x] Sắp tới xếp theo giờ diễn gần nhất; vé diễn trong 24 giờ tới nằm trên cùng kèm lối tắt "Mở mã QR"
+  - [x] Thẻ vé dạng cuống vé: tên sự kiện, ngày giờ, địa điểm, hạng vé, khu, hàng, ghế, thẻ trạng thái
+  - [x] Thẻ trạng thái: Hợp lệ, Chưa mở QR, Đã sử dụng, Đã hủy, Đã hoàn tiền
+  - [x] Vé thuộc sự kiện vừa đổi giờ hoặc địa điểm: hiển thị thông báo thay đổi phía trên thẻ
+  - [x] Vé thuộc suất bị hủy: thông báo hủy kèm tình trạng hoàn tiền
+  - [x] Nhóm nhiều vé cùng đơn và cùng suất diễn (đề xuất)
+  - [x] Empty: "Bạn chưa có vé nào" và nút "Tìm sự kiện"
 
 - [ ] **2. Ví vé offline**
-  - [ ] Lưu vé và khóa QR của vé sắp tới vào thiết bị (idb-keyval + service worker)
+  - [x] Lưu vé và khóa QR của vé sắp tới vào thiết bị (idb-keyval + service worker)
   - [ ] Mở được danh sách vé và QR khi mất mạng, kèm dòng "Bạn đang offline"
-  - [ ] Xóa dữ liệu vé offline khi đăng xuất
+  - [x] Xóa dữ liệu vé offline khi đăng xuất
 
 ---
 

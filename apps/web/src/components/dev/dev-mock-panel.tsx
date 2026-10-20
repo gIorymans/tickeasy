@@ -3,7 +3,14 @@
 import { useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ORG_ROUTES, orgEventPath } from "@/config/org-routes";
-import { bookingTicketsPath, eventDetailPath, RETURN_URL_PARAM, ROUTES, waitingRoomPath } from "@/config/routes";
+import {
+  bookingTicketsPath,
+  eventDetailPath,
+  paymentResultPath,
+  RETURN_URL_PARAM,
+  ROUTES,
+  waitingRoomPath,
+} from "@/config/routes";
 import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
 import {
   MOCK_WAITING_ROOM_COOKIE,
@@ -20,6 +27,8 @@ import {
   type MockBookingScenario,
 } from "@/mocks/booking.mock";
 import { MOCK_VOUCHER_CODES } from "@/mocks/checkout.mock";
+import { MOCK_MOMO_OUTCOMES, seedMockPaymentResult, type MockMomoOutcome } from "@/mocks/payment.mock";
+import { MOCK_TICKETS_COOKIE, MOCK_TICKETS_SCENARIOS, type MockTicketsScenario } from "@/mocks/tickets.mock";
 import { clearStoredBookingFlow } from "@/stores/booking-store";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
@@ -171,6 +180,23 @@ function openBooking(target: BookingTarget) {
   resetMockBooking();
   clearStoredBookingFlow();
   window.location.assign(bookingTicketsPath(sessionId));
+}
+
+// Creates a paid-for order straight away (no steps 1 to 3) and opens its result page.
+function openPaymentResult(outcome: MockMomoOutcome) {
+  signIn();
+  writeCookie(MOCK_BOOKING_COOKIE, null);
+  resetMockBooking();
+  clearStoredBookingFlow();
+  const orderId = seedMockPaymentResult(outcome);
+  if (orderId) window.location.assign(paymentResultPath(orderId));
+}
+
+// Signs in, picks what the ticket list answers and opens "Vé của tôi" with a full page load.
+function openMyTickets(scenario: MockTicketsScenario) {
+  signIn();
+  writeCookie(MOCK_TICKETS_COOKIE, scenario);
+  window.location.assign(ROUTES.myTickets);
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
@@ -388,8 +414,9 @@ export function DevMockPanel() {
         </ul>
         <p className="text-body-sm text-ink-muted">
           Bước 3: chỉ MoMo đang bật (VNPAY đã cấu hình nhưng tắt). Thanh toán thành công mở trang MoMo giả lập, hiển
-          thị số giao dịch đã tạo cho phiên giữ chỗ để kiểm tra idempotency key. Kịch bản giữ chỗ sắp hết hạn (70
-          giây) dùng để thử hết giờ ở bước 3. Các lỗi bước 3 có ghi &quot;lần đầu&quot; chỉ xảy ra một lần mỗi lượt.
+          thị số giao dịch đã tạo cho phiên giữ chỗ để kiểm tra idempotency key, và cho chọn kết quả MoMo trả về
+          trước khi quay lại trang kết quả thanh toán. Kịch bản giữ chỗ sắp hết hạn (70 giây) dùng để thử hết giờ ở
+          bước 3. Các lỗi bước 3 có ghi &quot;lần đầu&quot; chỉ xảy ra một lần mỗi lượt.
         </p>
         <fieldset className="flex flex-col bg-surface">
           <legend className="sr-only">Kịch bản đặt vé</legend>
@@ -434,6 +461,62 @@ export function DevMockPanel() {
               Chỉ vé có ghế, 2 vé mỗi tài khoản, qua phòng chờ ảo (đến lượt sau khoảng 15 giây): Liveshow 20 năm
             </button>
           </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Kết quả thanh toán</h2>
+        <p className="text-body-sm text-ink-muted">
+          Mở thẳng trang kết quả của một đơn 2 vé Concert rock mùa thu, như vừa thanh toán xong trên MoMo. Trang
+          luôn hiện &quot;Đang xác nhận thanh toán với MoMo&quot; trước (khoảng 4 giây), rồi mới đổi sang kết quả máy
+          chủ trả về. Muốn đi đủ luồng thì đặt vé ở mục trên rồi chọn kết quả trên trang MoMo giả lập.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_MOMO_OUTCOMES.map(({ outcome, label }) => (
+            <li key={outcome} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openPaymentResult(outcome)}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+          <li className="border-b border-border last:border-b-0">
+            <a
+              href={paymentResultPath("khong-ton-tai")}
+              onClick={signIn}
+              className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+            >
+              Đơn hàng không tồn tại
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Vé của tôi</h2>
+        <p className="text-body-sm text-ink-muted">
+          Đăng nhập rồi mở Vé của tôi với kịch bản đã chọn. Giờ diễn tính từ giờ hiện tại nên luôn có 2 đơn diễn
+          trong 24 giờ tới (mã QR đã mở). Thử ví vé offline: mở trang khi có mạng một lần để lưu vé, rồi bật chế độ
+          Offline của DevTools và tải lại trang. Đăng xuất từ menu tài khoản để kiểm tra dữ liệu vé offline bị xóa.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_TICKETS_SCENARIOS.map(({ scenario, label }) => (
+            <li key={scenario} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center justify-between gap-md p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => openMyTickets(scenario)}
+              >
+                <span>{label}</span>
+                {(readCookie(cookies, MOCK_TICKETS_COOKIE) ?? "normal") === scenario && (
+                  <span className="shrink-0 text-label-sm text-ink-subtle">Đang chọn</span>
+                )}
+              </button>
+            </li>
+          ))}
         </ul>
       </section>
 

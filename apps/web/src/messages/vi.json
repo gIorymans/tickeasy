@@ -85,7 +85,9 @@
     "forgotPassword": "Quên mật khẩu",
     "bookingTickets": "Chọn vé",
     "bookingDetails": "Thông tin đặt vé",
-    "bookingPayment": "Thanh toán đặt vé"
+    "bookingPayment": "Thanh toán đặt vé",
+    "paymentResult": "Kết quả thanh toán",
+    "ticketDetail": "Chi tiết vé"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -1370,5 +1372,135 @@
         "open": "Mở trang thanh toán"
       }
     }
+  },
+  "Orders": {
+    "code": {
+      "copy": "Sao chép",
+      "copyLabel": "Sao chép mã đơn hàng",
+      "copied": "Đã sao chép mã đơn hàng.",
+      "copyFailed": "Chưa sao chép được. Chọn mã rồi sao chép thủ công."
+    }
+  },
+  "PaymentResult": {
+    "loading": "Đang tải kết quả thanh toán",
+    "orderCode": "Mã đơn hàng",
+    "ticketEmail": "Email nhận vé",
+    "confirming": {
+      "title": "Đang xác nhận thanh toán với MoMo",
+      "body": "Tickeasy đang chờ MoMo xác nhận giao dịch, việc này có thể mất đến 3 phút. Giữ trang này mở, kết quả sẽ hiện ngay tại đây.",
+      "reconnecting": "Chưa kết nối được máy chủ. Trang đang tự thử lại."
+    },
+    "processing": {
+      "title": "Đơn hàng đang được xử lý",
+      "body": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email tới {email}. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "bodyNoEmail": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email cho bạn. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "stillWatching": "Trang này vẫn tự cập nhật khi có kết quả.",
+      "reconnecting": "Chưa kết nối được máy chủ. Trang vẫn tự thử lại và cập nhật khi có kết quả.",
+      "orders": "Xem Đơn hàng"
+    },
+    "paid": {
+      "title": "Thanh toán thành công",
+      "body": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi và được gửi tới email nhận vé.",
+      "bodyNoEmail": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi.",
+      "qrOpensAt": "Mã QR vào cổng mở từ {time}, 24 giờ trước giờ diễn.",
+      "qrOpen": "Mã QR vào cổng đã mở trong Vé của tôi.",
+      "myTickets": "Xem vé của tôi"
+    },
+    "calendar": {
+      "heading": "Thêm vào lịch",
+      "ics": "Tải tệp lịch (.ics)",
+      "google": "Google Calendar",
+      "newTab": "(mở trong tab mới)",
+      "description": "Mã đơn hàng Tickeasy: {code}"
+    },
+    "failed": {
+      "failedTitle": "Thanh toán không thành công",
+      "cancelledTitle": "Bạn đã hủy thanh toán",
+      "failedKept": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "cancelledKept": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "failedReleased": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "cancelledReleased": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "payAgain": "Thanh toán lại",
+      "chooseAgain": "Chọn lại vé"
+    },
+    "lateRefund": {
+      "title": "Đơn hàng sẽ được hoàn tiền",
+      "body": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy tự động hoàn 100% số tiền {amount} về tài khoản MoMo của bạn, bạn không cần làm gì thêm.",
+      "refundedTitle": "Đơn hàng đã được hoàn tiền",
+      "refundedBody": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy đã hoàn 100% số tiền {amount} về tài khoản MoMo của bạn.",
+      "track": "Theo dõi đơn hàng"
+    },
+    "notFound": {
+      "title": "Không tìm thấy đơn hàng",
+      "body": "Đơn hàng không tồn tại hoặc không thuộc tài khoản đang đăng nhập. Xem các đơn đã đặt trong Đơn hàng.",
+      "orders": "Xem Đơn hàng"
+    }
+  },
+  "MyTickets": {
+    "heading": "Vé của tôi",
+    "loading": "Đang tải vé",
+    "tabs": {
+      "label": "Danh sách vé",
+      "upcoming": "Sắp tới",
+      "past": "Đã qua"
+    },
+    "sections": {
+      "soon": "Diễn trong 24 giờ tới",
+      "later": "Sắp diễn ra",
+      "past": "Vé đã qua"
+    },
+    "status": {
+      "valid": "Hợp lệ",
+      "locked": "Chưa mở QR",
+      "used": "Đã sử dụng",
+      "cancelled": "Đã hủy",
+      "refunded": "Đã hoàn tiền",
+      "expired": "Hết hạn"
+    },
+    "card": {
+      "openQr": "Mở mã QR",
+      "openQrLabel": "Mở mã QR: {event}",
+      "ticketCount": "{count} vé",
+      "ticketsLabel": "Vé trong đơn",
+      "ticketNumber": "Vé {index}/{total}",
+      "row": "Hàng {row}",
+      "seat": "Ghế {number}",
+      "qrOpensAt": "Mã QR mở lúc {time}, {date}",
+      "checkedInAt": "Soát vé lúc {time}, {date}",
+      "viewTicket": "Xem vé"
+    },
+    "notice": {
+      "timeChanged": "Ban tổ chức đã đổi giờ diễn từ {previous} sang {current}.",
+      "venueChanged": "Ban tổ chức đã đổi địa điểm từ {previous} sang {current}.",
+      "sessionCancelled": "Suất diễn đã bị hủy",
+      "eventCancelled": "Sự kiện đã bị hủy",
+      "cancelledBody": "Bạn được hoàn 100% số tiền đã trả về ví MoMo.",
+      "refundPending": "Đang hoàn {amount} cho {count} vé.",
+      "refundSuccess": "Đã hoàn {amount} cho {count} vé.",
+      "refundFailed": "Hoàn {amount} cho {count} vé chưa thành công. Liên hệ hỗ trợ ở cuối trang để được xử lý.",
+      "refundNotStarted": "Tickeasy sẽ gửi email khi bắt đầu hoàn tiền."
+    },
+    "empty": {
+      "none": "Bạn chưa có vé nào",
+      "noUpcoming": "Bạn không có vé nào sắp diễn ra",
+      "noPast": "Bạn chưa có vé nào đã qua",
+      "findEvents": "Tìm sự kiện"
+    },
+    "error": {
+      "upcoming": "Chưa tải được danh sách vé. Thử lại sau ít phút.",
+      "upcomingOffline": "Bạn đang offline và thiết bị này chưa lưu vé nào. Kết nối mạng rồi thử lại.",
+      "past": "Chưa tải được vé đã qua. Thử lại sau ít phút.",
+      "pastOffline": "Bạn đang offline. Vé đã qua chỉ xem được khi có mạng.",
+      "more": "Chưa tải thêm được vé. Thử lại.",
+      "retry": "Thử lại"
+    },
+    "offline": {
+      "live": "Bạn đang offline. Vé và mã QR đã lưu trên thiết bị vẫn dùng được.",
+      "wallet": "Bạn đang offline. Đang hiện vé đã lưu trên thiết bị lúc {time}, {date}.",
+      "unreachable": "Chưa kết nối được máy chủ. Đang hiện vé đã lưu trên thiết bị lúc {time}, {date}.",
+      "walletUnavailable": "Trình duyệt này không lưu được vé trên thiết bị, nên vé sẽ không mở được khi mất mạng."
+    },
+    "loadMore": "Xem thêm",
+    "loadingMore": "Đang tải thêm..."
   }
 }

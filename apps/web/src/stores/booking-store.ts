@@ -72,6 +72,13 @@ interface BookingState {
   /** Not persisted: after a reload the page offers the payment button again (same key). */
   paymentStage: PaymentStage | null;
   setPaymentStage: (stage: PaymentStage | null) => void;
+  /**
+   * Payment result (TASK 10): forgets what the finished attempt left in this tab. The idempotency
+   * key always goes, so paying again opens a new transaction. The hold of the session becomes
+   * `hold`, the one the gateway still keeps (null once released or sold); the selection is kept
+   * only when the buyer may choose the same tickets again.
+   */
+  settlePayment: (sessionId: string, settlement: { hold: Reservation | null; keepSelection: boolean }) => void;
 }
 
 function draftOf(state: BookingState, sessionId: string): BookingDraft {
@@ -139,6 +146,12 @@ export const useBookingStore = create<BookingState>()(
       },
       paymentStage: null,
       setPaymentStage: (paymentStage) => set({ paymentStage }),
+      settlePayment: (sessionId, { hold, keepSelection }) =>
+        set((state) => ({
+          paymentAttempt: null,
+          reservation: hold ?? (state.reservation?.sessionId === sessionId ? null : state.reservation),
+          draft: keepSelection || state.draft?.sessionId !== sessionId ? state.draft : null,
+        })),
     }),
     {
       name: STORAGE_KEY,
