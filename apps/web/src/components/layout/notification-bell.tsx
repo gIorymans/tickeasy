@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, X } from "lucide-react";
+import { ArrowRight, Bell, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button, Dialog, DialogTrigger, Heading, Popover } from "react-aria-components";
@@ -40,13 +40,13 @@ export function NotificationBell() {
       <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
         <Button aria-label={label} className={bellClass}>{icon}</Button>
         <Popover placement="bottom end" offset={8} className="z-40 w-[min(480px,calc(100vw-32px))] overflow-hidden rounded-md bg-surface shadow-overlay outline-none">
-          <Dialog className="flex max-h-[calc(100dvh-96px)] flex-col outline-none">
+          <Dialog className="flex max-h-[min(560px,calc(100dvh-96px))] flex-col outline-none">
             <div className="flex shrink-0 items-center justify-between gap-lg border-b border-border px-lg py-sm">
               <Heading slot="title" className="text-headline-sm text-ink">{copy.title}</Heading>
               <Button aria-label={copy.close} onPress={() => setIsOpen(false)} className="flex size-tap-min items-center justify-center rounded-sm text-ink"><X aria-hidden size={20} strokeWidth={1.75} /></Button>
             </div>
-            <div className="min-h-0 overflow-y-auto"><NotificationInbox onNavigate={() => setIsOpen(false)} /></div>
-            <Link href={ROUTES.notifications} onClick={() => setIsOpen(false)} className="flex min-h-tap-min shrink-0 items-center border-t border-border px-lg py-md text-label-md text-ink underline">{copy.viewAll}</Link>
+            <div className="min-h-0 overflow-y-auto"><NotificationInbox compact onNavigate={() => setIsOpen(false)} /></div>
+            <Link href={ROUTES.notifications} onClick={() => setIsOpen(false)} className="flex min-h-tap-min shrink-0 items-center justify-between border-t border-border px-lg py-md text-label-md text-ink hover:bg-neutral"><span>{copy.viewAll}</span><ArrowRight aria-hidden size={20} strokeWidth={1.75} /></Link>
           </Dialog>
         </Popover>
       </DialogTrigger>

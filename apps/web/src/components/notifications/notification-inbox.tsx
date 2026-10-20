@@ -9,10 +9,10 @@ import type { InAppNotificationDto } from "@/types/notification";
 import { notificationCopy } from "./notification-copy";
 import { NotificationItem } from "./notification-item";
 
-const ACTION_CLASS = "min-h-tap-min rounded-sm text-label-md text-ink underline disabled:text-ink-subtle";
+const ACTION_CLASS = "min-h-tap-min rounded-sm px-md text-label-md text-ink transition-colors hover:bg-neutral disabled:text-ink-subtle";
 
 /** Buyer inbox shared between the desktop dialog and the full notification page. */
-export function NotificationInbox({ onNavigate }: { onNavigate?: () => void }) {
+export function NotificationInbox({ onNavigate, compact = false }: { onNavigate?: () => void; compact?: boolean }) {
   const locale = useLocale() as AppLocale;
   const copy = notificationCopy(locale);
   const router = useRouter();
@@ -34,7 +34,7 @@ export function NotificationInbox({ onNavigate }: { onNavigate?: () => void }) {
     <div className="p-xl">
       <p className="text-headline-sm text-ink">{copy.empty}</p>
       <p className="mt-sm text-body-sm text-ink-subtle">{copy.emptyHint}</p>
-      <Link href={ROUTES.search} onClick={onNavigate} className="mt-lg inline-flex min-h-tap-min items-center text-label-md text-ink underline">{copy.search}</Link>
+      <Link href={ROUTES.search} onClick={onNavigate} className="mt-lg inline-flex min-h-tap-min items-center rounded-sm border border-border-strong px-lg text-label-md text-ink">{copy.search}</Link>
     </div>
   );
   return (
@@ -48,7 +48,7 @@ export function NotificationInbox({ onNavigate }: { onNavigate?: () => void }) {
       {markRead.isError && <p role="alert" className="bg-danger-surface px-lg py-md text-body-sm text-danger">{copy.updateError}</p>}
       {list.isRefetchError && <p role="alert" className="px-lg py-md text-body-sm text-danger">{copy.refreshedError}</p>}
       <ul aria-label={copy.title} className="list-none p-0">
-        {items.map((item) => <NotificationItem key={item.id} item={item} isPending={markRead.isPending} pendingId={markRead.variables} onRead={(id) => markRead.mutate(id)} onNavigate={navigate} />)}
+        {items.map((item) => <NotificationItem key={item.id} item={item} compact={compact} isPending={markRead.isPending} onRead={(id) => markRead.mutate(id)} onNavigate={navigate} />)}
       </ul>
       {list.hasNextPage && <div className="border-t border-border p-lg">
         {list.isFetchNextPageError && <p role="alert" className="mb-sm text-body-sm text-danger">{copy.moreError}</p>}
