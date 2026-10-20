@@ -246,6 +246,14 @@ const EVENTS: OrgEventDto[] = [
   },
 ];
 
+// A second completed event exercises the collapsed archive while the first needs finance attention.
+EVENTS.push({
+  ...EVENTS[5],
+  id: "6711b2e0d3c2b4e5f6070109",
+  slug: "dem-nhac-thang-tam",
+  name: { vi: "Đêm nhạc tháng Tám", en: "August music night" },
+});
+
 /** Events assigned to the `event-manager` mock (business rule 5.2). */
 export const MOCK_ASSIGNED_EVENT_IDS: ReadonlySet<string> = new Set([
   "6711b2e0d3c2b4e5f6070101",
@@ -333,4 +341,18 @@ export function mockGetOrgEvent(eventId: string): ApiResponse<OrgEventDto> {
     data = { ...data, fee_rate_bp: null, fee_locked_at: null, has_settlement: false };
   }
   return { data, meta: {} };
+}
+
+/** Authorized event list; shares the same role checks and scoped detail projection. */
+export function mockGetOrgEvents(): ApiResponse<OrgEventDto[]> {
+  requireSession();
+  const role = readMockOrgRole();
+  failIfMembershipChanged(role);
+  if (role === "none" || role === "checkin-staff") {
+    throw new ApiError(API_ERROR_CODES.orgEventForbidden, "Not a workspace member", 403);
+  }
+  const events = role === "event-manager-unassigned" ? [] : EVENTS.filter(
+    (event) => role !== "event-manager" || MOCK_ASSIGNED_EVENT_IDS.has(event.id),
+  );
+  return { data: events.map((event) => mockGetOrgEvent(event.id).data), meta: {} };
 }
