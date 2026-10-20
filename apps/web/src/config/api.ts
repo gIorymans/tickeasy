@@ -39,6 +39,14 @@ export const API_PATHS = {
    */
   waitingRoomEntries: "/api/v1/waiting-room-entries",
   /**
+   * Booking step 1 (FR22, FR23). Not yet specified in docs/03-architecture; served by mocks until
+   * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
+   * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
+   * `${reservations}/{id}` and released early with `DELETE ${reservations}/{id}`.
+   */
+  eventSessions: "/api/v1/event-sessions",
+  reservations: "/api/v1/reservations",
+  /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
    */
@@ -93,3 +101,15 @@ export const WAITING_ROOM_RETRY_MAX_DELAY_MS = 10_000;
 
 /** Reconnect attempts (about 5 minutes) before the waiting room asks the buyer to retry. */
 export const WAITING_ROOM_MAX_RETRIES = 30;
+
+/**
+ * How often the seats of the open zone are refreshed, so seats other buyers just held turn grey.
+ * Polling until the realtime channel is decided (techstack.md: SSE or WebSocket).
+ */
+export const BOOKING_SEAT_POLL_MS = 5_000;
+
+/** The hold timer turns red below this many milliseconds (DESIGN.md `hold-timer-urgent`). */
+export const HOLD_URGENT_MS = 60_000;
+
+/** Remaining hold times announced to screen readers (DESIGN.md Accessibility): 5 and 1 minutes. */
+export const HOLD_ANNOUNCE_MARKS_MS: readonly number[] = [5 * 60_000, 60_000];

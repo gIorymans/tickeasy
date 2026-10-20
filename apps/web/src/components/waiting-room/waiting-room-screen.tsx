@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
+import { OutcomeMessage } from "@/components/feedback/outcome-message";
 import { ButtonLink } from "@/components/ui/button-link";
 import { bookingTicketsPath, eventDetailPath, ROUTES } from "@/config/routes";
 import { useWaitingRoom, type WaitingRoom } from "@/hooks/use-waiting-room";
@@ -12,7 +13,6 @@ import type { WaitingRoomEntry } from "@/types/waiting-room";
 import { ConnectionNotice } from "./connection-notice";
 import { QueuePosition } from "./queue-position";
 import { WaitingRoomHeader } from "./waiting-room-header";
-import { WaitingRoomMessage } from "./waiting-room-message";
 import { WaitingRoomSkeleton } from "./waiting-room-skeleton";
 
 const PRIMARY_ACTION_CLASS = "w-full sm:w-auto";
@@ -58,7 +58,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
       );
     case "admitted":
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={2}
           title={t("admitted.title")}
           body={t("admitted.body")}
@@ -73,7 +73,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
     case "closed": {
       const status = view.entry.status === "SALE_PAUSED" ? "SALE_PAUSED" : "SOLD_OUT";
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={2}
           tone={status === "SALE_PAUSED" ? "warning" : "neutral"}
           title={t(`closed.${status}.title`)}
@@ -84,7 +84,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
     }
     case "otherTab":
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={headingLevel}
           title={t("otherTab.title")}
           body={t("otherTab.body")}
@@ -97,7 +97,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
       );
     case "lost":
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={headingLevel}
           title={t("lost.title")}
           body={t("lost.body")}
@@ -113,7 +113,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
       );
     case "failed":
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={headingLevel}
           title={t("failed.title")}
           body={t("failed.body")}
@@ -129,7 +129,7 @@ function WaitingRoomBody({ room, sessionId }: { room: WaitingRoom; sessionId: st
       );
     case "notFound":
       return (
-        <WaitingRoomMessage
+        <OutcomeMessage
           headingLevel={1}
           title={t("notFound.title")}
           body={t("notFound.body")}

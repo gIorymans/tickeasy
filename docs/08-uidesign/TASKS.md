@@ -180,42 +180,42 @@
 ## TASK 07 - SCREEN BOOKING STEP 1 - CHỌN VÉ
 
 
-- [ ] **1. Khung đặt vé**
-  - [ ] Chỉ báo 3 bước: 1 Chọn vé, 2 Thông tin, 3 Thanh toán
-  - [ ] Tên sự kiện, suất diễn đang chọn, nút "Đổi suất diễn"
-  - [ ] Tóm tắt đơn hàng: điện thoại thu gọn ở thanh dính đáy (chạm để mở); desktop ở cột phải 4/12 dạng cuống vé
+- [x] **1. Khung đặt vé**
+  - [x] Chỉ báo 3 bước: 1 Chọn vé, 2 Thông tin, 3 Thanh toán
+  - [x] Tên sự kiện, suất diễn đang chọn, nút "Đổi suất diễn"
+  - [x] Tóm tắt đơn hàng: điện thoại thu gọn ở thanh dính đáy (chạm để mở); desktop ở cột phải 4/12 dạng cuống vé
 
-- [ ] **2. Chọn vé không đánh số (GA)**
-  - [ ] Bộ chọn số lượng theo hạng vé
-  - [ ] Khóa nút cộng khi chạm giới hạn mỗi đơn (maxPerOrder) hoặc giới hạn tài khoản (tính cả vé đã mua trước đó), kèm dòng giải thích
-  - [ ] Hiển thị hạng vé hết vé, chưa mở bán hoặc đã hết thời gian bán
+- [x] **2. Chọn vé không đánh số (GA)**
+  - [x] Bộ chọn số lượng theo hạng vé
+  - [x] Khóa nút cộng khi chạm giới hạn mỗi đơn (maxPerOrder) hoặc giới hạn tài khoản (tính cả vé đã mua trước đó), kèm dòng giải thích
+  - [x] Hiển thị hạng vé hết vé, chưa mở bán hoặc đã hết thời gian bán
 
-- [ ] **3. Chọn ghế (vé có ghế)**
-  - [ ] Sơ đồ hai tầng: tổng quan phân khu (màu, giá, tình trạng) và lưới ghế khi chạm phân khu
-  - [ ] Phóng to, thu nhỏ, kéo; ghế tối thiểu 28px trên điện thoại
-  - [ ] Trạng thái ghế: còn trống, đang chọn, không chọn được (đã bán hoặc người khác đang giữ), không phụ thuộc màu
-  - [ ] Chú giải trạng thái luôn hiển thị phía trên sơ đồ
-  - [ ] Cập nhật trạng thái ghế gần thời gian thực (ghế người khác vừa giữ chuyển xám)
-  - [ ] Kiểm tra ghế lẻ: tô viền ghế bị bỏ trống và báo "Không thể để trống một ghế lẻ: ghế F5"
-  - [ ] Chế độ chọn ghế bằng danh sách (hàng, ghế, giá) cho bàn phím và trình đọc màn hình
-  - [ ] Danh sách ghế đã chọn, bỏ chọn từng ghế
-  - [ ] Kết hợp ghế có số và vé GA trong cùng đơn khi sự kiện có cả hai loại
+- [x] **3. Chọn ghế (vé có ghế)**
+  - [x] Sơ đồ hai tầng: tổng quan phân khu (màu, giá, tình trạng) và lưới ghế khi chạm phân khu
+  - [x] Phóng to, thu nhỏ, kéo; ghế tối thiểu 28px trên điện thoại
+  - [x] Trạng thái ghế: còn trống, đang chọn, không chọn được (đã bán hoặc người khác đang giữ), không phụ thuộc màu
+  - [x] Chú giải trạng thái luôn hiển thị phía trên sơ đồ
+  - [x] Cập nhật trạng thái ghế gần thời gian thực (ghế người khác vừa giữ chuyển xám)
+  - [x] Kiểm tra ghế lẻ: tô viền ghế bị bỏ trống và báo "Không thể để trống một ghế lẻ: ghế F5"
+  - [x] Chế độ chọn ghế bằng danh sách (hàng, ghế, giá) cho bàn phím và trình đọc màn hình
+  - [x] Danh sách ghế đã chọn, bỏ chọn từng ghế
+  - [x] Kết hợp ghế có số và vé GA trong cùng đơn khi sự kiện có cả hai loại
 
-- [ ] **4. Giữ chỗ**
-  - [ ] Nút "Giữ chỗ và tiếp tục", vô hiệu kèm lý do khi chưa chọn vé ("Chọn ít nhất 1 vé")
-  - [ ] Trạng thái đang xử lý "Đang giữ chỗ...", chống bấm lặp
-  - [ ] Xung đột ghế: "Ghế F6 vừa có người chọn. Vui lòng chọn ghế khác.", bỏ ghế đó khỏi lựa chọn và làm mới sơ đồ
-  - [ ] Hết vé, vượt giới hạn tài khoản, sự kiện vừa tạm dừng bán: báo lỗi cụ thể
-  - [ ] Giữ chỗ thành công: bắt đầu thanh đếm ngược 10 phút dính dưới header, sang bước 2
-  - [ ] Đã có phiên giữ chỗ còn hiệu lực cho sự kiện này: hỏi tiếp tục phiên cũ hay hủy để chọn lại (đề xuất)
+- [x] **4. Giữ chỗ**
+  - [x] Nút "Giữ chỗ và tiếp tục", vô hiệu kèm lý do khi chưa chọn vé ("Chọn ít nhất 1 vé")
+  - [x] Trạng thái đang xử lý "Đang giữ chỗ...", chống bấm lặp
+  - [x] Xung đột ghế: "Ghế F6 vừa có người chọn. Vui lòng chọn ghế khác.", bỏ ghế đó khỏi lựa chọn và làm mới sơ đồ
+  - [x] Hết vé, vượt giới hạn tài khoản, sự kiện vừa tạm dừng bán: báo lỗi cụ thể
+  - [x] Giữ chỗ thành công: bắt đầu thanh đếm ngược 10 phút dính dưới header, sang bước 2
+  - [x] Đã có phiên giữ chỗ còn hiệu lực cho sự kiện này: hỏi tiếp tục phiên cũ hay hủy để chọn lại (đề xuất)
 
-- [ ] **5. Thanh đếm ngược giữ chỗ (dùng chung bước 1 đến 3)**
-  - [ ] "Đang giữ chỗ cho bạn" và mm:ss, đồng bộ theo giờ máy chủ (expiresAt)
-  - [ ] Dưới 60 giây chuyển sang nền đỏ
-  - [ ] aria-live ở mốc 5 phút, 1 phút và khi hết giờ
-  - [ ] Hết giờ: thay nội dung bằng "Hết thời gian giữ chỗ" và nút "Chọn lại vé"
-  - [ ] Rời trang khi đang giữ chỗ: hỏi xác nhận; nút "Hủy giữ chỗ" để nhả ghế ngay (đề xuất)
-  - [ ] Lưu trạng thái luồng đặt vé để tải lại trang không mất phiên giữ chỗ
+- [x] **5. Thanh đếm ngược giữ chỗ (dùng chung bước 1 đến 3)**
+  - [x] "Đang giữ chỗ cho bạn" và mm:ss, đồng bộ theo giờ máy chủ (expiresAt)
+  - [x] Dưới 60 giây chuyển sang nền đỏ
+  - [x] aria-live ở mốc 5 phút, 1 phút và khi hết giờ
+  - [x] Hết giờ: thay nội dung bằng "Hết thời gian giữ chỗ" và nút "Chọn lại vé"
+  - [x] Rời trang khi đang giữ chỗ: hỏi xác nhận; nút "Hủy giữ chỗ" để nhả ghế ngay (đề xuất)
+  - [x] Lưu trạng thái luồng đặt vé để tải lại trang không mất phiên giữ chỗ
 
 ---
 
