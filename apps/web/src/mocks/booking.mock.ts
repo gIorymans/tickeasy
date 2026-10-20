@@ -12,6 +12,7 @@ import type {
   SoldOutDetailDto,
   TicketInventoryDto,
 } from "@/types/booking";
+import type { RecipientDto } from "@/types/checkout";
 import type { EventDetailDto } from "@/types/event-detail";
 import { findMockSessionDetail, mockGetEventDetail } from "./event-detail.mock";
 import { readMockCookie } from "./mock-utils";
@@ -38,7 +39,11 @@ export type MockBookingScenario =
   | "active-reservation"
   | "expiring"
   | "hold-error"
-  | "context-error";
+  | "context-error"
+  | "checkout-error"
+  | "voucher-error"
+  | "recipient-error"
+  | "profile-error";
 
 export const MOCK_BOOKING_SCENARIOS: { scenario: MockBookingScenario; label: string }[] = [
   { scenario: "normal", label: "Bình thường: giữ chỗ 10 phút" },
@@ -52,6 +57,10 @@ export const MOCK_BOOKING_SCENARIOS: { scenario: MockBookingScenario; label: str
   { scenario: "expiring", label: "Giữ chỗ sắp hết hạn: chỉ giữ 70 giây (thử nền đỏ và hết giờ)" },
   { scenario: "hold-error", label: "Giữ chỗ lỗi hệ thống" },
   { scenario: "context-error", label: "Không tải được thông tin đặt vé" },
+  { scenario: "checkout-error", label: "Bước 2: không tải được tóm tắt đơn hàng" },
+  { scenario: "voucher-error", label: "Bước 2: áp mã giảm giá lỗi hệ thống" },
+  { scenario: "recipient-error", label: "Bước 2: lưu thông tin người nhận vé lỗi hệ thống" },
+  { scenario: "profile-error", label: "Bước 2: lưu được người nhận vé nhưng cập nhật hồ sơ lỗi" },
 ];
 
 const HOLD_MS = 10 * 60_000;
@@ -64,7 +73,7 @@ const LIVE_HOLD_MAX_SHARE = 0.3;
 /** GA classes the inventory reports as sold out (dem-jazz-ho-tay, table for four). */
 const SOLD_OUT_CLASS_IDS: ReadonlySet<string> = new Set(["6711b2e0d3c2b4e5f6070011-tc4"]);
 
-interface StoredReservation {
+export interface StoredReservation {
   id: string;
   sessionId: string;
   eventId: string;
@@ -74,7 +83,7 @@ interface StoredReservation {
   gaItems: { ticketClassId: string; quantity: number }[];
 }
 
-interface MockBookingState {
+export interface MockBookingState {
   /** Epoch milliseconds when /dev/mock last reset the state. */
   startedAt: number;
   /** Seats taken by "another buyer" after a seat conflict. */
@@ -86,6 +95,10 @@ interface MockBookingState {
   /** One-shot failures already played in this run. */
   played: string[];
   reservations: StoredReservation[];
+  /** Step 2: voucher code applied to each hold, by reservation id. */
+  vouchers: Record<string, string>;
+  /** Step 2: recipient saved on each hold, by reservation id. */
+  recipients: Record<string, RecipientDto>;
 }
 
 function initialState(): MockBookingState {
@@ -97,15 +110,18 @@ function initialState(): MockBookingState {
     isSalePaused: false,
     played: [],
     reservations: [],
+    vouchers: {},
+    recipients: {},
   };
 }
 
-function readScenario(): MockBookingScenario {
+/** Scenario picked on /dev/mock, shared with the step 2 mock. */
+export function readScenario(): MockBookingScenario {
   const value = readMockCookie(MOCK_BOOKING_COOKIE);
   return MOCK_BOOKING_SCENARIOS.find((item) => item.scenario === value)?.scenario ?? "normal";
 }
 
-function readState(): MockBookingState {
+export function readState(): MockBookingState {
   try {
     const raw = window.localStorage.getItem(STATE_STORAGE_KEY);
     if (!raw) return initialState();
@@ -116,7 +132,7 @@ function readState(): MockBookingState {
   }
 }
 
-function writeState(state: MockBookingState): void {
+export function writeState(state: MockBookingState): void {
   window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
 }
 
@@ -132,16 +148,16 @@ function playOnce(state: MockBookingState, key: string): boolean {
   return true;
 }
 
-function liveReservations(state: MockBookingState): StoredReservation[] {
+export function liveReservations(state: MockBookingState): StoredReservation[] {
   const now = Date.now();
   return state.reservations.filter((reservation) => reservation.expiresAt > now);
 }
 
-function serverMeta(): ServerTimeMeta {
+export function serverMeta(): ServerTimeMeta {
   return { server_time: new Date().toISOString() };
 }
 
-function requireSession(sessionId: string): { event: EventDetailDto; sessionStartsAt: string } {
+export function requireSession(sessionId: string): { event: EventDetailDto; sessionStartsAt: string } {
   const detail = findMockSessionDetail(sessionId);
   if (!detail || !["PUBLISHED", "COMPLETED", "CANCELLED"].includes(detail.event.status)) {
     throw new ApiError(API_ERROR_CODES.sessionNotFound, `Session ${sessionId} not found`, 404);
@@ -206,7 +222,7 @@ function toSummary(reservation: StoredReservation): ReservationSummaryDto {
   };
 }
 
-function toReservationDto(event: EventDetailDto, reservation: StoredReservation): ReservationDto {
+export function toReservationDto(event: EventDetailDto, reservation: StoredReservation): ReservationDto {
   const seatItems = reservation.seatIds.map((seatId) => {
     const [, zoneId = "", label = ""] = seatId.split(":");
     return {
@@ -336,7 +352,7 @@ export function mockGetZoneSeats(sessionId: string, zoneId: string): ApiResponse
   return { data: projectZoneSeats(event, sessionId, zoneId, readState()), meta: {} };
 }
 
-function fail(code: string, message: string, status: number, detail?: unknown): never {
+export function fail(code: string, message: string, status: number, detail?: unknown): never {
   throw new ApiError(code, message, status, detail === undefined ? [] : [detail]);
 }
 

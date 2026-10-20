@@ -124,11 +124,19 @@ export function bookingTicketsPath(sessionId: string): string {
 }
 
 /**
- * Booking step 2, "Thông tin" (TASK 08). Planned route; TASK 07 only shows the hold timer there.
+ * Booking step 2, "Thông tin" (TASK 08): ticket recipient, voucher and the gateway-priced total.
  * @param sessionId `event_sessions` id
  */
 export function bookingDetailsPath(sessionId: string): string {
   return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/details`;
+}
+
+/**
+ * Booking step 3, "Thanh toán" (TASK 09). Planned route; TASK 08 only shows the hold timer there.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingPaymentPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/payment`;
 }
 
 /**

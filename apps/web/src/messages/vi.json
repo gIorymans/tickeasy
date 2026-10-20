@@ -84,7 +84,8 @@
     "register": "Đăng ký",
     "forgotPassword": "Quên mật khẩu",
     "bookingTickets": "Chọn vé",
-    "bookingDetails": "Thông tin đặt vé"
+    "bookingDetails": "Thông tin đặt vé",
+    "bookingPayment": "Thanh toán đặt vé"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -1186,7 +1187,8 @@
       "totalNote": "Ưu đãi nhóm, mã giảm giá và tổng thanh toán được xác nhận ở bước Thông tin.",
       "ticketCount": "{count, plural, other {# vé}}",
       "open": "Xem tóm tắt đơn hàng",
-      "close": "Đóng tóm tắt đơn hàng"
+      "close": "Đóng tóm tắt đơn hàng",
+      "payableCaption": "{count, plural, other {Tổng thanh toán · # vé}}"
     },
     "hold": {
       "submit": "Giữ chỗ và tiếp tục",
@@ -1245,12 +1247,92 @@
       "failed": "Chưa hủy được phiên giữ chỗ. Kiểm tra kết nối mạng rồi thử lại."
     },
     "details": {
-      "title": "Thông tin người nhận vé",
-      "body": "Bước này đang được xây dựng. Vé của bạn vẫn được giữ theo thời gian trên thanh đếm ngược.",
       "back": "Quay lại chọn vé",
       "noHoldTitle": "Bạn chưa giữ vé nào cho suất diễn này",
       "noHoldBody": "Chọn vé và giữ chỗ trước khi nhập thông tin người nhận vé.",
-      "noHoldAction": "Chọn vé"
+      "noHoldAction": "Chọn vé",
+      "loadError": "Chưa tải được tóm tắt đơn hàng. Vé của bạn vẫn đang được giữ. Kiểm tra kết nối mạng rồi thử lại.",
+      "continue": "Tiếp tục",
+      "continuing": "Đang lưu thông tin...",
+      "continueFailure": {
+        "invalid": "Thông tin người nhận vé chưa hợp lệ. Sửa các trường được báo lỗi rồi bấm Tiếp tục.",
+        "profile": "Đã lưu thông tin người nhận vé nhưng chưa cập nhật được hồ sơ. Bấm Tiếp tục để thử lại, hoặc bỏ chọn Cập nhật vào hồ sơ của tôi.",
+        "network": "Không kết nối được hệ thống nên thông tin chưa được lưu. Kiểm tra mạng rồi bấm Tiếp tục lại.",
+        "unknown": "Hệ thống chưa lưu được thông tin người nhận vé. Vé vẫn đang được giữ, bấm Tiếp tục để thử lại."
+      }
+    },
+    "recipient": {
+      "heading": "Thông tin người nhận vé",
+      "intro": "Điền sẵn từ hồ sơ của bạn. Sửa nếu người dùng vé là người khác.",
+      "fullName": "Họ và tên",
+      "optional": "(không bắt buộc)",
+      "email": "Email",
+      "emailHelper": "Vé và xác nhận đơn hàng được gửi đến email này.",
+      "phone": "Số điện thoại",
+      "phoneHelper": "Dùng để tìm vé của bạn tại cổng khi cần.",
+      "idCard": "Số CCCD",
+      "idCardHelper": "Ban tổ chức kiểm tra danh tính khi vào cổng. Nhập số CCCD của người dùng vé.",
+      "updateProfile": "Cập nhật vào hồ sơ của tôi",
+      "updateProfileHelper": "Lưu họ tên và số điện thoại này cho lần đặt vé sau. Email đăng nhập không đổi.",
+      "errors": {
+        "fullNameTooLong": "Họ và tên tối đa {max} ký tự. Rút gọn lại.",
+        "emailRequired": "Nhập email để nhận vé.",
+        "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
+        "emailTooLong": "Email quá dài. Kiểm tra lại địa chỉ email.",
+        "phoneRequired": "Nhập số điện thoại để tìm vé tại cổng khi cần.",
+        "phoneFormat": "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0, ví dụ 0901234567.",
+        "idCardRequired": "Nhập số CCCD của người dùng vé.",
+        "idCardFormat": "Số CCCD gồm đúng {length} chữ số, in ở mặt trước thẻ."
+      }
+    },
+    "voucher": {
+      "label": "Mã giảm giá",
+      "helper": "Mỗi đơn hàng dùng một mã.",
+      "replaceHelper": "Mỗi đơn hàng dùng một mã. Áp mã khác sẽ thay mã đang dùng.",
+      "apply": "Áp dụng",
+      "applying": "Đang áp dụng...",
+      "applied": "Đã áp dụng mã",
+      "saving": "Giảm {amount}",
+      "appliedStatus": "Đã áp dụng mã {code}, giảm {amount}.",
+      "remove": "Gỡ mã",
+      "removing": "Đang gỡ...",
+      "removeLabel": "Gỡ mã {code}",
+      "removeFailed": "Chưa gỡ được mã. Kiểm tra kết nối mạng rồi thử lại.",
+      "emptyCode": "Nhập mã giảm giá rồi bấm Áp dụng.",
+      "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
+      "errors": {
+        "notFound": "Mã {code} không tồn tại. Kiểm tra lại từng ký tự của mã.",
+        "notStarted": "Mã {code} chỉ dùng được từ {time}, {date}. Áp dụng lại khi đến thời gian đó.",
+        "notStartedNoDate": "Mã {code} chưa đến thời gian sử dụng. Áp dụng lại sau.",
+        "expired": "Mã {code} đã hết hạn lúc {time}, {date}. Dùng mã khác nếu có.",
+        "expiredNoDate": "Mã {code} đã hết hạn. Dùng mã khác nếu có.",
+        "exhausted": "Mã {code} đã hết lượt sử dụng. Dùng mã khác nếu có.",
+        "alreadyUsed": "Tài khoản của bạn đã dùng hết số lần được dùng mã {code}. Dùng mã khác nếu có.",
+        "minOrder": "Mã {code} chỉ áp dụng cho đơn từ {amount} tiền vé. Thêm vé hoặc dùng mã khác.",
+        "minOrderNoAmount": "Đơn hàng chưa đạt giá trị tối thiểu của mã {code}. Thêm vé hoặc dùng mã khác.",
+        "classNotEligible": "Mã {code} không áp dụng cho hạng vé bạn đã chọn. Dùng mã khác hoặc chọn hạng vé khác.",
+        "notCombinable": "Mã {code} không áp dụng cùng giá ưu đãi của vé bạn đã chọn. Dùng mã khác nếu có.",
+        "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
+        "network": "Không kết nối được hệ thống nên mã chưa được áp dụng. Kiểm tra mạng rồi thử lại.",
+        "unknown": "Hệ thống chưa áp dụng được mã {code}. Vui lòng thử lại."
+      }
+    },
+    "pricing": {
+      "subtotal": "Tạm tính",
+      "groupDiscount": "Ưu đãi nhóm",
+      "voucherDiscount": "Mã giảm giá {code}",
+      "minus": "-{amount}",
+      "total": "Tổng thanh toán"
+    },
+    "refund": {
+      "fullPolicy": "Xem chính sách đầy đủ",
+      "newTab": "(mở trong thẻ mới)"
+    },
+    "payment": {
+      "title": "Thanh toán",
+      "body": "Bước thanh toán đang được xây dựng. Vé của bạn vẫn được giữ theo thời gian trên thanh đếm ngược.",
+      "back": "Quay lại bước Thông tin",
+      "noHoldBody": "Chọn vé và giữ chỗ trước khi thanh toán."
     }
   }
 }

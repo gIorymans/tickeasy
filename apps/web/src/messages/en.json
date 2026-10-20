@@ -84,7 +84,8 @@
     "register": "Sign up",
     "forgotPassword": "Forgot password",
     "bookingTickets": "Choose tickets",
-    "bookingDetails": "Booking details"
+    "bookingDetails": "Booking details",
+    "bookingPayment": "Booking payment"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -1186,7 +1187,8 @@
       "totalNote": "Group discounts, vouchers and the total are confirmed in the Details step.",
       "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
       "open": "Show order summary",
-      "close": "Close order summary"
+      "close": "Close order summary",
+      "payableCaption": "{count, plural, one {Total · # ticket} other {Total · # tickets}}"
     },
     "hold": {
       "submit": "Hold and continue",
@@ -1245,12 +1247,92 @@
       "failed": "The hold could not be cancelled. Check your connection and try again."
     },
     "details": {
-      "title": "Ticket recipient details",
-      "body": "This step is under construction. Your tickets stay held for the time shown on the countdown bar.",
       "back": "Back to tickets",
       "noHoldTitle": "You are not holding tickets for this session",
       "noHoldBody": "Choose tickets and hold them before entering recipient details.",
-      "noHoldAction": "Choose tickets"
+      "noHoldAction": "Choose tickets",
+      "loadError": "We could not load the order summary. Your tickets are still held. Check your connection and try again.",
+      "continue": "Continue",
+      "continuing": "Saving details...",
+      "continueFailure": {
+        "invalid": "Some recipient details are not valid. Fix the highlighted fields, then select Continue.",
+        "profile": "Recipient details are saved, but your profile was not updated. Select Continue to retry, or untick Update my profile.",
+        "network": "We could not reach the system, so your details were not saved. Check your connection and select Continue again.",
+        "unknown": "The system could not save the recipient details. Your tickets are still held; select Continue to try again."
+      }
+    },
+    "recipient": {
+      "heading": "Ticket recipient",
+      "intro": "Filled in from your profile. Change them if someone else will use the tickets.",
+      "fullName": "Full name",
+      "optional": "(optional)",
+      "email": "Email",
+      "emailHelper": "Tickets and the order confirmation are sent to this email.",
+      "phone": "Phone number",
+      "phoneHelper": "Used to find your tickets at the gate if needed.",
+      "idCard": "Citizen ID number",
+      "idCardHelper": "The organizer checks identity at the gate. Enter the citizen ID number of the ticket holder.",
+      "updateProfile": "Update my profile",
+      "updateProfileHelper": "Save this name and phone number for your next booking. Your sign-in email stays the same.",
+      "errors": {
+        "fullNameTooLong": "Full name can be at most {max} characters. Shorten it.",
+        "emailRequired": "Enter an email to receive the tickets.",
+        "emailFormat": "This email is not valid, for example name@example.com.",
+        "emailTooLong": "This email is too long. Check the address.",
+        "phoneRequired": "Enter a phone number so your tickets can be found at the gate.",
+        "phoneFormat": "A phone number has 10 digits and starts with 0, for example 0901234567.",
+        "idCardRequired": "Enter the citizen ID number of the ticket holder.",
+        "idCardFormat": "A citizen ID number has exactly {length} digits, printed on the front of the card."
+      }
+    },
+    "voucher": {
+      "label": "Voucher code",
+      "helper": "One code per order.",
+      "replaceHelper": "One code per order. Applying another code replaces the current one.",
+      "apply": "Apply",
+      "applying": "Applying...",
+      "applied": "Code applied",
+      "saving": "{amount} off",
+      "appliedStatus": "Code {code} applied, {amount} off.",
+      "remove": "Remove",
+      "removing": "Removing...",
+      "removeLabel": "Remove code {code}",
+      "removeFailed": "We could not remove the code. Check your connection and try again.",
+      "emptyCode": "Enter a voucher code, then select Apply.",
+      "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
+      "errors": {
+        "notFound": "Code {code} does not exist. Check each character of the code.",
+        "notStarted": "Code {code} can only be used from {time}, {date}. Apply it again then.",
+        "notStartedNoDate": "Code {code} cannot be used yet. Apply it again later.",
+        "expired": "Code {code} expired at {time}, {date}. Use another code if you have one.",
+        "expiredNoDate": "Code {code} has expired. Use another code if you have one.",
+        "exhausted": "Code {code} has no uses left. Use another code if you have one.",
+        "alreadyUsed": "Your account has used code {code} as many times as allowed. Use another code if you have one.",
+        "minOrder": "Code {code} needs at least {amount} of tickets. Add tickets or use another code.",
+        "minOrderNoAmount": "This order does not reach the minimum amount for code {code}. Add tickets or use another code.",
+        "classNotEligible": "Code {code} does not apply to the ticket classes you chose. Use another code or choose another class.",
+        "notCombinable": "Code {code} cannot be combined with the early-bird price of your tickets. Use another code if you have one.",
+        "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
+        "network": "We could not reach the system, so the code was not applied. Check your connection and try again.",
+        "unknown": "The system could not apply code {code}. Please try again."
+      }
+    },
+    "pricing": {
+      "subtotal": "Subtotal",
+      "groupDiscount": "Group discount",
+      "voucherDiscount": "Voucher {code}",
+      "minus": "-{amount}",
+      "total": "Total"
+    },
+    "refund": {
+      "fullPolicy": "See the full policy",
+      "newTab": "(opens in a new tab)"
+    },
+    "payment": {
+      "title": "Payment",
+      "body": "The payment step is under construction. Your tickets stay held for the time shown on the countdown bar.",
+      "back": "Back to Details",
+      "noHoldBody": "Choose tickets and hold them before paying."
     }
   }
 }

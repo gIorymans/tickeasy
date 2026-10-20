@@ -31,6 +31,7 @@ export const QUERY_KEYS = {
   bookingContext: (sessionId: string, locale: string) => ["booking", "context", sessionId, locale] as const,
   zoneSeats: (sessionId: string, zoneId: string) => ["booking", "seats", sessionId, zoneId] as const,
   reservation: (reservationId: string) => ["booking", "reservation", reservationId] as const,
+  checkout: (reservationId: string, locale: string) => ["booking", "checkout", reservationId, locale] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };
