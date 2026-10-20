@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EMAIL_PATTERN } from "@/lib/validation/contact-patterns";
 import { EMAIL_MAX_LENGTH, OTP_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/config/auth";
 
 /** Issue messages of the account forms are keys of the `Auth.errors` messages, translated by the UI. */
@@ -26,7 +27,6 @@ export function isAuthIssueKey(value: string | undefined): value is AuthIssueKey
 
 export const issue = (key: AuthIssueKey) => key;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LETTER_PATTERN = /\p{L}/u;
 const DIGIT_PATTERN = /\d/;
 

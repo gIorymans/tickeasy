@@ -222,88 +222,88 @@
 ## TASK 08 - SCREEN BOOKING STEP 2 - THÔNG TIN
 
 
-- [ ] **1. Thông tin người nhận vé**
-  - [ ] Họ tên, email, số điện thoại: điền sẵn từ hồ sơ, sửa được
-  - [ ] Email và số điện thoại bắt buộc; validate định dạng, lỗi hiển thị dưới trường kèm cách sửa
-  - [ ] Trường CCCD chỉ hiện khi sự kiện yêu cầu kiểm soát danh tính
-  - [ ] Ghi chú: email nhận vé và xác nhận đơn, số điện thoại dùng để tìm vé tại cổng
-  - [ ] Tùy chọn "Cập nhật vào hồ sơ của tôi" (đề xuất)
+- [x] **1. Thông tin người nhận vé**
+  - [x] Họ tên, email, số điện thoại: điền sẵn từ hồ sơ, sửa được
+  - [x] Email và số điện thoại bắt buộc; validate định dạng, lỗi hiển thị dưới trường kèm cách sửa
+  - [x] Trường CCCD chỉ hiện khi sự kiện yêu cầu kiểm soát danh tính
+  - [x] Ghi chú: email nhận vé và xác nhận đơn, số điện thoại dùng để tìm vé tại cổng
+  - [x] Tùy chọn "Cập nhật vào hồ sơ của tôi" (đề xuất)
 
-- [ ] **2. Mã giảm giá**
-  - [ ] Ô nhập mã trong khối tóm tắt đơn hàng, nút "Áp dụng" có trạng thái đang xử lý
-  - [ ] Mã hợp lệ: hiển thị mã, số tiền giảm và nút gỡ
-  - [ ] Mỗi đơn chỉ một mã; áp mã khác thì thay mã cũ
-  - [ ] Báo lỗi cụ thể: mã không tồn tại, chưa đến hoặc đã hết hạn, hết lượt, tài khoản đã dùng, chưa đạt giá trị tối thiểu, không áp dụng cho hạng vé đã chọn, không áp dụng cùng giá ưu đãi
-  - [ ] Ẩn ô nhập mã khi đơn chỉ gồm vé 0 ₫
+- [x] **2. Mã giảm giá**
+  - [x] Ô nhập mã trong khối tóm tắt đơn hàng, nút "Áp dụng" có trạng thái đang xử lý
+  - [x] Mã hợp lệ: hiển thị mã, số tiền giảm và nút gỡ
+  - [x] Mỗi đơn chỉ một mã; áp mã khác thì thay mã cũ
+  - [x] Báo lỗi cụ thể: mã không tồn tại, chưa đến hoặc đã hết hạn, hết lượt, tài khoản đã dùng, chưa đạt giá trị tối thiểu, không áp dụng cho hạng vé đã chọn, không áp dụng cùng giá ưu đãi
+  - [x] Ẩn ô nhập mã khi đơn chỉ gồm vé 0 ₫
 
-- [ ] **3. Tóm tắt đơn hàng**
-  - [ ] Tên sự kiện, suất diễn, danh sách vé (hạng, ghế, giá)
-  - [ ] Tạm tính, Giảm giá (ưu đãi nhóm, mã giảm giá), Tổng thanh toán; không có dòng phí cộng thêm
-  - [ ] Tổng tiền lấy từ máy chủ, không tự tính ở client
+- [x] **3. Tóm tắt đơn hàng**
+  - [x] Tên sự kiện, suất diễn, danh sách vé (hạng, ghế, giá)
+  - [x] Tạm tính, Giảm giá (ưu đãi nhóm, mã giảm giá), Tổng thanh toán; không có dòng phí cộng thêm
+  - [x] Tổng tiền lấy từ máy chủ, không tự tính ở client
 
-- [ ] **4. Tiếp tục**
-  - [ ] Nút "Tiếp tục" sang bước 3, quay lại bước 1 vẫn giữ lựa chọn
-  - [ ] Hiển thị lại chính sách hoàn vé rút gọn trước khi thanh toán (đề xuất)
+- [x] **4. Tiếp tục**
+  - [x] Nút "Tiếp tục" sang bước 3, quay lại bước 1 vẫn giữ lựa chọn
+  - [x] Hiển thị lại chính sách hoàn vé rút gọn trước khi thanh toán (đề xuất)
 
 ---
 
 ## TASK 09 - SCREEN BOOKING STEP 3 - THANH TOÁN
 
-- [ ] **1. Xác nhận đơn**
-  - [ ] Tóm tắt đơn hàng cuối cùng và thông tin người nhận vé, có link sửa về bước 2
-  - [ ] Chấp thuận điều khoản mua vé và chính sách hoàn vé của sự kiện
+- [x] **1. Xác nhận đơn**
+  - [x] Tóm tắt đơn hàng cuối cùng và thông tin người nhận vé, có link sửa về bước 2
+  - [x] Chấp thuận điều khoản mua vé và chính sách hoàn vé của sự kiện
 
-- [ ] **2. Phương thức thanh toán**
-  - [ ] Danh sách phương thức lấy từ API (chỉ phương thức đang bật)
-  - [ ] Nút "Thanh toán bằng MoMo", trạng thái "Đang tạo thanh toán...", chống bấm lặp
-  - [ ] Tạo đơn kèm idempotency key để bấm lặp hoặc mạng chập chờn không tạo giao dịch trùng
-  - [ ] Chuyển hướng sang trang thanh toán MoMo; thanh đếm ngược dừng hiển thị khi đã chuyển
+- [x] **2. Phương thức thanh toán**
+  - [x] Danh sách phương thức lấy từ API (chỉ phương thức đang bật)
+  - [x] Nút "Thanh toán bằng MoMo", trạng thái "Đang tạo thanh toán...", chống bấm lặp
+  - [x] Tạo đơn kèm idempotency key để bấm lặp hoặc mạng chập chờn không tạo giao dịch trùng
+  - [x] Chuyển hướng sang trang thanh toán MoMo; thanh đếm ngược dừng hiển thị khi đã chuyển
 
-- [ ] **3. Lỗi trước khi chuyển sang MoMo**
-  - [ ] Giữ chỗ vừa hết hạn, giá hoặc mã giảm giá thay đổi, sự kiện bị hủy: báo rõ và hướng dẫn chọn lại
-  - [ ] Không tạo được giao dịch: cho thử lại trong thời gian giữ chỗ
+- [x] **3. Lỗi trước khi chuyển sang MoMo**
+  - [x] Giữ chỗ vừa hết hạn, giá hoặc mã giảm giá thay đổi, sự kiện bị hủy: báo rõ và hướng dẫn chọn lại
+  - [x] Không tạo được giao dịch: cho thử lại trong thời gian giữ chỗ
 
 ---
 
 ## TASK 10 - SCREEN PAYMENT RESULT (KẾT QUẢ THANH TOÁN)
 
-- [ ] **1. Trang chờ xác nhận**
-  - [ ] Sau khi MoMo chuyển về, không tin tham số redirect; hỏi trạng thái đơn từ máy chủ định kỳ
-  - [ ] "Đang xác nhận thanh toán với MoMo", không báo thất bại sớm trong thời gian ân hạn 2 đến 3 phút
-  - [ ] Quá thời gian chờ mà chưa có kết quả: báo đơn đang được xử lý, sẽ gửi email khi có kết quả, kèm link Đơn hàng
+- [x] **1. Trang chờ xác nhận**
+  - [x] Sau khi MoMo chuyển về, không tin tham số redirect; hỏi trạng thái đơn từ máy chủ định kỳ
+  - [x] "Đang xác nhận thanh toán với MoMo", không báo thất bại sớm trong thời gian ân hạn 2 đến 3 phút
+  - [x] Quá thời gian chờ mà chưa có kết quả: báo đơn đang được xử lý, sẽ gửi email khi có kết quả, kèm link Đơn hàng
 
-- [ ] **2. Thành công**
-  - [ ] Mã đơn hàng kèm nút "Sao chép"
-  - [ ] Tóm tắt vé đã mua, email đã nhận vé
-  - [ ] Nút "Xem vé của tôi"; ghi chú QR mở trước giờ diễn 24 giờ
-  - [ ] Thêm vào lịch (file .ics / Google Calendar) (đề xuất)
+- [x] **2. Thành công**
+  - [x] Mã đơn hàng kèm nút "Sao chép"
+  - [x] Tóm tắt vé đã mua, email đã nhận vé
+  - [x] Nút "Xem vé của tôi"; ghi chú QR mở trước giờ diễn 24 giờ
+  - [x] Thêm vào lịch (file .ics / Google Calendar) (đề xuất)
 
-- [ ] **3. Thất bại hoặc hủy**
-  - [ ] Báo giao dịch không thành công hoặc đã hủy, ghế đã được nhả
-  - [ ] Còn thời gian giữ chỗ: nút thanh toán lại; hết thời gian: nút "Chọn lại vé"
+- [x] **3. Thất bại hoặc hủy**
+  - [x] Báo giao dịch không thành công hoặc đã hủy, ghế đã được nhả
+  - [x] Còn thời gian giữ chỗ: nút thanh toán lại; hết thời gian: nút "Chọn lại vé"
 
-- [ ] **4. Thanh toán về trễ**
-  - [ ] Ghế không còn: báo đơn sẽ được hoàn 100% tự động, kèm link theo dõi đơn hàng
+- [x] **4. Thanh toán về trễ**
+  - [x] Ghế không còn: báo đơn sẽ được hoàn 100% tự động, kèm link theo dõi đơn hàng
 
 ---
 
 ## TASK 11 - SCREEN MY TICKETS (VÉ CỦA TÔI)
 
 
-- [ ] **1. Danh sách vé**
-  - [ ] Hai tab Sắp tới và Đã qua
-  - [ ] Sắp tới xếp theo giờ diễn gần nhất; vé diễn trong 24 giờ tới nằm trên cùng kèm lối tắt "Mở mã QR"
-  - [ ] Thẻ vé dạng cuống vé: tên sự kiện, ngày giờ, địa điểm, hạng vé, khu, hàng, ghế, thẻ trạng thái
-  - [ ] Thẻ trạng thái: Hợp lệ, Chưa mở QR, Đã sử dụng, Đã hủy, Đã hoàn tiền
-  - [ ] Vé thuộc sự kiện vừa đổi giờ hoặc địa điểm: hiển thị thông báo thay đổi phía trên thẻ
-  - [ ] Vé thuộc suất bị hủy: thông báo hủy kèm tình trạng hoàn tiền
-  - [ ] Nhóm nhiều vé cùng đơn và cùng suất diễn (đề xuất)
-  - [ ] Empty: "Bạn chưa có vé nào" và nút "Tìm sự kiện"
+- [x] **1. Danh sách vé**
+  - [x] Hai tab Sắp tới và Đã qua
+  - [x] Sắp tới xếp theo giờ diễn gần nhất; vé diễn trong 24 giờ tới nằm trên cùng kèm lối tắt "Mở mã QR"
+  - [x] Thẻ vé dạng cuống vé: tên sự kiện, ngày giờ, địa điểm, hạng vé, khu, hàng, ghế, thẻ trạng thái
+  - [x] Thẻ trạng thái: Hợp lệ, Chưa mở QR, Đã sử dụng, Đã hủy, Đã hoàn tiền
+  - [x] Vé thuộc sự kiện vừa đổi giờ hoặc địa điểm: hiển thị thông báo thay đổi phía trên thẻ
+  - [x] Vé thuộc suất bị hủy: thông báo hủy kèm tình trạng hoàn tiền
+  - [x] Nhóm nhiều vé cùng đơn và cùng suất diễn (đề xuất)
+  - [x] Empty: "Bạn chưa có vé nào" và nút "Tìm sự kiện"
 
 - [ ] **2. Ví vé offline**
-  - [ ] Lưu vé và khóa QR của vé sắp tới vào thiết bị (idb-keyval + service worker)
+  - [x] Lưu vé và khóa QR của vé sắp tới vào thiết bị (idb-keyval + service worker)
   - [ ] Mở được danh sách vé và QR khi mất mạng, kèm dòng "Bạn đang offline"
-  - [ ] Xóa dữ liệu vé offline khi đăng xuất
+  - [x] Xóa dữ liệu vé offline khi đăng xuất
 
 ---
 

@@ -111,6 +111,11 @@ export interface EventDetailDto {
   max_tickets_per_account: number;
   /** Assumed: the gateway queues buyers in the virtual waiting room before booking. */
   is_waiting_room_enabled: boolean;
+  /**
+   * Assumed: the organizer requires strict identity control, so checkout asks for the attendee's
+   * CCCD number (booking-reservation-business 2.3).
+   */
+  is_identity_check_required: boolean;
   /** `events.cancellation`, null unless cancelled; the announcement is a single-language text. */
   cancellation: { cancelled_at: string; announcement_text: string } | null;
 }

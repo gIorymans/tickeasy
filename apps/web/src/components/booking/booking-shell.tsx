@@ -10,6 +10,7 @@ import { useBookingHold, type BookingHold } from "@/hooks/use-booking-hold";
 import { useBookingStoreHydrated } from "@/hooks/use-booking-store-hydrated";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useRouter } from "@/i18n/navigation";
+import { useBookingStore } from "@/stores/booking-store";
 import { BookingDialog } from "./booking-dialog";
 import { BookingSkeleton } from "./booking-skeleton";
 import { BookingSteps, type BookingStep } from "./booking-steps";
@@ -35,6 +36,10 @@ interface BookingShellProps {
  * leave confirmation and "Hủy giữ chỗ". When the hold runs out the page content is replaced by
  * "Hết thời gian giữ chỗ" and "Chọn lại vé" (DESIGN.md `hold-timer`). Children render only once
  * the stored flow is read back, so a reload never shows an empty selection first.
+ * Once step 3 has settled (the browser is leaving for the payment provider, or the gateway ended
+ * the hold while creating the order), the timer, the leave confirmation and the expiry message
+ * give way to the payment page, which owns the outcome (DESIGN.md: the timer runs until the
+ * hand-off to MoMo).
  */
 export function BookingShell({ sessionId, step, children }: BookingShellProps) {
   const t = useTranslations("Booking");
@@ -42,10 +47,12 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
   const isHydrated = useBookingStoreHydrated();
   const hold = useBookingHold(sessionId);
   const { state } = hold;
-  const isHolding = state.kind === "active";
+  const paymentStage = useBookingStore((store) => (step === "payment" ? store.paymentStage : null));
+  const isPaymentSettled = paymentStage !== null;
+  const isHolding = state.kind === "active" && !isPaymentSettled;
   const guard = useLeaveGuard(isHolding, bookingFlowPrefix(sessionId));
   const [isCancelOpen, setCancelOpen] = useState(false);
-  const isOver = state.kind === "expired" || state.kind === "released";
+  const isOver = (state.kind === "expired" || state.kind === "released") && !isPaymentSettled;
   const overKey = state.kind === "released" ? "released" : "expired";
 
   const chooseAgain = () => {
@@ -83,9 +90,10 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
         <BookingSteps current={step} />
         {content}
       </Container>
-      {/* The timer bar announces the 5 and 1 minute marks; the end of the hold is read here. */}
+      {/* The timer bar announces the 5 and 1 minute marks; the end of the hold, and the step 3
+          outcome that replaces the page, are read here. */}
       <p role="status" aria-live="assertive" aria-atomic="true" className="sr-only">
-        {isOver ? t(`${overKey}.title`) : ""}
+        {isOver ? t(`${overKey}.title`) : paymentStage ? t(`payment.${paymentStage.kind}.title`) : ""}
       </p>
 
       <BookingDialog

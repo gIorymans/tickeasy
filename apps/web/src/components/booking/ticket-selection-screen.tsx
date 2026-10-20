@@ -20,7 +20,7 @@ import { BookingEventHeader } from "./booking-event-header";
 import { BookingShell, useBookingFlowHold } from "./booking-shell";
 import { BookingSkeleton } from "./booking-skeleton";
 import { HoldActionPanel, HoldFailure, type HoldActionState } from "./hold-action";
-import { OrderSummary } from "./order-summary";
+import { OrderSummary, SubtotalStub } from "./order-summary";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { SEAT_SECTION_ID, SeatSelection } from "./seat-selection";
 import { TicketClassPicker } from "./ticket-class-picker";
@@ -193,9 +193,9 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
               eventName={booking.event.name}
               sessionStartsAt={booking.session.startsAt}
               lines={summary.lines}
-              subtotal={summary.subtotal}
-              footer={<HoldActionPanel action={action} />}
-            />
+            >
+              <SubtotalStub subtotal={summary.subtotal} footer={<HoldActionPanel action={action} />} />
+            </OrderSummary>
           </div>
         </aside>
       </div>

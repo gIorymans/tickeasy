@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { bookingDetailsPath } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
 import { API_ERROR_CODES, isApiError, type ApiError } from "@/lib/api/api-error";
@@ -118,6 +118,14 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
       refreshBooking();
     },
   });
+
+  // With cacheComponents step 1 stays mounted (hidden) while steps 2 and 3 show; forget the
+  // finished hold when the page is hidden, so Back to step 1 does not show "Đang giữ chỗ...".
+  const { reset } = mutation;
+  useEffect(() => () => {
+    reset();
+    setFailure(null);
+  }, [reset]);
 
   return {
     hold: () => {
