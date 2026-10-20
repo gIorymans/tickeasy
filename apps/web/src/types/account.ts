@@ -35,3 +35,37 @@ export interface SignInResult {
   account: Account;
   isPlatformAdmin: boolean;
 }
+
+/**
+ * Gateway payload after an email code is sent (sign-up, resend, password reset). Times are in
+ * seconds so the client clock does not matter.
+ */
+export interface EmailCodeChallengeDto {
+  /** Wait before another code may be requested. */
+  resend_after_seconds: number;
+  /** How long the code stays valid. */
+  expires_in_seconds: number;
+}
+
+/** An email code that was just sent. */
+export interface EmailCodeChallenge {
+  email: string;
+  resendAfterSeconds: number;
+  expiresInSeconds: number;
+}
+
+/** Sign-up with email and password (`POST /api/v1/registrations`). */
+export interface RegistrationInput {
+  fullName: string;
+  email: string;
+  password: string;
+  /** Terms of use and personal data policy; the gateway stores the current versions and time (rule 2.1). */
+  acceptedTerms: true;
+}
+
+/** New password set with an email code (`POST /api/v1/password-resets/confirm`). */
+export interface PasswordResetInput {
+  email: string;
+  code: string;
+  newPassword: string;
+}

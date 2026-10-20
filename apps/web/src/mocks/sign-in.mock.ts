@@ -3,78 +3,69 @@ import type { ApiResponse } from "@/lib/api/types";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import type { AccountDto, SignInResultDto } from "@/types/account";
 import { MOCK_PLATFORM_ROLE_COOKIE } from "./admin.mock";
+import { findMockAccount } from "./mock-accounts";
 import { writeMockCookie } from "./mock-utils";
 import { MOCK_SESSION_VALUES } from "./session.mock";
 
-/** Password shared by every mock account, listed on the dev page `/dev/mock`. */
-export const MOCK_PASSWORD = "Tickeasy@2026";
+export { MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "./mock-accounts";
 
-interface MockSignInAccount {
-  account: AccountDto;
-  isPlatformAdmin: boolean;
+/** Token the mock CAPTCHA widget hands back once ticked. */
+export const MOCK_CAPTCHA_TOKEN = "mock-captcha-token";
+
+/** Wrong sign-ins in a row (this tab) after which the mock asks for a CAPTCHA, standing in for bot signals. */
+export const MOCK_CAPTCHA_AFTER_FAILURES = 3;
+
+const FAILURES_KEY = "tickeasy_mock_sign_in_failures";
+
+function readFailures(): number {
+  return Number(sessionStorage.getItem(FAILURES_KEY) ?? "0") || 0;
 }
 
-/** Mock accounts accepted by the sign-in mock, keyed by email (lower case). */
-export const MOCK_SIGN_IN_ACCOUNTS: Record<string, MockSignInAccount> = {
-  "thao.le@tickeasy.vn": {
-    isPlatformAdmin: true,
-    account: {
-      id: "2c8e4b17-9f3a-4d6e-b1c5-7a0d3e9f6b42",
-      email: "thao.le@tickeasy.vn",
-      display_name: "Lê Hoàng Phương Thảo",
-      full_name: "Lê Hoàng Phương Thảo",
-      phone: null,
-      avatar_url: null,
-      status: "ACTIVE",
-    },
-  },
-  "nguyen.van.an@example.com": {
-    isPlatformAdmin: false,
-    account: {
-      id: "7b0f5c1e-3a52-4c1f-9a7e-2f0d6c8b4a11",
-      email: "nguyen.van.an@example.com",
-      display_name: "Nguyễn Văn An",
-      full_name: "Nguyễn Văn An",
-      phone: "0901234567",
-      avatar_url: null,
-      status: "ACTIVE",
-    },
-  },
-  "tung.vo.dn@gmail.com": {
-    isPlatformAdmin: false,
-    account: {
-      id: "f9a3d5b7-2c8e-4f1a-b6d4-3e7c9a1f5b08",
-      email: "tung.vo.dn@gmail.com",
-      display_name: "Võ Thanh Tùng",
-      full_name: "Võ Thanh Tùng",
-      phone: null,
-      avatar_url: null,
-      status: "INACTIVE",
-    },
-  },
-};
+function writeFailures(count: number): void {
+  sessionStorage.setItem(FAILURES_KEY, String(count));
+}
 
 /**
- * Mock of `POST /api/v1/sessions`. A wrong email or password answers `AUTH_INVALID_CREDENTIALS`
- * without saying which one; a locked account answers `AUTH_ACCOUNT_LOCKED` (business rule 2.3).
- * On success it sets the cookies the gateway would set: the session, and the platform role
+ * Sets the cookies the gateway would set on a new session: the session, and the platform role
  * read by the admin mocks.
  */
-export function mockSignIn(email: string, password: string): ApiResponse<SignInResultDto> {
-  const entry = MOCK_SIGN_IN_ACCOUNTS[email.trim().toLowerCase()];
-  if (!entry || password !== MOCK_PASSWORD) {
+export function startMockSession(account: AccountDto, isPlatformAdmin: boolean): ApiResponse<SignInResultDto> {
+  writeMockCookie(SESSION_COOKIE_NAME, MOCK_SESSION_VALUES.active);
+  writeMockCookie(MOCK_PLATFORM_ROLE_COOKIE, isPlatformAdmin ? "admin" : null);
+  return {
+    data: { account, platform_role_code: isPlatformAdmin ? "PLATFORM_ADMIN" : null },
+    meta: {},
+  };
+}
+
+/**
+ * Mock of `POST /api/v1/sessions`.
+ * - After `MOCK_CAPTCHA_AFTER_FAILURES` wrong attempts, answers `AUTH_CAPTCHA_REQUIRED` until a
+ *   CAPTCHA token comes with the request (NFR06: CAPTCHA only when bot signals are seen).
+ * - A wrong email or password answers `AUTH_INVALID_CREDENTIALS` without saying which one.
+ * - A locked account answers `AUTH_ACCOUNT_LOCKED` (rule 2.3).
+ * - An account whose email is not confirmed answers `AUTH_EMAIL_NOT_VERIFIED` (rule 2.1).
+ */
+export function mockSignIn(
+  email: string,
+  password: string,
+  captchaToken: string | null,
+): ApiResponse<SignInResultDto> {
+  const failures = readFailures();
+  if (failures >= MOCK_CAPTCHA_AFTER_FAILURES && captchaToken !== MOCK_CAPTCHA_TOKEN) {
+    throw new ApiError(API_ERROR_CODES.captchaRequired, "CAPTCHA required", 403);
+  }
+  const entry = findMockAccount(email);
+  if (!entry || password !== entry.password) {
+    writeFailures(failures + 1);
     throw new ApiError(API_ERROR_CODES.invalidCredentials, "Invalid email or password", 401);
   }
+  writeFailures(0);
   if (entry.account.status === "INACTIVE") {
     throw new ApiError(API_ERROR_CODES.accountLocked, "Account locked by platform admin", 403);
   }
-  writeMockCookie(SESSION_COOKIE_NAME, MOCK_SESSION_VALUES.active);
-  writeMockCookie(MOCK_PLATFORM_ROLE_COOKIE, entry.isPlatformAdmin ? "admin" : null);
-  return {
-    data: {
-      account: entry.account,
-      platform_role_code: entry.isPlatformAdmin ? "PLATFORM_ADMIN" : null,
-    },
-    meta: {},
-  };
+  if (!entry.emailVerified) {
+    throw new ApiError(API_ERROR_CODES.emailNotVerified, "Email not verified", 403);
+  }
+  return startMockSession(entry.account, entry.isPlatformAdmin);
 }

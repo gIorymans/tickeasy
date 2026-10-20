@@ -1,10 +1,29 @@
+import { Suspense } from "react";
+import { buildPageMetadata } from "@/components/feedback/pending-page";
+import { Container } from "@/components/layout/container";
+import { WaitingRoomScreen } from "@/components/waiting-room/waiting-room-screen";
+import { WaitingRoomSkeleton } from "@/components/waiting-room/waiting-room-skeleton";
 import { resolvePageLocale } from "@/i18n/page-locale";
-import { buildPageMetadata, PendingPage } from "@/components/feedback/pending-page";
 
 export const generateMetadata = buildPageMetadata("waitingRoom");
 
-/** The virtual waiting room is built in TASK 06; the event page already links here. */
+/**
+ * Virtual waiting room of one session (TASK 06), opened from "Chọn vé" on the event page when
+ * the event uses it. Under `/booking`, so the proxy sends guests to sign-in with a `returnUrl`.
+ */
 export default async function WaitingRoomPage() {
   await resolvePageLocale();
-  return <PendingPage titleKey="waitingRoom" />;
+  return (
+    <Suspense
+      fallback={
+        <Container className="py-2xl md:py-3xl">
+          <div className="mx-auto w-full max-w-reading-max">
+            <WaitingRoomSkeleton />
+          </div>
+        </Container>
+      }
+    >
+      <WaitingRoomScreen />
+    </Suspense>
+  );
 }

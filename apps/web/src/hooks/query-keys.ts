@@ -24,6 +24,13 @@ export const QUERY_KEYS = {
   /** @param filtersKey output of `searchFiltersKey` */
   searchEvents: (locale: string, filtersKey: string) =>
     ["events", "search", locale, filtersKey] as const,
+  /** Queue entry of one session; never shared across visits (`gcTime: 0`). */
+  waitingRoom: (sessionId: string, locale: string) => ["waiting-room", sessionId, locale] as const,
+  /** Prefix of every booking flow query, refreshed together after a hold changes. */
+  booking: ["booking"] as const,
+  bookingContext: (sessionId: string, locale: string) => ["booking", "context", sessionId, locale] as const,
+  zoneSeats: (sessionId: string, zoneId: string) => ["booking", "seats", sessionId, zoneId] as const,
+  reservation: (reservationId: string) => ["booking", "reservation", reservationId] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };

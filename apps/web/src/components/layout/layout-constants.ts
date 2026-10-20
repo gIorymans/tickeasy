@@ -2,6 +2,12 @@
 export const MAIN_CONTENT_ID = "main-content";
 
 /**
+ * Id of the empty slot at the bottom of the sticky header. The booking hold timer is rendered
+ * into it, so it sticks right under the header together with it (DESIGN.md Layout, booking).
+ */
+export const HEADER_SLOT_ID = "site-header-slot";
+
+/**
  * Space reserved at the bottom of phone layouts so content is not hidden by the tab bar.
  * A page with a fixed purchase bar (`data-sticky-bar`, event detail) also reserves the bar
  * height below 1024px, where the bar is shown.

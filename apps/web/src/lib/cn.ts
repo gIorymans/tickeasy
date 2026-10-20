@@ -2,9 +2,30 @@ import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 // Teach tailwind-merge about the DESIGN.md, ORGANIZATION_DESIGN.md and ADMIN_DESIGN.md typography tokens so `text-label-md`
-// is treated as a font size and not as a text color.
+// is treated as a font size and not as a text color, and about the DESIGN.md and ORGANIZATION_DESIGN.md spacing scale so
+// `px-0` passed by a caller overrides the `px-sm` of a variant.
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: {
+      spacing: [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "2xl",
+        "3xl",
+        "4xl",
+        "gutter-mobile",
+        "gutter-desktop",
+        "margin-mobile",
+        "margin-desktop",
+        "tap-min",
+        "sticky-bar",
+        "header-height",
+        "table-row",
+      ],
+    },
     classGroups: {
       "font-size": [
         {

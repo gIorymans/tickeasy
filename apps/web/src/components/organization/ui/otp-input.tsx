@@ -1,16 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useId } from "react";
+import { OTP_LENGTH } from "@/config/auth";
+import { useOtpBoxes } from "@/hooks/use-otp-boxes";
 import { useResendCountdown } from "@/hooks/use-resend-countdown";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 
-export const OTP_LENGTH = 6;
-
-function onlyDigits(value: string): string {
-  return value.replace(/\D/g, "");
-}
+export { OTP_LENGTH };
 
 interface OtpInputProps {
   label: string;
@@ -43,53 +41,7 @@ export function OtpInput({
   const labelId = useId();
   const descriptionId = useId();
   const errorId = useId();
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  const digits = Array.from({ length: OTP_LENGTH }, (_, index) => value[index] ?? "");
-
-  const focusBox = (index: number) => {
-    inputs.current[Math.min(Math.max(index, 0), OTP_LENGTH - 1)]?.focus();
-  };
-
-  /**
-   * Writes digits from box `index`, as when typing, pasting or autofilling. The value is always a
-   * contiguous prefix, so writing past the first empty box starts at that box.
-   */
-  const fillFrom = (index: number, incoming: string) => {
-    const typed = onlyDigits(incoming);
-    if (!typed) return;
-    const start = Math.min(index, value.length);
-    const code = (value.slice(0, start) + typed + value.slice(start + typed.length)).slice(
-      0,
-      OTP_LENGTH,
-    );
-    onChange(code);
-    focusBox(start + typed.length);
-    if (code.length === OTP_LENGTH) onComplete?.(code);
-  };
-
-  /** Clearing a box also clears the boxes after it, keeping the value contiguous. */
-  const clearFrom = (index: number) => onChange(value.slice(0, index));
-
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Backspace" && !digits[index] && index > 0) {
-      event.preventDefault();
-      clearFrom(index - 1);
-      focusBox(index - 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      focusBox(index - 1);
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      focusBox(index + 1);
-    }
-  };
-
-  const handlePaste = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const pasted = onlyDigits(event.clipboardData.getData("text"));
-    // A full code always fills from the first box, wherever it was pasted.
-    fillFrom(pasted.length >= OTP_LENGTH ? 0 : index, pasted);
-  };
+  const { digits, boxProps } = useOtpBoxes({ value, onChange, onComplete });
 
   const describedBy = [description && descriptionId, errorMessage && errorId].filter(Boolean).join(" ");
 
@@ -104,29 +56,14 @@ export function OtpInput({
         </p>
       )}
       <div role="group" aria-labelledby={labelId} className="flex gap-sm">
-        {digits.map((digit, index) => (
+        {digits.map((_, index) => (
           <input
             key={index}
-            ref={(element) => {
-              inputs.current[index] = element;
-            }}
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete={index === 0 ? "one-time-code" : "off"}
+            {...boxProps(index)}
             aria-label={t("digit", { index: index + 1, length: OTP_LENGTH })}
             aria-invalid={errorMessage ? true : undefined}
             aria-describedby={describedBy || undefined}
             disabled={isDisabled}
-            value={digit}
-            onChange={(event) => {
-              // Focus selects the box, so a key press replaces its digit; autofill brings all 6.
-              if (event.target.value === "") clearFrom(index);
-              else fillFrom(index, event.target.value);
-            }}
-            onKeyDown={(event) => handleKeyDown(index, event)}
-            onPaste={(event) => handlePaste(index, event)}
-            onFocus={(event) => event.target.select()}
             className={cn(
               "size-3xl rounded-sm border bg-surface text-center text-figure-md text-ink disabled:bg-neutral disabled:text-ink-muted",
               errorMessage ? "border-danger" : "border-border-strong",
