@@ -374,30 +374,30 @@
 ## TASK 15 - SCREEN PROFILE (HỒ SƠ VÀ BẢO MẬT TÀI KHOẢN)
 
 
-- [ ] **1. Hồ sơ cá nhân**
-  - [ ] Ảnh đại diện (tải lên, đổi, xóa), tên hiển thị, họ tên
-  - [ ] Số điện thoại: thêm, đổi, xác minh bằng OTP SMS
-  - [ ] Ngôn ngữ ưa thích (đề xuất)
+- [x] **1. Hồ sơ cá nhân**
+  - [x] Ảnh đại diện (tải lên, đổi, xóa), tên hiển thị, họ tên
+  - [x] Số điện thoại: thêm, đổi, xác minh bằng OTP SMS
+  - [x] Ngôn ngữ ưa thích (đề xuất)
 
-- [ ] **2. Bảo mật**
-  - [ ] Đổi mật khẩu; tài khoản Google đặt thêm mật khẩu
-  - [ ] Đổi email: xác thực OTP email mới
-  - [ ] Thông báo các phiên khác bị đăng xuất sau khi đổi mật khẩu
-  - [ ] Hiển thị phương thức đăng nhập đã liên kết (Email, Google)
+- [x] **2. Bảo mật**
+  - [x] Đổi mật khẩu; tài khoản Google đặt thêm mật khẩu
+  - [x] Đổi email: xác thực OTP email mới
+  - [x] Thông báo các phiên khác bị đăng xuất sau khi đổi mật khẩu
+  - [x] Hiển thị phương thức đăng nhập đã liên kết (Email, Google)
 
-- [ ] **3. Xóa tài khoản**
-  - [ ] Hiển thị hậu quả: dữ liệu ẩn danh hóa, không đăng nhập được nữa
-  - [ ] Kiểm tra ràng buộc và liệt kê việc cần xử lý trước: vé hợp lệ của suất chưa diễn ra, yêu cầu hoàn tiền đang xử lý, là Người đại diện tổ chức
-  - [ ] Xác thực lại bằng OTP email trước khi xóa
+- [x] **3. Xóa tài khoản**
+  - [x] Hiển thị hậu quả: dữ liệu ẩn danh hóa, không đăng nhập được nữa
+  - [x] Kiểm tra ràng buộc và liệt kê việc cần xử lý trước: vé hợp lệ của suất chưa diễn ra, yêu cầu hoàn tiền đang xử lý, là Người đại diện tổ chức
+  - [x] Xác thực lại bằng OTP email trước khi xóa
 
 ---
 
 ## TASK 16 - SCREEN NOTIFICATIONS (THÔNG BÁO)
 
 
-- [ ] **1. Danh sách thông báo**
-  - [ ] Popover từ chuông trên desktop, trang riêng trên điện thoại
-  - [ ] Loại: đơn hàng, thay đổi sự kiện, nhắc lịch 24 giờ, hoàn tiền, thông báo từ ban tổ chức
-  - [ ] Chưa đọc / đã đọc; đánh dấu một hoặc tất cả là đã đọc
-  - [ ] Chạm thông báo đi tới trang liên quan (vé, đơn hàng, sự kiện)
-  - [ ] Phân trang; empty "Chưa có thông báo"
+- [x] **1. Danh sách thông báo**
+  - [x] Popover từ chuông trên desktop, trang riêng trên điện thoại
+  - [x] Loại: đơn hàng, thay đổi sự kiện, nhắc lịch 24 giờ, hoàn tiền, thông báo từ ban tổ chức
+  - [x] Chưa đọc / đã đọc; đánh dấu một hoặc tất cả là đã đọc
+  - [x] Chạm thông báo đi tới trang liên quan (vé, đơn hàng, sự kiện)
+  - [x] Phân trang; empty "Chưa có thông báo"

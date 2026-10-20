@@ -1,0 +1,39 @@
+import type { AccountDto } from "./account";
+
+/** Profile contract proposal until Identity publishes the FR01/FR02 gateway endpoints. */
+export interface ProfileDto {
+    account: AccountDto;
+    preferred_language: "vi" | "en";
+    phone_verified: boolean;
+    has_password: boolean;
+    linked_methods: ("EMAIL" | "GOOGLE")[];
+}
+
+export interface ProfileInput {
+    display_name: string | null;
+    full_name: string | null;
+    preferred_language: "vi" | "en";
+}
+
+export type VerificationPurpose = "PHONE" | "EMAIL" | "DELETE_ACCOUNT";
+
+export interface ProfileChallenge {
+    id: string;
+    target: string;
+    purpose: VerificationPurpose;
+    resend_after_seconds: number;
+    expires_in_seconds: number;
+}
+
+export interface DeletionEligibility {
+    upcoming_valid_tickets: number;
+    pending_refunds: number;
+    is_organization_representative: boolean;
+}
+
+export const PROFILE_ERROR_CODES = {
+    currentPasswordInvalid: "IDENTITY_CURRENT_PASSWORD_INVALID",
+    deletionBlocked: "IDENTITY_ACCOUNT_DELETION_BLOCKED",
+    avatarInvalid: "IDENTITY_AVATAR_INVALID",
+    sameEmail: "IDENTITY_EMAIL_UNCHANGED",
+} as const;
