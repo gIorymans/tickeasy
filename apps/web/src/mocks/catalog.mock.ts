@@ -167,7 +167,8 @@ const EVENTS: EventSummaryDto[] = [
     categorySlug: "trien-lam",
     venueName: { vi: "Bảo tàng Đà Nẵng", en: "Da Nang Museum" },
     city: CITIES.DN,
-    minPrice: 120_000,
+    // The child ticket is free (event-detail mock).
+    minPrice: 0,
     nextSessionStartsAt: "2026-10-23T02:00:00Z",
     upcomingSessionCount: 20,
     isFeatured: true,

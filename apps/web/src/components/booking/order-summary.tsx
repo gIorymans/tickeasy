@@ -25,21 +25,19 @@ interface OrderSummaryProps {
   eventName: string;
   sessionStartsAt: string;
   lines: SummaryLine[];
-  subtotal: number;
-  /** Hold button and its reason, at the bottom of the stub. */
-  footer?: ReactNode;
   /** Heading id, so a dialog can use the summary heading as its title. */
   headingId: string;
+  /** Stub content below the perforation: totals, voucher, the step's action. */
+  children: ReactNode;
   className?: string;
 }
 
 /**
  * `order-stub` with the ticket stub shape. Body: event, session, the chosen tickets (class, seat,
- * price). Stub: the display-only subtotal, with no fee line; group discounts, vouchers and the
- * payable total come from the gateway in step 2. On the neutral page background so the notches
- * read as cut-outs.
+ * price). Stub: the totals of the step, never a fee line. On the neutral page background so the
+ * notches read as cut-outs.
  */
-export function OrderSummary({ eventName, sessionStartsAt, lines, subtotal, footer, headingId, className }: OrderSummaryProps) {
+export function OrderSummary({ eventName, sessionStartsAt, lines, headingId, children, className }: OrderSummaryProps) {
   const t = useTranslations("Booking.summary");
   const { formatDateTime, formatPrice } = useEventFormatters();
 
@@ -74,16 +72,29 @@ export function OrderSummary({ eventName, sessionStartsAt, lines, subtotal, foot
         )}
       </div>
       <StubPerforation />
-      <div className="flex flex-col gap-lg p-[20px]">
-        <div className="flex flex-col gap-xs">
-          <div className="flex items-baseline justify-between gap-md">
-            <p className="text-label-lg text-ink">{t("subtotal")}</p>
-            <p className="text-price-lg text-ink">{formatPrice(subtotal)}</p>
-          </div>
-          <p className="text-body-sm text-ink-subtle">{t("totalNote")}</p>
-        </div>
-        {footer}
-      </div>
+      <div className="flex flex-col gap-lg p-[20px]">{children}</div>
     </section>
+  );
+}
+
+/**
+ * Step 1 stub: the display-only subtotal; group discounts, vouchers and the payable total come
+ * from the gateway in step 2.
+ */
+export function SubtotalStub({ subtotal, footer }: { subtotal: number; footer?: ReactNode }) {
+  const t = useTranslations("Booking.summary");
+  const { formatPrice } = useEventFormatters();
+
+  return (
+    <>
+      <div className="flex flex-col gap-xs">
+        <div className="flex items-baseline justify-between gap-md">
+          <p className="text-label-lg text-ink">{t("subtotal")}</p>
+          <p className="text-price-lg text-ink">{formatPrice(subtotal)}</p>
+        </div>
+        <p className="text-body-sm text-ink-subtle">{t("totalNote")}</p>
+      </div>
+      {footer}
+    </>
   );
 }

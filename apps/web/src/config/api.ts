@@ -43,6 +43,9 @@ export const API_PATHS = {
    * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
    * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
    * `${reservations}/{id}` and released early with `DELETE ${reservations}/{id}`.
+   * Step 2 (FR23, FR24): `GET ${reservations}/{id}/checkout` prices the hold,
+   * `PUT|DELETE ${reservations}/{id}/voucher` applies or removes its single voucher and
+   * `PUT ${reservations}/{id}/recipient` saves the ticket recipient.
    */
   eventSessions: "/api/v1/event-sessions",
   reservations: "/api/v1/reservations",

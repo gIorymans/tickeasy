@@ -222,28 +222,28 @@
 ## TASK 08 - SCREEN BOOKING STEP 2 - THÔNG TIN
 
 
-- [ ] **1. Thông tin người nhận vé**
-  - [ ] Họ tên, email, số điện thoại: điền sẵn từ hồ sơ, sửa được
-  - [ ] Email và số điện thoại bắt buộc; validate định dạng, lỗi hiển thị dưới trường kèm cách sửa
-  - [ ] Trường CCCD chỉ hiện khi sự kiện yêu cầu kiểm soát danh tính
-  - [ ] Ghi chú: email nhận vé và xác nhận đơn, số điện thoại dùng để tìm vé tại cổng
-  - [ ] Tùy chọn "Cập nhật vào hồ sơ của tôi" (đề xuất)
+- [x] **1. Thông tin người nhận vé**
+  - [x] Họ tên, email, số điện thoại: điền sẵn từ hồ sơ, sửa được
+  - [x] Email và số điện thoại bắt buộc; validate định dạng, lỗi hiển thị dưới trường kèm cách sửa
+  - [x] Trường CCCD chỉ hiện khi sự kiện yêu cầu kiểm soát danh tính
+  - [x] Ghi chú: email nhận vé và xác nhận đơn, số điện thoại dùng để tìm vé tại cổng
+  - [x] Tùy chọn "Cập nhật vào hồ sơ của tôi" (đề xuất)
 
-- [ ] **2. Mã giảm giá**
-  - [ ] Ô nhập mã trong khối tóm tắt đơn hàng, nút "Áp dụng" có trạng thái đang xử lý
-  - [ ] Mã hợp lệ: hiển thị mã, số tiền giảm và nút gỡ
-  - [ ] Mỗi đơn chỉ một mã; áp mã khác thì thay mã cũ
-  - [ ] Báo lỗi cụ thể: mã không tồn tại, chưa đến hoặc đã hết hạn, hết lượt, tài khoản đã dùng, chưa đạt giá trị tối thiểu, không áp dụng cho hạng vé đã chọn, không áp dụng cùng giá ưu đãi
-  - [ ] Ẩn ô nhập mã khi đơn chỉ gồm vé 0 ₫
+- [x] **2. Mã giảm giá**
+  - [x] Ô nhập mã trong khối tóm tắt đơn hàng, nút "Áp dụng" có trạng thái đang xử lý
+  - [x] Mã hợp lệ: hiển thị mã, số tiền giảm và nút gỡ
+  - [x] Mỗi đơn chỉ một mã; áp mã khác thì thay mã cũ
+  - [x] Báo lỗi cụ thể: mã không tồn tại, chưa đến hoặc đã hết hạn, hết lượt, tài khoản đã dùng, chưa đạt giá trị tối thiểu, không áp dụng cho hạng vé đã chọn, không áp dụng cùng giá ưu đãi
+  - [x] Ẩn ô nhập mã khi đơn chỉ gồm vé 0 ₫
 
-- [ ] **3. Tóm tắt đơn hàng**
-  - [ ] Tên sự kiện, suất diễn, danh sách vé (hạng, ghế, giá)
-  - [ ] Tạm tính, Giảm giá (ưu đãi nhóm, mã giảm giá), Tổng thanh toán; không có dòng phí cộng thêm
-  - [ ] Tổng tiền lấy từ máy chủ, không tự tính ở client
+- [x] **3. Tóm tắt đơn hàng**
+  - [x] Tên sự kiện, suất diễn, danh sách vé (hạng, ghế, giá)
+  - [x] Tạm tính, Giảm giá (ưu đãi nhóm, mã giảm giá), Tổng thanh toán; không có dòng phí cộng thêm
+  - [x] Tổng tiền lấy từ máy chủ, không tự tính ở client
 
-- [ ] **4. Tiếp tục**
-  - [ ] Nút "Tiếp tục" sang bước 3, quay lại bước 1 vẫn giữ lựa chọn
-  - [ ] Hiển thị lại chính sách hoàn vé rút gọn trước khi thanh toán (đề xuất)
+- [x] **4. Tiếp tục**
+  - [x] Nút "Tiếp tục" sang bước 3, quay lại bước 1 vẫn giữ lựa chọn
+  - [x] Hiển thị lại chính sách hoàn vé rút gọn trước khi thanh toán (đề xuất)
 
 ---
 

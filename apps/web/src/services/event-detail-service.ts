@@ -21,7 +21,8 @@ const PUBLIC_STATUSES: ReadonlySet<EventDetailDto["status"]> = new Set([
   "CANCELLED",
 ]);
 
-function toRefundPolicy(dto: EventDetailDto["refund_policy"]): RefundPolicy {
+/** Organizer refund template, tiers sorted from the earliest deadline (shared with booking step 2). */
+export function toRefundPolicy(dto: EventDetailDto["refund_policy"]): RefundPolicy {
   if (dto.type === "NO_REFUND") return { type: "NO_REFUND" };
   return {
     type: "TIME_BASED",
