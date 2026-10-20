@@ -2,24 +2,10 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { StubPerforation } from "@/components/ui/stub-perforation";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import type { SummaryLine } from "@/lib/booking/ticket-selection";
 import { cn } from "@/lib/cn";
-
-/**
- * `stub-perforation`: 2px dashed line (6px dash, 4px gap) in `border-strong` between the body and
- * the stub, with a half-circle notch of radius `notch` cut at each end in the colour behind the
- * stub. Only used on tickets and the order summary (DESIGN.md Shapes).
- */
-function StubPerforation() {
-  return (
-    <div aria-hidden className="relative flex h-[20px] items-center">
-      <span className="absolute -left-[10px] size-[20px] rounded-notch bg-neutral" />
-      <span className="mx-[10px] h-[2px] flex-1 bg-[repeating-linear-gradient(to_right,var(--color-border-strong)_0_6px,transparent_6px_10px)]" />
-      <span className="absolute -right-[10px] size-[20px] rounded-notch bg-neutral" />
-    </div>
-  );
-}
 
 interface OrderSummaryProps {
   eventName: string;

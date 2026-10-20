@@ -12,13 +12,14 @@ import type {
   SoldOutDetailDto,
   TicketInventoryDto,
 } from "@/types/booking";
-import type { RecipientDto } from "@/types/checkout";
+import type { CheckoutItemDto, CheckoutPricingDto, RecipientDto } from "@/types/checkout";
 import type { CreatedOrderDto } from "@/types/payment";
 import type { EventDetailDto } from "@/types/event-detail";
 import { findMockSessionDetail, mockGetEventDetail } from "./event-detail.mock";
 import { readMockCookie } from "./mock-utils";
 import { buildMockSeatMap, buildMockZoneSeats, mockHash } from "./seat-map.mock";
 import { assertMockSession } from "./session.mock";
+import type { MockMomoOutcome } from "./payment.mock";
 import { hasMockAdmission } from "./waiting-room.mock";
 
 // Mock of booking step 1: inventory, seats and holds. State lives in localStorage so a reload and
@@ -135,7 +136,33 @@ export interface MockBookingState {
   /** Step 3: events cancelled meanwhile, set by `payment-event-cancelled`. */
   cancelledEventIds: string[];
   /** Step 3: created orders by idempotency key, with the request they answered. */
-  orders: Record<string, { reservationId: string; fingerprint: string; response: CreatedOrderDto }>;
+  orders: Record<string, StoredOrder>;
+  /** Payment result: what the stand-in MoMo page decided, by transaction id. */
+  paymentOutcomes: Record<string, StoredPaymentOutcome>;
+}
+
+export interface StoredOrder {
+  reservationId: string;
+  fingerprint: string;
+  response: CreatedOrderDto;
+  /**
+   * Snapshot taken when the order was created: the hold, its priced tickets and the recipient, so
+   * the order keeps them after the hold ends. Missing on orders stored before TASK 10.
+   */
+  snapshot?: {
+    reservation: StoredReservation;
+    items: CheckoutItemDto[];
+    pricing: CheckoutPricingDto;
+    contactEmail: string | null;
+  };
+}
+
+export interface StoredPaymentOutcome {
+  outcome: MockMomoOutcome;
+  /** Epoch milliseconds when the buyer left the MoMo page. */
+  decidedAt: number;
+  /** The final result already changed the inventory (tickets sold, hold released). */
+  isSettled: boolean;
 }
 
 function initialState(): MockBookingState {
@@ -153,6 +180,7 @@ function initialState(): MockBookingState {
     exhaustedVoucherCodes: [],
     cancelledEventIds: [],
     orders: {},
+    paymentOutcomes: {},
   };
 }
 

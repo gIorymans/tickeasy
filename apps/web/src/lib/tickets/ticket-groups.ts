@@ -1,0 +1,139 @@
+import { QR_OPEN_LEAD_MS } from "@/config/api";
+import type { AppLocale } from "@/i18n/routing";
+import type { RefundStatus } from "@/types/payment";
+import type {
+  GroupRefundSummary,
+  Ticket,
+  TicketDisplayStatus,
+  TicketDto,
+  TicketGroup,
+} from "@/types/ticket";
+
+function toTicket(dto: TicketDto, locale: AppLocale): Ticket {
+  return {
+    id: dto.id,
+    orderId: dto.order_id,
+    status: dto.status,
+    className: dto.ticket_class_name[locale],
+    zoneName: dto.zone_name?.[locale] ?? null,
+    seatRow: dto.seat_row,
+    seatNumber: dto.seat_number,
+    checkedInAt: dto.checked_in_at,
+    refund: dto.refund ? { status: dto.refund.status, amount: dto.refund.refund_amount } : null,
+  };
+}
+
+/**
+ * Groups tickets by order and session (one ticket stub per purchase), keeping the gateway order of
+ * tickets inside a group.
+ * @param order `asc` for upcoming sessions (nearest first), `desc` for past ones (newest first)
+ */
+export function groupTickets(dtos: TicketDto[], locale: AppLocale, order: "asc" | "desc"): TicketGroup[] {
+  const groups = new Map<string, TicketGroup>();
+  for (const dto of dtos) {
+    const key = `${dto.order_id}:${dto.session.id}`;
+    const existing = groups.get(key);
+    if (existing) {
+      existing.tickets.push(toTicket(dto, locale));
+      continue;
+    }
+    const change = dto.schedule_change;
+    groups.set(key, {
+      key,
+      orderId: dto.order_id,
+      event: {
+        id: dto.event.id,
+        slug: dto.event.slug,
+        name: dto.event.name[locale],
+        venueName: dto.event.venue_name[locale],
+        cityName: dto.event.city_name[locale],
+      },
+      session: { id: dto.session.id, startsAt: dto.session.starts_at, endsAt: dto.session.ends_at },
+      isCancelled: dto.session.status === "CANCELLED" || dto.event.status === "CANCELLED",
+      isEventCancelled: dto.event.status === "CANCELLED",
+      change: change
+        ? {
+            previousStartsAt: change.previous_starts_at,
+            previousVenueName: change.previous_venue_name?.[locale] ?? null,
+          }
+        : null,
+      tickets: [toTicket(dto, locale)],
+    });
+  }
+  const direction = order === "asc" ? 1 : -1;
+  return [...groups.values()].sort(
+    (a, b) =>
+      direction * (Date.parse(a.session.startsAt) - Date.parse(b.session.startsAt)) ||
+      a.orderId.localeCompare(b.orderId),
+  );
+}
+
+/** Instant the QR code of a session opens: 24 hours before it starts (booking-reservation-business 3.1). */
+export function qrOpensAt(group: TicketGroup): number {
+  return Date.parse(group.session.startsAt) - QR_OPEN_LEAD_MS;
+}
+
+/**
+ * Status tag of one ticket. Voided tickets read "Đã hoàn tiền" once the refund reached MoMo and
+ * "Đã hủy" before that; a valid ticket is "Chưa mở QR" until 24 hours before the session and
+ * "Hết hạn" once the session is over without a scan.
+ * @param now gateway time, epoch milliseconds
+ */
+export function ticketDisplayStatus(ticket: Ticket, group: TicketGroup, now: number): TicketDisplayStatus {
+  if (ticket.status === "CHECKED_IN") return "used";
+  if (ticket.status === "VOIDED") return ticket.refund?.status === "SUCCESS" ? "refunded" : "cancelled";
+  if (Date.parse(group.session.endsAt) <= now) return "expired";
+  return now < qrOpensAt(group) ? "locked" : "valid";
+}
+
+/** First ticket of the group whose QR code is open, for the "Mở mã QR" shortcut. */
+export function firstOpenQrTicket(group: TicketGroup, now: number): Ticket | null {
+  return group.tickets.find((ticket) => ticketDisplayStatus(ticket, group, now) === "valid") ?? null;
+}
+
+/**
+ * Splits upcoming groups: those playing within the next 24 hours with a QR code to open go on top,
+ * the others follow in session order.
+ */
+export function splitSoonGroups(groups: TicketGroup[], now: number): { soon: TicketGroup[]; later: TicketGroup[] } {
+  const soon: TicketGroup[] = [];
+  const later: TicketGroup[] = [];
+  for (const group of groups) {
+    (firstOpenQrTicket(group, now) ? soon : later).push(group);
+  }
+  return { soon, later };
+}
+
+// A failed refund needs the buyer's attention, a pending one is still on its way.
+const REFUND_SEVERITY: Record<RefundStatus, number> = { FAILED: 2, PENDING: 1, SUCCESS: 0 };
+
+/**
+ * Refund of the voided tickets of a cancelled session: total amount and the least advanced state.
+ * @returns null when no refund was opened yet
+ */
+export function groupRefundSummary(group: TicketGroup): GroupRefundSummary | null {
+  const refunds = group.tickets.flatMap((ticket) => (ticket.refund ? [ticket.refund] : []));
+  if (refunds.length === 0) return null;
+  const status = refunds.reduce<RefundStatus>(
+    (worst, refund) => (REFUND_SEVERITY[refund.status] > REFUND_SEVERITY[worst] ? refund.status : worst),
+    "SUCCESS",
+  );
+  return {
+    status,
+    amount: refunds.reduce((sum, refund) => sum + refund.amount, 0),
+    ticketCount: refunds.length,
+  };
+}
+
+/**
+ * Earliest future instant at which a ticket of the list changes its tag by itself (its QR code
+ * opens), so the screen reads the list again then.
+ * @param now gateway time, epoch milliseconds
+ */
+export function nextQrOpening(groups: TicketGroup[], now: number): number | null {
+  const upcoming = groups
+    .filter((group) => !group.isCancelled && group.tickets.some((ticket) => ticket.status === "VALID"))
+    .map(qrOpensAt)
+    .filter((instant) => instant > now);
+  return upcoming.length > 0 ? Math.min(...upcoming) : null;
+}

@@ -85,7 +85,9 @@
     "forgotPassword": "Forgot password",
     "bookingTickets": "Choose tickets",
     "bookingDetails": "Booking details",
-    "bookingPayment": "Booking payment"
+    "bookingPayment": "Booking payment",
+    "paymentResult": "Payment result",
+    "ticketDetail": "Ticket details"
   },
   "Home": {
     "searchHeading": "Find events",
@@ -1370,5 +1372,135 @@
         "open": "Open payment page"
       }
     }
+  },
+  "Orders": {
+    "code": {
+      "copy": "Copy",
+      "copyLabel": "Copy order code",
+      "copied": "Order code copied.",
+      "copyFailed": "Could not copy. Select the code and copy it manually."
+    }
+  },
+  "PaymentResult": {
+    "loading": "Loading the payment result",
+    "orderCode": "Order code",
+    "ticketEmail": "Ticket email",
+    "confirming": {
+      "title": "Confirming your payment with MoMo",
+      "body": "Tickeasy is waiting for MoMo to confirm the transaction, which can take up to 3 minutes. Keep this page open, the result will show here.",
+      "reconnecting": "Cannot reach the server. The page is retrying."
+    },
+    "processing": {
+      "title": "Your order is being processed",
+      "body": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email {email}. You can also follow the order in Orders.",
+      "bodyNoEmail": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email you. You can also follow the order in Orders.",
+      "stillWatching": "This page still updates by itself when the result arrives.",
+      "reconnecting": "Cannot reach the server. The page keeps retrying and updates when the result arrives.",
+      "orders": "View Orders"
+    },
+    "paid": {
+      "title": "Payment successful",
+      "body": "MoMo confirmed your payment. Your e-tickets are in My tickets and are sent to the ticket email.",
+      "bodyNoEmail": "MoMo confirmed your payment. Your e-tickets are in My tickets.",
+      "qrOpensAt": "The entry QR code opens from {time}, 24 hours before the show.",
+      "qrOpen": "The entry QR code is open in My tickets.",
+      "myTickets": "View my tickets"
+    },
+    "calendar": {
+      "heading": "Add to calendar",
+      "ics": "Download calendar file (.ics)",
+      "google": "Google Calendar",
+      "newTab": "(opens in a new tab)",
+      "description": "Tickeasy order code: {code}"
+    },
+    "failed": {
+      "failedTitle": "Payment unsuccessful",
+      "cancelledTitle": "You cancelled the payment",
+      "failedKept": "MoMo reported the transaction as unsuccessful, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "cancelledKept": "The MoMo transaction was cancelled, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "failedReleased": "MoMo reported the transaction as unsuccessful, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "cancelledReleased": "The MoMo transaction was cancelled, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "payAgain": "Pay again",
+      "chooseAgain": "Choose tickets again"
+    },
+    "lateRefund": {
+      "title": "Your order will be refunded",
+      "body": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy automatically refunds 100% of {amount} to your MoMo account, there is nothing you need to do.",
+      "refundedTitle": "Your order was refunded",
+      "refundedBody": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy refunded 100% of {amount} to your MoMo account.",
+      "track": "Track your order"
+    },
+    "notFound": {
+      "title": "Order not found",
+      "body": "This order does not exist or does not belong to the signed-in account. See the orders you placed in Orders.",
+      "orders": "View Orders"
+    }
+  },
+  "MyTickets": {
+    "heading": "My tickets",
+    "loading": "Loading tickets",
+    "tabs": {
+      "label": "Ticket lists",
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "sections": {
+      "soon": "Within the next 24 hours",
+      "later": "Coming up",
+      "past": "Past tickets"
+    },
+    "status": {
+      "valid": "Valid",
+      "locked": "QR not open",
+      "used": "Used",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded",
+      "expired": "Expired"
+    },
+    "card": {
+      "openQr": "Open QR code",
+      "openQrLabel": "Open QR code: {event}",
+      "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
+      "ticketsLabel": "Tickets in this order",
+      "ticketNumber": "Ticket {index}/{total}",
+      "row": "Row {row}",
+      "seat": "Seat {number}",
+      "qrOpensAt": "QR code opens at {time}, {date}",
+      "checkedInAt": "Checked in at {time}, {date}",
+      "viewTicket": "View ticket"
+    },
+    "notice": {
+      "timeChanged": "The organizer moved the session from {previous} to {current}.",
+      "venueChanged": "The organizer moved the venue from {previous} to {current}.",
+      "sessionCancelled": "This session was cancelled",
+      "eventCancelled": "This event was cancelled",
+      "cancelledBody": "You get 100% of what you paid back to your MoMo wallet.",
+      "refundPending": "Refunding {amount} for {count, plural, one {# ticket} other {# tickets}}.",
+      "refundSuccess": "Refunded {amount} for {count, plural, one {# ticket} other {# tickets}}.",
+      "refundFailed": "The refund of {amount} for {count, plural, one {# ticket} other {# tickets}} did not go through. Contact support at the bottom of the page to have it handled.",
+      "refundNotStarted": "Tickeasy will email you when the refund starts."
+    },
+    "empty": {
+      "none": "You have no tickets yet",
+      "noUpcoming": "You have no upcoming tickets",
+      "noPast": "You have no past tickets yet",
+      "findEvents": "Find events"
+    },
+    "error": {
+      "upcoming": "Your tickets could not be loaded. Try again in a few minutes.",
+      "upcomingOffline": "You are offline and this device has no saved tickets. Connect to the internet and try again.",
+      "past": "Your past tickets could not be loaded. Try again in a few minutes.",
+      "pastOffline": "You are offline. Past tickets are only available online.",
+      "more": "More tickets could not be loaded. Try again.",
+      "retry": "Try again"
+    },
+    "offline": {
+      "live": "You are offline. Tickets and QR codes saved on this device still work.",
+      "wallet": "You are offline. Showing the tickets saved on this device at {time}, {date}.",
+      "unreachable": "The server cannot be reached. Showing the tickets saved on this device at {time}, {date}.",
+      "walletUnavailable": "This browser cannot save tickets on the device, so they will not open without a connection."
+    },
+    "loadMore": "Show more",
+    "loadingMore": "Loading more..."
   }
 }

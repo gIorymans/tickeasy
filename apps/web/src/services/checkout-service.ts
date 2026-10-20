@@ -14,6 +14,8 @@ import type { ServerTimeMeta } from "@/types/booking";
 import type {
   Checkout,
   CheckoutDto,
+  CheckoutItemDto,
+  CheckoutLine,
   CheckoutPricing,
   CheckoutPricingDto,
   Recipient,
@@ -38,6 +40,19 @@ export function toCheckoutPricing(dto: CheckoutPricingDto): CheckoutPricing {
   };
 }
 
+/** Priced tickets of a hold or an order, localized for the UI language. */
+export function toCheckoutLines(items: CheckoutItemDto[], locale: AppLocale): CheckoutLine[] {
+  return items.map((item, index) => ({
+    key: item.seat_id ?? `${item.ticket_class_id}:${index}`,
+    ticketClassId: item.ticket_class_id,
+    className: item.ticket_class_name[locale],
+    seatLabel: item.seat_label,
+    quantity: item.quantity,
+    unitPrice: item.sale_price,
+    amount: item.amount,
+  }));
+}
+
 function toRecipient(dto: RecipientDto): Recipient {
   return {
     fullName: dto.full_name,
@@ -60,15 +75,7 @@ function toCheckout(dto: CheckoutDto, locale: AppLocale): Checkout {
     },
     sessionId: dto.session.id,
     sessionStartsAt: dto.session.starts_at,
-    lines: dto.items.map((item, index) => ({
-      key: item.seat_id ?? `${item.ticket_class_id}:${index}`,
-      ticketClassId: item.ticket_class_id,
-      className: item.ticket_class_name[locale],
-      seatLabel: item.seat_label,
-      quantity: item.quantity,
-      unitPrice: item.sale_price,
-      amount: item.amount,
-    })),
+    lines: toCheckoutLines(dto.items, locale),
     isFreeOrder: dto.items.length > 0 && dto.items.every((item) => item.sale_price === 0),
     pricing: toCheckoutPricing(dto.pricing),
     recipient: dto.recipient && toRecipient(dto.recipient),

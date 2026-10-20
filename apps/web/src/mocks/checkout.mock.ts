@@ -269,6 +269,12 @@ export function priceReservation(state: MockBookingState, reservation: StoredRes
   return currentPricing(state, reservation, priceItems(state, event, reservation, now), now);
 }
 
+/** Priced tickets of a hold, frozen into the order by the step 3 mock. */
+export function priceReservationItems(state: MockBookingState, reservation: StoredReservation): CheckoutItemDto[] {
+  const { event } = requireSession(reservation.sessionId);
+  return priceItems(state, event, reservation, Date.now()).map(({ item }) => item);
+}
+
 /** Ticket class of the first ticket of a hold, for the `payment-price-changed` scenario. */
 export function firstTicketClassId(reservation: StoredReservation): string | null {
   const { event } = requireSession(reservation.sessionId);

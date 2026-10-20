@@ -35,6 +35,14 @@ export const QUERY_KEYS = {
   /** Prefix of the checkout of one hold in every UI language. */
   checkoutOf: (reservationId: string) => ["booking", "checkout", reservationId] as const,
   paymentMethods: ["payment-methods"] as const,
+  /** Order read by the payment result page. */
+  paymentOrder: (orderId: string, locale: string) => ["orders", orderId, locale] as const,
+  /** Prefix of every "Vé của tôi" query, dropped together on sign-out. */
+  myTickets: ["my-tickets"] as const,
+  upcomingTickets: ["my-tickets", "upcoming"] as const,
+  pastTickets: ["my-tickets", "past"] as const,
+  /** Snapshot of the upcoming tickets saved on this device (offline wallet). */
+  ticketWallet: ["my-tickets", "wallet"] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };
