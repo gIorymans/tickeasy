@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { htmlToPlainText } from "@/lib/format/html-text";
+import { draftSessionSchema } from "./event-sessions";
 
 const bilingual = z.object({ vi: z.string(), en: z.string() });
 const rule = z.object({ id: z.string(), text: bilingual });
@@ -15,6 +16,7 @@ const draftRules = z.union([z.array(rule), bilingual]).transform((value) => {
 
 /** Editable subset of catalog `events`; incomplete fields are valid in a draft. */
 export const eventDraftSchema = z.object({
+  sessions: z.array(draftSessionSchema).default([]),
   name: bilingual,
   categoryId: z.string(),
   bannerUrl: z.string(),
@@ -39,6 +41,7 @@ export type DraftIssue = { field: string; key: "required" | "capacityInvalid" | 
 /** Empty, deliberately unfilled draft for the first event-creation step. */
 export function emptyEventDraft(): EventDraftValues {
   return {
+    sessions: [],
     name: { vi: "", en: "" }, categoryId: "", bannerUrl: "", bannerName: "",
     description: { vi: "", en: "" }, rules: [], faqs: [],
     venue: { name: { vi: "", en: "" }, cityCode: "", cityName: { vi: "", en: "" }, address: { vi: "", en: "" }, latitude: null, longitude: null, maxCapacity: null },

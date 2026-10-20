@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CREATOR_INPUT } from "./creator-fields";
 import { useCreatorCopy } from "./creator-copy";
 
-/** Accessible prediction list backed by Google's current Places Data API. */
+/** Accessible prediction list backed by the configured Goong Places API. */
 export function PlaceSearch({ cities }: { cities: City[] }) {
   const t = useCreatorCopy();
   const { getValues, setValue } = useFormContext<EventDraftValues>();
@@ -26,6 +26,6 @@ export function PlaceSearch({ cities }: { cities: City[] }) {
     {(search.state === "loading" || search.state === "selecting") && <p role="status" className="text-body-sm text-ink-subtle">{search.state === "selecting" ? t.placeDetails : t.placeLoading}</p>}
     {search.state === "empty" && search.open && <p role="status" className="text-body-sm text-ink-subtle">{t.placeEmpty}</p>}
     {search.state === "error" && <div role="alert" className="flex flex-col items-start gap-sm"><p className="text-body-sm text-danger">{t.placeFailed}</p><Button variant="tertiary" size="compact" onClick={search.retry}>{t.retry}</Button></div>}
-    {expanded && <div className="border border-border-strong bg-surface"><ul id="venue-place-options" role="listbox" aria-label={t.placeSearch} className="max-h-[320px] overflow-y-auto">{search.suggestions.map((prediction, index) => <li key={prediction.placeId} id={`venue-place-option-${index}`} role="option" aria-selected={search.activeIndex === index} onMouseDown={(event) => event.preventDefault()} onClick={() => void search.select(prediction)} className={`min-h-tap-min cursor-pointer border-b border-border p-md text-body-sm break-words hover:bg-neutral ${search.activeIndex === index ? "bg-neutral" : ""}`}>{prediction.text.toString()}</li>)}</ul><p className="px-md py-sm text-body-sm text-ink-subtle">Google Maps</p></div>}
+    {expanded && <div className="border border-border-strong bg-surface"><ul id="venue-place-options" role="listbox" aria-label={t.placeSearch} className="max-h-[320px] overflow-y-auto">{search.suggestions.map((prediction, index) => <li key={prediction.place_id} id={`venue-place-option-${index}`} role="option" aria-selected={search.activeIndex === index} onMouseDown={(event) => event.preventDefault()} onClick={() => void search.select(prediction)} className={`min-h-tap-min cursor-pointer border-b border-border p-md text-body-sm break-words hover:bg-neutral ${search.activeIndex === index ? "bg-neutral" : ""}`}>{prediction.description}</li>)}</ul><p className="px-md py-sm text-body-sm text-ink-subtle">Goong Maps</p></div>}
   </div>;
 }
