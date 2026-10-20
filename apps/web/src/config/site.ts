@@ -18,3 +18,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || 
  * section shows the address and the "Chỉ đường" link only.
  */
 export const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null;
+
+/** Public REST key for organizer venue autocomplete and place details. */
+export const GOONG_API_KEY = process.env.NEXT_PUBLIC_GOONG_API_KEY || null;
+
+/** Public Maptiles key, separate from the Goong REST key. */
+export const GOONG_MAPTILES_KEY = process.env.NEXT_PUBLIC_GOONG_MAPTILES_KEY || null;
