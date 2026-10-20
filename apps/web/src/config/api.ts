@@ -50,6 +50,14 @@ export const API_PATHS = {
   eventSessions: "/api/v1/event-sessions",
   reservations: "/api/v1/reservations",
   /**
+   * Booking step 3 (FR25). Not yet specified in docs/03-architecture; served by mocks until the
+   * gateway contract exists. `GET ${paymentMethods}` lists the payment methods;
+   * `POST ${orders}` with an `Idempotency-Key` header turns the hold into an order and opens its
+   * payment transaction.
+   */
+  paymentMethods: "/api/v1/payment-methods",
+  orders: "/api/v1/orders",
+  /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
    */

@@ -120,12 +120,19 @@ interface PricedItem {
   isEarlyBird: boolean;
 }
 
-function priceItems(event: EventDetailDto, reservation: StoredReservation, now: number): PricedItem[] {
+function priceItems(
+  state: MockBookingState,
+  event: EventDetailDto,
+  reservation: StoredReservation,
+  now: number,
+): PricedItem[] {
   return toReservationDto(event, reservation).items.flatMap((entry) => {
     const ticketClass = event.ticket_classes.find((item) => item.id === entry.ticket_class_id);
     if (!ticketClass) return [];
     const isEarlyBird = isEarlyBirdActive(ticketClass, now);
-    const salePrice = isEarlyBird && ticketClass.early_bird ? ticketClass.early_bird.price : ticketClass.price;
+    const adjustment = state.priceAdjustments[ticketClass.id] ?? 0;
+    const salePrice =
+      (isEarlyBird && ticketClass.early_bird ? ticketClass.early_bird.price : ticketClass.price) + adjustment;
     return [
       {
         ticketClass,
@@ -136,7 +143,7 @@ function priceItems(event: EventDetailDto, reservation: StoredReservation, now: 
           seat_id: entry.seat_id,
           seat_label: entry.seat_label,
           quantity: entry.quantity,
-          list_price: ticketClass.price,
+          list_price: ticketClass.price + adjustment,
           sale_price: salePrice,
           amount: salePrice * entry.quantity,
         },
@@ -175,7 +182,12 @@ function eligibleItems(code: MockVoucher, items: PricedItem[]): PricedItem[] {
  * discount on the eligible tickets.
  * @throws ApiError one of the `BOOKING_VOUCHER_*` refusals
  */
-function evaluateVoucher(rawCode: string, items: PricedItem[], now: number): { code: string; discount: number } {
+function evaluateVoucher(
+  state: MockBookingState,
+  rawCode: string,
+  items: PricedItem[],
+  now: number,
+): { code: string; discount: number } {
   const code = MOCK_VOUCHERS.find((item) => item.code === rawCode.trim().toUpperCase());
   if (!code) fail(API_ERROR_CODES.voucherNotFound, "Voucher not found", 404);
   if (code.validFrom && now < Date.parse(code.validFrom)) {
@@ -186,7 +198,7 @@ function evaluateVoucher(rawCode: string, items: PricedItem[], now: number): { c
     const detail: VoucherExpiredDetailDto = { valid_until: code.validUntil };
     fail(API_ERROR_CODES.voucherExpired, "Voucher expired", 422, detail);
   }
-  if (code.isExhausted) fail(API_ERROR_CODES.voucherUsageExhausted, "Voucher usage exhausted", 409);
+  if (code.isExhausted || state.exhaustedVoucherCodes.includes(code.code)) fail(API_ERROR_CODES.voucherUsageExhausted, "Voucher usage exhausted", 409);
   if (code.isUsedByAccount) fail(API_ERROR_CODES.voucherAlreadyUsed, "Voucher already used", 409);
   if (items.every(({ item }) => item.sale_price === 0)) {
     fail(API_ERROR_CODES.voucherFreeOrder, "Free orders take no voucher", 422);
@@ -208,10 +220,15 @@ function evaluateVoucher(rawCode: string, items: PricedItem[], now: number): { c
   return { code: code.code, discount: Math.min(capped, base) };
 }
 
-function pricing(items: PricedItem[], voucherCode: string | null, now: number): CheckoutPricingDto {
+function pricing(
+  state: MockBookingState,
+  items: PricedItem[],
+  voucherCode: string | null,
+  now: number,
+): CheckoutPricingDto {
   const subtotal = items.reduce((sum, { item }) => sum + item.amount, 0);
   const group = groupDiscount(items);
-  const applied = voucherCode ? evaluateVoucher(voucherCode, items, now) : null;
+  const applied = voucherCode ? evaluateVoucher(state, voucherCode, items, now) : null;
   const voucherDiscount = applied ? Math.min(applied.discount, subtotal - group) : 0;
   const discount = group + voucherDiscount;
   return {
@@ -223,7 +240,7 @@ function pricing(items: PricedItem[], voucherCode: string | null, now: number): 
   };
 }
 
-function requireReservation(state: MockBookingState, reservationId: string): StoredReservation {
+export function requireReservation(state: MockBookingState, reservationId: string): StoredReservation {
   const reservation = liveReservations(state).find((item) => item.id === reservationId);
   if (!reservation) fail(API_ERROR_CODES.reservationNotFound, `Reservation ${reservationId} not found`, 404);
   return reservation;
@@ -233,13 +250,29 @@ function requireReservation(state: MockBookingState, reservationId: string): Sto
 function currentPricing(state: MockBookingState, reservation: StoredReservation, items: PricedItem[], now: number) {
   const code = state.vouchers[reservation.id] ?? null;
   try {
-    return pricing(items, code, now);
+    return pricing(state, items, code, now);
   } catch {
     // The gateway re-checks the voucher on every read; one that no longer applies is removed.
     delete state.vouchers[reservation.id];
     writeState(state);
-    return pricing(items, null, now);
+    return pricing(state, items, null, now);
   }
+}
+
+/**
+ * Totals of a hold as the gateway prices it right now; drops a voucher that stopped applying.
+ * Shared with the step 3 mock, which compares them with the total the buyer confirmed.
+ */
+export function priceReservation(state: MockBookingState, reservation: StoredReservation): CheckoutPricingDto {
+  const { event } = requireSession(reservation.sessionId);
+  const now = Date.now();
+  return currentPricing(state, reservation, priceItems(state, event, reservation, now), now);
+}
+
+/** Ticket class of the first ticket of a hold, for the `payment-price-changed` scenario. */
+export function firstTicketClassId(reservation: StoredReservation): string | null {
+  const { event } = requireSession(reservation.sessionId);
+  return toReservationDto(event, reservation).items[0]?.ticket_class_id ?? null;
 }
 
 /**
@@ -255,7 +288,7 @@ export function mockGetCheckout(reservationId: string): ApiResponse<CheckoutDto,
   const reservation = requireReservation(state, reservationId);
   const { event, sessionStartsAt } = requireSession(reservation.sessionId);
   const now = Date.now();
-  const items = priceItems(event, reservation, now);
+  const items = priceItems(state, event, reservation, now);
 
   return {
     data: {
@@ -289,7 +322,7 @@ export function mockApplyVoucher(reservationId: string, request: ApplyVoucherReq
   const reservation = requireReservation(state, reservationId);
   const { event } = requireSession(reservation.sessionId);
   const now = Date.now();
-  const result = pricing(priceItems(event, reservation, now), request.code, now);
+  const result = pricing(state, priceItems(state, event, reservation, now), request.code, now);
   state.vouchers[reservation.id] = result.voucher?.code ?? request.code;
   writeState(state);
   return { data: result, meta: {} };
@@ -307,7 +340,7 @@ export function mockRemoveVoucher(reservationId: string): ApiResponse<CheckoutPr
   delete state.vouchers[reservation.id];
   writeState(state);
   const now = Date.now();
-  return { data: pricing(priceItems(event, reservation, now), null, now), meta: {} };
+  return { data: pricing(state, priceItems(state, event, reservation, now), null, now), meta: {} };
 }
 
 /**

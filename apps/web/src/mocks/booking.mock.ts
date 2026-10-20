@@ -13,6 +13,7 @@ import type {
   TicketInventoryDto,
 } from "@/types/booking";
 import type { RecipientDto } from "@/types/checkout";
+import type { CreatedOrderDto } from "@/types/payment";
 import type { EventDetailDto } from "@/types/event-detail";
 import { findMockSessionDetail, mockGetEventDetail } from "./event-detail.mock";
 import { readMockCookie } from "./mock-utils";
@@ -43,7 +44,16 @@ export type MockBookingScenario =
   | "checkout-error"
   | "voucher-error"
   | "recipient-error"
-  | "profile-error";
+  | "profile-error"
+  | "payment-slow"
+  | "payment-methods-error"
+  | "payment-methods-empty"
+  | "payment-hold-expired"
+  | "payment-price-changed"
+  | "payment-voucher-invalid"
+  | "payment-event-cancelled"
+  | "payment-error"
+  | "payment-lost-response";
 
 export const MOCK_BOOKING_SCENARIOS: { scenario: MockBookingScenario; label: string }[] = [
   { scenario: "normal", label: "Bình thường: giữ chỗ 10 phút" },
@@ -61,6 +71,25 @@ export const MOCK_BOOKING_SCENARIOS: { scenario: MockBookingScenario; label: str
   { scenario: "voucher-error", label: "Bước 2: áp mã giảm giá lỗi hệ thống" },
   { scenario: "recipient-error", label: "Bước 2: lưu thông tin người nhận vé lỗi hệ thống" },
   { scenario: "profile-error", label: "Bước 2: lưu được người nhận vé nhưng cập nhật hồ sơ lỗi" },
+  { scenario: "payment-slow", label: "Bước 3: tạo thanh toán mất 4 giây (xem Đang tạo thanh toán..., thử bấm lặp)" },
+  { scenario: "payment-methods-error", label: "Bước 3: không tải được phương thức thanh toán" },
+  { scenario: "payment-methods-empty", label: "Bước 3: không có phương thức thanh toán nào đang bật" },
+  { scenario: "payment-hold-expired", label: "Bước 3: máy chủ báo giữ chỗ vừa hết hạn lúc bấm thanh toán" },
+  {
+    scenario: "payment-price-changed",
+    label: "Bước 3: lần bấm thanh toán đầu, giá hạng vé đầu tiên trong đơn vừa tăng 50.000 ₫",
+  },
+  {
+    scenario: "payment-voucher-invalid",
+    label: "Bước 3: lần bấm thanh toán đầu, mã giảm giá đã áp dụng vừa hết lượt (áp mã TICKEASY10 ở bước 2 trước)",
+  },
+  { scenario: "payment-event-cancelled", label: "Bước 3: ban tổ chức vừa hủy sự kiện lúc bấm thanh toán" },
+  { scenario: "payment-error", label: "Bước 3: lần tạo thanh toán đầu lỗi hệ thống, thử lại thì được" },
+  {
+    scenario: "payment-lost-response",
+    label:
+      "Bước 3: lần đầu máy chủ đã tạo giao dịch nhưng mất kết nối trước khi trả lời; thử lại gửi cùng idempotency key, không tạo giao dịch trùng",
+  },
 ];
 
 const HOLD_MS = 10 * 60_000;
@@ -99,6 +128,14 @@ export interface MockBookingState {
   vouchers: Record<string, string>;
   /** Step 2: recipient saved on each hold, by reservation id. */
   recipients: Record<string, RecipientDto>;
+  /** Step 3: price change of a ticket class (VND integer added), set by `payment-price-changed`. */
+  priceAdjustments: Record<string, number>;
+  /** Step 3: voucher codes used up meanwhile, set by `payment-voucher-invalid`. */
+  exhaustedVoucherCodes: string[];
+  /** Step 3: events cancelled meanwhile, set by `payment-event-cancelled`. */
+  cancelledEventIds: string[];
+  /** Step 3: created orders by idempotency key, with the request they answered. */
+  orders: Record<string, { reservationId: string; fingerprint: string; response: CreatedOrderDto }>;
 }
 
 function initialState(): MockBookingState {
@@ -112,6 +149,10 @@ function initialState(): MockBookingState {
     reservations: [],
     vouchers: {},
     recipients: {},
+    priceAdjustments: {},
+    exhaustedVoucherCodes: [],
+    cancelledEventIds: [],
+    orders: {},
   };
 }
 
@@ -142,7 +183,7 @@ export function resetMockBooking(): void {
 }
 
 /** Plays a one-shot failure once per run; returns true the first time. */
-function playOnce(state: MockBookingState, key: string): boolean {
+export function playOnce(state: MockBookingState, key: string): boolean {
   if (state.played.includes(key)) return false;
   state.played.push(key);
   return true;

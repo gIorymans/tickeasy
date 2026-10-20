@@ -20,6 +20,26 @@ interface BookingDraft extends TicketSelection {
   sessionId: string;
 }
 
+/**
+ * Idempotency key of the step 3 "create order" request. The same request (same hold, method,
+ * total and voucher) always carries the same key, across double clicks, retries and reloads, so the
+ * gateway never opens two payment transactions for it. A different request gets a new key, because
+ * a key reused with another body is refused.
+ */
+export interface PaymentAttempt {
+  reservationId: string;
+  /** Request content the key belongs to, from `paymentFingerprint`. */
+  fingerprint: string;
+  idempotencyKey: string;
+}
+
+/**
+ * Step 3 state that replaces the payment page content and takes the hold timer down: the browser
+ * is being sent to the provider page, or the gateway ended the hold while creating the order.
+ * Cleared when the payment page is left.
+ */
+export type PaymentStage = { kind: "handoff"; payUrl: string } | { kind: "holdEnded" } | { kind: "eventCancelled" };
+
 interface BookingState {
   /** Selection being built in step 1; one session at a time. */
   draft: BookingDraft | null;
@@ -43,6 +63,15 @@ interface BookingState {
    */
   dropTakenSeats: (sessionId: string, seats: readonly Seat[]) => void;
   clearTakenSeats: () => void;
+  paymentAttempt: PaymentAttempt | null;
+  /**
+   * Returns the idempotency key of this request, creating and storing one when the request
+   * differs from the last one.
+   */
+  claimIdempotencyKey: (reservationId: string, fingerprint: string) => string;
+  /** Not persisted: after a reload the page offers the payment button again (same key). */
+  paymentStage: PaymentStage | null;
+  setPaymentStage: (stage: PaymentStage | null) => void;
 }
 
 function draftOf(state: BookingState, sessionId: string): BookingDraft {
@@ -51,7 +80,7 @@ function draftOf(state: BookingState, sessionId: string): BookingDraft {
 
 export const useBookingStore = create<BookingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       draft: null,
       reservation: null,
       setQuantity: (sessionId, ticketClassId, quantity) =>
@@ -98,12 +127,28 @@ export const useBookingStore = create<BookingState>()(
           };
         }),
       clearTakenSeats: () => set({ takenSeatLabels: [] }),
+      paymentAttempt: null,
+      claimIdempotencyKey: (reservationId, fingerprint) => {
+        const current = get().paymentAttempt;
+        if (current?.reservationId === reservationId && current.fingerprint === fingerprint) {
+          return current.idempotencyKey;
+        }
+        const idempotencyKey = crypto.randomUUID();
+        set({ paymentAttempt: { reservationId, fingerprint, idempotencyKey } });
+        return idempotencyKey;
+      },
+      paymentStage: null,
+      setPaymentStage: (paymentStage) => set({ paymentStage }),
     }),
     {
       name: STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => (typeof window === "undefined" ? NO_STORAGE : window.sessionStorage)),
-      partialize: (state) => ({ draft: state.draft, reservation: state.reservation }),
+      partialize: (state) => ({
+        draft: state.draft,
+        reservation: state.reservation,
+        paymentAttempt: state.paymentAttempt,
+      }),
       // Read after mount (useBookingStoreHydrated) so the first client render matches the server.
       skipHydration: true,
     },

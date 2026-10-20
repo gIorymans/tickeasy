@@ -62,6 +62,13 @@ export const API_ERROR_CODES = {
   voucherFreeOrder: "BOOKING_VOUCHER_FREE_ORDER",
   /** Recipient: a field has a bad format. `details[]` lists the fields. */
   recipientInvalid: "BOOKING_RECIPIENT_INVALID",
+  /**
+   * Order: the total the gateway priced differs from `expected_payable_amount` (e.g. a ticket price
+   * changed). `details[0]` holds the new totals.
+   */
+  priceChanged: "BOOKING_PRICE_CHANGED",
+  /** Order: the event was cancelled; the hold is released and nothing was charged. */
+  eventCancelled: "BOOKING_EVENT_CANCELLED",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */

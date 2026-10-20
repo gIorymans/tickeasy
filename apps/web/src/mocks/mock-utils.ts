@@ -5,8 +5,9 @@ const MOCK_LATENCY_MS = 300;
 /**
  * Simulates gateway latency so loading states are exercised in mock mode.
  * @param signal aborts the simulated request the way `fetch` does, rejecting with `AbortError`
+ * @param delayMs simulated latency, longer for calls whose pending state needs checking
  */
-export function withMockLatency<T>(produce: () => T, signal?: AbortSignal): Promise<T> {
+export function withMockLatency<T>(produce: () => T, signal?: AbortSignal, delayMs = MOCK_LATENCY_MS): Promise<T> {
   return new Promise((resolve, reject) => {
     const abort = () => {
       clearTimeout(timer);
@@ -19,7 +20,7 @@ export function withMockLatency<T>(produce: () => T, signal?: AbortSignal): Prom
       } catch (error) {
         reject(error);
       }
-    }, MOCK_LATENCY_MS);
+    }, delayMs);
     if (signal?.aborted) abort();
     else signal?.addEventListener("abort", abort, { once: true });
   });

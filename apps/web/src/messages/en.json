@@ -1329,10 +1329,46 @@
       "newTab": "(opens in a new tab)"
     },
     "payment": {
-      "title": "Payment",
-      "body": "The payment step is under construction. Your tickets stay held for the time shown on the countdown bar.",
+      "noHoldBody": "Choose tickets and hold them before paying.",
       "back": "Back to Details",
-      "noHoldBody": "Choose tickets and hold them before paying."
+      "recipientHeading": "Ticket recipient",
+      "edit": "Edit",
+      "editRecipient": "Edit ticket recipient",
+      "recipientMissing": "No ticket recipient yet. Enter one in the Details step before paying.",
+      "enterRecipient": "Enter ticket recipient",
+      "changeVoucher": "Change voucher",
+      "addVoucher": "Add a voucher",
+      "methodsHeading": "Payment method",
+      "methodsLoading": "Loading payment methods...",
+      "methodsError": "Payment methods could not be loaded. Your tickets are still held. Check your connection and try again.",
+      "methodsEmpty": "No payment method is available right now. Your tickets are still held; try again in a few minutes.",
+      "noMethod": "No payment method to choose yet",
+      "terms": "I agree to the <terms>ticket purchase terms</terms> and the <refund>event's refund policy</refund>.",
+      "termsRequired": "Tick to agree to the ticket purchase terms and the refund policy before paying.",
+      "pay": "Pay with {method}",
+      "payGeneric": "Pay",
+      "paying": "Creating payment...",
+      "failure": {
+        "priceChanged": "A ticket price just changed, so the total changed from {previous} to {current}. Check your order, then press Pay with {method} to pay the new price, or cancel the hold to choose other tickets.",
+        "voucherInvalid": "Voucher {code} no longer applies (expired or used up) and was removed from your order. Check the new total, then pay, or go back to Details to use another voucher.",
+        "recipientMissing": "Enter the ticket recipient in the Details step before paying.",
+        "network": "The payment could not be created because the system is unreachable. You have not been charged and your tickets are still held. Check your connection, then press Pay with {method} to try again.",
+        "unknown": "The system could not create the payment. You have not been charged and your tickets are still held. Press Pay with {method} to try again."
+      },
+      "holdEnded": {
+        "title": "Your hold just ran out",
+        "body": "The payment was not created because your hold has ended. You have not been charged and the tickets were released to other buyers. Choose tickets again to continue."
+      },
+      "eventCancelled": {
+        "title": "The event has been cancelled",
+        "body": "The organizer just cancelled the event, so it can no longer be paid for. You have not been charged and the held tickets were released. Find another event on the home page.",
+        "action": "Find another event"
+      },
+      "handoff": {
+        "title": "Opening the payment page",
+        "body": "The payment page is opening. If it does not open within a few seconds, press Open payment page.",
+        "open": "Open payment page"
+      }
     }
   }
 }
