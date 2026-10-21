@@ -96,6 +96,7 @@ export const API_PATHS = {
   adminSearch: "/api/v1/admin/search",
   adminSystemParameters: "/api/v1/admin/system-parameters",
   adminOrganizerApplications: "/api/v1/admin/organizer-applications",
+  adminLegalChanges: "/api/v1/admin/legal-changes",
   adminAuditLogs: "/api/v1/admin/audit-logs",
   adminDocumentViews: "/api/v1/admin/document-views",
 } as const;
@@ -157,3 +158,4 @@ export const PAST_TICKETS_PAGE_SIZE = 10;
 
 /** How often "Vé của tôi" reads the upcoming tickets again while it stays open. */
 export const MY_TICKETS_REFRESH_MS = 5 * 60_000;
+

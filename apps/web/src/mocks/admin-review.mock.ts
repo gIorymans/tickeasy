@@ -330,7 +330,7 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
   ];
 }
 
-function auditLogOf(recordId: string): AuditEntryDto[] {
+export function auditLogOf(recordId: string): AuditEntryDto[] {
   const existing = AUDIT_LOGS.get(recordId);
   if (existing) return existing;
   const seeded = seedAuditLog(recordId);

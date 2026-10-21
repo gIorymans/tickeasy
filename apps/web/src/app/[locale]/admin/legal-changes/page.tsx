@@ -1,11 +1,17 @@
-import { AdminPendingPage } from "@/components/admin/admin-page";
+import { Suspense } from "react";
+import { LegalChangesPage } from "@/components/admin/legal-changes/legal-changes-page";
 import { buildAdminPageMetadata } from "@/components/admin/admin-page-metadata";
 import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildAdminPageMetadata("legalChanges");
+export const instant = false;
 
-/** Built in TASK 06. */
+/** Screen Hàng đợi Thay đổi pháp lý và tài khoản nhận tiền (TASK 06). */
 export default async function Page() {
   await resolvePageLocale();
-  return <AdminPendingPage pageKey="legalChanges" />;
+  return (
+    <Suspense>
+      <LegalChangesPage />
+    </Suspense>
+  );
 }

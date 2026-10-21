@@ -1,4 +1,9 @@
-import type { OrganizerApplicationStatus, SettlementStatus } from "@/types/admin";
+import type {
+  LegalChangeStatus,
+  LegalChangeType,
+  OrganizerApplicationStatus,
+  SettlementStatus,
+} from "@/types/admin";
 
 /** The five fixed tones of `status-tag-*` (ADMIN_DESIGN.md Components, status tags). */
 export type AdminStatusTone = "info" | "warning" | "success" | "danger" | "neutral";
@@ -12,6 +17,23 @@ export const ORGANIZER_APPLICATION_TONE: Record<OrganizerApplicationStatus, Admi
   APPROVED: "success",
   REJECTED: "danger",
   EXPIRED: "neutral",
+};
+
+/** Tone per legal change status (business rule 3.5). */
+export const LEGAL_CHANGE_TONE: Record<LegalChangeStatus, AdminStatusTone> = {
+  SUBMITTED: "info",
+  REVIEWING: "info",
+  NEEDS_INFO: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+};
+
+/** Tone per legal change type tag. */
+export const LEGAL_CHANGE_TYPE_TONE: Record<LegalChangeType, AdminStatusTone> = {
+  LEGAL_INFO: "info",
+  PAYOUT_ACCOUNT: "warning",
+  REPRESENTATIVE: "neutral",
+  COMBINED: "info",
 };
 
 /** Tone per settlement status (analytics `settlements.status`). */

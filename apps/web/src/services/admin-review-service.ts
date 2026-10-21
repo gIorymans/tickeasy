@@ -11,18 +11,29 @@ import {
   type ApplicationListQuery,
   type AssigneeFilter,
 } from "@/mocks/admin-review.mock";
+import {
+  mockDecideLegalChange,
+  mockGetLegalChange,
+  mockListLegalChanges,
+  mockOpenLegalChangeDocuments,
+  type LegalChangeListQuery,
+  type LegalChangeSortKey,
+} from "@/mocks/admin-legal-changes.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   AuditEntryDto,
   DocumentPageDto,
-  OrganizerApplicationListMeta,
+  LegalChangeDetailDto,
+  LegalChangeListMeta,
+  LegalChangeRowDto,
   OrganizerApplicationDetailDto,
+  OrganizerApplicationListMeta,
   OrganizerApplicationRowDto,
   SystemParameters,
   SystemParametersDto,
 } from "@/types/admin";
 
-export type { ApplicationDecision, ApplicationListQuery, AssigneeFilter };
+export type { ApplicationDecision, ApplicationListQuery, AssigneeFilter, LegalChangeListQuery, LegalChangeSortKey };
 
 /**
  * System parameters used by the admin UI (SLA length, "due soon" threshold).
@@ -95,12 +106,15 @@ export async function fetchAuditLog(recordId: string, signal?: AbortSignal): Pro
  * @throws ApiError when the call failed
  */
 export async function openRecordDocuments(recordId: string): Promise<DocumentPageDto[]> {
+  const isLegalChange = recordId.startsWith("lc-");
   const response = IS_MOCK_API
-    ? await withMockLatency(() => mockOpenDocuments(recordId))
+    ? await withMockLatency(() =>
+        isLegalChange ? mockOpenLegalChangeDocuments(recordId) : mockOpenDocuments(recordId),
+      )
     : await apiRequest<DocumentPageDto[]>(API_PATHS.adminDocumentViews, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ record_id: recordId }),
+        body: JSON.stringify({ record_id: recordId, type: isLegalChange ? "LEGAL_CHANGE" : "ORGANIZER_APPLICATION" }),
       });
   return response.data;
 }
@@ -124,6 +138,87 @@ export async function decideOrganizerApplication(id: string, decision: Applicati
   }
   await apiRequest<null>(
     `${API_PATHS.adminOrganizerApplications}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(decision),
+    },
+  );
+}
+
+/* ==========================================================================
+   Legal & Payout Account Change Services (TASK 06)
+   ========================================================================== */
+
+const LEGAL_CHANGE_SORT_PARAM: Record<LegalChangeSortKey, string> = {
+  slaDueAt: "sla_due_at",
+  submittedAt: "submitted_at",
+  legalName: "legal_name",
+};
+
+/**
+ * One page of the legal change requests queue with the tab counts.
+ * @throws ApiError when the call failed
+ */
+export async function fetchLegalChanges(query: LegalChangeListQuery, signal?: AbortSignal) {
+  if (IS_MOCK_API) return withMockLatency(() => mockListLegalChanges(query), signal);
+  const params = new URLSearchParams({
+    status: query.status,
+    sort: `${query.direction === "desc" ? "-" : ""}${LEGAL_CHANGE_SORT_PARAM[query.sort]}`,
+    page: String(query.page),
+    page_size: String(query.pageSize),
+  });
+  if (query.keyword) params.set("q", query.keyword);
+  if (query.changeType) params.set("change_type", query.changeType);
+  if (query.fromDate) params.set("from", query.fromDate);
+  if (query.toDate) params.set("to", query.toDate);
+  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
+  return apiRequest<LegalChangeRowDto[], LegalChangeListMeta>(
+    `${API_PATHS.adminLegalChanges}?${params}`,
+    { signal },
+  );
+}
+
+/**
+ * Single legal change request detail for the review screen.
+ * @throws ApiError when the call failed
+ */
+export async function fetchLegalChange(id: string, signal?: AbortSignal): Promise<LegalChangeDetailDto | null> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockGetLegalChange(id), signal)
+    : await apiRequest<LegalChangeDetailDto | null>(
+        `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}`,
+        { signal },
+      );
+  return response.data;
+}
+
+/**
+ * Opens documents associated with a legal change request, recording the action in audit log.
+ * @throws ApiError when the call failed
+ */
+export async function openLegalChangeDocuments(recordId: string): Promise<DocumentPageDto[]> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockOpenLegalChangeDocuments(recordId))
+    : await apiRequest<DocumentPageDto[]>(API_PATHS.adminDocumentViews, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ record_id: recordId, type: "LEGAL_CHANGE" }),
+      });
+  return response.data;
+}
+
+/**
+ * Records a review decision on a legal change request (claim, release, approve, requestInfo, reject).
+ * @throws ApiError when the call failed
+ */
+export async function decideLegalChange(id: string, decision: ApplicationDecision): Promise<void> {
+  if (IS_MOCK_API) {
+    await withMockLatency(() => mockDecideLegalChange(id, decision));
+    return;
+  }
+  await apiRequest<null>(
+    `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
