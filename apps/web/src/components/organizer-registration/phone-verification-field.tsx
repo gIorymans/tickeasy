@@ -9,13 +9,10 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/form-field";
 import { useConfirmPhoneCode, useSendPhoneCode } from "@/hooks/use-organizer-application";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
-import { PHONE_PATTERN, type ApplicationFormValues } from "@/lib/organizer/application-form";
+import { maskPhone } from "@/lib/format/mask";
+import type { ApplicationFormValues } from "@/lib/organizer/application-form";
+import { PHONE_PATTERN } from "@/lib/validation/contact-patterns";
 import { useApplicationField } from "./application-form-context";
-
-/** Masks a phone like attendee lists do: 0901234567 becomes 090****567. */
-function maskPhone(phone: string): string {
-  return phone.length < 7 ? phone : `${phone.slice(0, 3)}****${phone.slice(-3)}`;
-}
 
 /**
  * Contact phone, verified by SMS code before the application can be submitted (rule 3.1).

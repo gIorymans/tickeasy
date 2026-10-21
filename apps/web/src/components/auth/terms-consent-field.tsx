@@ -1,12 +1,10 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, type ReactNode, type RefObject } from "react";
-import { Checkbox } from "react-aria-components";
+import type { ReactNode, RefObject } from "react";
+import { CheckboxField } from "@/components/ui/checkbox-field";
 import { ROUTES } from "@/config/routes";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/cn";
 
 interface TermsConsentFieldProps {
   isSelected: boolean;
@@ -29,7 +27,6 @@ export function TermsConsentField({
   inputRef,
 }: TermsConsentFieldProps) {
   const t = useTranslations("Register");
-  const errorId = useId();
   const policyLink = (href: string) => {
     const renderLink = (chunks: ReactNode) => (
       <PolicyLink href={href} newTabLabel={t("newTab")}>
@@ -40,45 +37,19 @@ export function TermsConsentField({
   };
 
   return (
-    <div className="flex flex-col gap-xs">
-      <Checkbox
-        name="acceptedTerms"
-        isSelected={isSelected}
-        isDisabled={isDisabled}
-        isInvalid={Boolean(errorMessage)}
-        onChange={onChange}
-        inputRef={inputRef}
-        aria-describedby={errorMessage ? errorId : undefined}
-        className={({ isFocusVisible }) =>
-          cn("flex cursor-pointer items-start gap-md rounded-sm py-xs", isFocusVisible && "ring-2 ring-info")
-        }
-      >
-        {({ isSelected: checked }) => (
-          <>
-            <span
-              aria-hidden
-              className={cn(
-                "mt-[2px] inline-flex size-xl shrink-0 items-center justify-center rounded-sm border",
-                checked ? "border-ink bg-ink text-on-ink" : errorMessage ? "border-danger bg-surface" : "border-border-strong bg-surface",
-              )}
-            >
-              {checked && <Check size={16} strokeWidth={2.5} />}
-            </span>
-            <span className="text-body-md text-ink">
-              {t.rich("terms", {
-                terms: policyLink(ROUTES.termsOfUse),
-                privacy: policyLink(ROUTES.privacyPolicy),
-              })}
-            </span>
-          </>
-        )}
-      </Checkbox>
-      {errorMessage && (
-        <p id={errorId} className="text-body-sm text-danger">
-          {errorMessage}
-        </p>
-      )}
-    </div>
+    <CheckboxField
+      name="acceptedTerms"
+      isSelected={isSelected}
+      isDisabled={isDisabled}
+      errorMessage={errorMessage}
+      onChange={onChange}
+      inputRef={inputRef}
+    >
+      {t.rich("terms", {
+        terms: policyLink(ROUTES.termsOfUse),
+        privacy: policyLink(ROUTES.privacyPolicy),
+      })}
+    </CheckboxField>
   );
 }
 

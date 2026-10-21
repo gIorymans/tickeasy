@@ -1,7 +1,7 @@
 import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import type { ApiResponse } from "@/lib/api/types";
 import type { EmailCodeChallengeDto, SignInResultDto } from "@/types/account";
-import { findMockAccount, MOCK_GOOGLE_ACCOUNT, saveMockAccount } from "./mock-accounts";
+import { findMockAccount, findMockGoogleAccount, saveMockAccount } from "./mock-accounts";
 import { startMockSession } from "./sign-in.mock";
 
 /**
@@ -160,5 +160,7 @@ export function mockConfirmPasswordReset(
 
 /** Stands in for the round trip to Google: signs in the mock Google account (email verified by Google). */
 export function mockGoogleSignIn(): ApiResponse<SignInResultDto> {
-  return startMockSession(MOCK_GOOGLE_ACCOUNT, false);
+  const account = findMockGoogleAccount();
+  if (!account) throw new ApiError(API_ERROR_CODES.invalidCredentials, "Account deleted", 401);
+  return startMockSession(account, false);
 }

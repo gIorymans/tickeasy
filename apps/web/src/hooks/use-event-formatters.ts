@@ -73,5 +73,9 @@ export function useEventFormatters() {
   const formatPercent = (percent: number): string =>
     format.number(percent / 100, { style: "percent", maximumFractionDigits: 0 });
 
-  return { describeDate, formatTime, formatDateTime, formatPrice, formatPercent };
+  /** Rate in basis points, e.g. 7000 → "70%", 7050 → "70,5%". */
+  const formatRateBp = (basisPoints: number): string =>
+    format.number(basisPoints / 10_000, { style: "percent", maximumFractionDigits: 2 });
+
+  return { describeDate, formatTime, formatDateTime, formatPrice, formatPercent, formatRateBp };
 }

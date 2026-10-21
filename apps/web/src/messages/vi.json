@@ -124,7 +124,11 @@
     "register": "Đăng ký",
     "forgotPassword": "Quên mật khẩu",
     "bookingTickets": "Chọn vé",
-    "bookingDetails": "Thông tin đặt vé"
+    "bookingDetails": "Thông tin đặt vé",
+    "bookingPayment": "Thanh toán đặt vé",
+    "paymentResult": "Kết quả thanh toán",
+    "ticketDetail": "Chi tiết vé",
+    "cancelTicket": "Yêu cầu hủy vé"
   },
   "Home": {
     "searchHeading": "Tìm sự kiện",
@@ -1226,7 +1230,8 @@
       "totalNote": "Ưu đãi nhóm, mã giảm giá và tổng thanh toán được xác nhận ở bước Thông tin.",
       "ticketCount": "{count, plural, other {# vé}}",
       "open": "Xem tóm tắt đơn hàng",
-      "close": "Đóng tóm tắt đơn hàng"
+      "close": "Đóng tóm tắt đơn hàng",
+      "payableCaption": "{count, plural, other {Tổng thanh toán · # vé}}"
     },
     "hold": {
       "submit": "Giữ chỗ và tiếp tục",
@@ -1285,12 +1290,675 @@
       "failed": "Chưa hủy được phiên giữ chỗ. Kiểm tra kết nối mạng rồi thử lại."
     },
     "details": {
-      "title": "Thông tin người nhận vé",
-      "body": "Bước này đang được xây dựng. Vé của bạn vẫn được giữ theo thời gian trên thanh đếm ngược.",
       "back": "Quay lại chọn vé",
       "noHoldTitle": "Bạn chưa giữ vé nào cho suất diễn này",
       "noHoldBody": "Chọn vé và giữ chỗ trước khi nhập thông tin người nhận vé.",
-      "noHoldAction": "Chọn vé"
+      "noHoldAction": "Chọn vé",
+      "loadError": "Chưa tải được tóm tắt đơn hàng. Vé của bạn vẫn đang được giữ. Kiểm tra kết nối mạng rồi thử lại.",
+      "continue": "Tiếp tục",
+      "continuing": "Đang lưu thông tin...",
+      "continueFailure": {
+        "invalid": "Thông tin người nhận vé chưa hợp lệ. Sửa các trường được báo lỗi rồi bấm Tiếp tục.",
+        "profile": "Đã lưu thông tin người nhận vé nhưng chưa cập nhật được hồ sơ. Bấm Tiếp tục để thử lại, hoặc bỏ chọn Cập nhật vào hồ sơ của tôi.",
+        "network": "Không kết nối được hệ thống nên thông tin chưa được lưu. Kiểm tra mạng rồi bấm Tiếp tục lại.",
+        "unknown": "Hệ thống chưa lưu được thông tin người nhận vé. Vé vẫn đang được giữ, bấm Tiếp tục để thử lại."
+      }
+    },
+    "recipient": {
+      "heading": "Thông tin người nhận vé",
+      "intro": "Điền sẵn từ hồ sơ của bạn. Sửa nếu người dùng vé là người khác.",
+      "fullName": "Họ và tên",
+      "optional": "(không bắt buộc)",
+      "email": "Email",
+      "emailHelper": "Vé và xác nhận đơn hàng được gửi đến email này.",
+      "phone": "Số điện thoại",
+      "phoneHelper": "Dùng để tìm vé của bạn tại cổng khi cần.",
+      "idCard": "Số CCCD",
+      "idCardHelper": "Ban tổ chức kiểm tra danh tính khi vào cổng. Nhập số CCCD của người dùng vé.",
+      "updateProfile": "Cập nhật vào hồ sơ của tôi",
+      "updateProfileHelper": "Lưu họ tên và số điện thoại này cho lần đặt vé sau. Email đăng nhập không đổi.",
+      "errors": {
+        "fullNameTooLong": "Họ và tên tối đa {max} ký tự. Rút gọn lại.",
+        "emailRequired": "Nhập email để nhận vé.",
+        "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
+        "emailTooLong": "Email quá dài. Kiểm tra lại địa chỉ email.",
+        "phoneRequired": "Nhập số điện thoại để tìm vé tại cổng khi cần.",
+        "phoneFormat": "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0, ví dụ 0901234567.",
+        "idCardRequired": "Nhập số CCCD của người dùng vé.",
+        "idCardFormat": "Số CCCD gồm đúng {length} chữ số, in ở mặt trước thẻ."
+      }
+    },
+    "voucher": {
+      "label": "Mã giảm giá",
+      "helper": "Mỗi đơn hàng dùng một mã.",
+      "replaceHelper": "Mỗi đơn hàng dùng một mã. Áp mã khác sẽ thay mã đang dùng.",
+      "apply": "Áp dụng",
+      "applying": "Đang áp dụng...",
+      "applied": "Đã áp dụng mã",
+      "saving": "Giảm {amount}",
+      "appliedStatus": "Đã áp dụng mã {code}, giảm {amount}.",
+      "remove": "Gỡ mã",
+      "removing": "Đang gỡ...",
+      "removeLabel": "Gỡ mã {code}",
+      "removeFailed": "Chưa gỡ được mã. Kiểm tra kết nối mạng rồi thử lại.",
+      "emptyCode": "Nhập mã giảm giá rồi bấm Áp dụng.",
+      "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
+      "errors": {
+        "notFound": "Mã {code} không tồn tại. Kiểm tra lại từng ký tự của mã.",
+        "notStarted": "Mã {code} chỉ dùng được từ {time}, {date}. Áp dụng lại khi đến thời gian đó.",
+        "notStartedNoDate": "Mã {code} chưa đến thời gian sử dụng. Áp dụng lại sau.",
+        "expired": "Mã {code} đã hết hạn lúc {time}, {date}. Dùng mã khác nếu có.",
+        "expiredNoDate": "Mã {code} đã hết hạn. Dùng mã khác nếu có.",
+        "exhausted": "Mã {code} đã hết lượt sử dụng. Dùng mã khác nếu có.",
+        "alreadyUsed": "Tài khoản của bạn đã dùng hết số lần được dùng mã {code}. Dùng mã khác nếu có.",
+        "minOrder": "Mã {code} chỉ áp dụng cho đơn từ {amount} tiền vé. Thêm vé hoặc dùng mã khác.",
+        "minOrderNoAmount": "Đơn hàng chưa đạt giá trị tối thiểu của mã {code}. Thêm vé hoặc dùng mã khác.",
+        "classNotEligible": "Mã {code} không áp dụng cho hạng vé bạn đã chọn. Dùng mã khác hoặc chọn hạng vé khác.",
+        "notCombinable": "Mã {code} không áp dụng cùng giá ưu đãi của vé bạn đã chọn. Dùng mã khác nếu có.",
+        "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
+        "network": "Không kết nối được hệ thống nên mã chưa được áp dụng. Kiểm tra mạng rồi thử lại.",
+        "unknown": "Hệ thống chưa áp dụng được mã {code}. Vui lòng thử lại."
+      }
+    },
+    "pricing": {
+      "subtotal": "Tạm tính",
+      "groupDiscount": "Ưu đãi nhóm",
+      "voucherDiscount": "Mã giảm giá {code}",
+      "minus": "-{amount}",
+      "total": "Tổng thanh toán"
+    },
+    "refund": {
+      "fullPolicy": "Xem chính sách đầy đủ",
+      "newTab": "(mở trong thẻ mới)"
+    },
+    "payment": {
+      "noHoldBody": "Chọn vé và giữ chỗ trước khi thanh toán.",
+      "back": "Quay lại bước Thông tin",
+      "recipientHeading": "Người nhận vé",
+      "edit": "Sửa",
+      "editRecipient": "Sửa thông tin người nhận vé",
+      "recipientMissing": "Chưa có thông tin người nhận vé. Nhập ở bước Thông tin trước khi thanh toán.",
+      "enterRecipient": "Nhập thông tin người nhận vé",
+      "changeVoucher": "Đổi mã giảm giá",
+      "addVoucher": "Thêm mã giảm giá",
+      "methodsHeading": "Phương thức thanh toán",
+      "methodsLoading": "Đang tải phương thức thanh toán...",
+      "methodsError": "Chưa tải được phương thức thanh toán. Vé của bạn vẫn đang được giữ. Kiểm tra kết nối mạng rồi thử lại.",
+      "methodsEmpty": "Hiện chưa có phương thức thanh toán nào khả dụng. Vé của bạn vẫn đang được giữ, thử lại sau ít phút.",
+      "noMethod": "Chưa có phương thức thanh toán để chọn",
+      "terms": "Tôi đồng ý với <terms>điều khoản mua vé</terms> và <refund>chính sách hoàn vé của sự kiện</refund>.",
+      "termsRequired": "Đánh dấu đồng ý điều khoản mua vé và chính sách hoàn vé để thanh toán.",
+      "pay": "Thanh toán bằng {method}",
+      "payGeneric": "Thanh toán",
+      "paying": "Đang tạo thanh toán...",
+      "failure": {
+        "priceChanged": "Giá vé vừa thay đổi nên tổng thanh toán đổi từ {previous} thành {current}. Kiểm tra lại đơn hàng rồi bấm Thanh toán bằng {method} để thanh toán với giá mới, hoặc hủy giữ chỗ để chọn vé khác.",
+        "voucherInvalid": "Mã {code} không còn áp dụng được (đã hết hạn hoặc hết lượt) nên đã được gỡ khỏi đơn. Kiểm tra tổng thanh toán mới rồi thanh toán, hoặc quay lại bước Thông tin để dùng mã khác.",
+        "recipientMissing": "Nhập thông tin người nhận vé ở bước Thông tin trước khi thanh toán.",
+        "network": "Không kết nối được hệ thống nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Kiểm tra mạng rồi bấm Thanh toán bằng {method} để thử lại.",
+        "unknown": "Hệ thống chưa tạo được giao dịch thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Bấm Thanh toán bằng {method} để thử lại."
+      },
+      "holdEnded": {
+        "title": "Thời gian giữ chỗ vừa hết",
+        "body": "Chưa tạo được thanh toán vì phiên giữ chỗ đã kết thúc. Bạn chưa bị trừ tiền và vé đã được nhả cho người mua khác. Chọn lại vé để tiếp tục đặt."
+      },
+      "eventCancelled": {
+        "title": "Sự kiện đã bị hủy",
+        "body": "Ban tổ chức vừa hủy sự kiện nên không thể thanh toán. Bạn chưa bị trừ tiền và vé đang giữ đã được nhả. Tìm sự kiện khác trên trang chủ.",
+        "action": "Tìm sự kiện khác"
+      },
+      "handoff": {
+        "title": "Đang chuyển sang trang thanh toán",
+        "body": "Trang thanh toán đang mở. Nếu trang không tự mở sau vài giây, bấm Mở trang thanh toán.",
+        "open": "Mở trang thanh toán"
+      }
+    }
+  },
+  "Orders": {
+    "code": {
+      "copy": "Sao chép",
+      "copyLabel": "Sao chép mã đơn hàng",
+      "copied": "Đã sao chép mã đơn hàng.",
+      "copyFailed": "Chưa sao chép được. Chọn mã rồi sao chép thủ công."
+    },
+    "heading": "Đơn hàng",
+    "detailHeading": "Chi tiết đơn hàng",
+    "loading": "Đang tải đơn hàng",
+    "filterLabel": "Lọc đơn hàng theo trạng thái",
+    "filters": {
+      "all": "Tất cả",
+      "pending": "Chờ thanh toán",
+      "paid": "Đã thanh toán",
+      "cancelled": "Đã hủy",
+      "refunded": "Đã hoàn tiền"
+    },
+    "status": {
+      "DRAFT": "Chưa xác nhận",
+      "PENDING_PAYMENT": "Chờ thanh toán",
+      "PAID": "Đã thanh toán",
+      "CANCELLATION_PENDING": "Đang xử lý hủy",
+      "CANCELLED": "Đã hủy"
+    },
+    "refundStatus": {
+      "PENDING": "Đang xử lý hoàn tiền",
+      "PARTIALLY_REFUNDED": "Đã hoàn một phần",
+      "FULLY_REFUNDED": "Đã hoàn toàn bộ"
+    },
+    "placedAt": "Đặt ngày {date}",
+    "viewOrder": "Xem đơn hàng {id}",
+    "viewDetail": "Xem chi tiết",
+    "total": "{count} đơn hàng",
+    "listLabel": "Lịch sử đơn hàng",
+    "empty": "Bạn chưa có đơn hàng nào",
+    "emptyFiltered": "Không có đơn hàng ở trạng thái này",
+    "emptyBody": "Tìm sự kiện và chọn suất diễn để đặt vé.",
+    "clearFilter": "Xem tất cả đơn hàng",
+    "findEvents": "Tìm sự kiện",
+    "pagination": "Phân trang đơn hàng",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "page": "Trang {page} / {total}",
+    "loadError": "Chưa tải được đơn hàng",
+    "loadErrorBody": "Kiểm tra kết nối mạng rồi thử lại.",
+    "notFound": "Không tìm thấy đơn hàng",
+    "notFoundBody": "Đơn hàng không tồn tại hoặc bạn không có quyền xem đơn này.",
+    "retry": "Thử lại",
+    "back": "Lịch sử đơn hàng",
+    "orderCode": "Mã đơn hàng",
+    "createdAt": "Thời điểm đặt",
+    "paidAt": "Thời điểm thanh toán",
+    "notPaid": "Chưa thanh toán",
+    "paymentMethod": "Phương thức thanh toán",
+    "transactionCode": "Mã giao dịch",
+    "noTransaction": "Chưa có giao dịch thành công",
+    "notProvided": "Chưa cung cấp",
+    "paymentDue": "Tiếp tục thanh toán trước {date}.",
+    "paymentExpired": "Đơn đang chờ xác nhận kết quả. Liên kết thanh toán đã hết hạn hoặc chưa sẵn sàng. Trạng thái sẽ được cập nhật tự động.",
+    "continuePayment": "Tiếp tục thanh toán",
+    "paymentAndRecipient": "Thanh toán và người nhận vé",
+    "tickets": "Vé trong đơn",
+    "quantity": "{count} vé",
+    "seat": "Ghế {seat}",
+    "generalAdmission": "Không đánh số ghế",
+    "itemCancelled": "Đã hủy",
+    "notIssued": "Chưa phát hành",
+    "listPrice": "Niêm yết / vé",
+    "salePrice": "Giá bán / vé",
+    "allocatedDiscount": "Giảm giá phân bổ",
+    "paidPrice": "Thực trả ({count} vé)",
+    "viewTicket": "Xem chi tiết vé",
+    "paymentSummary": "Tổng thanh toán",
+    "subtotal": "Tạm tính",
+    "discount": "Giảm giá",
+    "totalPaid": "Tổng thanh toán",
+    "voucher": "Mã giảm giá:",
+    "recipient": "Người nhận vé",
+    "fullName": "Họ tên",
+    "email": "Email nhận vé",
+    "phone": "Số điện thoại",
+    "refundHistory": "Lịch sử hoàn tiền",
+    "noRefunds": "Chưa có giao dịch hoàn tiền cho đơn hàng này.",
+    "refundRequested": "Yêu cầu lúc {date}",
+    "refundCompleted": "Hoàn tất lúc {date}",
+    "refundFailedBody": "Tiền chưa được hoàn. Hệ thống đang kiểm tra kết quả với MoMo; bạn không cần gửi lại yêu cầu.",
+    "refundReasons": {
+      "TICKET_CANCELLED": "Người mua yêu cầu hủy vé",
+      "SESSION_CANCELLED": "Suất diễn bị hủy",
+      "EVENT_CANCELLED": "Sự kiện bị hủy",
+      "LATE_PAYMENT": "Thanh toán về trễ, không còn vé"
+    },
+    "refundStates": {
+      "PENDING": "Đang hoàn",
+      "SUCCESS": "Đã hoàn",
+      "FAILED": "Hoàn thất bại",
+      "SUPERSEDED": "Đã được tiếp quản"
+    },
+    "resendEmail": "Gửi lại email vé",
+    "sendingEmail": "Đang gửi email...",
+    "emailSent": "Đã yêu cầu gửi lại vé tới {email}.",
+    "emailCooldown": "Bạn có thể gửi lại sau 1 phút.",
+    "emailRateLimit": "Vui lòng chờ 1 phút trước khi gửi lại email.",
+    "emailError": "Chưa gửi được email vé. Kiểm tra kết nối mạng rồi thử lại."
+  },
+  "PaymentResult": {
+    "loading": "Đang tải kết quả thanh toán",
+    "orderCode": "Mã đơn hàng",
+    "ticketEmail": "Email nhận vé",
+    "confirming": {
+      "title": "Đang xác nhận thanh toán với MoMo",
+      "body": "Tickeasy đang chờ MoMo xác nhận giao dịch, việc này có thể mất đến 3 phút. Giữ trang này mở, kết quả sẽ hiện ngay tại đây.",
+      "reconnecting": "Chưa kết nối được máy chủ. Trang đang tự thử lại."
+    },
+    "processing": {
+      "title": "Đơn hàng đang được xử lý",
+      "body": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email tới {email}. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "bodyNoEmail": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email cho bạn. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "stillWatching": "Trang này vẫn tự cập nhật khi có kết quả.",
+      "reconnecting": "Chưa kết nối được máy chủ. Trang vẫn tự thử lại và cập nhật khi có kết quả.",
+      "orders": "Xem Đơn hàng"
+    },
+    "paid": {
+      "title": "Thanh toán thành công",
+      "body": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi và được gửi tới email nhận vé.",
+      "bodyNoEmail": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi.",
+      "qrOpensAt": "Mã QR vào cổng mở từ {time}, 24 giờ trước giờ diễn.",
+      "qrOpen": "Mã QR vào cổng đã mở trong Vé của tôi.",
+      "myTickets": "Xem vé của tôi"
+    },
+    "calendar": {
+      "heading": "Thêm vào lịch",
+      "ics": "Tải tệp lịch (.ics)",
+      "google": "Google Calendar",
+      "newTab": "(mở trong tab mới)",
+      "description": "Mã đơn hàng Tickeasy: {code}"
+    },
+    "failed": {
+      "failedTitle": "Thanh toán không thành công",
+      "cancelledTitle": "Bạn đã hủy thanh toán",
+      "failedKept": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "cancelledKept": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "failedReleased": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "cancelledReleased": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "payAgain": "Thanh toán lại",
+      "chooseAgain": "Chọn lại vé"
+    },
+    "lateRefund": {
+      "title": "Đơn hàng sẽ được hoàn tiền",
+      "body": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy tự động hoàn 100% số tiền {amount} về tài khoản MoMo của bạn, bạn không cần làm gì thêm.",
+      "refundedTitle": "Đơn hàng đã được hoàn tiền",
+      "refundedBody": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy đã hoàn 100% số tiền {amount} về tài khoản MoMo của bạn.",
+      "track": "Theo dõi đơn hàng"
+    },
+    "notFound": {
+      "title": "Không tìm thấy đơn hàng",
+      "body": "Đơn hàng không tồn tại hoặc không thuộc tài khoản đang đăng nhập. Xem các đơn đã đặt trong Đơn hàng.",
+      "orders": "Xem Đơn hàng"
+    }
+  },
+  "MyTickets": {
+    "heading": "Vé của tôi",
+    "loading": "Đang tải vé",
+    "tabs": {
+      "label": "Danh sách vé",
+      "upcoming": "Sắp tới",
+      "past": "Đã qua"
+    },
+    "sections": {
+      "soon": "Diễn trong 24 giờ tới",
+      "later": "Sắp diễn ra",
+      "past": "Vé đã qua"
+    },
+    "status": {
+      "valid": "Hợp lệ",
+      "locked": "Chưa mở QR",
+      "used": "Đã sử dụng",
+      "cancelled": "Đã hủy",
+      "refunded": "Đã hoàn tiền",
+      "expired": "Hết hạn"
+    },
+    "card": {
+      "openQr": "Mở mã QR",
+      "openQrLabel": "Mở mã QR: {event}",
+      "ticketCount": "{count} vé",
+      "ticketsLabel": "Vé trong đơn",
+      "ticketNumber": "Vé {index}/{total}",
+      "row": "Hàng {row}",
+      "seat": "Ghế {number}",
+      "qrOpensAt": "Mã QR mở lúc {time}, {date}",
+      "checkedInAt": "Soát vé lúc {time}, {date}",
+      "viewTicket": "Xem vé"
+    },
+    "notice": {
+      "timeChanged": "Ban tổ chức đã đổi giờ diễn từ {previous} sang {current}.",
+      "venueChanged": "Ban tổ chức đã đổi địa điểm từ {previous} sang {current}.",
+      "sessionCancelled": "Suất diễn đã bị hủy",
+      "eventCancelled": "Sự kiện đã bị hủy",
+      "cancelledBody": "Bạn được hoàn 100% số tiền đã trả về ví MoMo.",
+      "refundPending": "Đang hoàn {amount} cho {count} vé.",
+      "refundSuccess": "Đã hoàn {amount} cho {count} vé.",
+      "refundFailed": "Hoàn {amount} cho {count} vé chưa thành công. Liên hệ hỗ trợ ở cuối trang để được xử lý.",
+      "refundNotStarted": "Tickeasy sẽ gửi email khi bắt đầu hoàn tiền."
+    },
+    "empty": {
+      "none": "Bạn chưa có vé nào",
+      "noUpcoming": "Bạn không có vé nào sắp diễn ra",
+      "noPast": "Bạn chưa có vé nào đã qua",
+      "findEvents": "Tìm sự kiện"
+    },
+    "error": {
+      "upcoming": "Chưa tải được danh sách vé. Thử lại sau ít phút.",
+      "upcomingOffline": "Bạn đang offline và thiết bị này chưa lưu vé nào. Kết nối mạng rồi thử lại.",
+      "past": "Chưa tải được vé đã qua. Thử lại sau ít phút.",
+      "pastOffline": "Bạn đang offline. Vé đã qua chỉ xem được khi có mạng.",
+      "more": "Chưa tải thêm được vé. Thử lại.",
+      "retry": "Thử lại"
+    },
+    "offline": {
+      "live": "Bạn đang offline. Vé và mã QR đã lưu trên thiết bị vẫn dùng được.",
+      "wallet": "Bạn đang offline. Đang hiện vé đã lưu trên thiết bị lúc {time}, {date}.",
+      "unreachable": "Chưa kết nối được máy chủ. Đang hiện vé đã lưu trên thiết bị lúc {time}, {date}.",
+      "walletUnavailable": "Trình duyệt này không lưu được vé trên thiết bị, nên vé sẽ không mở được khi mất mạng."
+    },
+    "loadMore": "Xem thêm",
+    "loadingMore": "Đang tải thêm..."
+  },
+  "TicketDetail": {
+    "back": "Vé của tôi",
+    "loading": "Đang tải vé",
+    "qr": {
+      "label": "Mã QR vào cổng",
+      "imageLabel": "Mã QR của vé, đưa cho nhân viên soát vé quét",
+      "changesIn": "{seconds, plural, other {Mã đổi sau # giây}}",
+      "ticketCode": "Mã vé",
+      "offline": "Bạn đang offline. Mã vẫn dùng được.",
+      "unreachable": "Chưa kết nối được máy chủ. Mã vẫn dùng được.",
+      "offlineState": "Bạn đang offline. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "unreachableState": "Chưa kết nối được máy chủ. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "loading": "Đang mở mã QR",
+      "signFailed": "Thiết bị này chưa tạo được mã QR. Tải lại trang hoặc mở vé bằng trình duyệt khác.",
+      "error": "Chưa tải được mã QR. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "lockedTitle": "Mã QR mở lúc {time}, {date}",
+      "lockedBody": "Mã QR chỉ hiển thị trong 24 giờ trước giờ diễn.",
+      "usedTitle": "Vé đã được soát lúc {time}, {date}",
+      "usedTitleNoTime": "Vé đã được soát",
+      "usedBody": "Mỗi vé chỉ vào cổng được một lần.",
+      "expiredTitle": "Vé đã hết hạn",
+      "expiredBody": "Đã qua giờ đóng soát vé của suất diễn mà vé chưa được soát.",
+      "cancelledTitle": "Vé đã bị hủy",
+      "refundedTitle": "Vé đã được hoàn tiền",
+      "voidedBody": "Vé không còn dùng được để vào cổng.",
+      "missingKeyTitle": "Thiết bị chưa lưu mã QR của vé này",
+      "missingKeyBody": "Bạn đang offline. Kết nối mạng rồi mở lại vé để lưu mã dùng khi mất mạng."
+    },
+    "info": {
+      "heading": "Thông tin vé",
+      "session": "Suất diễn",
+      "venue": "Địa điểm",
+      "zone": "Khu",
+      "row": "Hàng",
+      "seat": "Ghế",
+      "gate": "Cổng vào",
+      "gateNotAssigned": "Chưa thông báo",
+      "orderCode": "Mã đơn hàng",
+      "recipient": "Người nhận vé",
+      "phone": "Số điện thoại",
+      "incomplete": "Bạn đang offline. Cổng vào, người nhận vé, hướng dẫn vào cổng và chính sách hủy vé sẽ hiện khi có mạng."
+    },
+    "entry": {
+      "heading": "Vào cổng",
+      "checkinOpens": "Mở soát vé lúc {time}, {date}",
+      "checkinCloses": "Đóng soát vé lúc {time}, {date}",
+      "instructionsHeading": "Hướng dẫn của ban tổ chức",
+      "noInstructions": "Ban tổ chức chưa gửi hướng dẫn vào cổng.",
+      "directions": "Chỉ đường",
+      "newTab": "(mở Google Maps trong thẻ mới)"
+    },
+    "cancel": {
+      "heading": "Chính sách hủy vé",
+      "request": "Yêu cầu hủy vé",
+      "checking": "Đang kiểm tra điều kiện hủy vé...",
+      "offline": "Cần kết nối mạng để yêu cầu hủy vé.",
+      "error": "Chưa kiểm tra được điều kiện hủy vé. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "blocked": {
+        "NON_REFUNDABLE": "Vé này không hủy được vì sự kiện áp dụng chính sách không hoàn tiền.",
+        "PAST_LAST_TIER": "Vé này không hủy được vì đã qua mốc cuối cùng được hoàn tiền.",
+        "TICKET_CHECKED_IN": "Vé này không hủy được vì đơn hàng có vé đã được soát.",
+        "CANCELLATION_IN_PROGRESS": "Đơn hàng của vé đang được xử lý yêu cầu hủy.",
+        "unknown": "Vé này hiện không hủy được."
+      }
+    },
+    "notFound": {
+      "title": "Không tìm thấy vé",
+      "body": "Không có vé nào ứng với đường dẫn này. Mở Vé của tôi để chọn lại vé."
+    },
+    "forbidden": {
+      "title": "Bạn không có quyền xem vé này",
+      "body": "Vé thuộc tài khoản khác. Đăng nhập bằng tài khoản đã mua vé để xem mã QR."
+    },
+    "error": {
+      "load": "Chưa tải được vé. Thử lại sau ít phút.",
+      "offline": "Bạn đang offline và thiết bị này chưa lưu vé này. Kết nối mạng rồi thử lại.",
+      "retry": "Thử lại"
+    }
+  },
+  "CancelTicket": {
+    "back": "Quay lại vé",
+    "heading": "Yêu cầu hủy vé",
+    "loading": "Đang tải thông tin hủy vé",
+    "tickets": {
+      "heading": "Vé sẽ bị hủy",
+      "headingOrder": "Vé trong đơn",
+      "wholeOrder": "Yêu cầu hủy áp dụng cho cả đơn hàng: {count, plural, other {# vé}} dưới đây bị hủy cùng lúc, không hủy riêng từng vé.",
+      "row": "Hàng {row}",
+      "seat": "Ghế {number}",
+      "paid": "Đã trả"
+    },
+    "refund": {
+      "heading": "Số tiền hoàn",
+      "paid": "Số tiền đã trả",
+      "rate": "Tỷ lệ hoàn hiện tại",
+      "tierDays": "{days, plural, other {Yêu cầu trước giờ diễn ít nhất # ngày}}",
+      "tierHours": "{hours, plural, other {Yêu cầu trước giờ diễn ít nhất # giờ}}",
+      "amount": "Số tiền được hoàn",
+      "retained": "Phần không được hoàn",
+      "basis": "Tỷ lệ hoàn tính trên số tiền bạn thực trả cho đơn hàng. Tickeasy tính lại số tiền khi nhận yêu cầu.",
+      "momo": "Tiền hoàn về ví MoMo bạn đã dùng để thanh toán.",
+      "nextLower": "Từ {time}, {date}, tỷ lệ hoàn giảm còn {rate}.",
+      "nextNone": "Từ {time}, {date}, đơn hàng không còn được hoàn tiền khi hủy.",
+      "voucher": "Mã giảm giá <mono>{code}</mono> đã dùng cho đơn này không được hoàn lại lượt sử dụng.",
+      "request": "Yêu cầu hủy vé"
+    },
+    "blocked": {
+      "heading": "Không gửi được yêu cầu hủy vé",
+      "NON_REFUNDABLE": "Sự kiện áp dụng chính sách không hoàn tiền, nên vé đã mua không hủy được.",
+      "PAST_LAST_TIER": "Đã qua mốc cuối cùng được hoàn tiền trong chính sách hủy vé của đơn, nên đơn hàng không hủy được nữa.",
+      "TICKET_CHECKED_IN": "Đơn hàng có vé đã được soát ở cổng, nên không hủy được.",
+      "CANCELLATION_IN_PROGRESS": "Đơn hàng đang được xử lý một yêu cầu hủy khác.",
+      "unknown": "Đơn hàng hiện không hủy được.",
+      "rejected": "Tickeasy chưa nhận yêu cầu hủy vé"
+    },
+    "policy": {
+      "heading": "Chính sách hủy vé của đơn"
+    },
+    "dialog": {
+      "title": "Hủy {count, plural, other {# vé}} trong đơn hàng?",
+      "effect": "Vé sẽ mất hiệu lực ngay, không dùng được để vào cổng và không khôi phục được.",
+      "refund": "Bạn được hoàn {amount} về ví MoMo.",
+      "keep": "Giữ vé",
+      "confirm": "Hủy vé",
+      "confirming": "Đang gửi yêu cầu...",
+      "network": "Chưa gửi được yêu cầu vì mất kết nối. Kiểm tra mạng rồi bấm Hủy vé lần nữa.",
+      "unknown": "Chưa gửi được yêu cầu hủy vé. Thử lại sau ít phút."
+    },
+    "status": {
+      "title": {
+        "pending": "Đã nhận yêu cầu hủy vé",
+        "refunded": "Đã hủy vé và hoàn tiền",
+        "failed": "Hoàn tiền chưa thành công",
+        "superseded": "Khoản hoàn chuyển sang đợt hoàn tiền của sự kiện",
+        "none": "Đã hủy vé"
+      },
+      "body": {
+        "pending": "Vé trong đơn đã mất hiệu lực. Tickeasy đang hoàn {amount} về ví MoMo của bạn và sẽ gửi email khi có kết quả.",
+        "refunded": "Đã hoàn {amount} về ví MoMo của bạn. Thời gian tiền về ví tùy theo MoMo.",
+        "failed": "MoMo chưa hoàn được {amount} cho đơn hàng. Vé trong đơn vẫn không dùng được để vào cổng. Liên hệ hỗ trợ ở cuối trang để được xử lý.",
+        "superseded": "Ban tổ chức đã yêu cầu hoàn tiền cho suất diễn, nên đơn hàng được hoàn theo đợt đó. Tickeasy sẽ gửi email khi tiền về ví MoMo.",
+        "none": "Đơn hàng đã hủy và không có khoản tiền nào được hoàn."
+      },
+      "polling": "Trang tự cập nhật khi MoMo trả kết quả.",
+      "refundStatus": "Trạng thái hoàn tiền",
+      "tag": {
+        "pending": "Đang hoàn",
+        "refunded": "Đã hoàn",
+        "failed": "Thất bại",
+        "superseded": "Đang hoàn",
+        "none": "Không hoàn"
+      },
+      "ticketsLabel": "Vé trong đơn",
+      "rate": "Tỷ lệ hoàn",
+      "ticketsInvalid": "Mất hiệu lực",
+      "requestedAt": "Gửi yêu cầu lúc {time}, {date}",
+      "updatedAt": "Cập nhật lúc {time}, {date}",
+      "viewTicket": "Xem vé",
+      "myTickets": "Vé của tôi"
+    },
+    "voided": {
+      "title": "Vé đã bị hủy",
+      "body": "Vé này không còn hiệu lực nên không cần gửi yêu cầu hủy. Tình trạng hoàn tiền hiển thị ở trang vé."
+    },
+    "offline": "Bạn đang offline. Cần kết nối mạng để xem số tiền hoàn và gửi yêu cầu hủy vé.",
+    "error": {
+      "load": "Chưa tải được thông tin hủy vé. Thử lại sau ít phút.",
+      "ticketOffline": "Bạn đang offline. Kết nối mạng rồi thử lại để yêu cầu hủy vé.",
+      "retry": "Thử lại"
+    }
+  },
+  "Profile": {
+    "title": "Hồ sơ và bảo mật",
+    "intro": "Quản lý thông tin cá nhân và cách bạn đăng nhập Tickeasy.",
+    "mockNotice": "Bản xem trước dùng dữ liệu mô phỏng. SMS, email và thay đổi bảo mật chưa được gửi đến dịch vụ thật.",
+    "loading": "Đang tải hồ sơ...",
+    "loadError": "Không tải được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "guest": "Đăng nhập để quản lý hồ sơ của bạn.",
+    "signIn": "Đăng nhập",
+    "optional": "(không bắt buộc)",
+    "cancel": "Hủy",
+    "saveFailed": "Chưa lưu được thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "sendFailed": "Chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi thử lại.",
+    "personal": {
+      "title": "Hồ sơ cá nhân",
+      "hint": "Họ tên được điền sẵn vào thông tin người nhận vé khi bạn đặt vé.",
+      "avatar": "Ảnh đại diện",
+      "avatarAlt": "Ảnh đại diện của {name}",
+      "upload": "Tải ảnh lên",
+      "change": "Đổi ảnh",
+      "remove": "Xóa ảnh",
+      "uploading": "Đang tải ảnh lên...",
+      "removing": "Đang xóa ảnh...",
+      "avatarHint": "JPG, PNG hoặc WebP, tối đa {size} MB.",
+      "avatarInvalid": "Ảnh cần là JPG, PNG hoặc WebP và không quá {size} MB. Chọn ảnh khác.",
+      "avatarUnreadable": "Không đọc được ảnh này. Chọn ảnh khác.",
+      "avatarSaved": "Đã cập nhật ảnh đại diện.",
+      "avatarRemoved": "Đã xóa ảnh đại diện.",
+      "displayName": "Tên hiển thị",
+      "fullName": "Họ và tên",
+      "nameTooLong": "Nhập tối đa {max} ký tự.",
+      "language": "Ngôn ngữ ưa thích",
+      "languageHint": "Lựa chọn được lưu trong hồ sơ của bạn.",
+      "languages": {
+        "vi": "Tiếng Việt",
+        "en": "Tiếng Anh"
+      },
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "saved": "Đã lưu hồ sơ."
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "hint": "Số điện thoại dùng để liên hệ và tìm vé tại cổng, không dùng để đăng nhập."
+    },
+    "phone": {
+      "label": "Số điện thoại",
+      "empty": "Chưa có số điện thoại",
+      "verified": "Đã xác minh",
+      "unverified": "Chưa xác minh",
+      "add": "Thêm số điện thoại",
+      "change": "Đổi số điện thoại",
+      "verify": "Xác minh số điện thoại",
+      "helper": "Mã xác thực được gửi qua SMS đến số này.",
+      "format": "Nhập 10 chữ số bắt đầu bằng 0, ví dụ 0901234567.",
+      "same": "Số này đã được xác minh. Nhập số khác để đổi.",
+      "saved": "Đã xác minh và cập nhật số điện thoại.",
+      "dialogTitle": "Xác minh số điện thoại"
+    },
+    "security": {
+      "title": "Bảo mật tài khoản",
+      "hint": "Cách bạn đăng nhập và các thông tin bảo vệ tài khoản."
+    },
+    "methods": {
+      "title": "Phương thức đăng nhập đã liên kết",
+      "email": "Email và mật khẩu",
+      "google": "Google",
+      "emailDetail": "Đăng nhập bằng email và mật khẩu của tài khoản.",
+      "googleDetail": "Đăng nhập bằng tài khoản Google."
+    },
+    "email": {
+      "label": "Email đăng nhập",
+      "change": "Đổi email",
+      "newLabel": "Email mới",
+      "helper": "Mã xác thực được gửi đến email mới. Email hiện tại vẫn dùng được cho đến khi xác minh xong.",
+      "same": "Nhập email khác email hiện tại.",
+      "taken": "Email này đã thuộc một tài khoản khác. Nhập email khác.",
+      "saved": "Đã xác minh và cập nhật email đăng nhập.",
+      "dialogTitle": "Xác minh email mới"
+    },
+    "password": {
+      "label": "Mật khẩu",
+      "change": "Đổi mật khẩu",
+      "add": "Đặt mật khẩu",
+      "googleOnly": "Tài khoản đang đăng nhập bằng Google. Đặt mật khẩu để đăng nhập thêm bằng email {email}.",
+      "current": "Mật khẩu hiện tại",
+      "currentRequired": "Nhập mật khẩu hiện tại.",
+      "currentInvalid": "Mật khẩu hiện tại chưa đúng. Nhập lại.",
+      "new": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu mới",
+      "same": "Mật khẩu mới cần khác mật khẩu hiện tại.",
+      "sessionWarning": "Sau khi lưu, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Phiên này vẫn được giữ.",
+      "saving": "Đang lưu mật khẩu...",
+      "changed": "Đã đổi mật khẩu. Các phiên đăng nhập trên thiết bị khác đã bị đăng xuất.",
+      "added": "Đã đặt mật khẩu. Từ nay bạn đăng nhập được bằng email và mật khẩu. Các phiên đăng nhập trên thiết bị khác đã bị đăng xuất."
+    },
+    "deletion": {
+      "title": "Xóa tài khoản",
+      "hint": "Thao tác này không thể hoàn tác.",
+      "consequencesTitle": "Khi tài khoản bị xóa",
+      "consequenceSignIn": "Bạn không thể đăng nhập lại bằng tài khoản này.",
+      "consequenceAnonymize": "Thông tin định danh được ẩn danh hóa. Email được giải phóng và số điện thoại đã xác minh không còn gắn với tài khoản.",
+      "consequenceRecords": "Đơn hàng, giao dịch và vé được giữ ở dạng ẩn danh để phục vụ kế toán và đối soát thanh toán.",
+      "check": "Kiểm tra điều kiện xóa",
+      "recheck": "Kiểm tra lại",
+      "checking": "Đang kiểm tra...",
+      "checkFailed": "Chưa kiểm tra được điều kiện xóa. Kiểm tra kết nối mạng rồi thử lại.",
+      "blockedTitle": "Chưa thể xóa tài khoản. Xử lý các việc sau trước:",
+      "tickets": "Còn {count} vé hợp lệ của suất diễn chưa diễn ra. Chờ sự kiện kết thúc hoặc hoàn vé.",
+      "ticketsAction": "Xem vé của tôi",
+      "refunds": "Còn {count} yêu cầu hoàn tiền đang xử lý. Chờ hoàn tiền hoàn tất.",
+      "refundsAction": "Xem đơn hàng",
+      "representative": "Bạn là Người đại diện của một tổ chức. Chuyển Người đại diện cho thành viên khác hoặc đóng tổ chức.",
+      "representativeAction": "Quản lý thành viên tổ chức",
+      "eligible": "Tài khoản không còn ràng buộc. Để xóa, xác minh bằng mã gửi đến {email}.",
+      "send": "Gửi mã xác nhận xóa",
+      "sending": "Đang gửi mã...",
+      "dialogTitle": "Xác nhận xóa tài khoản",
+      "dialogWarning": "Tài khoản bị xóa ngay sau khi mã được xác minh và không thể hoàn tác.",
+      "keep": "Giữ tài khoản",
+      "confirm": "Xóa tài khoản",
+      "deleting": "Đang xóa tài khoản...",
+      "blocked": "Tài khoản vừa phát sinh việc cần xử lý nên chưa xóa được. Kiểm tra lại điều kiện xóa.",
+      "doneTitle": "Tài khoản đã được xóa",
+      "doneBody": "Thông tin định danh đã được ẩn danh hóa. Bạn không thể đăng nhập lại bằng tài khoản này.",
+      "home": "Về trang chủ"
+    },
+    "otp": {
+      "sentTo": "Mã {length} số đã gửi đến <strong>{target}</strong>. Mã có hiệu lực trong {minutes} phút.",
+      "doNotShare": "Không chia sẻ mã với người khác.",
+      "label": "Mã xác thực",
+      "submit": "Xác minh",
+      "submitting": "Đang xác minh...",
+      "send": "Gửi mã xác thực",
+      "sending": "Đang gửi mã...",
+      "errors": {
+        "incomplete": "Nhập đủ {length} số của mã xác thực.",
+        "invalid": "Mã xác thực không đúng. Kiểm tra mã vừa nhận rồi nhập lại.",
+        "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
+        "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
+        "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
+        "failed": "Chưa kiểm tra được mã. Kiểm tra kết nối mạng rồi thử lại.",
+        "resendTooSoon": "Chưa gửi được mã mới. Đợi hết thời gian chờ rồi gửi lại."
+      }
     }
   }
 }
