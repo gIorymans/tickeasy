@@ -1004,6 +1004,12 @@
       "NEEDS_INFO": "Cần bổ sung",
       "APPROVED": "Đã duyệt",
       "REJECTED": "Từ chối"
+    },
+    "eventReview": {
+      "NEW_SUBMITTED": "Sự kiện mới chờ duyệt",
+      "CHANGE_SUBMITTED": "Thay đổi quan trọng chờ duyệt",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Từ chối"
     }
   },
   "Register": {
@@ -1842,5 +1848,83 @@
     "errorNotFound": "Không tìm thấy yêu cầu thay đổi pháp lý.",
     "errorLoading": "Chưa tải được thông tin yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
     "loading": "Đang tải yêu cầu thay đổi..."
+  },
+  "AdminEventReviews": {
+    "summary": "{pending, number} sự kiện chờ duyệt",
+    "statusTabsLabel": "Trạng thái hàng đợi duyệt sự kiện",
+    "filters": {
+      "keywordLabel": "Tên hoặc mã sự kiện",
+      "keywordPlaceholder": "Tìm tên hoặc mã sự kiện...",
+      "organizerLabel": "Ban tổ chức",
+      "organizerPlaceholder": "Tìm ban tổ chức...",
+      "categoryLabel": "Danh mục",
+      "categoryAll": "Tất cả danh mục",
+      "cityLabel": "Thành phố",
+      "cityAll": "Tất cả thành phố",
+      "dateFrom": "Từ ngày gửi",
+      "dateTo": "Đến ngày gửi",
+      "assigneeLabel": "Người xử lý",
+      "assigneeAll": "Tất cả",
+      "assigneeMine": "Bạn đang xử lý",
+      "assigneeOthers": "Người khác",
+      "assigneeUnassigned": "Chưa phân công",
+      "submitSearch": "Tìm",
+      "clearFilters": "Xóa bộ lọc"
+    },
+    "columns": {
+      "eventName": "Tên sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformanceAt": "Suất diễn gần nhất",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "types": {
+      "NEW_EVENT": "Sự kiện mới",
+      "IMPORTANT_CHANGE": "Thay đổi quan trọng"
+    },
+    "claim": "Nhận xử lý",
+    "claiming": "Đang nhận...",
+    "claimSuccess": "Đã nhận xử lý sự kiện \"{name}\".",
+    "claimFailed": "Chưa nhận xử lý được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "saleStartPrefix": "Mở bán: {date}",
+    "drawer": {
+      "title": "Thông tin sự kiện",
+      "openReview": "Vào trang duyệt",
+      "status": "Trạng thái",
+      "reviewType": "Loại yêu cầu",
+      "eventCode": "Mã sự kiện",
+      "organizer": "Ban tổ chức",
+      "category": "Danh mục",
+      "city": "Thành phố",
+      "venue": "Địa điểm",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformance": "Suất diễn gần nhất",
+      "saleStart": "Thời gian mở bán",
+      "sessionCount": "Số suất diễn",
+      "totalCapacity": "Tổng số vé / sức chứa",
+      "priceRange": "Khoảng giá vé",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa phân công",
+      "changeSummary": "Nội dung thay đổi đề xuất"
+    },
+    "emptyMessage": "Không còn sự kiện ở trạng thái này.",
+    "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
+    "errorMessage": "Chưa tải được danh sách sự kiện chờ duyệt. Kiểm tra kết nối mạng rồi thử lại.",
+    "csvFileName": "hang-doi-duyet-su-kien.csv",
+    "csvHeaders": {
+      "eventName": "Tên sự kiện",
+      "eventCode": "Mã sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "category": "Danh mục",
+      "city": "Thành phố",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformanceAt": "Suất diễn gần nhất",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái"
+    }
   }
 }

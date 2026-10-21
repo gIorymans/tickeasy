@@ -158,13 +158,13 @@
 
 ## TASK 07 - SCREEN HÀNG ĐỢI DUYỆT SỰ KIỆN
 
-- [ ] **1. Tab và bộ lọc**
-  - [ ] Tab: Sự kiện mới chờ duyệt, Thay đổi quan trọng chờ duyệt, Đã duyệt, Từ chối
-  - [ ] Lọc theo tên hoặc mã sự kiện, tổ chức, danh mục, thành phố, khoảng ngày gửi
+- [x] **1. Tab và bộ lọc**
+  - [x] Tab: Sự kiện mới chờ duyệt, Thay đổi quan trọng chờ duyệt, Đã duyệt, Từ chối
+  - [x] Lọc theo tên hoặc mã sự kiện, tổ chức, danh mục, thành phố, khoảng ngày gửi
 
-- [ ] **2. Bảng**
-  - [ ] Cột: tên sự kiện, ban tổ chức, loại yêu cầu (mới / thay đổi), ngày gửi, suất diễn gần nhất, người xử lý, trạng thái
-  - [ ] Sắp theo suất diễn gần nhất hoặc ngày gửi; sự kiện sắp mở bán lên đầu (đề xuất)
+- [x] **2. Bảng**
+  - [x] Cột: tên sự kiện, ban tổ chức, loại yêu cầu (mới / thay đổi), ngày gửi, suất diễn gần nhất, người xử lý, trạng thái
+  - [x] Sắp theo suất diễn gần nhất hoặc ngày gửi; sự kiện sắp mở bán lên đầu (đề xuất)
 
 ---
 
