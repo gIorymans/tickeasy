@@ -115,6 +115,7 @@ npm-debug.log
 yarn-error.log
 
 ### ── Misc ──────────────────────────────────────────────────
+/scripts/ci/
 *.swp
 *.swo
 *.bak

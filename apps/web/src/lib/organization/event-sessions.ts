@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+const timestamp = z.iso.datetime().nullable();
+
+/** Incomplete local draft of catalog event_sessions, before a seat map is assigned. */
+export const draftSessionSchema = z.object({
+  id: z.string(),
+  startsAt: timestamp,
+  endsAt: timestamp,
+  checkinOpensAt: timestamp,
+  checkinClosesAt: timestamp,
+});
+
+export type DraftSession = z.infer<typeof draftSessionSchema>;
+export type SessionTimeField = Exclude<keyof DraftSession, "id">;
+export type SessionIssue = { field: SessionTimeField; key: "required" | "endBeforeStart" | "invalidCheckin" };
+
+/** Convert a UTC instant to a native datetime-local value in Vietnam, independent of device zone. */
+export function sessionLocalValue(value: string | null): string {
+  if (!value) return "";
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+}
+
+/** Interpret user input as venue time, never as the device's local time. */
+export function sessionUtcValue(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}:00+07:00`);
+  if (!Number.isFinite(parsed.getTime())) return null;
+  const utc = parsed.toISOString();
+  return sessionLocalValue(utc) === value ? utc : null;
+}
+
+/** Required timestamps and ordered intervals; overlap is advisory, not a blocking error. */
+export function getSessionIssues(session: DraftSession): SessionIssue[] {
+  const issues: SessionIssue[] = [];
+  for (const field of ["startsAt", "endsAt", "checkinOpensAt", "checkinClosesAt"] as const) {
+    if (!session[field]) issues.push({ field, key: "required" });
+  }
+  if (session.startsAt && session.endsAt && Date.parse(session.endsAt) <= Date.parse(session.startsAt)) issues.push({ field: "endsAt", key: "endBeforeStart" });
+  if (session.checkinOpensAt && session.checkinClosesAt && Date.parse(session.checkinClosesAt) <= Date.parse(session.checkinOpensAt)) issues.push({ field: "checkinClosesAt", key: "invalidCheckin" });
+  return issues;
+}
+
+/** Detect all overlapping performance intervals, including cross-midnight sessions. */
+export function overlappingSessionIds(sessions: DraftSession[]): Set<string> {
+  const overlapping = new Set<string>();
+  sessions.forEach((session, index) => {
+    if (!session.startsAt || !session.endsAt || Date.parse(session.endsAt) <= Date.parse(session.startsAt)) return;
+    for (const other of sessions.slice(index + 1)) {
+      if (other.startsAt && other.endsAt && Date.parse(other.endsAt) > Date.parse(other.startsAt) && Date.parse(session.startsAt) < Date.parse(other.endsAt) && Date.parse(other.startsAt) < Date.parse(session.endsAt)) {
+        overlapping.add(session.id); overlapping.add(other.id);
+      }
+    }
+  });
+  return overlapping;
+}
+
+/** Group more than six sessions by venue month, keeping unfinished sessions editable. */
+export function groupDraftSessions(sessions: DraftSession[], locale: string) {
+  const sorted = sessions.map((session, index) => ({ session, index })).sort((a, b) => (a.session.startsAt ?? "z").localeCompare(b.session.startsAt ?? "z"));
+  if (sessions.length <= 6) return [{ key: "all", label: null, items: sorted }];
+  const groups = new Map<string, { key: string; label: string | null; items: typeof sorted }>();
+  for (const item of sorted) {
+    const key = item.session.startsAt ? sessionLocalValue(item.session.startsAt).slice(0, 7) : "undated";
+    if (!groups.has(key)) groups.set(key, { key, label: item.session.startsAt ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Ho_Chi_Minh", month: "long", year: "numeric" }).format(new Date(item.session.startsAt)) : null, items: [] });
+    groups.get(key)!.items.push(item);
+  }
+  return [...groups.values()];
+}
+
+/** Editable starting suggestion; these offsets are not restrictions on the check-in window. */
+export function suggestedCheckin(startsAt: string) {
+  const start = Date.parse(startsAt);
+  return { checkinOpensAt: new Date(start - 120 * 60_000).toISOString(), checkinClosesAt: new Date(start + 30 * 60_000).toISOString() };
+}

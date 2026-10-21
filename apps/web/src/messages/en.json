@@ -1,4 +1,44 @@
 {
+  "OrgEventList": {
+    "title": "Events",
+    "create": "Create event",
+    "all": "All",
+    "filterLabel": "Filter by event status",
+    "searchLabel": "Search by event name",
+    "searchPlaceholder": "Enter an event name",
+    "clearSearch": "Clear search term",
+    "openEvent": "View overview: {name}",
+    "dateMissing": "No sessions yet",
+    "ticketsSold": "Tickets sold / issued",
+    "grossRevenue": "Gross revenue",
+    "tickets": "tickets",
+    "notAvailable": "No figures available",
+    "settlementHeld": "Settlement on hold",
+    "loading": "Loading event list",
+    "loadError": "Could not load the event list. Check your connection and try again.",
+    "retry": "Reload list",
+    "retrying": "Reloading...",
+    "empty": "No events yet",
+    "unassigned": "You have no assigned events. Contact an organization manager to be assigned an event, or create a new event.",
+    "suspended": "The organization is suspended. New events cannot be created yet.",
+    "noMatches": "No events match the selected name and status.",
+    "resetFilters": "Clear filters",
+    "resultCount": "{count, plural, one {# event} other {# events}}",
+    "groups": {
+      "attention": "Needs attention",
+      "upcoming": "On sale and upcoming",
+      "drafts": "Drafts and pending approval",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "next": {
+      "REVIEW_REQUIRED": "Admin requests changes to {count} fields",
+      "CHANGE_REJECTED": "Changes rejected. Read the notes to edit and resubmit.",
+      "REFUND_POLICY_MISSING": "Refund policy is missing",
+      "SETTLEMENT_READY": "Settlement ready",
+      "SETTLEMENT_HELD": "Settlement on hold. See the reason in the event profile."
+    }
+  },
   "Metadata": {
     "siteName": "Tickeasy",
     "description": "Buy official event tickets from organizers at the listed price, with a full refund if the event is cancelled."
