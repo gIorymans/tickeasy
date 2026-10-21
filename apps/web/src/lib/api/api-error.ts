@@ -71,6 +71,15 @@ export const API_ERROR_CODES = {
   eventCancelled: "BOOKING_EVENT_CANCELLED",
   /** Order: no order with this id belongs to the account. */
   orderNotFound: "BOOKING_ORDER_NOT_FOUND",
+  /** Cancellation: the order has no buyer cancellation yet. */
+  cancellationNotFound: "BOOKING_CANCELLATION_NOT_FOUND",
+  /**
+   * Cancellation: the gateway judged the order not cancellable when the request arrived (policy,
+   * time, a ticket scanned). `details[0].blocked_reason` when known.
+   */
+  cancellationRejected: "BOOKING_CANCELLATION_REJECTED",
+  /** Cancellation: the order already has one, created with another idempotency key. */
+  cancellationExists: "BOOKING_CANCELLATION_EXISTS",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */

@@ -19,7 +19,7 @@ import {
     removeMockAccount,
     saveMockAccount,
 } from "./mock-accounts";
-import { clearMockSessionCookie } from "./mock-utils";
+import { clearMockSessionCookie, readMockCookie } from "./mock-utils";
 import {
     mockGetCurrentAccount,
     mockUpdateCurrentAccount,
@@ -41,10 +41,51 @@ const extrasKey = () =>
     `tickeasy_mock_profile_extras:${mockGetCurrentAccount().data.id}`;
 const challengeKey = (id: string) => `tickeasy_mock_profile_challenge:${id}`;
 
-/** Scenarios: sessionStorage.tickeasy_mock_profile_scenario = error | blocked | clear. */
+/** Cookie the dev page `/dev/mock` writes to pick what the profile endpoints answer. */
+export const MOCK_PROFILE_COOKIE = "tickeasy_mock_profile_scenario";
+
+export type MockProfileScenario =
+    | "tickets"
+    | "clear"
+    | "refunds"
+    | "representative"
+    | "all-blockers"
+    | "check-error"
+    | "slow"
+    | "load-error";
+
+export const MOCK_PROFILE_SCENARIOS: {
+    scenario: MockProfileScenario;
+    label: string;
+}[] = [
+    { scenario: "tickets", label: "Còn 2 vé hợp lệ của suất chưa diễn ra (mặc định)" },
+    { scenario: "clear", label: "Không còn ràng buộc, xóa được tài khoản" },
+    { scenario: "refunds", label: "Còn 1 yêu cầu hoàn tiền đang xử lý" },
+    { scenario: "representative", label: "Là Người đại diện của tổ chức" },
+    { scenario: "all-blockers", label: "Cả ba ràng buộc cùng lúc" },
+    { scenario: "check-error", label: "Kiểm tra điều kiện xóa bị lỗi kết nối" },
+    { scenario: "slow", label: "Hồ sơ tải chậm (4 giây, xem trạng thái đang tải)" },
+    { scenario: "load-error", label: "Hồ sơ tải lỗi" },
+];
+
+const SLOW_LATENCY_MS = 4_000;
+
+function readScenario(): MockProfileScenario {
+    const value = readMockCookie(MOCK_PROFILE_COOKIE);
+    return (
+        MOCK_PROFILE_SCENARIOS.find((item) => item.scenario === value)
+            ?.scenario ?? "tickets"
+    );
+}
+
+/** Simulated latency of the profile read for the current scenario; undefined keeps the default. */
+export function mockProfileLatencyMs(): number | undefined {
+    return readScenario() === "slow" ? SLOW_LATENCY_MS : undefined;
+}
+
 export function mockGetProfile(): ApiResponse<ProfileDto> {
     const account = mockGetCurrentAccount().data;
-    if (sessionStorage.getItem("tickeasy_mock_profile_scenario") === "error") {
+    if (readScenario() === "load-error") {
         throw new ApiError(API_ERROR_CODES.network, "Profile unavailable", 503);
     }
     const entry = findMockAccount(account.email);
@@ -135,11 +176,16 @@ export function mockSavePassword(
 /** Mirrors all three deletion constraints. Rechecked again immediately before deletion. */
 export function mockDeletionEligibility(): ApiResponse<DeletionEligibility> {
     mockGetCurrentAccount();
-    const scenario = sessionStorage.getItem("tickeasy_mock_profile_scenario");
+    const scenario = readScenario();
+    if (scenario === "check-error")
+        throw new ApiError(API_ERROR_CODES.network, "Eligibility unavailable", 503);
+    const all = scenario === "all-blockers";
+    // The default buyer holds upcoming tickets (see the ticket mocks), unless a scenario says otherwise.
+    const hasTickets = all || !["clear", "refunds", "representative"].includes(scenario);
     return envelope({
-        upcoming_valid_tickets: scenario === "clear" ? 0 : 2,
-        pending_refunds: scenario === "blocked" ? 1 : 0,
-        is_organization_representative: scenario === "blocked",
+        upcoming_valid_tickets: hasTickets ? 2 : 0,
+        pending_refunds: all || scenario === "refunds" ? 1 : 0,
+        is_organization_representative: all || scenario === "representative",
     });
 }
 
@@ -185,7 +231,7 @@ export function mockSendProfileCode(
             Date.now() < previous.resend_at
         )
             throw new ApiError(
-                API_ERROR_CODES.otpInvalid,
+                PROFILE_ERROR_CODES.resendTooSoon,
                 "Resend too soon",
                 429,
             );

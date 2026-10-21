@@ -339,35 +339,35 @@
 
 ## TASK 13 - SCREEN CANCEL TICKET (YÊU CẦU HỦY VÉ)
 
-- [ ] **1. Xem trước số tiền hoàn**
-  - [ ] Chọn vé cần hủy trong đơn (khi đơn có nhiều vé)
-  - [ ] Số tiền đã trả, tỷ lệ hoàn theo mốc thời gian hiện tại, số tiền được hoàn (tính trên số tiền thực trả, do máy chủ trả về)
-  - [ ] Mốc tiếp theo tỷ lệ hoàn sẽ giảm (đề xuất)
-  - [ ] Lưu ý: mã giảm giá đã dùng không được hoàn lượt
-  - [ ] Chính sách Không hoàn hoặc đã qua mốc cuối: không cho gửi yêu cầu, giải thích lý do
+- [x] **1. Xem trước số tiền hoàn**
+  - [x] Hủy theo cả đơn: liệt kê mọi vé trong đơn sẽ bị hủy, không hủy riêng từng vé
+  - [x] Số tiền đã trả, tỷ lệ hoàn theo mốc thời gian hiện tại, số tiền được hoàn (tính trên số tiền thực trả, do máy chủ trả về)
+  - [x] Mốc tiếp theo tỷ lệ hoàn sẽ giảm (đề xuất)
+  - [x] Lưu ý: mã giảm giá đã dùng không được hoàn lượt
+  - [x] Chính sách Không hoàn hoặc đã qua mốc cuối: không cho gửi yêu cầu, giải thích lý do
 
-- [ ] **2. Xác nhận**
-  - [ ] Hộp xác nhận nêu rõ vé sẽ mất hiệu lực ngay và không khôi phục được
-  - [ ] Trạng thái đang xử lý, chống gửi lặp
-  - [ ] Kết quả: vé chuyển Đã hủy, tiền hoàn về MoMo; hiển thị trạng thái hoàn tiền (Đang hoàn, Đã hoàn, Thất bại)
+- [x] **2. Xác nhận**
+  - [x] Hộp xác nhận nêu rõ vé sẽ mất hiệu lực ngay và không khôi phục được
+  - [x] Trạng thái đang xử lý, chống gửi lặp
+  - [x] Kết quả: vé chuyển Đã hủy, tiền hoàn về MoMo; hiển thị trạng thái hoàn tiền (Đang hoàn, Đã hoàn, Thất bại)
 
 ---
 
 ## TASK 14 - SCREEN ORDERS (LỊCH SỬ VÀ CHI TIẾT ĐƠN HÀNG)
 
-- [ ] **1. Lịch sử đơn hàng**
-  - [ ] Danh sách: mã đơn, sự kiện, suất diễn, ngày đặt, tổng tiền, trạng thái (Chờ thanh toán, Đã thanh toán, Đã hủy, Đã hoàn tiền)
-  - [ ] Lọc theo trạng thái (đề xuất)
-  - [ ] Phân trang; empty kèm nút "Tìm sự kiện"
+- [x] **1. Lịch sử đơn hàng**
+  - [x] Danh sách: mã đơn, sự kiện, suất diễn, ngày đặt, tổng tiền, trạng thái (Chờ thanh toán, Đã thanh toán, Đã hủy, Đã hoàn tiền)
+  - [x] Lọc theo trạng thái (đề xuất)
+  - [x] Phân trang; empty kèm nút "Tìm sự kiện"
 
-- [ ] **2. Chi tiết đơn hàng**
-  - [ ] Mã đơn (sao chép được), thời điểm đặt và thanh toán, phương thức thanh toán, mã giao dịch
-  - [ ] Danh sách vé: hạng, ghế, giá niêm yết, giá bán, giảm giá phân bổ, giá thực trả, trạng thái từng vé; link sang chi tiết vé
-  - [ ] Tạm tính, giảm giá, tổng thanh toán
-  - [ ] Thông tin người nhận vé
-  - [ ] Lịch sử hoàn tiền: số tiền, lý do (hủy vé, sự kiện bị hủy, thanh toán về trễ), trạng thái, thời điểm
-  - [ ] Đơn Chờ thanh toán còn hạn: nút tiếp tục thanh toán (đề xuất)
-  - [ ] Gửi lại email vé (đề xuất)
+- [x] **2. Chi tiết đơn hàng**
+  - [x] Mã đơn (sao chép được), thời điểm đặt và thanh toán, phương thức thanh toán, mã giao dịch
+  - [x] Danh sách vé: hạng, ghế, giá niêm yết, giá bán, giảm giá phân bổ, giá thực trả, trạng thái từng vé; link sang chi tiết vé
+  - [x] Tạm tính, giảm giá, tổng thanh toán
+  - [x] Thông tin người nhận vé
+  - [x] Lịch sử hoàn tiền: số tiền, lý do (hủy vé, sự kiện bị hủy, thanh toán về trễ), trạng thái, thời điểm
+  - [x] Đơn Chờ thanh toán còn hạn: nút tiếp tục thanh toán (đề xuất)
+  - [x] Gửi lại email vé (đề xuất)
 
 ---
 

@@ -162,14 +162,123 @@ export type CancellationBlockedReason =
   /** The order already has a cancellation being processed. */
   | "CANCELLATION_IN_PROGRESS";
 
+/** One ticket of the order the quote covers: every ticket of the order is cancelled together. */
+export interface CancellationQuoteTicketDto {
+  id: string;
+  ticket_class_name: LocalizedTextDto;
+  zone_name: LocalizedTextDto | null;
+  seat_row: string | null;
+  seat_number: string | null;
+  /** `order_items.paid_price`: what the buyer paid for the ticket after the voucher. */
+  paid_price: number;
+}
+
 /**
- * Assumed subset of `GET /api/v1/orders/{orderId}/cancellation-quote` (buyer-order-cancellation-flow
- * 6): whether the buyer may ask to cancel now. The amounts it also answers belong to TASK 13.
+ * Assumed `GET /api/v1/orders/{orderId}/cancellation-quote` (buyer-order-cancellation-flow 1.2, 6):
+ * whether the buyer may cancel the whole order now, the tier of `refund_policy_snapshot` that
+ * applies and the amounts, all computed by Booking Service. Only for display: the gateway computes
+ * the quote again when the request is sent. Amounts are integer VND.
+ * @throws 404 `BOOKING_ORDER_NOT_FOUND`
  */
 export interface CancellationQuoteDto {
+  order_id: string;
   is_cancellable: boolean;
   /** Null when `is_cancellable`. */
   blocked_reason: CancellationBlockedReason | null;
+  /** `orders.payable_amount`, what the buyer actually paid for the order. */
+  refund_base_amount: number;
+  /** Rate of the applied tier in basis points (7000 = 70%); 0 when nothing would be refunded. */
+  refund_rate_bp: number;
+  /** `refund_base_amount × refund_rate_bp / 10.000`, rounded HALF_UP by the gateway. */
+  refund_amount: number;
+  retained_amount: number;
+  /** `minHoursBeforeSession` of the applied tier; null for `NON_REFUNDABLE` or past the last tier. */
+  applied_min_hours_before_session: number | null;
+  /**
+   * When the applied rate ends and the rate after it; null when no tier applies. A rate of 0 means
+   * the order can no longer be refunded after `starts_at` (UTC ISO 8601).
+   */
+  next_tier: { starts_at: string; refund_rate_bp: number } | null;
+  /** Voucher used on the order; its use is not given back on a buyer cancellation. */
+  voucher: { code: string; discount_amount: number } | null;
+  tickets: CancellationQuoteTicketDto[];
+}
+
+/** Values of booking-service `order_cancellations.status` (buyer-order-cancellation-flow 5). */
+export type CancellationStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "REJECTED" | "FAILED" | "SUPERSEDED";
+
+/** Values of booking-service `orders.refund_status` (buyer-order-cancellation-flow 5.1). */
+export type OrderRefundStatus = "NONE" | "PENDING" | "PARTIALLY_REFUNDED" | "FULLY_REFUNDED";
+
+/**
+ * Assumed `data` of `POST /api/v1/orders/{orderId}/cancellations` (200 `COMPLETED`, 202 while the
+ * refund runs) and of `GET /api/v1/orders/{orderId}/cancellation` (buyer-order-cancellation-flow 3,
+ * 6). Mirrors `order_cancellations` with both state axes of the order (flow 1.5).
+ * @throws GET 404 `BOOKING_CANCELLATION_NOT_FOUND` when the order has none; POST 422
+ *   `BOOKING_CANCELLATION_REJECTED` with `details[0].blocked_reason`, 409 `BOOKING_CANCELLATION_EXISTS`
+ */
+export interface OrderCancellationDto {
+  id: string;
+  order_id: string;
+  status: CancellationStatus;
+  order_status: "PAID" | "CANCELLATION_PENDING" | "CANCELLED";
+  refund_status: OrderRefundStatus;
+  refund_rate_bp: number;
+  refund_base_amount: number;
+  refund_amount: number;
+  retained_amount: number;
+  /** Latest business failure that can be shown, e.g. a refused provider refund. */
+  failure_code: string | null;
+  /** UTC ISO 8601 instants. */
+  requested_at: string;
+  completed_at: string | null;
+  updated_at: string;
+}
+
+/** One ticket of the order to cancel, localized. */
+export interface CancellationTicket {
+  id: string;
+  className: string;
+  zoneName: string | null;
+  seatRow: string | null;
+  seatNumber: string | null;
+  paidPrice: number;
+}
+
+/** Cancellation quote localized for the current UI language. */
+export interface CancellationQuote {
+  orderId: string;
+  isCancellable: boolean;
+  blockedReason: CancellationBlockedReason | null;
+  paidAmount: number;
+  refundRateBp: number;
+  refundAmount: number;
+  retainedAmount: number;
+  appliedMinHours: number | null;
+  nextTier: { startsAt: string; refundRateBp: number } | null;
+  voucherCode: string | null;
+  tickets: CancellationTicket[];
+}
+
+/**
+ * What the buyer sees of the money (DESIGN.md: "Đang hoàn", "Đã hoàn", "Thất bại"). `none`: the
+ * order was cancelled without any amount to refund; `superseded`: the organizer's mandatory refund
+ * took over the failed one.
+ */
+export type CancellationRefundState = "pending" | "refunded" | "failed" | "superseded" | "none";
+
+export interface OrderCancellation {
+  status: CancellationStatus;
+  /** Order axis: `true` once the order is `CANCELLED` and its tickets are voided. */
+  isOrderCancelled: boolean;
+  refund: CancellationRefundState;
+  refundRateBp: number;
+  paidAmount: number;
+  refundAmount: number;
+  requestedAt: string;
+  updatedAt: string;
+  /** The refund is still running: the screen keeps asking the gateway. */
+  isInProgress: boolean;
 }
 
 /** Ticket detail localized for the current UI language. */

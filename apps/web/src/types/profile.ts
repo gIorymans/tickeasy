@@ -36,4 +36,6 @@ export const PROFILE_ERROR_CODES = {
     deletionBlocked: "IDENTITY_ACCOUNT_DELETION_BLOCKED",
     avatarInvalid: "IDENTITY_AVATAR_INVALID",
     sameEmail: "IDENTITY_EMAIL_UNCHANGED",
+    /** A new code was requested before `resend_after_seconds` passed. */
+    resendTooSoon: "IDENTITY_OTP_RESEND_TOO_SOON",
 } as const;

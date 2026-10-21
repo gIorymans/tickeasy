@@ -1,5 +1,6 @@
 /** UI defaults, to be aligned with the eventual Identity upload contract. */
-export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+export const AVATAR_MAX_MEGABYTES = 5;
+export const AVATAR_MAX_BYTES = AVATAR_MAX_MEGABYTES * 1024 * 1024;
 export const AVATAR_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /** Proposed FR01/FR02 paths; all requests go through the configured gateway. */

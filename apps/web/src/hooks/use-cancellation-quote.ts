@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
-import { fetchCancellationQuote } from "@/services/ticket-service";
+import { fetchCancellationQuote } from "@/services/cancellation-service";
 import type { CancellationBlockedReason } from "@/types/ticket";
 import { QUERY_KEYS } from "./query-keys";
 import { useOnlineStatus } from "./use-online-status";
@@ -16,6 +16,11 @@ export type CancellationView =
   /** `reason` is null when the gateway gives none. */
   | { kind: "blocked"; reason: CancellationBlockedReason | null };
 
+/** A network failure is reported as offline at once; other failures are retried once. */
+export function retryQuote(failureCount: number, error: unknown): boolean {
+  return !(isApiError(error) && error.code === API_ERROR_CODES.network) && failureCount < 1;
+}
+
 /**
  * Whether the buyer may ask to cancel the ticket's order right now, as the gateway judges it from
  * the order's policy snapshot (buyer-order-cancellation-flow.md 1.2, 6). Read while online.
@@ -27,8 +32,7 @@ export function useCancellationQuote(orderId: string): CancellationView {
     queryFn: ({ signal }) => fetchCancellationQuote(orderId, signal),
     enabled: isOnline,
     networkMode: "always",
-    retry: (failureCount, error) =>
-      !(isApiError(error) && error.code === API_ERROR_CODES.network) && failureCount < 1,
+    retry: retryQuote,
   });
 
   if (!isOnline || (query.isError && isApiError(query.error) && query.error.code === API_ERROR_CODES.network)) {
