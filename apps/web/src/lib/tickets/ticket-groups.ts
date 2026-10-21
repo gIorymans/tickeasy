@@ -1,4 +1,5 @@
 import { QR_OPEN_LEAD_MS } from "@/config/api";
+import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { AppLocale } from "@/i18n/routing";
 import type { RefundStatus } from "@/types/payment";
 import type {
@@ -65,6 +66,22 @@ export function groupTickets(dtos: TicketDto[], locale: AppLocale, order: "asc" 
     (a, b) =>
       direction * (Date.parse(a.session.startsAt) - Date.parse(b.session.startsAt)) ||
       a.orderId.localeCompare(b.orderId),
+  );
+}
+
+/**
+ * One card per ticket for "Vé của tôi": each ticket keeps the event, session and notices of its
+ * order, in the order of the groups.
+ */
+export function splitIntoTicketCards(groups: TicketGroup[]): TicketGroup[] {
+  return groups.flatMap((group) => group.tickets.map((ticket) => ({ ...group, key: ticket.id, tickets: [ticket] })));
+}
+
+/** Cards whose ticket code or event name contains `term`, ignoring case and Vietnamese marks. */
+export function filterTicketCards(cards: TicketGroup[], term: string): TicketGroup[] {
+  if (!term.trim()) return cards;
+  return cards.filter(
+    (card) => matchesSearchTerm(card.event.name, term) || card.tickets.some((ticket) => matchesSearchTerm(ticket.id, term)),
   );
 }
 

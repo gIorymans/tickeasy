@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { ROUTES } from "@/config/routes";
 import { Link } from "@/i18n/navigation";
+import { BrandLogo } from "./brand-logo";
 import { Container } from "./container";
 import { HeaderAccount } from "./header-account";
 import { HeaderSearch } from "./header-search";
@@ -26,9 +27,9 @@ export function SiteHeader() {
           <Link
             href={ROUTES.home}
             aria-label={t("homeLink")}
-            className="inline-flex h-tap-min shrink-0 items-center rounded-sm text-headline-sm text-ink"
+            className="inline-flex h-tap-min shrink-0 items-center rounded-sm"
           >
-            Tickeasy
+            <BrandLogo />
           </Link>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-sm md:gap-lg">
             {/* Path-dependent parts suspend while prerendering a route with a runtime param. */}

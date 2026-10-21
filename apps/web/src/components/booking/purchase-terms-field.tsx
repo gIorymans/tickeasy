@@ -2,13 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode, RefObject } from "react";
-import { REFUND_POLICY_SECTION_ID } from "@/components/event-detail/section-ids";
 import { CheckboxField } from "@/components/ui/checkbox-field";
-import { eventDetailPath, ROUTES } from "@/config/routes";
+import { ROUTES } from "@/config/routes";
 import { Link } from "@/i18n/navigation";
 
 interface PurchaseTermsFieldProps {
-  eventSlug: string;
   isSelected: boolean;
   onChange: (selected: boolean) => void;
   errorMessage: string | null;
@@ -18,11 +16,10 @@ interface PurchaseTermsFieldProps {
 }
 
 /**
- * Required tick before paying: the purchase terms and the event's refund policy. Both open in a new
+ * Required tick before paying: the purchase terms and the refund policy. Both open in a new
  * tab so the booking and its countdown stay on screen.
  */
 export function PurchaseTermsField({
-  eventSlug,
   isSelected,
   onChange,
   errorMessage,
@@ -52,7 +49,7 @@ export function PurchaseTermsField({
     >
       {t.rich("terms", {
         terms: link(ROUTES.termsOfUse),
-        refund: link(`${eventDetailPath(eventSlug)}#${REFUND_POLICY_SECTION_ID}`),
+        refund: link(ROUTES.refundPolicy),
       })}
     </CheckboxField>
   );
