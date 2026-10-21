@@ -7,9 +7,10 @@ import { OrgPendingPanel } from "../org-page";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { useProfileEvent } from "./event-profile-context";
 import { useVisibleEventTabs } from "./event-tabs";
+import { EventOverviewScreen } from "../event-overview/event-overview-screen";
 
 /**
- * Content area of one event tab. Every tab screen belongs to a later task, so the panel says so.
+ * Content area of one event tab; unfinished tab screens are explicitly identified.
  * The settlement tab is refused to event managers and hidden until a settlement exists.
  */
 export function EventTabPanel({ tab }: { tab: EventTabKey }) {
@@ -25,5 +26,6 @@ export function EventTabPanel({ tab }: { tab: EventTabKey }) {
       <OrgMessage title={tAccess("notFoundTitle")} body={tAccess("notFoundBody")} headingLevel="h2" />
     );
   }
+  if (tab === "overview") return <EventOverviewScreen />;
   return <OrgPendingPanel title={t(`tabs.${tab}`)} headingLevel="h2" />;
 }
