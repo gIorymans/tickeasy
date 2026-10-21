@@ -193,25 +193,25 @@
 
 ## TASK 09 - SCREEN MẪU SƠ ĐỒ GHẾ
 
-- [ ] **1. Danh sách mẫu**
-  - [ ] Bảng mẫu: tên, số phân khu, tổng ghế, sức chứa không đánh số, số sự kiện đang dùng, trạng thái khóa
-  - [ ] Nút vàng "Tạo mẫu sơ đồ"; nhân bản mẫu có sẵn (đề xuất)
-  - [ ] Empty: "Chưa có mẫu sơ đồ ghế nào" và nút tạo mẫu
+- [x] **1. Danh sách mẫu**
+  - [x] Bảng mẫu: tên, số phân khu, tổng ghế, sức chứa không đánh số, số sự kiện đang dùng, trạng thái khóa
+  - [x] Nút vàng "Tạo mẫu sơ đồ"; nhân bản mẫu có sẵn (đề xuất)
+  - [x] Empty: "Chưa có mẫu sơ đồ ghế nào" và nút tạo mẫu
 
-- [ ] **2. Trình dựng sơ đồ (desktop từ 1024px)**
-  - [ ] Thanh công cụ trên, khung dựng giữa (phóng to, kéo, không quán tính), `inspector-panel` 320px bên phải
-  - [ ] Công cụ: tạo phân khu, thêm dãy ghế (số hàng, số ghế mỗi hàng, cách đánh số), chọn nhiều ghế, xóa ghế, đổi nhãn; nút luôn có nhãn chữ
-  - [ ] Inspector: tên, loại (Có ghế / Không đánh số), màu (7 màu gợi ý và ô nhập hex), sức chứa hoặc số ghế
-  - [ ] Cảnh báo bằng chữ khi màu tự chọn tương phản thấp, vẫn cho lưu
-  - [ ] Phần tử đang chọn có viền 2px `info`; ghế tối thiểu 20px, nhãn ghế hiện từ mức phóng 100%
-  - [ ] Chế độ "Xem như người mua" tô thử ghế không chọn được cạnh màu phân khu
-  - [ ] Thao tác bàn phím: chọn, di chuyển bằng phím mũi tên, xóa
-  - [ ] Bảng tóm tắt dưới khung: số phân khu, tổng ghế, sức chứa không đánh số
-  - [ ] Hoàn tác / làm lại (đề xuất)
+- [x] **2. Trình dựng sơ đồ (desktop từ 1024px)**
+  - [x] Thanh công cụ trên, khung dựng giữa (phóng to, kéo, không quán tính), `inspector-panel` 320px bên phải
+  - [x] Công cụ: tạo phân khu, thêm dãy ghế (số hàng, số ghế mỗi hàng, cách đánh số), chọn nhiều ghế, xóa ghế, đổi nhãn; nút luôn có nhãn chữ
+  - [x] Inspector: tên, loại (Có ghế / Không đánh số), màu (7 màu gợi ý và ô nhập hex), sức chứa hoặc số ghế
+  - [x] Cảnh báo bằng chữ khi màu tự chọn tương phản thấp, vẫn cho lưu
+  - [x] Phần tử đang chọn có viền 2px `info`; ghế tối thiểu 20px, nhãn ghế hiện từ mức phóng 100%
+  - [x] Chế độ "Xem như người mua" tô thử ghế không chọn được cạnh màu phân khu
+  - [x] Thao tác bàn phím: chọn, di chuyển bằng phím mũi tên, xóa
+  - [x] Bảng tóm tắt dưới khung: số phân khu, tổng ghế, sức chứa không đánh số
+  - [x] Hoàn tác / làm lại (đề xuất)
 
-- [ ] **3. Trạng thái khóa và màn hình nhỏ**
-  - [ ] Sơ đồ gắn với suất đang bán: ẩn công cụ, hiện "Sơ đồ đã khóa vì suất diễn đã mở bán. Tạo mẫu mới để dùng cho sự kiện khác."
-  - [ ] Dưới 1024px: chỉ xem sơ đồ và danh sách phân khu, kèm câu "Mở trên máy tính để dựng hoặc sửa sơ đồ ghế"
+- [x] **3. Trạng thái khóa và màn hình nhỏ**
+  - [x] Sơ đồ gắn với suất đang bán: ẩn công cụ, hiện "Sơ đồ đã khóa vì suất diễn đã mở bán. Tạo mẫu mới để dùng cho sự kiện khác."
+  - [x] Dưới 1024px: chỉ xem sơ đồ và danh sách phân khu, kèm câu "Mở trên máy tính để dựng hoặc sửa sơ đồ ghế"
 
 ---
 
