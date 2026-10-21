@@ -12,12 +12,12 @@ export function TicketField({ id, label, error, children, hint }: { id: string; 
 }
 
 /** Integer input preserves incomplete numeric entries; money formats on blur without rounding. */
-export function TicketNumberField({ id, label, value, onChange, money = false, error, hint }: { id: string; label: string; value: number | null; onChange: (value: number | null) => void; money?: boolean; error?: string; hint?: string }) {
+export function TicketNumberField({ id, label, value, onChange, money = false, decimal = false, error, hint }: { id: string; label: string; value: number | null; onChange: (value: number | null) => void; money?: boolean; decimal?: boolean; error?: string; hint?: string }) {
   const locale = useLocale();
   const [focused, setFocused] = useState(false);
   const [raw, setRaw] = useState("");
   const formatted = value === null ? "" : money ? new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-GB", { maximumFractionDigits: 20 }).format(value) : String(value);
-  return <TicketField id={id} label={label} error={error} hint={hint}><div className="relative"><input id={id} type="text" inputMode={money ? "decimal" : "numeric"} value={focused ? raw : formatted}
+  return <TicketField id={id} label={label} error={error} hint={hint}><div className="relative"><input id={id} type="text" inputMode={money || decimal ? "decimal" : "numeric"} value={focused ? raw : formatted}
     onFocus={() => { setRaw(value === null ? "" : String(value)); setFocused(true); }}
     onChange={(event) => { const text = event.target.value; if (!/^-?\d*(?:\.\d*)?$/.test(text)) return; setRaw(text); onChange(text === "" || text === "-" || text === "." ? null : Number(text)); }} onBlur={() => setFocused(false)} aria-invalid={!!error || undefined} aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined} className={cn(CREATOR_INPUT, "tabular-nums", money && "pr-2xl", error && "border-danger")} />{money && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-md flex items-center text-body-md text-ink-muted">₫</span>}</div></TicketField>;
 }
