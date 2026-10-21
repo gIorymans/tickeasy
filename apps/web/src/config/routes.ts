@@ -124,12 +124,50 @@ export function bookingTicketsPath(sessionId: string): string {
 }
 
 /**
- * Booking step 2, "Thông tin" (TASK 08). Planned route; TASK 07 only shows the hold timer there.
+ * Booking step 2, "Thông tin" (TASK 08): ticket recipient, voucher and the gateway-priced total.
  * @param sessionId `event_sessions` id
  */
 export function bookingDetailsPath(sessionId: string): string {
   return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/details`;
 }
+
+/**
+ * Booking step 3, "Thanh toán" (TASK 09): confirmation, payment method and the hand-off to MoMo.
+ * @param sessionId `event_sessions` id
+ */
+export function bookingPaymentPath(sessionId: string): string {
+  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/payment`;
+}
+
+/**
+ * Payment result of one order (TASK 10), where MoMo sends the browser back after paying. Under
+ * `/orders`, so the sign-in guard applies.
+ * @param orderId `orders.id`
+ */
+export function paymentResultPath(orderId: string): string {
+  return `${ROUTES.orders}/${encodeURIComponent(orderId)}/payment-result`;
+}
+
+/**
+ * Ticket detail with the dynamic QR (TASK 12). Under `/my-tickets`, so the sign-in guard applies and
+ * the offline wallet serves it.
+ * @param ticketId `tickets.id`
+ */
+export function ticketDetailPath(ticketId: string): string {
+  return `${ROUTES.myTickets}/${encodeURIComponent(ticketId)}`;
+}
+
+/**
+ * "Yêu cầu hủy vé" for one ticket (TASK 13). Outside the offline wallet pages: cancelling needs the
+ * network.
+ * @param ticketId `tickets.id`
+ */
+export function ticketCancelPath(ticketId: string): string {
+  return `${ticketDetailPath(ticketId)}/cancel`;
+}
+
+/** Query parameter of the "Vé của tôi" tab: `past`, or absent for upcoming tickets. */
+export const MY_TICKETS_TAB_PARAM = "tab";
 
 /**
  * Prefix shared by every step of one session's booking flow, used to tell "moving between

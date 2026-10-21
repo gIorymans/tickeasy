@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronUp, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import type { SummaryLine } from "@/lib/booking/ticket-selection";
 import { HoldButton, type HoldActionState } from "./hold-action";
-import { OrderSummary } from "./order-summary";
+import { OrderSummary, SubtotalStub } from "./order-summary";
+import { BarSummaryButton, StickyBottomBar } from "./sticky-bottom-bar";
 
 interface OrderSummaryBarProps {
   eventName: string;
@@ -19,9 +20,8 @@ interface OrderSummaryBarProps {
 }
 
 /**
- * Phones and tablets: the order summary collapsed in a 72px bar fixed above the tab bar, with the
- * subtotal and "Giữ chỗ và tiếp tục"; tapping the summary opens it in full as a bottom sheet
- * (DESIGN.md Layout, booking). `data-sticky-bar` lets the layout reserve the bar's height.
+ * Step 1 on phones and tablets: the order summary collapsed in the sticky bar, with the subtotal
+ * and "Giữ chỗ và tiếp tục"; tapping the summary opens it in full as a bottom sheet.
  */
 export function OrderSummaryBar({ eventName, sessionStartsAt, lines, subtotal, totalCount, action }: OrderSummaryBarProps) {
   const t = useTranslations("Booking.summary");
@@ -31,30 +31,19 @@ export function OrderSummaryBar({ eventName, sessionStartsAt, lines, subtotal, t
 
   return (
     <>
-      <div
-        data-sticky-bar
-        className="fixed inset-x-0 bottom-[calc(var(--spacing-4xl)+env(safe-area-inset-bottom))] z-20 bg-surface shadow-sticky-bar md:bottom-0 md:pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <div className="mx-auto flex h-sticky-bar max-w-content-max items-center gap-md px-margin-mobile md:px-margin-desktop">
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            onClick={() => setOpen(true)}
-            className="-ml-sm flex h-full min-w-0 flex-1 items-center gap-xs rounded-sm px-sm text-left"
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="sr-only">{t("open")}. </span>
-              <span className="truncate text-price-md text-ink">{formatPrice(subtotal)}</span>
-              <span id={reasonId} aria-live="polite" className="line-clamp-2 text-label-sm text-ink-muted">
-                {action.blockedReason ?? t("ticketCount", { count: totalCount })}
-              </span>
-            </span>
-            <ChevronUp aria-hidden size={20} strokeWidth={1.75} className="shrink-0 text-ink" />
-          </button>
-          <HoldButton action={action} describedBy={reasonId} className="shrink-0" />
-        </div>
-      </div>
+      <StickyBottomBar>
+        <BarSummaryButton
+          amount={formatPrice(subtotal)}
+          caption={action.blockedReason ?? t("ticketCount", { count: totalCount })}
+          captionId={reasonId}
+          srLabel={t("open")}
+          direction="up"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(true)}
+        />
+        <HoldButton action={action} describedBy={reasonId} className="shrink-0" />
+      </StickyBottomBar>
 
       <ModalOverlay
         isOpen={isOpen}
@@ -82,8 +71,9 @@ export function OrderSummaryBar({ eventName, sessionStartsAt, lines, subtotal, t
                     eventName={eventName}
                     sessionStartsAt={sessionStartsAt}
                     lines={lines}
-                    subtotal={subtotal}
-                  />
+                  >
+                    <SubtotalStub subtotal={subtotal} />
+                  </OrderSummary>
                 </div>
               </>
             )}

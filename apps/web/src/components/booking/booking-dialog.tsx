@@ -25,8 +25,9 @@ interface BookingDialogProps {
 
 /**
  * Two-choice confirmation of the booking flow (leave the page, cancel the hold, resume an earlier
- * hold). Bottom sheet on phones, centred dialog from 768px; the yellow button is the safe choice
- * because it continues the booking (DESIGN.md: yellow marks the next step).
+ * hold) and of a ticket cancellation. Bottom sheet on phones, centred dialog from 768px; the yellow
+ * button is the safe choice because it keeps the booking or the tickets (DESIGN.md: yellow marks
+ * the next step).
  */
 export function BookingDialog({
   isOpen,

@@ -43,9 +43,41 @@ export const API_PATHS = {
    * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
    * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
    * `${reservations}/{id}` and released early with `DELETE ${reservations}/{id}`.
+   * Step 2 (FR23, FR24): `GET ${reservations}/{id}/checkout` prices the hold,
+   * `PUT|DELETE ${reservations}/{id}/voucher` applies or removes its single voucher and
+   * `PUT ${reservations}/{id}/recipient` saves the ticket recipient.
    */
   eventSessions: "/api/v1/event-sessions",
   reservations: "/api/v1/reservations",
+  /**
+   * Booking step 3 (FR25). Not yet specified in docs/03-architecture; served by mocks until the
+   * gateway contract exists. `GET ${paymentMethods}` lists the payment methods;
+   * `POST ${orders}` with an `Idempotency-Key` header turns the hold into an order and opens its
+   * payment transaction.
+   * Payment result (TASK 10): `GET ${orders}/{id}` reads the order, its latest payment transaction
+   * and the hold it still keeps. MoMo sends the browser back to the result page
+   * (`paymentResultPath`), whose redirect parameters are never trusted.
+   */
+  paymentMethods: "/api/v1/payment-methods",
+  /**
+   * Buyer cancellation of a whole order (buyer-order-cancellation-flow.md 6):
+   * `GET ${orders}/{id}/cancellation-quote` tells whether the order can be cancelled now and how much
+   * would be refunded; `POST ${orders}/{id}/cancellations` with an `Idempotency-Key` header creates
+   * the cancellation; `GET ${orders}/{id}/cancellation` reads its state and the refund.
+   */
+  orders: "/api/v1/orders",
+  /**
+   * "Vé của tôi" (FR26). Not yet specified in docs/03-architecture; served by mocks until the
+   * gateway contract exists. `GET ${myTickets}?timeframe=upcoming` answers every ticket of a session
+   * not over yet; `timeframe=past&page=&page_size=` pages through the others, newest first.
+   */
+  myTickets: "/api/v1/accounts/me/tickets",
+  /**
+   * QR credential of one ticket: `GET ${tickets}/{ticketId}/qr-credential` (dynamic-qr-flow.md 1.1).
+   * Ticket detail (TASK 12): `GET ${tickets}/{ticketId}`, not yet specified in docs/03-architecture;
+   * served by mocks until the gateway contract exists.
+   */
+  tickets: "/api/v1/tickets",
   /**
    * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
@@ -113,3 +145,46 @@ export const HOLD_URGENT_MS = 60_000;
 
 /** Remaining hold times announced to screen readers (DESIGN.md Accessibility): 5 and 1 minutes. */
 export const HOLD_ANNOUNCE_MARKS_MS: readonly number[] = [5 * 60_000, 60_000];
+
+/** How often the result page asks the gateway for the order while waiting for MoMo's answer. */
+export const PAYMENT_RESULT_POLL_MS = 3_000;
+
+/** Slower polling once the page stopped waiting, so a late answer still shows up. */
+export const PAYMENT_RESULT_SLOW_POLL_MS = 15_000;
+
+/**
+ * How long the result page shows "Đang xác nhận thanh toán với MoMo" before saying the order is
+ * still being processed: the end of the gateway's 2 to 3 minute grace period
+ * (booking-reservation-business 3.1). It never reports a failure before the gateway does.
+ */
+export const PAYMENT_CONFIRM_TIMEOUT_MS = 3 * 60_000;
+
+/** Check-in QR codes open this long before the session starts (booking-reservation-business 3.1). */
+export const QR_OPEN_LEAD_MS = 24 * 60 * 60_000;
+
+/** Past tickets loaded per "Xem thêm" step on "Vé của tôi". */
+export const PAST_TICKETS_PAGE_SIZE = 10;
+
+/** How often "Vé của tôi" reads the upcoming tickets again while it stays open. */
+export const MY_TICKETS_REFRESH_MS = 5 * 60_000;
+
+/**
+ * How often the ticket detail asks the gateway for the QR state again while it stays open, so the
+ * code stops showing as soon as the ticket is scanned or voided (dynamic-qr-flow.md 1.2).
+ */
+export const QR_CREDENTIAL_REFRESH_MS = 60_000;
+
+/**
+ * How often the cancellation screen reads the quote again while it stays open, so a tier that ends
+ * meanwhile shows its new rate before the buyer confirms.
+ */
+export const CANCELLATION_QUOTE_REFRESH_MS = 60_000;
+
+/**
+ * How often the cancellation screen asks the gateway for the refund while MoMo has not answered
+ * (cancellation `PENDING` or `PROCESSING`, buyer-order-cancellation-flow.md 1.3).
+ */
+export const CANCELLATION_POLL_MS = 4_000;
+
+/** Step length of the dynamic QR code when the credential does not say (dynamic-qr-flow.md 1.1). */
+export const QR_DEFAULT_STEP_SECONDS = 30;

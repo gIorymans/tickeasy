@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import type { RefundPolicy } from "@/types/event-detail";
 import { DetailSection } from "./detail-section";
+import { REFUND_POLICY_SECTION_ID } from "./section-ids";
 
 function RefundTable({ tiers }: { tiers: { minDaysBefore: number; refundPercent: number }[] }) {
   const t = useTranslations("EventDetail");
@@ -51,7 +52,7 @@ export function RefundPolicySection({ policy }: { policy: RefundPolicy }) {
   const hasTiers = policy.type === "TIME_BASED" && policy.tiers.length > 0;
 
   return (
-    <DetailSection id="event-refund-policy" title={t("refundHeading")}>
+    <DetailSection id={REFUND_POLICY_SECTION_ID} title={t("refundHeading")}>
       {hasTiers ? (
         <>
           <RefundTable tiers={policy.tiers} />

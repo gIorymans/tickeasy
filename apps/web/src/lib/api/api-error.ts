@@ -42,6 +42,44 @@ export const API_ERROR_CODES = {
   activeReservationExists: "BOOKING_ACTIVE_RESERVATION_EXISTS",
   /** The hold expired or was released; its tickets are back on sale. */
   reservationNotFound: "BOOKING_RESERVATION_NOT_FOUND",
+  /** Voucher: no voucher has this code (or it was never published). */
+  voucherNotFound: "BOOKING_VOUCHER_NOT_FOUND",
+  /** Voucher: its validity starts later. `details[0].valid_from`. */
+  voucherNotStarted: "BOOKING_VOUCHER_NOT_STARTED",
+  /** Voucher: its validity ended. `details[0].valid_until`. */
+  voucherExpired: "BOOKING_VOUCHER_EXPIRED",
+  /** Voucher: every use of the code is taken (discount-promotion-business 3.1). */
+  voucherUsageExhausted: "BOOKING_VOUCHER_USAGE_EXHAUSTED",
+  /** Voucher: this account already used the code as many times as allowed. */
+  voucherAlreadyUsed: "BOOKING_VOUCHER_ALREADY_USED",
+  /** Voucher: the eligible tickets do not reach the minimum amount. `details[0].min_order_amount`. */
+  voucherMinOrderNotMet: "BOOKING_VOUCHER_MIN_ORDER_NOT_MET",
+  /** Voucher: none of the held ticket classes is in the code's scope. */
+  voucherClassNotEligible: "BOOKING_VOUCHER_CLASS_NOT_ELIGIBLE",
+  /** Voucher: the organizer excluded tickets sold at an early-bird price (rule 3.2). */
+  voucherNotCombinable: "BOOKING_VOUCHER_NOT_COMBINABLE",
+  /** Voucher: the order only has 0 ₫ tickets (rule 3.2). */
+  voucherFreeOrder: "BOOKING_VOUCHER_FREE_ORDER",
+  /** Recipient: a field has a bad format. `details[]` lists the fields. */
+  recipientInvalid: "BOOKING_RECIPIENT_INVALID",
+  /**
+   * Order: the total the gateway priced differs from `expected_payable_amount` (e.g. a ticket price
+   * changed). `details[0]` holds the new totals.
+   */
+  priceChanged: "BOOKING_PRICE_CHANGED",
+  /** Order: the event was cancelled; the hold is released and nothing was charged. */
+  eventCancelled: "BOOKING_EVENT_CANCELLED",
+  /** Order: no order with this id belongs to the account. */
+  orderNotFound: "BOOKING_ORDER_NOT_FOUND",
+  /** Cancellation: the order has no buyer cancellation yet. */
+  cancellationNotFound: "BOOKING_CANCELLATION_NOT_FOUND",
+  /**
+   * Cancellation: the gateway judged the order not cancellable when the request arrived (policy,
+   * time, a ticket scanned). `details[0].blocked_reason` when known.
+   */
+  cancellationRejected: "BOOKING_CANCELLATION_REJECTED",
+  /** Cancellation: the order already has one, created with another idempotency key. */
+  cancellationExists: "BOOKING_CANCELLATION_EXISTS",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */
@@ -58,6 +96,10 @@ export const API_ERROR_CODES = {
   otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
+  /** Ticket detail or QR credential: no ticket has this id (dynamic-qr-flow.md 1.1). */
+  ticketNotFound: "TICKET_NOT_FOUND",
+  /** Ticket detail or QR credential: the ticket belongs to another account (dynamic-qr-flow.md 1.1). */
+  ticketAccessDenied: "TICKET_ACCESS_DENIED",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
 } as const;

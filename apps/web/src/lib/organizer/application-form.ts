@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EMAIL_PATTERN, ID_CARD_NUMBER_PATTERN, PHONE_PATTERN } from "@/lib/validation/contact-patterns";
 import type { Account } from "@/types/account";
 import type {
   ApplicationFieldKey,
@@ -28,11 +29,6 @@ export type ApplicationIssueKey =
 
 /** Vietnamese tax codes: 10 digits, 10 digits plus a 3-digit branch suffix, or a 12-digit personal ID. */
 const TAX_CODE_PATTERN = /^(\d{10}(-\d{3})?|\d{12})$/;
-/** Citizen identity card (CCCD) number. */
-const ID_NUMBER_PATTERN = /^\d{12}$/;
-/** Vietnamese mobile number in national format. */
-export const PHONE_PATTERN = /^0\d{9}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BANK_ACCOUNT_PATTERN = /^\d{6,20}$/;
 
 export const NAME_MAX_LENGTH = 200;
@@ -60,7 +56,7 @@ export const applicationFormSchema = z
     householdLicense: documentRef,
     businessLicense: documentRef,
     representativeName: requiredText(NAME_MAX_LENGTH),
-    representativeIdNumber: patternText(ID_NUMBER_PATTERN, "idNumberFormat"),
+    representativeIdNumber: patternText(ID_CARD_NUMBER_PATTERN, "idNumberFormat"),
     address: requiredText(NAME_MAX_LENGTH),
     contactEmail: patternText(EMAIL_PATTERN, "emailFormat"),
     phone: patternText(PHONE_PATTERN, "phoneFormat"),

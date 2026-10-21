@@ -55,8 +55,38 @@ export function assertMockSession(): void {
   if (error) throw error;
 }
 
+/** Profile edits made in mock mode, kept per tab so a reload shows them. */
+const PROFILE_STORAGE_KEY = "tickeasy_mock_profile";
+
+type ProfilePatch = Partial<Pick<AccountDto, "display_name" | "full_name" | "phone" | "avatar_url" | "email">>;
+
+/** Account selected by mock sign-in; absent for the legacy dev-page session shortcut. */
+export const MOCK_SESSION_ACCOUNT_KEY = "tickeasy_mock_session_account";
+
+function readSessionAccount(): AccountDto {
+  const stored = sessionStorage.getItem(MOCK_SESSION_ACCOUNT_KEY);
+  return stored ? JSON.parse(stored) as AccountDto : MOCK_ACCOUNT;
+}
+
+function readProfilePatch(): ProfilePatch {
+  if (typeof sessionStorage === "undefined") return {};
+  try {
+    return JSON.parse(sessionStorage.getItem(`${PROFILE_STORAGE_KEY}:${readSessionAccount().id}`) ?? "{}") as ProfilePatch;
+  } catch {
+    // A hand-edited value only resets the mock profile edits.
+    return {};
+  }
+}
+
 /** Mock of `GET /api/v1/accounts/me`. */
 export function mockGetCurrentAccount(): ApiResponse<AccountDto> {
   assertMockSession();
-  return { data: MOCK_ACCOUNT, meta: {} };
+  return { data: { ...readSessionAccount(), ...readProfilePatch() }, meta: {} };
+}
+
+/** Mock profile patch, isolated by account ID so signed-in buyers never share edits. */
+export function mockUpdateCurrentAccount(patch: ProfilePatch): ApiResponse<AccountDto> {
+  assertMockSession();
+  sessionStorage.setItem(`${PROFILE_STORAGE_KEY}:${readSessionAccount().id}`, JSON.stringify({ ...readProfilePatch(), ...patch }));
+  return mockGetCurrentAccount();
 }
