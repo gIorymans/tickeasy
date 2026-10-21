@@ -75,7 +75,7 @@ export function TicketingEditor({ values, save, focusField }: { values: EventDra
       {editor.templates.isError && <div role="alert" className="flex flex-col items-start gap-md bg-danger-surface p-lg"><p className="text-body-sm">{t.loadError}</p><Button variant="secondary" size="compact" disabled={editor.templates.isFetching} onClick={() => void editor.templates.refetch()}>{t.retry}</Button></div>}
       {editor.templates.isSuccess && <><TicketField id="draft-templateId" label={t.template}><select id="draft-templateId" value={value.templateId ?? ""} onChange={(event) => editor.selectTemplate(event.target.value)} className={CREATOR_INPUT}><option value="">{t.noMap}</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></TicketField>{templates.length === 0 && <p className="text-body-sm text-ink-subtle">{t.noTemplates}</p>}</>}
       <Button variant="tertiary" size="compact" className="self-start underline underline-offset-4" onClick={() => void createTemplate()}>{t.create}</Button>
-      <SeatTemplatePreview zones={value.zones} />
+      <SeatTemplatePreview zones={value.zones} seats={templates.find((template) => template.id === value.templateId)?.seats} />
       <p className="text-body-sm text-ink-subtle">{t.independent}</p>
       <div id="draft-zones" className="flex min-w-0 flex-col gap-lg">{value.zones.map((zone, index) => {
         if (zone.type !== "GA") return null;
