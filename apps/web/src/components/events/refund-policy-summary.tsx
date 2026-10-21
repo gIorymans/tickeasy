@@ -9,7 +9,7 @@ import type { RefundPolicy } from "@/types/event-detail";
  */
 export function RefundPolicySummary({ policy }: { policy: RefundPolicy }) {
   const t = useTranslations("EventDetail");
-  const { formatPercent } = useEventFormatters();
+  const { formatRateBp } = useEventFormatters();
   const tiers = policy.type === "TIME_BASED" ? policy.tiers : [];
   const lastTier = tiers.at(-1);
 
@@ -20,7 +20,7 @@ export function RefundPolicySummary({ policy }: { policy: RefundPolicy }) {
           {tiers.map((tier) => (
             <li key={tier.minDaysBefore} className="flex items-baseline justify-between gap-md py-sm first:pt-0">
               <span className="text-body-sm text-ink">{t("refundTier", { days: tier.minDaysBefore })}</span>
-              <span className="shrink-0 text-price-md text-ink">{formatPercent(tier.refundPercent)}</span>
+              <span className="shrink-0 text-price-md text-ink">{formatRateBp(tier.refundPercent * 100)}</span>
             </li>
           ))}
           {lastTier && lastTier.minDaysBefore > 0 && (

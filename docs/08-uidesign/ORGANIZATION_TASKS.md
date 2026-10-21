@@ -155,22 +155,22 @@
 
 ## TASK 07 - SCREEN TẠO SỰ KIỆN BƯỚC 4 - CHÍNH SÁCH BÁN VÀ HOÀN VÉ
 
-- [ ] **1. Chính sách bán**
-  - [ ] Thời điểm mở bán và kết thúc bán của sự kiện
-  - [ ] Giới hạn số vé mỗi tài khoản cho sự kiện (đề xuất)
-  - [ ] Bật phòng chờ ảo cho sự kiện đông người (đề xuất)
-  - [ ] Yêu cầu CCCD người nhận vé để kiểm soát danh tính (đề xuất)
+- [x] **1. Chính sách bán**
+  - [x] Thời điểm mở bán và kết thúc bán của sự kiện
+  - [x] Giới hạn số vé mỗi tài khoản cho sự kiện (đề xuất)
+  - [x] Bật phòng chờ ảo cho sự kiện đông người (đề xuất)
+  - [x] Yêu cầu CCCD người nhận vé để kiểm soát danh tính (đề xuất)
 
-- [ ] **2. Chính sách hoàn vé**
-  - [ ] Chọn mẫu: Không hoàn hoặc Hoàn có điều kiện thời gian
-  - [ ] Hoàn có điều kiện: bảng mốc (trước N ngày so với giờ diễn) và tỷ lệ hoàn; thêm, xóa mốc
-  - [ ] Ràng buộc tỷ lệ không vượt mức trần do admin cấu hình ("Tối đa 80% giá vé"), các mốc giảm dần theo thời gian
-  - [ ] Ghi chú cố định: sự kiện hoặc suất bị hủy luôn hoàn 100% cho người mua, bất kể chính sách
-  - [ ] Xem trước câu chữ chính sách như người mua thấy
+- [x] **2. Chính sách hoàn vé**
+  - [x] Chọn mẫu: Không hoàn hoặc Hoàn có điều kiện thời gian
+  - [x] Hoàn có điều kiện: bảng mốc (trước N ngày so với giờ diễn) và tỷ lệ hoàn; thêm, xóa mốc
+  - [x] Ràng buộc tỷ lệ không vượt mức trần do admin cấu hình ("Tối đa 80% giá vé"), các mốc giảm dần theo thời gian
+  - [x] Ghi chú cố định: sự kiện hoặc suất bị hủy luôn hoàn 100% cho người mua, bất kể chính sách
+  - [x] Xem trước câu chữ chính sách như người mua thấy
 
-- [ ] **3. Phí**
-  - [ ] Hiển thị tỷ lệ phí nền tảng dự kiến và ghi chú tỷ lệ sẽ chốt khi sự kiện được duyệt lần đầu (chỉ Quản lý tổ chức)
-  - [ ] Ví dụ trên một vé: giá vé, phí nền tảng, phí cổng thanh toán ước tính, doanh thu ròng (đề xuất)
+- [x] **3. Phí**
+  - [x] Hiển thị tỷ lệ phí nền tảng dự kiến và ghi chú tỷ lệ sẽ chốt khi sự kiện được duyệt lần đầu (chỉ Quản lý tổ chức)
+  - [x] Ví dụ trên một vé: giá vé, phí nền tảng, phí cổng thanh toán ước tính, doanh thu ròng (đề xuất)
 
 ---
 

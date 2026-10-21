@@ -6,7 +6,7 @@ import { REFUND_POLICY_SECTION_ID } from "./section-ids";
 
 function RefundTable({ tiers }: { tiers: { minDaysBefore: number; refundPercent: number }[] }) {
   const t = useTranslations("EventDetail");
-  const { formatPercent } = useEventFormatters();
+  const { formatRateBp } = useEventFormatters();
   // Tiers are sorted from the earliest deadline; past the last one nothing is refunded.
   const lastTier = tiers.at(-1);
 
@@ -27,7 +27,7 @@ function RefundTable({ tiers }: { tiers: { minDaysBefore: number; refundPercent:
           {tiers.map((tier) => (
             <tr key={tier.minDaysBefore}>
               <td className="p-lg">{t("refundTier", { days: tier.minDaysBefore })}</td>
-              <td className="p-lg text-right text-price-md">{formatPercent(tier.refundPercent)}</td>
+              <td className="p-lg text-right text-price-md">{formatRateBp(tier.refundPercent * 100)}</td>
             </tr>
           ))}
           {lastTier && lastTier.minDaysBefore > 0 && (
