@@ -163,6 +163,33 @@ export interface OrganizerApplicationRowDto {
   previous_assignee?: { account_id: string; name: string } | null;
 }
 
+export interface OrganizerApplicationSubmissionDto {
+  round: number;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: { account_id: string; name: string } | null;
+  requested_fields?: string[] | null;
+  note?: string | null;
+}
+
+export interface OrganizerApplicationDetailDto extends OrganizerApplicationRowDto {
+  representative_name: string;
+  representative_id_number?: string | null;
+  contact_address: string;
+  contact_phone: string;
+  contact_phone_verified: boolean;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  display_name: string;
+  description: string;
+  logo_url: string | null;
+  contract_terms_version: string;
+  contract_accepted_at: string;
+  contract_accepted_by: string;
+  submissions: OrganizerApplicationSubmissionDto[];
+}
+
 /** Status tabs of the queue with their counts, returned in `meta`. */
 export interface OrganizerApplicationListMeta {
   total: number;

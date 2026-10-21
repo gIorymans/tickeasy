@@ -121,23 +121,23 @@
 
 ## TASK 05 - SCREEN DUYỆT HỒ SƠ BAN TỔ CHỨC
 
-- [ ] **1. Cột nội dung**
-  - [ ] Thông tin pháp lý theo loại hồ sơ: tên pháp lý, mã số thuế, người đại diện
-  - [ ] Liên hệ: địa chỉ, email, số điện thoại đã xác minh
-  - [ ] Tài khoản nhận tiền: ngân hàng, số tài khoản (`code-md`), tên chủ tài khoản
-  - [ ] Thông tin hiển thị: tên hiển thị, logo, mô tả
-  - [ ] Giấy tờ: CCCD hai mặt, đăng ký hộ kinh doanh hoặc giấy chứng nhận đăng ký doanh nghiệp, qua khung xem giấy tờ
-  - [ ] Phiên bản và thời điểm chấp thuận hợp đồng dịch vụ BTC
-  - [ ] Lịch sử các lần nộp, yêu cầu bổ sung trước đó và ghi chú; nhật ký thao tác
+- [x] **1. Cột nội dung**
+  - [x] Thông tin pháp lý theo loại hồ sơ: tên pháp lý, mã số thuế, người đại diện
+  - [x] Liên hệ: địa chỉ, email, số điện thoại đã xác minh
+  - [x] Tài khoản nhận tiền: ngân hàng, số tài khoản (`code-md`), tên chủ tài khoản
+  - [x] Thông tin hiển thị: tên hiển thị, logo, mô tả
+  - [x] Giấy tờ: CCCD hai mặt, đăng ký hộ kinh doanh hoặc giấy chứng nhận đăng ký doanh nghiệp, qua khung xem giấy tờ
+  - [x] Phiên bản và thời điểm chấp thuận hợp đồng dịch vụ BTC
+  - [x] Lịch sử các lần nộp, yêu cầu bổ sung trước đó và ghi chú; nhật ký thao tác
 
-- [ ] **2. Panel quyết định**
-  - [ ] Bốn tiêu chí duyệt dạng checklist: đủ thông tin và giấy tờ hợp lệ; tên pháp lý, mã số thuế, người đại diện khớp giấy tờ và dữ liệu thuế; tên chủ tài khoản khớp tên pháp lý và đúng loại tài khoản; không liên quan tổ chức bị khóa hoặc mạo danh
-  - [ ] Nhận xử lý, Trả về hàng đợi
-  - [ ] Duyệt: thông báo kết quả "Hồ sơ đã được duyệt. Tổ chức được kích hoạt."
-  - [ ] Yêu cầu bổ sung: chọn trường hoặc giấy tờ cần sửa, ghi chú bắt buộc, nêu thời hạn bổ sung 14 ngày
-  - [ ] Từ chối: lý do từ danh mục, ghi chú bắt buộc
-  - [ ] Báo lỗi khi máy chủ từ chối duyệt: người nộp đã gia nhập tổ chức khác, mã số thuế trùng tổ chức đang hoạt động
-  - [ ] Hồ sơ đã có admin khác nhận: chỉ xem, ẩn các nút quyết định
+- [x] **2. Panel quyết định**
+  - [x] Bốn tiêu chí duyệt dạng checklist: đủ thông tin và giấy tờ hợp lệ; tên pháp lý, mã số thuế, người đại diện khớp giấy tờ và dữ liệu thuế; tên chủ tài khoản khớp tên pháp lý và đúng loại tài khoản; không liên quan tổ chức bị khóa hoặc mạo danh
+  - [x] Nhận xử lý, Trả về hàng đợi
+  - [x] Duyệt: thông báo kết quả "Hồ sơ đã được duyệt. Tổ chức được kích hoạt."
+  - [x] Yêu cầu bổ sung: chọn trường hoặc giấy tờ cần sửa, ghi chú bắt buộc, nêu thời hạn bổ sung 14 ngày
+  - [x] Từ chối: lý do từ danh mục, ghi chú bắt buộc
+  - [x] Báo lỗi khi máy chủ từ chối duyệt: người nộp đã gia nhập tổ chức khác, mã số thuế trùng tổ chức đang hoạt động
+  - [x] Hồ sơ đã có admin khác nhận: chỉ xem, ẩn các nút quyết định
 
 ---
 

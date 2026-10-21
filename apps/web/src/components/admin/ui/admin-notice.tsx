@@ -1,4 +1,4 @@
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -6,12 +6,14 @@ const TONE_CLASS = {
   info: "bg-admin-info-surface",
   warning: "bg-admin-warning-surface",
   danger: "bg-admin-danger-surface",
+  success: "bg-admin-success-surface",
 } as const;
 
 const TONE_ICON = {
   info: { Icon: Info, className: "text-admin-info" },
   warning: { Icon: TriangleAlert, className: "text-admin-warning" },
   danger: { Icon: CircleAlert, className: "text-admin-danger" },
+  success: { Icon: CheckCircle2, className: "text-admin-success" },
 } as const;
 
 interface AdminNoticeProps {
@@ -24,7 +26,7 @@ interface AdminNoticeProps {
 }
 
 /**
- * `notice-info`, `notice-warning`, `notice-danger`: tinted block, semantic icon on the left,
+ * `notice-info`, `notice-warning`, `notice-danger`, `notice-success`: tinted block, semantic icon on the left,
  * one sentence and one action. A danger notice replaces only the region that failed.
  */
 export function AdminNotice({ tone, message, action, className }: AdminNoticeProps) {

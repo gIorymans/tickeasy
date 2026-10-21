@@ -880,7 +880,8 @@
       "failed": "Chưa ghi nhận được quyết định. Kiểm tra kết nối mạng rồi thử lại.",
       "openDecision": "Quyết định ({done, number}/{total, number} tiêu chí)",
       "openDetails": "Xem trạng thái",
-      "closeSheet": "Đóng"
+      "closeSheet": "Đóng",
+      "supplementDeadline": "Thời hạn bổ sung là 14 ngày kể từ khi gửi yêu cầu. Quá 14 ngày hồ sơ sẽ chuyển sang Hết hạn."
     },
     "diff": {
       "summary": "{changed, number} trên {total, number} trường đã đổi",
@@ -1614,5 +1615,73 @@
     },
     "loadMore": "Xem thêm",
     "loadingMore": "Đang tải thêm..."
+  },
+  "AdminOrganizerApplicationReview": {
+    "backToQueue": "Về hàng đợi hồ sơ",
+    "submissionRound": "Lần nộp {count}",
+    "submittedAtPrefix": "Nộp lúc",
+    "slaDuePrefix": "Hạn SLA",
+    "successApproved": "Hồ sơ đã được duyệt. Tổ chức được kích hoạt.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức. Thời hạn bổ sung là 14 ngày.",
+    "successRejected": "Hồ sơ đã được từ chối.",
+    "successReleased": "Đã trả hồ sơ về hàng đợi.",
+    "successClaimed": "Đã nhận xử lý hồ sơ.",
+    "sections": {
+      "legal": "Thông tin pháp lý",
+      "contact": "Thông tin liên hệ",
+      "payout": "Tài khoản nhận tiền",
+      "display": "Thông tin hiển thị",
+      "documents": "Giấy tờ pháp lý",
+      "contract": "Hợp đồng dịch vụ BTC",
+      "history": "Lịch sử các lần nộp",
+      "auditLog": "Nhật ký thao tác"
+    },
+    "fields": {
+      "legalName": "Tên pháp lý",
+      "orgType": "Loại hình",
+      "orgTypeIndividual": "Cá nhân / Hộ kinh doanh",
+      "orgTypeBusiness": "Doanh nghiệp / Tổ chức",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "representativeId": "Số CCCD người đại diện",
+      "address": "Địa chỉ liên hệ",
+      "email": "Email liên hệ",
+      "phone": "Số điện thoại liên hệ",
+      "phoneVerified": "Đã xác minh qua OTP SMS",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Tên chủ tài khoản",
+      "payoutRuleNote": "Tên chủ tài khoản phải khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.",
+      "displayName": "Tên hiển thị",
+      "logo": "Logo ban tổ chức",
+      "noLogo": "Chưa tải lên logo",
+      "description": "Mô tả ban tổ chức",
+      "contractVersion": "Phiên bản hợp đồng",
+      "contractAcceptedAt": "Thời điểm chấp thuận",
+      "contractAcceptedBy": "Tài khoản chấp thuận",
+      "contractNote": "Đã chấp thuận điện tử về giữ tiền, phí nền tảng, phí cổng thanh toán và nghĩa vụ đền bù công nợ khi hủy sự kiện."
+    },
+    "history": {
+      "roundTitle": "Lần nộp {round}",
+      "firstSubmission": "Nộp hồ sơ lần đầu",
+      "resubmitted": "Nộp lại sau bổ sung",
+      "requestedFields": "Trường yêu cầu sửa",
+      "adminNote": "Ghi chú của admin",
+      "reviewedBy": "Admin yêu cầu"
+    },
+    "criteria": {
+      "complete": "Đủ thông tin và giấy tờ; ảnh rõ nét, giấy tờ còn hạn.",
+      "matches": "Tên pháp lý, mã số thuế và người đại diện khớp giấy tờ và dữ liệu cơ quan thuế; mã số thuế đang hoạt động.",
+      "bank": "Tên chủ tài khoản ngân hàng khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.",
+      "risk": "Kiểm tra thủ công không phát hiện liên quan tới tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi, đồng thời không có dấu hiệu mạo danh."
+    },
+    "rejection": {
+      "title": "Từ chối hồ sơ {name}?",
+      "consequence1": "Hồ sơ chuyển sang trạng thái Từ chối và người nộp nhận thông báo kèm lý do.",
+      "consequence2": "Người nộp có thể đăng ký lại bằng hồ sơ mới sau khi khắc phục nguyên nhân."
+    },
+    "errorNotFound": "Không tìm thấy hồ sơ ban tổ chức.",
+    "errorLoading": "Chưa tải được thông tin hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "loading": "Đang tải hồ sơ ban tổ chức..."
   }
 }

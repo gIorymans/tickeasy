@@ -880,7 +880,8 @@
       "failed": "The decision was not recorded. Check your connection and try again.",
       "openDecision": "Decide ({done, number}/{total, number} criteria)",
       "openDetails": "View status",
-      "closeSheet": "Close"
+      "closeSheet": "Close",
+      "supplementDeadline": "The supplement deadline is 14 days from request. Past 14 days the application will expire."
     },
     "diff": {
       "summary": "{changed, number} of {total, number} fields changed",
@@ -1614,5 +1615,73 @@
     },
     "loadMore": "Show more",
     "loadingMore": "Loading more..."
+  },
+  "AdminOrganizerApplicationReview": {
+    "backToQueue": "Back to applications queue",
+    "submissionRound": "Submission {count}",
+    "submittedAtPrefix": "Submitted at",
+    "slaDuePrefix": "SLA Deadline",
+    "successApproved": "Application approved. Organization has been activated.",
+    "successRequestedInfo": "Supplement request sent to the organizer. Supplement deadline is 14 days.",
+    "successRejected": "Application rejected.",
+    "successReleased": "Application returned to queue.",
+    "successClaimed": "Application claimed for review.",
+    "sections": {
+      "legal": "Legal Information",
+      "contact": "Contact Information",
+      "payout": "Payout Account",
+      "display": "Display Information",
+      "documents": "Legal Documents",
+      "contract": "Organizer Service Contract",
+      "history": "Submission History",
+      "auditLog": "Audit Log"
+    },
+    "fields": {
+      "legalName": "Legal name",
+      "orgType": "Entity type",
+      "orgTypeIndividual": "Individual / Household business",
+      "orgTypeBusiness": "Enterprise / Organization",
+      "taxCode": "Tax code",
+      "representative": "Legal representative",
+      "representativeId": "Representative ID card",
+      "address": "Contact address",
+      "email": "Contact email",
+      "phone": "Contact phone number",
+      "phoneVerified": "Verified via SMS OTP",
+      "bank": "Bank name",
+      "accountNumber": "Account number",
+      "accountHolder": "Account holder name",
+      "payoutRuleNote": "Account holder name must match legal name. Businesses must use a corporate account; individuals must use personal account.",
+      "displayName": "Display name",
+      "logo": "Organizer logo",
+      "noLogo": "No logo uploaded",
+      "description": "Organizer description",
+      "contractVersion": "Contract version",
+      "contractAcceptedAt": "Accepted at",
+      "contractAcceptedBy": "Accepted by",
+      "contractNote": "Electronically accepted terms on fund withholding, platform fees, payment gateway fees, and liability for event cancellation debts."
+    },
+    "history": {
+      "roundTitle": "Submission {round}",
+      "firstSubmission": "Initial submission",
+      "resubmitted": "Resubmitted after request for information",
+      "requestedFields": "Requested correction fields",
+      "adminNote": "Admin note",
+      "reviewedBy": "Reviewing admin"
+    },
+    "criteria": {
+      "complete": "Complete information and documents; clear photos, valid unexpired documents.",
+      "matches": "Legal name, tax code and representative match documents and tax authority records; tax code is active.",
+      "bank": "Bank account holder matches legal name. Businesses must use a corporate account; individuals must use personal account.",
+      "risk": "Manual check reveals no connection to organizations locked for fraud or outstanding debts, and no signs of impersonation."
+    },
+    "rejection": {
+      "title": "Reject application {name}?",
+      "consequence1": "Application status will change to Rejected and the applicant will receive notification with reasons.",
+      "consequence2": "Applicant may reapply with a new application once the issues are resolved."
+    },
+    "errorNotFound": "Organizer application not found.",
+    "errorLoading": "Could not load organizer application. Please check your network connection and try again.",
+    "loading": "Loading organizer application..."
   }
 }
