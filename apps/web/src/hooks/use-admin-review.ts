@@ -2,13 +2,17 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  decideLegalChange,
   decideOrganizerApplication,
   fetchAuditLog,
-  type ApplicationDecision,
+  fetchLegalChange,
+  fetchLegalChanges,
   fetchOrganizerApplication,
   fetchOrganizerApplications,
   fetchSystemParameters,
+  type ApplicationDecision,
   type ApplicationListQuery,
+  type LegalChangeListQuery,
 } from "@/services/admin-review-service";
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
@@ -43,7 +47,6 @@ export function useOrganizerApplication(id: string | null) {
   });
 }
 
-/** Audit log of a record, newest first. */
 /** Records a decision on an organizer application (claim, release, approve, requestInfo, reject). */
 export function useDecideOrganizerApplication() {
   const queryClient = useQueryClient();
@@ -59,6 +62,42 @@ export function useDecideOrganizerApplication() {
   });
 }
 
+/** One page of the legal change requests queue (TASK 06). */
+export function useLegalChanges(query: LegalChangeListQuery) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminLegalChanges(JSON.stringify(query)),
+    queryFn: ({ signal }) => fetchLegalChanges(query, signal),
+    placeholderData: keepPreviousData,
+    retry: retryOnServerError,
+  });
+}
+
+/** Single legal change request detail for the review screen. */
+export function useLegalChange(id: string | null) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminLegalChange(id ?? ""),
+    queryFn: ({ signal }) => fetchLegalChange(id ?? "", signal),
+    enabled: id !== null,
+    retry: retryOnServerError,
+  });
+}
+
+/** Records a decision on a legal change request (claim, release, approve, requestInfo, reject). */
+export function useDecideLegalChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
+      decideLegalChange(id, decision),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "legal-changes"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "legal-change", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
+/** Audit log of a record, newest first. */
 export function useAuditLog(recordId: string) {
   return useQuery({
     queryKey: QUERY_KEYS.adminAuditLog(recordId),

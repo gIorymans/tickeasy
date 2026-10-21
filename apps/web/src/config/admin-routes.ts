@@ -77,3 +77,8 @@ export function adminOrganizationPath(organizationId: string): string {
 export function adminEventReviewPath(eventId: string): string {
   return `${ADMIN_ROUTES.eventReviews}/${encodeURIComponent(eventId)}`;
 }
+
+/** @param changeId legal change request id */
+export function adminLegalChangePath(changeId: string): string {
+  return `${ADMIN_ROUTES.legalChanges}/${encodeURIComponent(changeId)}`;
+}

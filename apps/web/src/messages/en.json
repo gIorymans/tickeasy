@@ -743,7 +743,8 @@
     "systemParameters": "System parameters",
     "dashboard": "Overview",
     "userDetail": "User details",
-    "organizationDetail": "Organization details"
+    "organizationDetail": "Organization details",
+    "legalChangeReview": "Review Legal Change"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -996,6 +997,13 @@
       "PARTIALLY_PAID": "Partly paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    },
+    "legalChange": {
+      "SUBMITTED": "Submitted",
+      "REVIEWING": "Reviewing",
+      "NEEDS_INFO": "Needs info",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
     }
   },
   "Register": {
@@ -1683,5 +1691,156 @@
     "errorNotFound": "Organizer application not found.",
     "errorLoading": "Could not load organizer application. Please check your network connection and try again.",
     "loading": "Loading organizer application..."
+  },
+  "AdminLegalChanges": {
+    "summary": "{pending, number} pending, {overdue, number} overdue",
+    "statusTabsLabel": "Legal change status",
+    "filters": {
+      "keywordLabel": "Organization or tax code",
+      "keywordPlaceholder": "Search organization, tax code...",
+      "changeTypeLabel": "Change type",
+      "changeTypeAll": "All change types",
+      "changeTypeLegal": "Legal information",
+      "changeTypePayout": "Payout account",
+      "changeTypeRepresentative": "Legal representative",
+      "changeTypeCombined": "Combined changes",
+      "dateFrom": "From submission date",
+      "dateTo": "To submission date",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Assigned to you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "organization": "Organization",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "types": {
+      "LEGAL_INFO": "Legal info",
+      "PAYOUT_ACCOUNT": "Payout account",
+      "REPRESENTATIVE": "Representative",
+      "COMBINED": "Combined"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed change request of {name}.",
+    "claimFailed": "Could not claim request. Check your network connection and try again.",
+    "resubmissionBadge": "Round {count}",
+    "previousAssignee": "Prev: {name}",
+    "pendingSettlementBadge": "Pending payout",
+    "pendingSettlementTooltip": "Organization has pending settlements. Cannot mark as paid until this request is resolved.",
+    "drawer": {
+      "title": "Change request preview",
+      "openReview": "Open review",
+      "status": "Status",
+      "organization": "Organization",
+      "taxCode": "Tax code",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "previousAssignee": "Previous reviewer",
+      "submissionCount": "Submission round",
+      "contactEmail": "Contact email",
+      "reason": "Reason for change",
+      "pendingSettlementWarning": "This organization has {count, plural, other {# pending settlement(s)}} currently blocked from disbursement."
+    },
+    "emptyMessage": "No requests in this status.",
+    "filteredEmptyMessage": "No results match the selected filters.",
+    "errorMessage": "Could not load change requests. Check your network connection and try again.",
+    "csvFileName": "legal-change-requests.csv",
+    "csvHeaders": {
+      "organization": "Organization",
+      "taxCode": "Tax code",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "status": "Status",
+      "pendingSettlement": "Pending payout"
+    }
+  },
+  "AdminLegalChangeReview": {
+    "backToQueue": "Back to legal changes queue",
+    "submissionRound": "Round {count}",
+    "submittedAtPrefix": "Submitted at",
+    "slaDuePrefix": "SLA due",
+    "noticeCurrentStillActive": "Current information remains effective while under review. Once approved, proposed information takes effect immediately.",
+    "warningPendingSettlement": "This organization has pending settlements. Disbursements cannot be marked as paid until this change request is approved or rejected.",
+    "taxCodeReadOnly": "Tax code (read-only)",
+    "taxCodeReadOnlyBadge": "Tax code cannot be changed",
+    "taxCodeReadOnlyNote": "Tax code cannot be changed per platform rules. A new legal entity must register a new organization.",
+    "diffCaption": "Comparison of current effective information and proposed changes",
+    "diffSectionTitle": "Proposed changes comparison",
+    "documentsSectionTitle": "New legal documents",
+    "historySectionTitle": "Submission history and supplement requests",
+    "auditLogSectionTitle": "Audit log",
+    "reasonTitle": "Reason provided by Legal Representative",
+    "otpVerified": "OTP verified via {channel} at {time}",
+    "otpChannelSms": "SMS",
+    "otpChannelEmail": "Email",
+    "changeTypeBadge": "Request: {type}",
+    "fields": {
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "representativeName": "Legal representative",
+      "representativeId": "Representative ID number",
+      "contactAddress": "Registered / contact address",
+      "bankName": "Payout bank",
+      "bankAccountNumber": "Payout account number",
+      "bankAccountHolder": "Account holder name"
+    },
+    "criteria": {
+      "complete": "All information and required documents are provided, clear and legally valid.",
+      "matches": "Legal name, tax code and representative match documents and tax registry data; tax code is active.",
+      "bank": "Bank account holder matches legal name (individual accounts for individuals, corporate accounts for businesses).",
+      "risk": "Manual check found no connection to organizations locked for fraud or outstanding debts, and no signs of impersonation."
+    },
+    "supplement": {
+      "groups": {
+        "legal": "Legal info & representative",
+        "payout": "Payout account",
+        "documents": "Supporting documents"
+      },
+      "fields": {
+        "legalName": "Legal name",
+        "representative": "Representative details",
+        "address": "Registered address",
+        "bankAccount": "Account number / Bank",
+        "accountHolder": "Account holder name",
+        "documentLicense": "Business registration certificate",
+        "documentId": "Representative ID card",
+        "documentBank": "Bank account confirmation"
+      }
+    },
+    "rejection": {
+      "title": "Reject legal change request for {name}?",
+      "consequence1": "Currently active legal information and payout account will remain unchanged.",
+      "consequence2": "Pending settlements (if any) will resume disbursement to the current bank account.",
+      "reasons": {
+        "holderMismatch": "Account holder name does not match legal name or wrong account type",
+        "invalidDocuments": "Documents show signs of forgery, blurriness or are invalid",
+        "taxMismatch": "Information does not match tax authority registry or tax code is closed",
+        "riskImpersonation": "Detected risk of impersonation or connection to a suspended organization",
+        "other": "Other unresolvable reason"
+      }
+    },
+    "successApproved": "Legal change request approved. New information is now active.",
+    "successRequestedInfo": "Information supplement request sent to the organizer. Deadline is 14 days.",
+    "successRejected": "Legal change request has been rejected. Previous information remains active.",
+    "successReleased": "Change request returned to queue.",
+    "successClaimed": "Claimed change request.",
+    "errorNotFound": "Legal change request not found.",
+    "errorLoading": "Could not load change request details. Check your network connection and try again.",
+    "loading": "Loading legal change request..."
   }
 }

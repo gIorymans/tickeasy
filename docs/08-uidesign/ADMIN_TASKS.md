@@ -143,16 +143,16 @@
 
 ## TASK 06 - SCREEN THAY ĐỔI PHÁP LÝ VÀ TÀI KHOẢN NHẬN TIỀN
 
-- [ ] **1. Hàng đợi**
-  - [ ] Tab theo trạng thái; cột: tổ chức, loại thay đổi (pháp lý, tài khoản nhận tiền, người đại diện pháp luật), ngày gửi, hạn SLA, người xử lý, trạng thái
-  - [ ] Nhận xử lý, mặc định sắp theo hạn SLA
+- [x] **1. Hàng đợi**
+  - [x] Tab theo trạng thái; cột: tổ chức, loại thay đổi (pháp lý, tài khoản nhận tiền, người đại diện pháp luật), ngày gửi, hạn SLA, người xử lý, trạng thái
+  - [x] Nhận xử lý, mặc định sắp theo hạn SLA
 
-- [ ] **2. Trang duyệt**
-  - [ ] So sánh hai cột "Đang hiệu lực" và "Đề xuất", kèm giấy tờ mới
-  - [ ] Ghi rõ "Thông tin cũ vẫn có hiệu lực trong thời gian chờ duyệt"
-  - [ ] Cảnh báo khi tổ chức có kỳ quyết toán chờ chi: không ghi nhận đã chi được cho tới khi yêu cầu này được xử lý
-  - [ ] Panel quyết định dùng lại bốn tiêu chí của hồ sơ ban tổ chức; Duyệt, Yêu cầu bổ sung, Từ chối
-  - [ ] Hiển thị mã số thuế ở chế độ chỉ đọc (không được đổi)
+- [x] **2. Trang duyệt**
+  - [x] So sánh hai cột "Đang hiệu lực" và "Đề xuất", kèm giấy tờ mới
+  - [x] Ghi rõ "Thông tin cũ vẫn có hiệu lực trong thời gian chờ duyệt"
+  - [x] Cảnh báo khi tổ chức có kỳ quyết toán chờ chi: không ghi nhận đã chi được cho tới khi yêu cầu này được xử lý
+  - [x] Panel quyết định dùng lại bốn tiêu chí của hồ sơ ban tổ chức; Duyệt, Yêu cầu bổ sung, Từ chối
+  - [x] Hiển thị mã số thuế ở chế độ chỉ đọc (không được đổi)
 
 ---
 

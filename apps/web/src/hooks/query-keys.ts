@@ -14,6 +14,8 @@ export const QUERY_KEYS = {
   /** @param queryKey serialized list query */
   adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
   adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
+  adminLegalChanges: (queryKey: string) => ["admin", "legal-changes", queryKey] as const,
+  adminLegalChange: (id: string) => ["admin", "legal-change", id] as const,
   adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
   organizerApplication: ["organizer", "application"] as const,
   banks: ["banks"] as const,

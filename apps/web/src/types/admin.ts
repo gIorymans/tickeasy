@@ -214,3 +214,72 @@ export interface DocumentPageDto {
   label: string;
   url: string;
 }
+
+/** Status of a legal or payout change request (business rule 3.5). */
+export type LegalChangeStatus =
+  | "SUBMITTED"
+  | "REVIEWING"
+  | "NEEDS_INFO"
+  | "APPROVED"
+  | "REJECTED";
+
+/** Categories of changes in a legal change request. */
+export type LegalChangeType =
+  | "LEGAL_INFO"
+  | "PAYOUT_ACCOUNT"
+  | "REPRESENTATIVE"
+  | "COMBINED";
+
+export interface LegalChangeRowDto {
+  id: string;
+  organization_id: string;
+  legal_name: string;
+  tax_code: string | null;
+  change_type: LegalChangeType;
+  submitted_at: string;
+  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
+  sla_due_at: string | null;
+  status: LegalChangeStatus;
+  assignee: { account_id: string; name: string } | null;
+  has_pending_settlement: boolean;
+  submission_count: number;
+  contact_email: string;
+  previous_assignee?: { account_id: string; name: string } | null;
+}
+
+export interface LegalChangeDetailDto extends LegalChangeRowDto {
+  // Current active details (Đang hiệu lực)
+  current_legal_name: string;
+  current_representative_name: string;
+  current_representative_id_number?: string | null;
+  current_contact_address: string;
+  current_bank_name: string;
+  current_bank_account_number: string;
+  current_bank_account_holder: string;
+
+  // Proposed changes (Đề xuất)
+  proposed_legal_name: string;
+  proposed_representative_name: string;
+  proposed_representative_id_number?: string | null;
+  proposed_contact_address: string;
+  proposed_bank_name: string;
+  proposed_bank_account_number: string;
+  proposed_bank_account_holder: string;
+
+  // Reason submitted by the representative
+  reason: string;
+  // OTP verification info (business rule 3.5 requires email or SMS OTP)
+  otp_verified_at: string;
+  otp_channel: "EMAIL" | "SMS";
+  // Number of settlements on hold waiting for this request
+  pending_settlement_count?: number;
+  submissions: OrganizerApplicationSubmissionDto[];
+}
+
+export interface LegalChangeListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<LegalChangeStatus, number>;
+}
