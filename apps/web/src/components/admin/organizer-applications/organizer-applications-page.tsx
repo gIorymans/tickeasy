@@ -23,7 +23,7 @@ import { downloadCsv } from "@/lib/admin/csv";
 import { ORGANIZER_APPLICATION_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import { MOCK_CURRENT_ADMIN, type ApplicationSortKey, type AssigneeFilter } from "@/mocks/admin-review.mock";
-import type { OrganizationType, OrganizerApplicationRowDto, OrganizerApplicationStatus } from "@/types/admin";
+import type { OrganizerApplicationRowDto, OrganizerApplicationStatus } from "@/types/admin";
 
 type QueueTab = Exclude<OrganizerApplicationStatus, "DRAFT">;
 const TABS: readonly QueueTab[] = ["SUBMITTED", "REVIEWING", "NEEDS_INFO", "APPROVED", "REJECTED", "EXPIRED"];
@@ -86,12 +86,14 @@ export function OrganizerApplicationsPage() {
   const [notice, setNotice] = useState<{ tone: "info" | "danger"; message: string } | null>(null);
 
   // Debounced search state
-  const [keywordInput, setKeywordInput] = useState(list.filters.q ?? "");
+  const filterQ = list.filters.q ?? "";
+  const [prevFilterQ, setPrevFilterQ] = useState(filterQ);
+  const [keywordInput, setKeywordInput] = useState(filterQ);
 
-  // Sync keyword input when query param changes externally (e.g. back navigation or clear filters)
-  useEffect(() => {
-    setKeywordInput(list.filters.q ?? "");
-  }, [list.filters.q]);
+  if (filterQ !== prevFilterQ) {
+    setPrevFilterQ(filterQ);
+    setKeywordInput(filterQ);
+  }
 
   // Debounce search input changes
   useEffect(() => {

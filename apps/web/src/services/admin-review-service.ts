@@ -16,6 +16,7 @@ import type {
   AuditEntryDto,
   DocumentPageDto,
   OrganizerApplicationListMeta,
+  OrganizerApplicationDetailDto,
   OrganizerApplicationRowDto,
   SystemParameters,
   SystemParametersDto,
@@ -67,10 +68,10 @@ export async function fetchOrganizerApplications(query: ApplicationListQuery, si
 }
 
 /** @throws ApiError when the call failed */
-export async function fetchOrganizerApplication(id: string, signal?: AbortSignal) {
+export async function fetchOrganizerApplication(id: string, signal?: AbortSignal): Promise<OrganizerApplicationDetailDto | null> {
   const response = IS_MOCK_API
     ? await withMockLatency(() => mockGetOrganizerApplication(id), signal)
-    : await apiRequest<OrganizerApplicationRowDto | null>(
+    : await apiRequest<OrganizerApplicationDetailDto | null>(
         `${API_PATHS.adminOrganizerApplications}/${encodeURIComponent(id)}`,
         { signal },
       );
