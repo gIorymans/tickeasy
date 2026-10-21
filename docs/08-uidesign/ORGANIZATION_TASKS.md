@@ -217,34 +217,34 @@
 
 ## TASK 10 - SCREEN TỔNG QUAN SỰ KIỆN
 
-- [ ] **1. Dải chỉ số**
-  - [ ] Tối đa 4 ô trong một khối: vé đã bán / tổng phát hành, doanh thu gộp, vé đã hoàn, tỷ lệ vào cổng (chỉ hiện từ khi mở soát vé suất đầu)
-  - [ ] Không mũi tên tăng giảm, không sparkline; điện thoại lưới 2 x 2
-  - [ ] Dòng "Số liệu cập nhật lúc 14:05" theo read-model
+- [x] **1. Dải chỉ số**
+  - [x] Tối đa 4 ô trong một khối: vé đã bán / tổng phát hành, doanh thu gộp, vé đã hoàn, tỷ lệ vào cổng (chỉ hiện từ khi mở soát vé suất đầu)
+  - [x] Không mũi tên tăng giảm, không sparkline; điện thoại lưới 2 x 2
+  - [x] Dòng "Số liệu cập nhật lúc 14:05" theo read-model
 
-- [ ] **2. Bảng hạng vé**
-  - [ ] Mỗi hạng: đã bán / tổng kèm thanh tiến độ, doanh thu gộp; thẻ "Sắp hết" khi dưới 10% còn lại, "Hết vé" khi hết
-  - [ ] Lọc theo suất diễn
-  - [ ] Dòng tổng
+- [x] **2. Bảng hạng vé**
+  - [x] Mỗi hạng: đã bán / tổng kèm thanh tiến độ, doanh thu gộp; thẻ "Sắp hết" khi dưới 10% còn lại, "Hết vé" khi hết
+  - [x] Lọc theo suất diễn
+  - [x] Dòng tổng
 
-- [ ] **3. Biểu đồ vé bán theo ngày**
-  - [ ] Cột theo ngày (vé bán, doanh thu gộp), nhiều hạng dùng thang 4 sắc mực theo giá giảm dần, quá 4 hạng gộp "Hạng khác"
-  - [ ] Ngày chưa có dữ liệu hiển thị giá trị 0; popover ngày, số vé, doanh thu khi rê chuột hoặc focus
-  - [ ] Nút "Xem dạng bảng"
-  - [ ] Chưa bán được vé: "Chưa có vé nào được bán. Biểu đồ sẽ hiển thị từ ngày mở bán ..."
+- [x] **3. Biểu đồ vé bán theo ngày**
+  - [x] Cột theo ngày (vé bán, doanh thu gộp), nhiều hạng dùng thang 4 sắc mực theo giá giảm dần, quá 4 hạng gộp "Hạng khác"
+  - [x] Ngày chưa có dữ liệu hiển thị giá trị 0; popover ngày, số vé, doanh thu khi rê chuột hoặc focus
+  - [x] Nút "Xem dạng bảng"
+  - [x] Chưa bán được vé: "Chưa có vé nào được bán. Biểu đồ sẽ hiển thị từ ngày mở bán ..."
 
-- [ ] **4. Bảng suất diễn**
-  - [ ] Ngày giờ, trạng thái, vé đã bán / tổng, tỷ lệ vào cổng theo suất
+- [x] **4. Bảng suất diễn**
+  - [x] Ngày giờ, trạng thái, vé đã bán / tổng, tỷ lệ vào cổng theo suất
 
-- [ ] **5. Cột phải "Việc cần làm" và phí**
-  - [ ] Các mục đang chờ xử lý kèm liên kết đến chỗ sửa; điện thoại đưa lên đầu trang
-  - [ ] Phí nền tảng đã chốt kèm ngày chốt (chỉ Quản lý tổ chức)
+- [x] **5. Cột phải "Việc cần làm" và phí**
+  - [x] Các mục đang chờ xử lý kèm liên kết đến chỗ sửa; điện thoại đưa lên đầu trang
+  - [x] Phí nền tảng đã chốt kèm ngày chốt (chỉ Quản lý tổ chức)
 
-- [ ] **6. Ngày diễn**
-  - [ ] Suất đang trong khung soát vé: khối vào cổng thời gian thực lên đầu, số đã vào trên tổng vé, thanh tiến độ, "Cập nhật lúc 19:42:10"
-  - [ ] Lối tắt "Gửi thông báo cho người có vé"
-  - [ ] Số đổi ngay không chạy số; `aria-live` ở các mốc 25%, 50%, 75%, 90%
-  - [ ] Thiết kế cho điện thoại trước
+- [x] **6. Ngày diễn**
+  - [x] Suất đang trong khung soát vé: khối vào cổng thời gian thực lên đầu, số đã vào trên tổng vé, thanh tiến độ, "Cập nhật lúc 19:42:10"
+  - [x] Lối tắt "Gửi thông báo cho người có vé"
+  - [x] Số đổi ngay không chạy số; `aria-live` ở các mốc 25%, 50%, 75%, 90%
+  - [x] Thiết kế cho điện thoại trước
 
 ---
 
