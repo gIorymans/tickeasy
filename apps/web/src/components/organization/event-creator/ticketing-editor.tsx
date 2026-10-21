@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import { orgEventEditorPath } from "@/config/org-routes";
 import { useDraftTicketing } from "@/hooks/use-draft-ticketing";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
@@ -18,15 +19,22 @@ import { TicketClassesLedger } from "./ticket-classes-ledger";
 import { useTicketingCopy } from "./ticketing-copy";
 
 /** Creation step three: template selection, general admission zones, tickets, offers and totals. */
-export function TicketingEditor({ values, save }: { values: EventDraftValues; save: () => Promise<boolean> }) {
+export function TicketingEditor({ values, save, focusField }: { values: EventDraftValues; save: () => Promise<boolean>; focusField?: string }) {
   const t = useTicketingCopy();
   const editor = useDraftTicketing();
   const router = useRouter();
   const search = useSearchParams();
+  const { eventId } = useParams<{ eventId: string }>();
+  const editorPath = orgEventEditorPath(eventId);
   const { getValues, setValue } = useFormContext<EventDraftValues>();
   const { formatCount, formatTableDateTime } = useOrgFormatters();
   const appliedReturn = useRef<string | null>(null);
   const { value } = editor;
+  const setExpandedId = editor.setExpandedId;
+  useEffect(() => {
+    const match = /^ticketClasses\.(\d+)/.exec(focusField ?? "");
+    if (match) setExpandedId(values.ticketing.ticketClasses[Number(match[1])]?.id ?? null);
+  }, [focusField, values.ticketing.ticketClasses, setExpandedId]);
   const issues = getTicketingIssues(value, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt);
   const summary = ticketingSummary(value);
   const exceeded = values.venue.maxCapacity !== null && (summary.capacity > values.venue.maxCapacity || summary.issued > values.venue.maxCapacity);
@@ -41,10 +49,10 @@ export function TicketingEditor({ values, save }: { values: EventDraftValues; sa
     const current = getValues("ticketing");
     if (current.zones.length) setPendingTemplate(selected.id);
     else setValue("ticketing", { ...current, templateId: selected.id, zones: structuredClone(selected.zones) }, { shouldDirty: true });
-    router.replace("/org/event-editor/new?step=3", { scroll: false });
-  }, [search, editor.templates.data, getValues, setValue, router, setPendingTemplate]);
+    router.replace(`${editorPath}?step=3`, { scroll: false });
+  }, [search, editor.templates.data, getValues, setValue, router, setPendingTemplate, editorPath]);
   const updateZone = (index: number, patch: Partial<typeof value.zones[number]>) => editor.write({ ...value, zones: value.zones.map((zone, i) => i === index ? { ...zone, ...patch } : zone) });
-  const createTemplate = async () => { if (await save()) router.push("/org/seat-maps/new?returnTo=event-creator"); };
+  const createTemplate = async () => { if (await save()) router.push(`/org/seat-maps/new?returnTo=event-creator&eventId=${encodeURIComponent(eventId)}`); };
   const focusIssue = (field: string) => {
     const match = /^ticketClasses\.(\d+)/.exec(field);
     if (match) editor.setExpandedId(value.ticketClasses[Number(match[1])]?.id ?? null);

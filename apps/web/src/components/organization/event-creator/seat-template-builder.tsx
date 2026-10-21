@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { useRouter } from "@/i18n/navigation";
+import { orgEventEditorPath } from "@/config/org-routes";
 import { isPositiveInteger, type DraftZone } from "@/lib/organization/event-ticketing";
 import { saveOrgSeatTemplate } from "@/services/org-seat-template-service";
 import { useOrgWorkspace } from "../org-workspace-context";
@@ -27,7 +28,7 @@ export function SeatTemplateBuilder() {
   const [name, setName] = useState("");
   const [zones, setZones] = useState<BuilderZone[]>([]);
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
-  const returnPath = search.get("returnTo") === "event-creator" ? "/org/event-editor/new?step=3" : "/org/seat-maps";
+  const returnPath = search.get("returnTo") === "event-creator" ? `${orgEventEditorPath(search.get("eventId") ?? "new")}?step=3` : "/org/seat-maps";
   const valid = name.trim() && zones.length > 0 && zones.every((zone) => zone.name.trim() && (zone.type === "GA" ? isPositiveInteger(zone.capacity) : isPositiveInteger(zone.rows) && isPositiveInteger(zone.columns) && isPositiveInteger(zone.seatCount)));
   const update = (index: number, patch: Partial<BuilderZone>) => setZones((current) => current.map((zone, i) => { if (i !== index) return zone; const next = { ...zone, ...patch }; return { ...next, seatCount: next.type === "SEATED" ? (next.rows ?? 0) * (next.columns ?? 0) : 0 }; }));
   const add = (type: BuilderZone["type"]) => setZones((current) => [...current, { id: crypto.randomUUID(), name: "", type, color: `var(--color-zone-preset-${current.length % 7 + 1})`, capacity: null, seatCount: 0, rows: null, columns: null }]);

@@ -176,18 +176,18 @@
 
 ## TASK 08 - SCREEN TẠO SỰ KIỆN BƯỚC 5 - XEM LẠI VÀ GỬI DUYỆT
 
-- [ ] **1. Xem lại**
-  - [ ] Liệt kê từng vùng (Thông tin, Suất diễn, Sơ đồ và hạng vé, Chính sách) kèm liên kết "Sửa" về đúng bước
-  - [ ] Mục còn thiếu hoặc lỗi ghi thành danh sách chữ đỏ ở đầu trang, mỗi mục có liên kết tới trường
+- [x] **1. Xem lại**
+  - [x] Liệt kê từng vùng (Thông tin, Suất diễn, Sơ đồ và hạng vé, Chính sách) kèm liên kết "Sửa" về đúng bước
+  - [x] Mục còn thiếu hoặc lỗi ghi thành danh sách chữ đỏ ở đầu trang, mỗi mục có liên kết tới trường
 
-- [ ] **2. Gửi duyệt**
-  - [ ] Nút vàng "Gửi duyệt", trạng thái "Đang gửi duyệt...", chống bấm lặp
-  - [ ] Thành công: sự kiện chuyển Chờ duyệt, về hồ sơ sự kiện kèm thông báo đang chờ admin
-  - [ ] Tổ chức bị tạm khóa: vô hiệu nút kèm lý do
+- [x] **2. Gửi duyệt**
+  - [x] Nút vàng "Gửi duyệt", trạng thái "Đang gửi duyệt...", chống bấm lặp
+  - [x] Thành công: sự kiện chuyển Chờ duyệt, về hồ sơ sự kiện kèm thông báo đang chờ admin
+  - [x] Tổ chức bị tạm khóa: vô hiệu nút kèm lý do
 
-- [ ] **3. Nháp và bị từ chối**
-  - [ ] Xóa nháp chưa từng được duyệt: lối "Xóa nháp" ở vùng "Thao tác khác", hộp thoại xác nhận
-  - [ ] Bị từ chối: hiển thị ghi chú admin nguyên văn, "Sửa và gửi lại" mở lại trình tạo
+- [x] **3. Nháp và bị từ chối**
+  - [x] Xóa nháp chưa từng được duyệt: lối "Xóa nháp" ở vùng "Thao tác khác", hộp thoại xác nhận
+  - [x] Bị từ chối: hiển thị ghi chú admin nguyên văn, "Sửa và gửi lại" mở lại trình tạo
 
 ---
 
