@@ -2,9 +2,12 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  decideEventReview,
   decideLegalChange,
   decideOrganizerApplication,
   fetchAuditLog,
+  fetchEventReview,
+  fetchEventReviews,
   fetchLegalChange,
   fetchLegalChanges,
   fetchOrganizerApplication,
@@ -12,6 +15,7 @@ import {
   fetchSystemParameters,
   type ApplicationDecision,
   type ApplicationListQuery,
+  type EventReviewListQuery,
   type LegalChangeListQuery,
 } from "@/services/admin-review-service";
 import { retryOnServerError } from "./use-org-membership";
@@ -103,5 +107,40 @@ export function useAuditLog(recordId: string) {
     queryKey: QUERY_KEYS.adminAuditLog(recordId),
     queryFn: ({ signal }) => fetchAuditLog(recordId, signal),
     retry: retryOnServerError,
+  });
+}
+
+/** One page of the event reviews queue (TASK 07). */
+export function useEventReviews(query: EventReviewListQuery) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminEventReviews(JSON.stringify(query)),
+    queryFn: ({ signal }) => fetchEventReviews(query, signal),
+    placeholderData: keepPreviousData,
+    retry: retryOnServerError,
+  });
+}
+
+/** Single event review detail for the quick-look drawer or review screen. */
+export function useEventReview(id: string | null) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminEventReview(id ?? ""),
+    queryFn: ({ signal }) => fetchEventReview(id ?? "", signal),
+    enabled: id !== null,
+    retry: retryOnServerError,
+  });
+}
+
+/** Records a decision on an event review (claim, release, approve, reject). */
+export function useDecideEventReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
+      decideEventReview(id, decision),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
   });
 }

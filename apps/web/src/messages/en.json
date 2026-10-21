@@ -1004,6 +1004,12 @@
       "NEEDS_INFO": "Needs info",
       "APPROVED": "Approved",
       "REJECTED": "Rejected"
+    },
+    "eventReview": {
+      "NEW_SUBMITTED": "New event pending",
+      "CHANGE_SUBMITTED": "Important change pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
     }
   },
   "Register": {
@@ -1842,5 +1848,83 @@
     "errorNotFound": "Legal change request not found.",
     "errorLoading": "Could not load change request details. Check your network connection and try again.",
     "loading": "Loading legal change request..."
+  },
+  "AdminEventReviews": {
+    "summary": "{pending, number} events awaiting review",
+    "statusTabsLabel": "Event review queue status",
+    "filters": {
+      "keywordLabel": "Event name or code",
+      "keywordPlaceholder": "Search by event name, code...",
+      "organizerLabel": "Organizer",
+      "organizerPlaceholder": "Search organizer...",
+      "categoryLabel": "Category",
+      "categoryAll": "All categories",
+      "cityLabel": "City",
+      "cityAll": "All cities",
+      "dateFrom": "From submitted date",
+      "dateTo": "To submitted date",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Assigned to you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "eventName": "Event name",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "submittedAt": "Submitted at",
+      "nearestPerformanceAt": "Nearest performance",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "types": {
+      "NEW_EVENT": "New event",
+      "IMPORTANT_CHANGE": "Important change"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed event \"{name}\".",
+    "claimFailed": "Failed to claim event. Please check your connection and retry.",
+    "saleStartPrefix": "Sale starts: {date}",
+    "drawer": {
+      "title": "Event details",
+      "openReview": "Open review workspace",
+      "status": "Status",
+      "reviewType": "Request type",
+      "eventCode": "Event code",
+      "organizer": "Organizer",
+      "category": "Category",
+      "city": "City",
+      "venue": "Venue",
+      "submittedAt": "Submitted at",
+      "nearestPerformance": "Nearest performance",
+      "saleStart": "Sale start time",
+      "sessionCount": "Show count",
+      "totalCapacity": "Total tickets / capacity",
+      "priceRange": "Price range",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "changeSummary": "Proposed changes summary"
+    },
+    "emptyMessage": "No events in this status.",
+    "filteredEmptyMessage": "No events match the selected filters.",
+    "errorMessage": "Failed to load event reviews. Please check your network and retry.",
+    "csvFileName": "event-reviews-queue.csv",
+    "csvHeaders": {
+      "eventName": "Event name",
+      "eventCode": "Event code",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "category": "Category",
+      "city": "City",
+      "submittedAt": "Submitted at",
+      "nearestPerformanceAt": "Nearest performance",
+      "assignee": "Assignee",
+      "status": "Status"
+    }
   }
 }

@@ -19,10 +19,19 @@ import {
   type LegalChangeListQuery,
   type LegalChangeSortKey,
 } from "@/mocks/admin-legal-changes.mock";
+import {
+  mockDecideEventReview,
+  mockGetEventReview,
+  mockListEventReviews,
+  type EventReviewListQuery,
+} from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   AuditEntryDto,
   DocumentPageDto,
+  EventReviewListMeta,
+  EventReviewRowDto,
+  EventReviewSortKey,
   LegalChangeDetailDto,
   LegalChangeListMeta,
   LegalChangeRowDto,
@@ -33,7 +42,15 @@ import type {
   SystemParametersDto,
 } from "@/types/admin";
 
-export type { ApplicationDecision, ApplicationListQuery, AssigneeFilter, LegalChangeListQuery, LegalChangeSortKey };
+export type {
+  ApplicationDecision,
+  ApplicationListQuery,
+  AssigneeFilter,
+  EventReviewListQuery,
+  EventReviewSortKey,
+  LegalChangeListQuery,
+  LegalChangeSortKey,
+};
 
 /**
  * System parameters used by the admin UI (SLA length, "due soon" threshold).
@@ -219,6 +236,75 @@ export async function decideLegalChange(id: string, decision: ApplicationDecisio
   }
   await apiRequest<null>(
     `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(decision),
+    },
+  );
+}
+
+/* ==========================================================================
+   Event Reviews Services (TASK 07)
+   ========================================================================== */
+
+const EVENT_REVIEW_SORT_PARAM: Record<EventReviewSortKey, string> = {
+  nearestPerformanceAt: "nearest_performance_at",
+  submittedAt: "submitted_at",
+  eventName: "event_name",
+  organizerName: "organizer_name",
+};
+
+/**
+ * One page of the event reviews queue with the tab counts (TASK 07).
+ * @throws ApiError when the call failed
+ */
+export async function fetchEventReviews(query: EventReviewListQuery, signal?: AbortSignal) {
+  if (IS_MOCK_API) return withMockLatency(() => mockListEventReviews(query), signal);
+  const params = new URLSearchParams({
+    status: query.status,
+    sort: `${query.direction === "desc" ? "-" : ""}${EVENT_REVIEW_SORT_PARAM[query.sort]}`,
+    page: String(query.page),
+    page_size: String(query.pageSize),
+  });
+  if (query.keyword) params.set("q", query.keyword);
+  if (query.organizer) params.set("organizer", query.organizer);
+  if (query.category) params.set("category", query.category);
+  if (query.city) params.set("city", query.city);
+  if (query.fromDate) params.set("from", query.fromDate);
+  if (query.toDate) params.set("to", query.toDate);
+  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
+  return apiRequest<EventReviewRowDto[], EventReviewListMeta>(
+    `${API_PATHS.adminEventReviews}?${params}`,
+    { signal },
+  );
+}
+
+/**
+ * Single event review row/detail for the quick-look drawer or review screen.
+ * @throws ApiError when the call failed
+ */
+export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewRowDto | null> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(() => mockGetEventReview(id), signal)
+    : await apiRequest<EventReviewRowDto | null>(
+        `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}`,
+        { signal },
+      );
+  return response.data;
+}
+
+/**
+ * Records a decision on an event review (claim, release, approve, reject).
+ * @throws ApiError when the call failed
+ */
+export async function decideEventReview(id: string, decision: ApplicationDecision): Promise<void> {
+  if (IS_MOCK_API) {
+    await withMockLatency(() => mockDecideEventReview(id, decision));
+    return;
+  }
+  await apiRequest<null>(
+    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

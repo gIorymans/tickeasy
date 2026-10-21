@@ -283,3 +283,56 @@ export interface LegalChangeListMeta {
   has_next: boolean;
   counts_by_status: Record<LegalChangeStatus, number>;
 }
+
+/** Status of an event in the review queue (TASK 07). */
+export type EventReviewStatus =
+  | "NEW_SUBMITTED"
+  | "CHANGE_SUBMITTED"
+  | "APPROVED"
+  | "REJECTED";
+
+/** Request type in the event review queue: new event or important change. */
+export type EventReviewType = "NEW_EVENT" | "IMPORTANT_CHANGE";
+
+/** Sortable column keys in the event review table. */
+export type EventReviewSortKey =
+  | "nearestPerformanceAt"
+  | "submittedAt"
+  | "eventName"
+  | "organizerName";
+
+/** One row in the event review queue table. */
+export interface EventReviewRowDto {
+  id: string;
+  event_name: string;
+  organizer_id: string;
+  organizer_name: string;
+  review_type: EventReviewType;
+  category_id: string;
+  category_slug: string;
+  category_name: string;
+  city_code: string;
+  city_name: string;
+  venue_name: string;
+  submitted_at: string;
+  nearest_performance_at: string;
+  sale_start_at: string | null;
+  status: EventReviewStatus;
+  assignee: { account_id: string; name: string } | null;
+  total_capacity: number;
+  min_price: number;
+  max_price: number;
+  session_count: number;
+  change_summary?: string | null;
+  banner_url?: string | null;
+}
+
+/** Metadata returned with event review queue queries. */
+export interface EventReviewListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<EventReviewStatus, number>;
+}
+

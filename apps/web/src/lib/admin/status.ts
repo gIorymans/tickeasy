@@ -1,4 +1,6 @@
 import type {
+  EventReviewStatus,
+  EventReviewType,
   LegalChangeStatus,
   LegalChangeType,
   OrganizerApplicationStatus,
@@ -44,4 +46,18 @@ export const SETTLEMENT_TONE: Record<SettlementStatus, AdminStatusTone> = {
   PARTIALLY_PAID: "warning",
   PAID: "success",
   CANCELLED: "neutral",
+};
+
+/** Tone per event review status (TASK 07). */
+export const EVENT_REVIEW_TONE: Record<EventReviewStatus, AdminStatusTone> = {
+  NEW_SUBMITTED: "info",
+  CHANGE_SUBMITTED: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+};
+
+/** Tone per event review request type. */
+export const EVENT_REVIEW_TYPE_TONE: Record<EventReviewType, AdminStatusTone> = {
+  NEW_EVENT: "info",
+  IMPORTANT_CHANGE: "warning",
 };
