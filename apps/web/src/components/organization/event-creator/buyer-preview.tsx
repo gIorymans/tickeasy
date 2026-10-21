@@ -7,6 +7,7 @@ import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { useCreatorCopy } from "./creator-copy";
 import { SessionsPreview } from "./sessions-preview";
 import { useSessionsCopy } from "./sessions-copy";
+import { TicketingPreview } from "./ticketing-preview";
 
 /** Uses the buyer's real poster/content components, without inventing sessions or prices. */
 export function BuyerPreview({ values, lang, categoryName, cityName }: {
@@ -22,7 +23,7 @@ export function BuyerPreview({ values, lang, categoryName, cityName }: {
         {values.venue.address[lang] && <p lang={lang} className="text-body-sm break-words text-ink-subtle">{values.venue.address[lang]}</p>}
       </div>
       <SessionsPreview sessions={values.sessions} />
-      <p className="border-y border-border py-lg text-body-sm text-ink-subtle">{values.sessions.length > 0 ? sessionsCopy.previewHint : t.previewHint}</p>
+      {values.ticketing.ticketClasses.length > 0 ? <TicketingPreview value={values.ticketing} lang={lang} /> : <p className="border-y border-border py-lg text-body-sm text-ink-subtle">{values.sessions.length > 0 ? sessionsCopy.previewHint : t.previewHint}</p>}
       <div lang={lang} className="flex min-w-0 flex-col gap-xl"><EventDescription html={values.description[lang]} /><EventRules rules={values.rules.map((rule) => rule.text[lang]).filter((text) => text.trim()).join("\n")} />
         <EventFaqs faqs={values.faqs.filter((faq) => faq.question[lang].trim() && faq.answer[lang].trim()).map((faq) => ({ question: faq.question[lang], answer: faq.answer[lang] }))} />
       </div>
