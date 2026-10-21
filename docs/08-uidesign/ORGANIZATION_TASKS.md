@@ -130,26 +130,26 @@
 
 ## TASK 06 - SCREEN TẠO SỰ KIỆN BƯỚC 3 - SƠ ĐỒ VÀ HẠNG VÉ
 
-- [ ] **1. Chọn sơ đồ ghế**
-  - [ ] Chọn mẫu sơ đồ ghế có sẵn của tổ chức, xem trước sơ đồ và danh sách phân khu
-  - [ ] Lối tạo mẫu mới mở trình dựng sơ đồ ghế (TASK 09), quay lại đúng bước này
-  - [ ] Sự kiện chỉ có vé không đánh số: cho phép tạo phân khu không đánh số không cần sơ đồ ghế
-  - [ ] Ghi chú: hệ thống nhân bản sơ đồ cho từng suất diễn, tồn kho mỗi suất độc lập
+- [x] **1. Chọn sơ đồ ghế**
+  - [x] Chọn mẫu sơ đồ ghế có sẵn của tổ chức, xem trước sơ đồ và danh sách phân khu
+  - [x] Lối tạo mẫu mới mở trình dựng sơ đồ ghế (TASK 09), quay lại đúng bước này
+  - [x] Sự kiện chỉ có vé không đánh số: cho phép tạo phân khu không đánh số không cần sơ đồ ghế
+  - [x] Ghi chú: hệ thống nhân bản sơ đồ cho từng suất diễn, tồn kho mỗi suất độc lập
 
-- [ ] **2. Bảng hạng vé**
-  - [ ] Cột: tên (vi, en), loại (Có ghế / Không đánh số), phân khu áp dụng (ô màu kèm tên), giá, tổng số vé, tối đa mỗi đơn, thời gian bán
-  - [ ] Thêm, sửa, xóa hạng vé; kết hợp hạng có ghế và không đánh số trong cùng sự kiện
-  - [ ] Hạng không đánh số không gán ghế cụ thể, chỉ quản lý theo số lượng ở phân khu riêng
-  - [ ] Ràng buộc cạnh trường: tổng sức chứa không vượt sức chứa địa điểm, thời gian bán nằm trong thời gian mở bán sự kiện
-  - [ ] Trường tiền có hậu tố "₫", tự định dạng hàng nghìn khi rời trường
+- [x] **2. Bảng hạng vé**
+  - [x] Cột: tên (vi, en), loại (Có ghế / Không đánh số), phân khu áp dụng (ô màu kèm tên), giá, tổng số vé, tối đa mỗi đơn, thời gian bán
+  - [x] Thêm, sửa, xóa hạng vé; kết hợp hạng có ghế và không đánh số trong cùng sự kiện
+  - [x] Hạng không đánh số không gán ghế cụ thể, chỉ quản lý theo số lượng ở phân khu riêng
+  - [x] Ràng buộc cạnh trường: tổng sức chứa không vượt sức chứa địa điểm, thời gian bán nằm trong thời gian mở bán sự kiện
+  - [x] Trường tiền có hậu tố "₫", tự định dạng hàng nghìn khi rời trường
 
-- [ ] **3. Giá ưu đãi theo giai đoạn hoặc số lượng**
-  - [ ] Dòng con thụt vào dưới hạng vé: giá ưu đãi kèm điều kiện thời gian ("đến 20/10/2026") hoặc số lượng ("cho 100 vé đầu")
-  - [ ] Validate giá ưu đãi thấp hơn giá chuẩn, số lượng không vượt tổng vé của hạng
+- [x] **3. Giá ưu đãi theo giai đoạn hoặc số lượng**
+  - [x] Dòng con thụt vào dưới hạng vé: giá ưu đãi kèm điều kiện thời gian ("đến 20/10/2026") hoặc số lượng ("cho 100 vé đầu")
+  - [x] Validate giá ưu đãi thấp hơn giá chuẩn, số lượng không vượt tổng vé của hạng
 
-- [ ] **4. Tóm tắt**
-  - [ ] Số phân khu, tổng ghế, sức chứa không đánh số, tổng vé phát hành
-  - [ ] Cảnh báo khi tổng sức chứa vượt sức chứa địa điểm
+- [x] **4. Tóm tắt**
+  - [x] Số phân khu, tổng ghế, sức chứa không đánh số, tổng vé phát hành
+  - [x] Cảnh báo khi tổng sức chứa vượt sức chứa địa điểm
 
 ---
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useState } from "react";
 import { Controller, FormProvider } from "react-hook-form";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
@@ -12,6 +14,7 @@ import { useEventDraft } from "@/hooks/use-event-draft";
 import type { AppLocale } from "@/i18n/routing";
 import type { DraftIssue } from "@/lib/organization/event-draft";
 import { getSessionIssues } from "@/lib/organization/event-sessions";
+import { getTicketingIssues } from "@/lib/organization/event-ticketing";
 import { OrgCapabilityGate } from "../org-page";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { Stepper } from "../ui/stepper";
@@ -25,7 +28,8 @@ import { RichTextEditor } from "./rich-text-editor";
 import { VenueEditor } from "./venue-editor";
 import { RulesEditor } from "./rules-editor";
 import { SessionsEditor } from "./sessions-editor";
-import { useSessionsCopy } from "./sessions-copy";
+import { TicketingEditor } from "./ticketing-editor";
+import { useTicketingCopy } from "./ticketing-copy";
 
 /** Entry guard of the new-event creator; existing event editing belongs to later tasks. */
 export function EventCreatorScreen() {
@@ -38,14 +42,18 @@ export function EventCreatorScreen() {
 
 function EventCreatorForm() {
   const t = useCreatorCopy();
-  const sessionsCopy = useSessionsCopy();
+  const ticketingCopy = useTicketingCopy();
   const locale = useLocale() as AppLocale;
+  const search = useSearchParams();
+  const router = useRouter();
   const { membership } = useOrgWorkspace();
   const draft = useEventDraft(`${membership.organization.id}:${membership.membershipId}:new`, locale);
   const [lang, setLang] = useState<"vi" | "en">("vi");
-  const [stepIndex, setStepIndex] = useState(0);
-  const [furthestStep, setFurthestStep] = useState(0);
+  const initialStep = ["2", "3", "4"].includes(search.get("step") ?? "") ? Number(search.get("step")) - 1 : 0;
+  const [stepIndex, setStepIndex] = useState(initialStep);
+  const [furthestStep, setFurthestStep] = useState(initialStep);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const selectStep = (index: number) => { setStepIndex(index); router.replace(`/org/event-editor/new?step=${index + 1}`, { scroll: false }); };
   const { form, values, reference } = draft;
   const options = reference.data;
   const categories = options?.categories ?? [];
@@ -55,7 +63,8 @@ function EventCreatorForm() {
   const referenceReady = reference.isSuccess && categories.length > 0 && cities.length > 0;
   const issues = draft.issues;
   const sessionsInvalid = values.sessions.length === 0 || values.sessions.some((session) => getSessionIssues(session).length > 0);
-  const currentInvalid = stepIndex === 0 ? issues.length > 0 || !referenceReady : sessionsInvalid;
+  const ticketingInvalid = getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).length > 0 || values.venue.maxCapacity === null;
+  const currentInvalid = stepIndex === 0 ? issues.length > 0 || !referenceReady : stepIndex === 1 ? sessionsInvalid : ticketingInvalid;
   const focusIssue = (issue: DraftIssue) => {
     if (issue.field.endsWith(".vi") || issue.field.endsWith(".en")) setLang(issue.field.endsWith(".en") ? "en" : "vi");
     requestAnimationFrame(() => {
@@ -78,8 +87,8 @@ function EventCreatorForm() {
   const preview = <BuyerPreview values={values} lang={lang} categoryName={categoryName} cityName={cityName} />;
   const saveTime = draft.savedAt ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(draft.savedAt)) : "";
   const next = async () => {
-    if (currentInvalid || stepIndex > 1) return;
-    if (await draft.save()) { setStepIndex(stepIndex + 1); setFurthestStep((previous) => Math.max(previous, stepIndex + 1)); window.scrollTo({ top: 0 }); }
+    if (currentInvalid || stepIndex > 2) return;
+    if (await draft.save()) { selectStep(stepIndex + 1); setFurthestStep((previous) => Math.max(previous, stepIndex + 1)); window.scrollTo({ top: 0 }); }
   };
 
   return <Container className="flex flex-col gap-2xl py-2xl">
@@ -91,7 +100,7 @@ function EventCreatorForm() {
     {draft.loadState === "loading" && <div role="status" className="flex max-w-reading-max flex-col gap-xl"><p className="text-body-sm">{t.loading}</p><SkeletonBlock className="h-tap-min" /><SkeletonBlock className="h-[192px]" /></div>}
     {draft.loadState === "error" && <div role="alert" className="flex flex-col items-start gap-lg bg-danger-surface p-xl"><p>{t.loadError}</p><Button variant="secondary" size="compact" onClick={draft.retryLoad}>{t.retry}</Button></div>}
     {draft.loadState === "ready" && <>
-      <Stepper labels={t.steps} currentIndex={stepIndex} isDone={(index) => index < furthestStep && (index === 0 ? issues.length === 0 : !sessionsInvalid)} onSelect={setStepIndex} className="bg-surface p-lg" />
+      <Stepper labels={t.steps} currentIndex={stepIndex} isDone={(index) => index < furthestStep && (index === 0 ? issues.length === 0 : index === 1 ? !sessionsInvalid : !ticketingInvalid)} onSelect={selectStep} className="bg-surface p-lg" />
       <div className="grid min-w-0 gap-xl lg:grid-cols-12">
         <div className="min-w-0 max-w-reading-max lg:col-span-8">
           <FormProvider {...form}>
@@ -116,13 +125,13 @@ function EventCreatorForm() {
                 <FaqEditor />
                 <VenueEditor cities={cities} />
                 {issues.length > 0 && <section aria-labelledby="draft-issues-title" className="flex flex-col gap-sm border-t border-border pt-xl"><h2 id="draft-issues-title" className="text-label-md">{t.issuesTitle}</h2><ul id="draft-issues" className="list-disc space-y-xs pl-xl text-body-sm text-danger">{issues.map((issue) => <li key={issue.field}><button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => focusIssue(issue)}>{issueLabel(issue)}</button></li>)}</ul></section>}
-              </> : stepIndex === 1 ? <SessionsEditor sessions={values.sessions} /> : <section className="flex flex-col gap-lg"><h2 className="text-headline-sm">{t.steps[stepIndex]}</h2><p className="text-body-md text-ink-muted">{sessionsCopy.nextPending}</p></section>}
+              </> : stepIndex === 1 ? <SessionsEditor sessions={values.sessions} /> : stepIndex === 2 ? <TicketingEditor values={values} save={draft.save} /> : <section className="flex flex-col gap-lg"><h2 className="text-headline-sm">{t.steps[stepIndex]}</h2><p className="text-body-md text-ink-muted">{ticketingCopy.policyPending}</p></section>}
               <div className="flex flex-col gap-md border-t border-border pt-xl">
                 <div role="status" className="text-body-sm text-ink-subtle">{draft.saveState === "saving" ? t.saving : draft.saveState === "saved" ? `${t.saved} ${saveTime}` : draft.saveState === "error" ? t.saveError : t.unsaved}</div>
                 {draft.saveState === "error" && <Button variant="secondary" size="compact" className="self-start" onClick={() => void draft.save()}>{t.retry}</Button>}
                 <p className="text-body-sm text-ink-subtle">{t.localDraft}</p>
-                <div className="flex justify-between gap-md">{stepIndex > 0 ? <Button variant="secondary" size="compact" onClick={() => setStepIndex((index) => index - 1)}>{t.previous}</Button> : <span />}
-                  {stepIndex < 2 && <Button type="submit" size="compact" disabled={currentInvalid || draft.saveState === "saving"} aria-describedby={currentInvalid ? stepIndex === 0 ? "draft-issues-title draft-issues" : "session-issues-title session-issues" : undefined}>{draft.saveState === "saving" ? t.saving : t.next}</Button>}
+                <div className="flex justify-between gap-md">{stepIndex > 0 ? <Button variant="secondary" size="compact" onClick={() => selectStep(stepIndex - 1)}>{t.previous}</Button> : <span />}
+                  {stepIndex < 3 && <Button type="submit" size="compact" disabled={currentInvalid || draft.saveState === "saving"} aria-describedby={currentInvalid ? stepIndex === 0 ? "draft-issues-title draft-issues" : stepIndex === 1 ? "session-issues-title session-issues" : "ticketing-issues-title ticketing-issues" : undefined}>{draft.saveState === "saving" ? t.saving : t.next}</Button>}
                 </div>
               </div>
             </form>
