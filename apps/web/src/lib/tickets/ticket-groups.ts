@@ -69,7 +69,7 @@ export function groupTickets(dtos: TicketDto[], locale: AppLocale, order: "asc" 
 }
 
 /** Instant the QR code of a session opens: 24 hours before it starts (booking-reservation-business 3.1). */
-export function qrOpensAt(group: TicketGroup): number {
+export function qrOpensAt(group: { session: Pick<TicketGroup["session"], "startsAt"> }): number {
   return Date.parse(group.session.startsAt) - QR_OPEN_LEAD_MS;
 }
 
