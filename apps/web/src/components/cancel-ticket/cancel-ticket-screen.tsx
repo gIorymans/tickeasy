@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { RefundPolicySummary } from "@/components/events/refund-policy-summary";
+import { RefundPolicyLink } from "@/components/events/refund-policy-link";
 import { InlineError } from "@/components/feedback/inline-error";
 import { StatusMessage } from "@/components/feedback/status-message";
 import { Container } from "@/components/layout/container";
@@ -18,7 +18,7 @@ import { CancellationStatus } from "./cancellation-status";
 import { CancellationTicketList } from "./cancellation-ticket-list";
 import { RefundPreview } from "./refund-preview";
 
-/** "Chính sách hủy vé của đơn": the snapshot the buyer accepted when buying. */
+/** "Chính sách hủy vé của đơn": a link to the policy page while the policy is not shown inline. */
 function OrderPolicy({ detail }: { detail: TicketDetail }) {
   const t = useTranslations("CancelTicket.policy");
   if (!detail.refundPolicy) return null;
@@ -27,8 +27,8 @@ function OrderPolicy({ detail }: { detail: TicketDetail }) {
       <h2 id="cancel-policy-heading" className="text-headline-md text-ink">
         {t("heading")}
       </h2>
-      <div className="-mx-margin-mobile flex flex-col gap-md bg-surface p-lg md:mx-0 md:p-xl">
-        <RefundPolicySummary policy={detail.refundPolicy} />
+      <div className="-mx-margin-mobile flex flex-col bg-surface p-lg md:mx-0 md:p-xl">
+        <RefundPolicyLink />
       </div>
     </section>
   );

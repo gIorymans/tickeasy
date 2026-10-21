@@ -6,6 +6,8 @@ import { CategoryChips } from "@/components/home/category-chips";
 import { FeaturedEvents } from "@/components/home/featured-events";
 import { HomeCityProvider } from "@/components/home/home-city-context";
 import { HomeHero } from "@/components/home/home-hero";
+import { PromoBanner } from "@/components/home/promo-banner";
+import { HOME_PROMOTION } from "@/config/home-promotions";
 import {
   QuickSearchSection,
   UpcomingEventsSection,
@@ -52,6 +54,7 @@ export default async function HomePage() {
       <Container className="flex flex-col gap-2xl py-2xl md:gap-3xl md:py-3xl">
         <FeaturedEvents locale={locale} />
         <CategoryChips locale={locale} />
+        {HOME_PROMOTION && <PromoBanner promotion={HOME_PROMOTION} />}
 
         <Suspense fallback={<UpcomingEventsFallback heading={t("upcomingHeading")} />}>
           <UpcomingEventsSection locale={locale} />

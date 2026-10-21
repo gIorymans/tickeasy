@@ -114,7 +114,6 @@ function PaymentReady({ checkout }: { checkout: Checkout }) {
 
   const terms = (
     <PurchaseTermsField
-      eventSlug={checkout.event.slug}
       isSelected={isTermsAccepted}
       onChange={(selected) => {
         setTermsAccepted(selected);
@@ -170,7 +169,7 @@ function PaymentReady({ checkout }: { checkout: Checkout }) {
             onSelect={setPickedCode}
             isDisabled={payment.isCreating}
           />
-          <RefundPolicyBrief policy={checkout.event.refundPolicy} eventSlug={checkout.event.slug} />
+          <RefundPolicyBrief />
           {!isDesktop && (
             <div className="flex flex-col gap-md">
               {terms}
