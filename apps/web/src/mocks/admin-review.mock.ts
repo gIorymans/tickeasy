@@ -106,9 +106,12 @@ const APPLICATIONS: OrganizerApplicationRowDto[] = Array.from({ length: 87 }, (_
     status,
     assignee,
     submission_count: index % 7 === 3 ? 2 : 1,
+    previous_assignee: index % 7 === 3 ? OTHER_ADMIN : null,
     contact_email: `lienhe.${index + 1}@example.vn`,
   };
 });
+
+export type AssigneeFilter = "all" | "mine" | "others" | "unassigned";
 
 export type ApplicationSortKey = "slaDueAt" | "submittedAt" | "legalName";
 
@@ -116,6 +119,9 @@ export interface ApplicationListQuery {
   status: Exclude<OrganizerApplicationStatus, "DRAFT">;
   keyword: string;
   type: OrganizationType | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  assignee?: AssigneeFilter | null;
   sort: ApplicationSortKey;
   direction: "asc" | "desc";
   page: number;
@@ -140,7 +146,14 @@ export function mockListOrganizerApplications(
   const filtered = APPLICATIONS.filter(
     (row) =>
       (!query.keyword || matchesSearchTerm(row.legal_name, query.keyword) || matchesSearchTerm(row.tax_code, query.keyword)) &&
-      (!query.type || row.org_type === query.type),
+      (!query.type || row.org_type === query.type) &&
+      (!query.fromDate || row.submitted_at.slice(0, 10) >= query.fromDate) &&
+      (!query.toDate || row.submitted_at.slice(0, 10) <= query.toDate) &&
+      (!query.assignee ||
+        query.assignee === "all" ||
+        (query.assignee === "mine" && row.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id) ||
+        (query.assignee === "others" && !!row.assignee && row.assignee.account_id !== MOCK_CURRENT_ADMIN.account_id) ||
+        (query.assignee === "unassigned" && row.assignee === null)),
   );
   const counts = { SUBMITTED: 0, REVIEWING: 0, NEEDS_INFO: 0, APPROVED: 0, REJECTED: 0, EXPIRED: 0 };
   filtered.forEach((row) => {
@@ -344,6 +357,22 @@ const DECISION_LOG: Record<ApplicationDecision["kind"], string> = {
  * `POST /api/v1/admin/organizer-applications/{id}/claim|release|approve|supplement-requests|rejections`.
  */
 export function mockDecideApplication(recordId: string, decision: ApplicationDecision): ApiResponse<null> {
+  const row = APPLICATIONS.find((r) => r.id === recordId);
+  if (row) {
+    if (decision.kind === "claim") {
+      row.assignee = MOCK_CURRENT_ADMIN;
+      row.status = "REVIEWING";
+    } else if (decision.kind === "release") {
+      row.assignee = null;
+      row.status = "SUBMITTED";
+    } else if (decision.kind === "approve") {
+      row.status = "APPROVED";
+    } else if (decision.kind === "requestInfo") {
+      row.status = "NEEDS_INFO";
+    } else if (decision.kind === "reject") {
+      row.status = "REJECTED";
+    }
+  }
   assertMockSession();
   const note =
     decision.kind === "requestInfo"

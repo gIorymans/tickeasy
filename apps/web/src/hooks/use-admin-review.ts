@@ -1,8 +1,10 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  decideOrganizerApplication,
   fetchAuditLog,
+  type ApplicationDecision,
   fetchOrganizerApplication,
   fetchOrganizerApplications,
   fetchSystemParameters,
@@ -42,6 +44,21 @@ export function useOrganizerApplication(id: string | null) {
 }
 
 /** Audit log of a record, newest first. */
+/** Records a decision on an organizer application (claim, release, approve, requestInfo, reject). */
+export function useDecideOrganizerApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
+      decideOrganizerApplication(id, decision),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "organizer-applications"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "organizer-application", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
 export function useAuditLog(recordId: string) {
   return useQuery({
     queryKey: QUERY_KEYS.adminAuditLog(recordId),

@@ -1,11 +1,16 @@
-import { AdminPendingPage } from "@/components/admin/admin-page";
+import { Suspense } from "react";
+import { OrganizerApplicationsPage } from "@/components/admin/organizer-applications/organizer-applications-page";
 import { buildAdminPageMetadata } from "@/components/admin/admin-page-metadata";
 import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildAdminPageMetadata("organizerApplications");
 
-/** Built in TASK 04 and TASK 05. */
+/** Screen Hàng đợi hồ sơ ban tổ chức (TASK 04). */
 export default async function Page() {
   await resolvePageLocale();
-  return <AdminPendingPage pageKey="organizerApplications" />;
+  return (
+    <Suspense>
+      <OrganizerApplicationsPage />
+    </Suspense>
+  );
 }
