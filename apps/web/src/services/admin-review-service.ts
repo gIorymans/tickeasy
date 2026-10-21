@@ -9,6 +9,7 @@ import {
   mockOpenDocuments,
   type ApplicationDecision,
   type ApplicationListQuery,
+  type AssigneeFilter,
 } from "@/mocks/admin-review.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
@@ -20,7 +21,7 @@ import type {
   SystemParametersDto,
 } from "@/types/admin";
 
-export type { ApplicationDecision, ApplicationListQuery };
+export type { ApplicationDecision, ApplicationListQuery, AssigneeFilter };
 
 /**
  * System parameters used by the admin UI (SLA length, "due soon" threshold).
@@ -56,6 +57,9 @@ export async function fetchOrganizerApplications(query: ApplicationListQuery, si
   });
   if (query.keyword) params.set("q", query.keyword);
   if (query.type) params.set("type", query.type);
+  if (query.fromDate) params.set("from", query.fromDate);
+  if (query.toDate) params.set("to", query.toDate);
+  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
   return apiRequest<OrganizerApplicationRowDto[], OrganizerApplicationListMeta>(
     `${API_PATHS.adminOrganizerApplications}?${params}`,
     { signal },

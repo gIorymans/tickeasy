@@ -160,6 +160,7 @@ export interface OrganizerApplicationRowDto {
   assignee: { account_id: string; name: string } | null;
   submission_count: number;
   contact_email: string;
+  previous_assignee?: { account_id: string; name: string } | null;
 }
 
 /** Status tabs of the queue with their counts, returned in `meta`. */

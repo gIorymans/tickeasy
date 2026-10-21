@@ -915,6 +915,69 @@
       "system": "Hệ thống"
     }
   },
+  "AdminOrganizerApplications": {
+    "summary": "{pending, number} hồ sơ chờ, {overdue, number} quá hạn",
+    "statusTabsLabel": "Trạng thái hồ sơ",
+    "filters": {
+      "keywordLabel": "Tên pháp lý hoặc mã số thuế",
+      "keywordPlaceholder": "Tìm tên pháp lý, mã số thuế...",
+      "typeLabel": "Loại hình",
+      "typeAll": "Tất cả loại hình",
+      "typeIndividual": "Cá nhân",
+      "typeBusiness": "Doanh nghiệp",
+      "dateFrom": "Từ ngày nộp",
+      "dateTo": "Đến ngày nộp",
+      "assigneeLabel": "Người xử lý",
+      "assigneeAll": "Tất cả",
+      "assigneeMine": "Bạn đang xử lý",
+      "assigneeOthers": "Người khác",
+      "assigneeUnassigned": "Chưa phân công",
+      "submitSearch": "Tìm",
+      "clearFilters": "Xóa bộ lọc"
+    },
+    "columns": {
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "claim": "Nhận xử lý",
+    "claiming": "Đang nhận...",
+    "claimSuccess": "Đã nhận xử lý hồ sơ {name}.",
+    "claimFailed": "Chưa nhận xử lý được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "resubmissionBadge": "Lần {count}",
+    "previousAssignee": "Trước: {name}",
+    "drawer": {
+      "title": "Chi tiết hồ sơ",
+      "status": "Trạng thái",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa phân công",
+      "previousAssignee": "Admin xử lý trước",
+      "submissionCount": "Lần nộp",
+      "contactEmail": "Email liên hệ"
+    },
+    "emptyMessage": "Không còn hồ sơ ở trạng thái này.",
+    "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
+    "errorMessage": "Chưa tải được danh sách hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "csvFileName": "ho-so-ban-to-chuc.csv",
+    "csvHeaders": {
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái"
+    }
+  },
   "AdminStatus": {
     "organizerApplication": {
       "DRAFT": "Nháp",

@@ -106,16 +106,16 @@
 
 ## TASK 04 - SCREEN HÀNG ĐỢI HỒ SƠ BAN TỔ CHỨC
 
-- [ ] **1. Tab và bộ lọc**
-  - [ ] Tab: Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn
-  - [ ] Dòng mô tả số liệu dưới tiêu đề ("12 hồ sơ chờ, 3 quá hạn")
-  - [ ] Lọc theo tên pháp lý, mã số thuế, loại (Cá nhân / Doanh nghiệp), khoảng ngày nộp, người xử lý
+- [x] **1. Tab và bộ lọc**
+  - [x] Tab: Chờ duyệt, Đang xem xét, Cần bổ sung, Đã duyệt, Từ chối, Hết hạn
+  - [x] Dòng mô tả số liệu dưới tiêu đề ("12 hồ sơ chờ, 3 quá hạn")
+  - [x] Lọc theo tên pháp lý, mã số thuế, loại (Cá nhân / Doanh nghiệp), khoảng ngày nộp, người xử lý
 
-- [ ] **2. Bảng**
-  - [ ] Cột: tên pháp lý, loại, mã số thuế, ngày nộp, hạn SLA, người xử lý, trạng thái
-  - [ ] Mặc định sắp theo hạn SLA tăng dần
-  - [ ] Nút "Nhận xử lý" cuối dòng của hồ sơ chưa có người nhận
-  - [ ] Hồ sơ nộp lại sau bổ sung ghi rõ lần nộp và admin xử lý trước đó (đề xuất)
+- [x] **2. Bảng**
+  - [x] Cột: tên pháp lý, loại, mã số thuế, ngày nộp, hạn SLA, người xử lý, trạng thái
+  - [x] Mặc định sắp theo hạn SLA tăng dần
+  - [x] Nút "Nhận xử lý" cuối dòng của hồ sơ chưa có người nhận
+  - [x] Hồ sơ nộp lại sau bổ sung ghi rõ lần nộp và admin xử lý trước đó (đề xuất)
 
 ---
 

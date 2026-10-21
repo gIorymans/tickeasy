@@ -915,6 +915,69 @@
       "system": "System"
     }
   },
+  "AdminOrganizerApplications": {
+    "summary": "{pending, number} pending, {overdue, number} overdue",
+    "statusTabsLabel": "Application status",
+    "filters": {
+      "keywordLabel": "Legal name or tax code",
+      "keywordPlaceholder": "Search legal name, tax code...",
+      "typeLabel": "Organization type",
+      "typeAll": "All types",
+      "typeIndividual": "Individual",
+      "typeBusiness": "Business",
+      "dateFrom": "Submitted from",
+      "dateTo": "Submitted to",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Handled by you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "legalName": "Legal name",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed application {name}.",
+    "claimFailed": "Failed to claim application. Check network and try again.",
+    "resubmissionBadge": "Round {count}",
+    "previousAssignee": "Prev: {name}",
+    "drawer": {
+      "title": "Application details",
+      "status": "Status",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "previousAssignee": "Previous reviewer",
+      "submissionCount": "Submission round",
+      "contactEmail": "Contact email"
+    },
+    "emptyMessage": "No applications in this status.",
+    "filteredEmptyMessage": "No results match current filters.",
+    "errorMessage": "Failed to load applications. Check network and try again.",
+    "csvFileName": "organizer-applications.csv",
+    "csvHeaders": {
+      "legalName": "Legal name",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "status": "Status"
+    }
+  },
   "AdminStatus": {
     "organizerApplication": {
       "DRAFT": "Draft",
