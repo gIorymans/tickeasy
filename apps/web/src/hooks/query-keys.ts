@@ -54,6 +54,8 @@ export const QUERY_KEYS = {
   /** QR key of one ticket saved on this device. */
   offlineQrKey: (ticketId: string) => ["my-tickets", "offline-qr-key", ticketId] as const,
   cancellationQuote: (orderId: string) => ["my-tickets", "cancellation-quote", orderId] as const,
+  /** Buyer cancellation of one order and its refund; null data when the order has none. */
+  orderCancellation: (orderId: string) => ["my-tickets", "cancellation", orderId] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };

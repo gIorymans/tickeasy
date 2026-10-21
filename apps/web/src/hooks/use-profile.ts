@@ -6,6 +6,7 @@ import { QUERY_KEYS } from "@/hooks/query-keys";
 import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import {
     confirmProfileCode,
+    fetchDeletionEligibility,
     fetchProfile,
     saveAvatar,
     savePassword,
@@ -65,9 +66,13 @@ export function useProfile(enabled: boolean) {
             if (result) sync(result);
             else {
                 setDeleted(true);
-                // Clear personal query data immediately, even if device storage cleanup fails.
-                client.clear();
+                // The header must turn into the guest view first: clearing the whole cache would
+                // detach its session observer and keep showing the deleted account.
                 client.setQueryData(QUERY_KEYS.session, null);
+                // Then drop every other personal query, even if device storage cleanup fails.
+                client.removeQueries({
+                    predicate: (query) => query.queryKey[0] !== QUERY_KEYS.session[0],
+                });
                 await clearOfflineWallet();
             }
         },
@@ -86,3 +91,17 @@ export function useProfile(enabled: boolean) {
 }
 
 export type ProfileController = ReturnType<typeof useProfile>;
+
+/**
+ * Asks the gateway which obligations still block deletion (rule 2.3). Run on demand, never derived
+ * from the tickets or orders cached on this device.
+ */
+export function useDeletionEligibility() {
+    return useQuery({
+        queryKey: [...PROFILE_QUERY_KEY, "deletion-eligibility"],
+        queryFn: fetchDeletionEligibility,
+        enabled: false,
+        retry: false,
+        gcTime: 0,
+    });
+}

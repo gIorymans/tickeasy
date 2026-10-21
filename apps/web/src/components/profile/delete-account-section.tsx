@@ -1,100 +1,168 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { ButtonLink } from "@/components/ui/button-link";
+import { ORG_ROUTES } from "@/config/org-routes";
+import { ROUTES } from "@/config/routes";
+import {
+    useDeletionEligibility,
+    type ProfileController,
+} from "@/hooks/use-profile";
+import { useProfileErrorMessages } from "@/hooks/use-profile-messages";
+import { isDeletionBlocked } from "@/lib/profile-errors";
+import type { DeletionEligibility } from "@/types/profile";
 import { ProfileButton as Button } from "./profile-button";
-import type { ProfileController } from "@/hooks/use-profile";
-import { profileErrorMessage } from "@/lib/profile-errors";
-import { fetchDeletionEligibility } from "@/services/profile-service";
-import type { ProfileCopy } from "./profile-copy";
 import { ProfileFeedback } from "./profile-section";
 
-/** Shows server-side blockers before requesting a fresh email code for account anonymization. */
+interface Blocker {
+    key: "tickets" | "refunds" | "representative";
+    count: number;
+    href: string;
+}
+
+/** Obligations of rule 2.3 that must be resolved first, each with where to resolve it. */
+function toBlockers(data: DeletionEligibility): Blocker[] {
+    const blockers: Blocker[] = [];
+    if (data.upcoming_valid_tickets > 0)
+        blockers.push({
+            key: "tickets",
+            count: data.upcoming_valid_tickets,
+            href: ROUTES.myTickets,
+        });
+    if (data.pending_refunds > 0)
+        blockers.push({
+            key: "refunds",
+            count: data.pending_refunds,
+            href: ROUTES.orders,
+        });
+    if (data.is_organization_representative)
+        blockers.push({ key: "representative", count: 1, href: ORG_ROUTES.members });
+    return blockers;
+}
+
+/**
+ * Shows what deletion does, then the gateway's blockers, and only when there are none sends a
+ * fresh email code to re-authenticate before anonymization.
+ */
 export function DeleteAccountSection({
+    email,
     controller,
-    copy,
 }: {
+    email: string;
     controller: ProfileController;
-    copy: ProfileCopy;
 }) {
-    const eligibility = useMutation({ mutationFn: fetchDeletionEligibility });
-    const data = eligibility.data;
-    const blocked = Boolean(
-        data &&
-        (data.upcoming_valid_tickets ||
-            data.pending_refunds ||
-            data.is_organization_representative),
-    );
+    const t = useTranslations("Profile.deletion");
+    const { actionError } = useProfileErrorMessages();
+    const eligibility = useDeletionEligibility();
     const { send } = controller;
+    // A failed recheck must not leave an outdated answer on screen.
+    const data = eligibility.isError ? undefined : eligibility.data;
+    const blockers = data ? toBlockers(data) : [];
+    const sendError =
+        send.error && send.variables?.purpose === "DELETE_ACCOUNT"
+            ? send.error
+            : null;
+    const isChecking = eligibility.isFetching;
+    const check = () => {
+        send.reset();
+        void eligibility.refetch();
+    };
+
     return (
-        <div className="space-y-lg">
-            <p className="text-body-md text-ink-muted">
-                {copy.deletionConsequence}
-            </p>
-            <Button
-                variant="secondary"
-                disabled={eligibility.isPending || send.isPending}
-                onClick={() => {
-                    send.reset();
-                    eligibility.mutate();
-                }}
-            >
-                {eligibility.isPending ? copy.checking : copy.checkDeletion}
-            </Button>
+        <div className="space-y-xl">
+            <div className="space-y-sm">
+                <h3 className="text-label-lg">{t("consequencesTitle")}</h3>
+                <ul className="list-disc space-y-xs pl-xl text-body-md text-ink-muted">
+                    <li>{t("consequenceSignIn")}</li>
+                    <li>{t("consequenceAnonymize")}</li>
+                    <li>{t("consequenceRecords")}</li>
+                </ul>
+            </div>
+            {!data && (
+                <Button
+                    variant="secondary"
+                    disabled={isChecking}
+                    onClick={check}
+                >
+                    {isChecking ? t("checking") : t("check")}
+                </Button>
+            )}
             <ProfileFeedback
-                error={eligibility.error ? copy.checkDeletionError : null}
+                error={eligibility.isError && !isChecking ? t("checkFailed") : null}
             />
-            {data && (
-                <div className="space-y-md bg-neutral p-lg" aria-live="polite">
-                    <h3 className="text-label-lg">
-                        {blocked ? copy.blockersTitle : copy.eligible}
-                    </h3>
-                    {blocked && (
-                        <ul className="list-disc space-y-sm pl-xl text-body-sm text-ink-muted">
-                            {data.upcoming_valid_tickets > 0 && (
-                                <li>
-                                    {copy.ticketsBlock} (
-                                    {data.upcoming_valid_tickets})
+            <div aria-live="polite" className="empty:hidden">
+                {data && blockers.length > 0 && (
+                    <div className="space-y-md bg-neutral p-lg">
+                        <h3 className="text-label-lg">{t("blockedTitle")}</h3>
+                        <ul className="divide-y divide-border">
+                            {blockers.map((blocker) => (
+                                <li
+                                    key={blocker.key}
+                                    className="space-y-xs py-md first:pt-0"
+                                >
+                                    <p className="text-body-sm">
+                                        {t(blocker.key, { count: blocker.count })}
+                                    </p>
+                                    <ButtonLink
+                                        href={blocker.href}
+                                        variant="tertiary"
+                                        className="-mx-sm h-auto min-h-tap-min whitespace-normal text-left"
+                                    >
+                                        {t(`${blocker.key}Action`)}
+                                    </ButtonLink>
                                 </li>
-                            )}
-                            {data.pending_refunds > 0 && (
-                                <li>
-                                    {copy.refundsBlock} ({data.pending_refunds})
-                                </li>
-                            )}
-                            {data.is_organization_representative && (
-                                <li>{copy.representativeBlock}</li>
-                            )}
+                            ))}
                         </ul>
-                    )}
-                    {!blocked && (
-                        <>
-                            <ProfileFeedback
-                                error={
-                                    send.error &&
-                                    send.variables?.purpose === "DELETE_ACCOUNT"
-                                        ? profileErrorMessage(send.error, copy)
-                                        : null
-                                }
-                            />
+                        <Button
+                            variant="secondary"
+                            disabled={isChecking}
+                            onClick={check}
+                        >
+                            {isChecking ? t("checking") : t("recheck")}
+                        </Button>
+                    </div>
+                )}
+                {data && blockers.length === 0 && (
+                    <div className="space-y-md bg-neutral p-lg">
+                        <p className="break-words text-body-md">
+                            {t("eligible", { email })}
+                        </p>
+                        <ProfileFeedback
+                            error={
+                                sendError
+                                    ? actionError(sendError, "sendFailed")
+                                    : null
+                            }
+                        />
+                        <div className="flex flex-wrap items-center gap-md">
                             <Button
                                 variant="secondary"
-                                className="w-full whitespace-normal sm:w-auto"
-                                disabled={send.isPending}
+                                disabled={send.isPending || isChecking}
                                 onClick={() =>
-                                    send.mutate({
-                                        purpose: "DELETE_ACCOUNT",
-                                        target: "",
-                                    })
+                                    send.mutate(
+                                        { purpose: "DELETE_ACCOUNT", target: "" },
+                                        {
+                                            // An obligation appeared since the check: show it.
+                                            onError: (error) => {
+                                                if (isDeletionBlocked(error)) void eligibility.refetch();
+                                            },
+                                        },
+                                    )
                                 }
                             >
-                                {send.isPending
-                                    ? copy.sending
-                                    : copy.sendDeletion}
+                                {send.isPending ? t("sending") : t("send")}
                             </Button>
-                        </>
-                    )}
-                </div>
-            )}
+                            <Button
+                                variant="tertiary"
+                                disabled={send.isPending || isChecking}
+                                onClick={check}
+                            >
+                                {isChecking ? t("checking") : t("recheck")}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

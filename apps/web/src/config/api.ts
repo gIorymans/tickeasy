@@ -60,8 +60,10 @@ export const API_PATHS = {
    */
   paymentMethods: "/api/v1/payment-methods",
   /**
-   * Buyer cancellation (buyer-order-cancellation-flow.md 6): `GET ${orders}/{id}/cancellation-quote`
-   * tells whether the order can be cancelled now and how much would be refunded.
+   * Buyer cancellation of a whole order (buyer-order-cancellation-flow.md 6):
+   * `GET ${orders}/{id}/cancellation-quote` tells whether the order can be cancelled now and how much
+   * would be refunded; `POST ${orders}/{id}/cancellations` with an `Idempotency-Key` header creates
+   * the cancellation; `GET ${orders}/{id}/cancellation` reads its state and the refund.
    */
   orders: "/api/v1/orders",
   /**
@@ -171,6 +173,18 @@ export const MY_TICKETS_REFRESH_MS = 5 * 60_000;
  * code stops showing as soon as the ticket is scanned or voided (dynamic-qr-flow.md 1.2).
  */
 export const QR_CREDENTIAL_REFRESH_MS = 60_000;
+
+/**
+ * How often the cancellation screen reads the quote again while it stays open, so a tier that ends
+ * meanwhile shows its new rate before the buyer confirms.
+ */
+export const CANCELLATION_QUOTE_REFRESH_MS = 60_000;
+
+/**
+ * How often the cancellation screen asks the gateway for the refund while MoMo has not answered
+ * (cancellation `PENDING` or `PROCESSING`, buyer-order-cancellation-flow.md 1.3).
+ */
+export const CANCELLATION_POLL_MS = 4_000;
 
 /** Step length of the dynamic QR code when the credential does not say (dynamic-qr-flow.md 1.1). */
 export const QR_DEFAULT_STEP_SECONDS = 30;

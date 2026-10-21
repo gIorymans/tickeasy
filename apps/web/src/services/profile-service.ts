@@ -6,6 +6,7 @@ import {
     mockConfirmProfileCode,
     mockDeletionEligibility,
     mockGetProfile,
+    mockProfileLatencyMs,
     mockSaveAvatar,
     mockSavePassword,
     mockSaveProfile,
@@ -23,7 +24,7 @@ import type {
 export async function fetchProfile(): Promise<ProfileDto> {
     return (
         IS_MOCK_API
-            ? await withMockLatency(mockGetProfile)
+            ? await withMockLatency(mockGetProfile, undefined, mockProfileLatencyMs())
             : await apiRequest<ProfileDto>(PROFILE_PATHS.profile)
     ).data;
 }

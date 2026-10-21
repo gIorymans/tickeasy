@@ -2,14 +2,8 @@ import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import type { ApiResponse, PaginationMeta } from "@/lib/api/types";
 import type { ServerTimeMeta } from "@/types/booking";
 import type { LocalizedTextDto } from "@/types/catalog";
-import type {
-  CancellationBlockedReason,
-  CancellationQuoteDto,
-  QrCredentialDto,
-  TicketDetailDto,
-  TicketDto,
-  TicketStatus,
-} from "@/types/ticket";
+import type { QrCredentialDto, TicketDetailDto, TicketDto, TicketStatus } from "@/types/ticket";
+import { findMockCancellation, mockCancellationStatus, mockTicketRefund } from "./cancellation-state.mock";
 import { findMockEventSummary } from "./catalog.mock";
 import { mockGetEventDetail } from "./event-detail.mock";
 import { mockHash } from "./seat-map.mock";
@@ -63,7 +57,7 @@ export function mockTicketsLatencyMs(): number | undefined {
 }
 
 /** A real request cannot reach the gateway while the browser is offline. */
-function assertMockOnline(): void {
+export function assertMockOnline(): void {
   if (!navigator.onLine) throw new ApiError(API_ERROR_CODES.network, "Browser is offline", 0);
 }
 
@@ -84,6 +78,11 @@ interface MockSeat {
   /** Hours after the session start of the check-in, for used tickets. */
   checkedInAfterH?: number;
   refund?: TicketDto["refund"];
+  /** What the buyer paid for the ticket after the voucher; the event's lowest price when absent. */
+  paidPrice?: number;
+  /** Immutable unit price snapshots printed in the order history. */
+  listPrice?: number;
+  salePrice?: number;
 }
 
 interface MockOrder {
@@ -101,6 +100,8 @@ interface MockOrder {
   gate?: LocalizedTextDto;
   /** Gate guidance published by the organizer; absent when none yet. */
   entryInstructions?: LocalizedTextDto;
+  /** Voucher used on the order; its discount is already taken off the seats' `paidPrice`. */
+  voucher?: { code: string; discountAmount: number };
   seats: MockSeat[];
 }
 
@@ -112,6 +113,7 @@ const ZONE_B = text("Khu B", "Zone B");
 const REGULAR = text("Vé thường", "Regular");
 const ADMISSION = text("Vé vào cửa", "Admission");
 const RUNNER = text("Cự ly 10 km", "10 km race");
+const DIAMOND = text("Diamond", "Diamond");
 
 /** Orders of sessions not over yet, in no particular order: the screen sorts them. */
 const UPCOMING_ORDERS: MockOrder[] = [
@@ -149,14 +151,7 @@ const UPCOMING_ORDERS: MockOrder[] = [
     seats: [
       { className: REGULAR, zone: ZONE_B, row: "C", number: "7" },
       { className: REGULAR, zone: ZONE_B, row: "C", number: "8" },
-      {
-        status: "VOIDED",
-        className: REGULAR,
-        zone: ZONE_B,
-        row: "C",
-        number: "9",
-        refund: { status: "SUCCESS", refund_amount: 280_000, reason: "TICKET_CANCELLED" },
-      },
+      { className: REGULAR, zone: ZONE_B, row: "C", number: "9" },
     ],
   },
   {
@@ -168,11 +163,13 @@ const UPCOMING_ORDERS: MockOrder[] = [
       {
         status: "VOIDED",
         className: ADMISSION,
+        paidPrice: 150_000,
         refund: { status: "PENDING", refund_amount: 150_000, reason: "SESSION_CANCELLED" },
       },
       {
         status: "VOIDED",
         className: ADMISSION,
+        paidPrice: 150_000,
         refund: { status: "PENDING", refund_amount: 150_000, reason: "SESSION_CANCELLED" },
       },
     ],
@@ -183,7 +180,9 @@ const UPCOMING_ORDERS: MockOrder[] = [
     startsInH: 12 * 24 + 3,
     previousVenue: text("Cầu Rồng, bờ Đông sông Hàn", "Dragon Bridge, east bank of the Han River"),
     gate: text("Cổng số 4, khán đài A", "Gate 4, Stand A"),
-    seats: [{ className: VIP, zone: text("Khán đài A", "Stand A"), row: "B", number: "21" }],
+    seats: [
+      { className: VIP, zone: text("Khán đài A", "Stand A"), row: "B", number: "21", listPrice: 1_800_000, salePrice: 1_500_000, paidPrice: 1_500_000 },
+    ],
   },
   {
     orderId: "b7f1c2a0-0006-4d1e-9a10-000000000006",
@@ -198,6 +197,7 @@ const UPCOMING_ORDERS: MockOrder[] = [
         zone: ZONE_A,
         row: "AA",
         number: "102",
+        paidPrice: 1_200_000,
         refund: { status: "SUCCESS", refund_amount: 1_200_000, reason: "EVENT_CANCELLED" },
       },
     ],
@@ -212,6 +212,29 @@ const UPCOMING_ORDERS: MockOrder[] = [
       "Collect your bib at the runners tent 60 minutes before the start and show the QR code there.",
     ),
     seats: [{ className: RUNNER }],
+  },
+  {
+    // Cancellable at the 70% tier: two 10.000.000 ₫ seats bought with a voucher.
+    orderId: "b7f1c2a0-0008-4d1e-9a10-000000000008",
+    slug: "liveshow-ky-niem-20-nam-ca-hat",
+    startsInH: 20 * 24 + 5,
+    gate: text("Cổng VIP, sảnh A", "VIP gate, Hall A"),
+    voucher: { code: "TRIAN20NAM", discountAmount: 1_000_000 },
+    seats: [
+      { className: DIAMOND, zone: DIAMOND, row: "A", number: "5", paidPrice: 9_500_000 },
+      { className: DIAMOND, zone: DIAMOND, row: "A", number: "6", paidPrice: 9_500_000 },
+    ],
+  },
+  {
+    // Cancellable at the 50% tier, the last one with a refund: three standing tickets.
+    orderId: "b7f1c2a0-0009-4d1e-9a10-000000000009",
+    slug: "dem-nhac-acoustic-cuoi-tuan",
+    startsInH: 8 * 24 + 2,
+    seats: [
+      { className: STANDING, zone: STANDING_ZONE, paidPrice: 250_000 },
+      { className: STANDING, zone: STANDING_ZONE, paidPrice: 250_000 },
+      { className: STANDING, zone: STANDING_ZONE, paidPrice: 250_000 },
+    ],
   },
 ];
 
@@ -245,6 +268,7 @@ function pastOrders(): MockOrder[] {
             zone: text("Tầng 1", "Floor 1"),
             row: "D",
             number: "4",
+            paidPrice: 500_000,
             refund: { status: "SUCCESS", refund_amount: 350_000, reason: "TICKET_CANCELLED" },
           },
         ],
@@ -260,6 +284,11 @@ function pastOrders(): MockOrder[] {
       ],
     };
   });
+}
+
+/** What the buyer paid for one ticket of the order. */
+function mockPaidPrice(order: MockOrder, seat: MockSeat): number {
+  return seat.paidPrice ?? findMockEventSummary(order.slug)?.min_price ?? 0;
 }
 
 /** Start of the current hour, so times stay put between calls within the hour. */
@@ -280,9 +309,25 @@ function toTicketDtos(order: MockOrder, base: number): TicketDto[] {
   const isOver = endsAt <= Date.now();
   const sessionId = `${summary.id}-ticket-session-${mockHash(order.orderId) % 1000}`;
   const hasChange = order.previousStartsInH !== undefined || order.previousVenue !== undefined;
+  const cancellation = findMockCancellation(order.orderId);
+  const cancellationStatus = cancellation ? mockCancellationStatus(cancellation) : null;
+  // A buyer cancellation voids every valid ticket of the order and refunds each at the same rate.
+  // Ticketing keeps them `CANCELLATION_PENDING` until the refund ends; the web types have no such
+  // ticket state yet, so the mock shows them voided with the refund still pending.
+  const cancelledRefund = (seat: MockSeat): TicketDto["refund"] => {
+    if (!cancellation || cancellation.refundAmount === 0) return null;
+    const refundStatus =
+      cancellationStatus === "COMPLETED" ? "SUCCESS" : cancellationStatus === "FAILED" ? "FAILED" : "PENDING";
+    return {
+      status: refundStatus,
+      refund_amount: mockTicketRefund(mockPaidPrice(order, seat), cancellation.refundRateBp),
+      reason: "TICKET_CANCELLED",
+    };
+  };
 
   return order.seats.map((seat, index) => {
-    const status = seat.status ?? "VALID";
+    const isCancelled = cancellation !== null && (seat.status ?? "VALID") === "VALID";
+    const status = isCancelled ? "VOIDED" : (seat.status ?? "VALID");
     return {
       id: mockTicketId(order.orderId, index),
       order_id: order.orderId,
@@ -293,7 +338,7 @@ function toTicketDtos(order: MockOrder, base: number): TicketDto[] {
       seat_number: seat.number ?? null,
       checked_in_at:
         status === "CHECKED_IN" ? iso(startsAt + (seat.checkedInAfterH ?? 0) * HOUR_MS) : null,
-      refund: seat.refund ?? null,
+      refund: isCancelled ? cancelledRefund(seat) : (seat.refund ?? null),
       event: {
         id: summary.id,
         slug: summary.slug,
@@ -462,29 +507,36 @@ export function mockGetTicketDetail(ticketId: string): ApiResponse<TicketDetailD
   };
 }
 
-/**
- * Mock of `GET /api/v1/orders/{orderId}/cancellation-quote`, judged on the event's policy and the
- * time left before the session (pricing-fee-business 5.1).
- * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404), network error offline
- */
-export function mockGetCancellationQuote(orderId: string): ApiResponse<CancellationQuoteDto> {
-  assertMockOnline();
-  assertMockSession();
-  const order = allOrders().find((item) => item.orderId === orderId);
-  if (!order) throw new ApiError(API_ERROR_CODES.orderNotFound, `Order ${orderId} not found`, 404);
-  const tickets = toTicketDtos(order, baseTime());
-  const blocked = (reason: CancellationBlockedReason): ApiResponse<CancellationQuoteDto> => ({
-    data: { is_cancellable: false, blocked_reason: reason },
-    meta: {},
-  });
+/** One mock order as the cancellation mocks need it: session start, tickets and what was paid. */
+export interface MockOrderSnapshot {
+  orderId: string;
+  slug: string;
+  /** Epoch milliseconds. */
+  startsAt: number;
+  tickets: (TicketDto & { paid_price: number; list_price: number; sale_price: number; discount_allocated: number })[];
+  voucher: { code: string; discountAmount: number } | null;
+}
 
-  if (tickets.some((ticket) => ticket.status === "CHECKED_IN")) return blocked("TICKET_CHECKED_IN");
-  const policy = mockGetEventDetail(order.slug).data.refund_policy;
-  if (policy.type === "NO_REFUND") return blocked("NON_REFUNDABLE");
-  const startsAt = baseTime() + order.startsInH * HOUR_MS;
-  const hoursLeft = (startsAt - Date.now()) / HOUR_MS;
-  if (!policy.tiers.some((tier) => hoursLeft >= tier.min_days_before * 24)) return blocked("PAST_LAST_TIER");
-  return { data: { is_cancellable: true, blocked_reason: null }, meta: {} };
+/** The order of the scenario with this id, or null when the buyer has none. */
+export function findMockOrder(orderId: string): MockOrderSnapshot | null {
+  const order = allOrders().find((item) => item.orderId === orderId);
+  if (!order) return null;
+  const base = baseTime();
+  const tickets = toTicketDtos(order, base).map((ticket, index) => {
+    const seat = order.seats[index];
+    const paid = seat ? mockPaidPrice(order, seat) : 0;
+    const discount = order.voucher?.discountAmount ?? 0;
+    const allocated = Math.floor(discount / order.seats.length) + (index < discount % order.seats.length ? 1 : 0);
+    const sale = seat?.salePrice ?? paid + allocated;
+    return { ...ticket, paid_price: paid, list_price: seat?.listPrice ?? sale, sale_price: sale, discount_allocated: allocated };
+  });
+  return { orderId, slug: order.slug, startsAt: base + order.startsInH * HOUR_MS, tickets, voucher: order.voucher ?? null };
+}
+
+/** Id of a ticket of upcoming mock order `orderNo` (1 to 9). */
+function upcomingTicketId(orderNo: number, index = 0): string {
+  const no = String(orderNo);
+  return mockTicketId(`b7f1c2a0-${no.padStart(4, "0")}-4d1e-9a10-${no.padStart(12, "0")}`, index);
 }
 
 /**
@@ -492,8 +544,7 @@ export function mockGetCancellationQuote(orderId: string): ApiResponse<Cancellat
  * page renders the same list on the server and in the browser.
  */
 export function mockTicketDetailLinks(): { ticketId: string; label: string }[] {
-  const upcoming = (orderNo: number, index = 0): string =>
-    mockTicketId(`b7f1c2a0-${String(orderNo).padStart(4, "0")}-4d1e-9a10-${String(orderNo).padStart(12, "0")}`, index);
+  const upcoming = upcomingTicketId;
   const past = pastOrders();
   const usedOrder = past.find((order) => order.seats.some((seat) => seat.status === "CHECKED_IN"));
   const expiredOrder = past.find((order) => order.slug === "giai-chay-dem-ha-noi-2026");
@@ -502,7 +553,9 @@ export function mockTicketDetailLinks(): { ticketId: string; label: string }[] {
     { ticketId: upcoming(1), label: "Mã QR đang mở, có cổng và hướng dẫn vào cổng" },
     { ticketId: upcoming(2), label: "Mã QR đang mở, suất vừa đổi giờ" },
     { ticketId: upcoming(3), label: "Chưa mở QR, đã qua mốc hoàn cuối, chưa có cổng" },
-    { ticketId: upcoming(5), label: "Chưa mở QR, được yêu cầu hủy vé" },
+    { ticketId: upcoming(8), label: "Chưa mở QR, được hủy vé (đơn 2 vé, hoàn 70%, có mã giảm giá)" },
+    { ticketId: upcoming(9), label: "Chưa mở QR, được hủy vé (đơn 3 vé, hoàn 50%, mốc hoàn cuối)" },
+    { ticketId: upcoming(5), label: "Chưa mở QR, được hủy vé (đơn 1 vé, hoàn 50%)" },
     { ticketId: upcoming(7), label: "Chưa mở QR, chính sách không hoàn" },
     { ticketId: upcoming(3, 2), label: "Đã hoàn tiền" },
     { ticketId: upcoming(4), label: "Đã hủy, suất bị hủy và đang hoàn tiền" },
@@ -510,6 +563,21 @@ export function mockTicketDetailLinks(): { ticketId: string; label: string }[] {
     { ticketId: expiredOrder ? mockTicketId(expiredOrder.orderId, 0) : null, label: "Hết hạn (chưa soát, suất đã qua)" },
     { ticketId: "00000000-0000-4000-8000-000000000000", label: "Vé không tồn tại" },
     { ticketId: MOCK_FOREIGN_TICKET_ID, label: "Vé của tài khoản khác (không có quyền xem)" },
+  ];
+  return links.flatMap((link) => (link.ticketId ? [{ ticketId: link.ticketId, label: link.label }] : []));
+}
+
+/** "Yêu cầu hủy vé" pages to open from /dev/mock, one per state of the preview. */
+export function mockCancelTicketLinks(): { ticketId: string; label: string }[] {
+  const usedOrder = pastOrders().find((order) => order.seats.some((seat) => seat.status === "CHECKED_IN"));
+  const links: { ticketId: string | null; label: string }[] = [
+    { ticketId: upcomingTicketId(8), label: "Đơn 2 vé, hoàn 70%, có mã giảm giá, mốc kế tiếp giảm còn 50%" },
+    { ticketId: upcomingTicketId(9, 1), label: "Đơn 3 vé, hoàn 50%, mốc kế tiếp không còn hoàn" },
+    { ticketId: upcomingTicketId(5), label: "Đơn 1 vé, hoàn 50%" },
+    { ticketId: upcomingTicketId(7), label: "Chính sách không hoàn" },
+    { ticketId: upcomingTicketId(3), label: "Đã qua mốc hoàn cuối" },
+    { ticketId: usedOrder ? mockTicketId(usedOrder.orderId, 0) : null, label: "Đơn có vé đã soát" },
+    { ticketId: upcomingTicketId(4), label: "Vé đã bị hủy do suất diễn bị hủy" },
   ];
   return links.flatMap((link) => (link.ticketId ? [{ ticketId: link.ticketId, label: link.label }] : []));
 }

@@ -1,14 +1,16 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
-import { ProfileButton as Button } from "./profile-button";
 import { PasswordField } from "@/components/ui/form-field";
+import { PASSWORD_MIN_LENGTH } from "@/config/auth";
+import { useAuthIssueMessage } from "@/hooks/use-auth-issue-message";
 import type { ProfileController } from "@/hooks/use-profile";
+import { useProfileErrorMessages } from "@/hooks/use-profile-messages";
 import { newPasswordSchema } from "@/lib/auth/auth-form-issues";
-import { profileErrorMessage } from "@/lib/profile-errors";
-import type { ProfileCopy } from "./profile-copy";
+import { ProfileButton as Button } from "./profile-button";
 import { ProfileFeedback } from "./profile-section";
 
 interface PasswordValues {
@@ -17,17 +19,27 @@ interface PasswordValues {
     confirmPassword: string;
 }
 
-/** Email accounts prove their current password; Google-only accounts can set their first password. */
+/**
+ * Email accounts prove their current password; Google-only accounts set their first one. Either
+ * way the gateway signs out the account's other sessions (rule 2.1), which the form says before
+ * and after saving.
+ */
 export function PasswordProfileForm({
     hasPassword,
+    email,
     controller,
-    copy,
 }: {
     hasPassword: boolean;
+    email: string;
     controller: ProfileController;
-    copy: ProfileCopy;
 }) {
+    const t = useTranslations("Profile");
+    const tAuth = useTranslations("Auth");
+    const issueMessage = useAuthIssueMessage();
+    const { actionError } = useProfileErrorMessages();
     const [editing, setEditing] = useState(false);
+    // Remembers which action succeeded: after setting a first password `hasPassword` turns true.
+    const [savedKind, setSavedKind] = useState<"changed" | "added" | null>(null);
     const { password } = controller;
     const {
         register,
@@ -45,33 +57,37 @@ export function PasswordProfileForm({
     });
     const newPassword = useWatch({ control, name: "newPassword" });
     const fieldProps = {
-        showLabel: copy.show,
-        hideLabel: copy.hide,
+        showLabel: tAuth("showPassword"),
+        hideLabel: tAuth("hidePassword"),
         disabled: password.isPending,
     };
+    const actionLabel = hasPassword ? t("password.change") : t("password.add");
+
     return (
         <div className="space-y-md">
-            <div className="flex flex-wrap items-center justify-between gap-md">
-                <h3 className="text-label-lg">{copy.password}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
+                <h3 className="text-label-lg">{t("password.label")}</h3>
                 {!editing && (
                     <Button
                         variant="tertiary"
+                        className="-mx-sm"
                         onClick={() => {
                             password.reset();
+                            setSavedKind(null);
                             setEditing(true);
                         }}
                     >
-                        {hasPassword ? copy.changePassword : copy.addPassword}
+                        {actionLabel}
                     </Button>
                 )}
             </div>
             {!hasPassword && (
-                <p className="text-body-sm text-ink-muted">{copy.googleOnly}</p>
+                <p className="break-words text-body-sm text-ink-muted">
+                    {t("password.googleOnly", { email })}
+                </p>
             )}
-            {!editing && (
-                <ProfileFeedback
-                    success={password.isSuccess ? copy.passwordSaved : null}
-                />
+            {!editing && savedKind && (
+                <ProfileFeedback success={t(`password.${savedKind}`)} />
             )}
             {editing && (
                 <form
@@ -80,6 +96,7 @@ export function PasswordProfileForm({
                     onSubmit={handleSubmit(async (values) => {
                         try {
                             await password.mutateAsync(values);
+                            setSavedKind(hasPassword ? "changed" : "added");
                             reset();
                             setEditing(false);
                         } catch {
@@ -90,64 +107,73 @@ export function PasswordProfileForm({
                     {hasPassword && (
                         <PasswordField
                             {...fieldProps}
-                            label={copy.currentPassword}
+                            label={t("password.current")}
                             autoComplete="current-password"
                             {...register("currentPassword", {
-                                required: copy.passwordRequired,
+                                required: t("password.currentRequired"),
+                                onChange: () => password.reset(),
                             })}
                             error={errors.currentPassword?.message}
                         />
                     )}
-                    <PasswordField
-                        {...fieldProps}
-                        label={copy.newPassword}
-                        helper={copy.passwordHint}
-                        autoComplete="new-password"
-                        {...register("newPassword", {
-                            validate: (value) =>
-                                !newPasswordSchema.safeParse(value).success
-                                    ? copy.passwordFormat
-                                    : hasPassword &&
+                    <div className="space-y-sm">
+                        <PasswordField
+                            {...fieldProps}
+                            label={t("password.new")}
+                            helper={tAuth("passwordPolicy", {
+                                min: PASSWORD_MIN_LENGTH,
+                            })}
+                            autoComplete="new-password"
+                            {...register("newPassword", {
+                                validate: (value) => {
+                                    const parsed = newPasswordSchema.safeParse(value);
+                                    if (!parsed.success)
+                                        return (
+                                            issueMessage(parsed.error.issues[0]?.message) ??
+                                            tAuth("passwordPolicy", {
+                                                min: PASSWORD_MIN_LENGTH,
+                                            })
+                                        );
+                                    return hasPassword &&
                                         value === getValues("currentPassword")
-                                      ? copy.passwordSame
-                                      : true,
-                        })}
-                        error={errors.newPassword?.message}
-                    />
-                    <PasswordStrengthMeter password={newPassword} />
+                                        ? t("password.same")
+                                        : true;
+                                },
+                            })}
+                            error={errors.newPassword?.message}
+                        />
+                        <PasswordStrengthMeter password={newPassword} />
+                    </div>
                     <PasswordField
                         {...fieldProps}
-                        label={copy.confirmPassword}
+                        label={t("password.confirm")}
                         autoComplete="new-password"
                         {...register("confirmPassword", {
                             validate: (value) =>
-                                (value === getValues("newPassword") &&
-                                    value.length > 0) ||
-                                copy.passwordMismatch,
+                                value.length === 0
+                                    ? tAuth("errors.confirmPasswordRequired")
+                                    : value === getValues("newPassword") ||
+                                      tAuth("errors.passwordMismatch"),
                         })}
                         error={errors.confirmPassword?.message}
                     />
                     <p className="text-body-sm text-ink-muted">
-                        {copy.sessionWarning}
+                        {t("password.sessionWarning")}
                     </p>
                     <ProfileFeedback
                         error={
                             password.error
-                                ? profileErrorMessage(password.error, copy)
+                                ? actionError(password.error, "saveFailed")
                                 : null
                         }
                     />
-                    <div className="flex flex-wrap gap-md">
+                    <div className="flex flex-wrap items-center gap-md">
                         <Button
                             variant="secondary"
                             type="submit"
                             disabled={password.isPending}
                         >
-                            {password.isPending
-                                ? copy.saving
-                                : hasPassword
-                                  ? copy.changePassword
-                                  : copy.addPassword}
+                            {password.isPending ? t("password.saving") : actionLabel}
                         </Button>
                         <Button
                             variant="tertiary"
@@ -157,7 +183,7 @@ export function PasswordProfileForm({
                                 reset();
                             }}
                         >
-                            {copy.cancel}
+                            {t("cancel")}
                         </Button>
                     </div>
                 </form>
