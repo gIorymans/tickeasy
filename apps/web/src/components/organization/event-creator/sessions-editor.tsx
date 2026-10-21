@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 import { useDraftSessions } from "@/hooks/use-draft-sessions";
 import { Button } from "@/components/ui/button";
 import { getSessionIssues, groupDraftSessions, overlappingSessionIds, type DraftSession } from "@/lib/organization/event-sessions";
@@ -9,15 +10,20 @@ import { SessionTimeFields } from "./session-time-fields";
 import { useSessionsCopy } from "./sessions-copy";
 
 /** A schedule ledger with inline editing; overlaps advise rather than prohibit concurrent sessions. */
-export function SessionsEditor({ sessions }: { sessions: DraftSession[] }) {
+export function SessionsEditor({ sessions, focusField }: { sessions: DraftSession[]; focusField?: string }) {
   const t = useSessionsCopy();
   const locale = useLocale();
   const editor = useDraftSessions();
+  const setExpandedId = editor.setExpandedId;
+  useEffect(() => {
+    const session = sessions.find((item) => focusField?.startsWith(`session-${item.id}-`));
+    if (session) setExpandedId(session.id);
+  }, [focusField, sessions, setExpandedId]);
   const overlaps = overlappingSessionIds(sessions);
   const groups = groupDraftSessions(sessions, locale);
   const format = (value: string) => new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh", weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
   const invalidSessions = sessions.map((session, index) => ({ session, index, issues: getSessionIssues(session) })).filter((item) => item.issues.length > 0);
-  const focusField = (id: string, field: string) => {
+  const focusSessionField = (id: string, field: string) => {
     editor.setExpandedId(id);
     requestAnimationFrame(() => document.getElementById(`session-${id}-${field}`)?.focus());
   };
@@ -41,9 +47,9 @@ export function SessionsEditor({ sessions }: { sessions: DraftSession[] }) {
         </li>;
       })}</ol>
     </div>)}
-    <Button variant="secondary" size="compact" className="self-start" onClick={editor.add}>{t.add}</Button>
+    <Button id="draft-sessions" variant="secondary" size="compact" className="self-start" onClick={editor.add}>{t.add}</Button>
     {overlaps.size > 0 && <p className="text-body-sm text-warning">{t.overlapSummary}</p>}
-    {(sessions.length === 0 || invalidSessions.length > 0) && <section aria-labelledby="session-issues-title" className="border-t border-border pt-xl"><h3 id="session-issues-title" className="text-label-md">{t.errors}</h3><ul id="session-issues" className="mt-sm list-disc pl-xl text-body-sm text-danger">{sessions.length === 0 && <li>{t.missing}</li>}{invalidSessions.flatMap(({ session, index, issues }) => issues.map((issue) => <li key={`${session.id}-${issue.field}`}><button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => focusField(session.id, issue.field)}>{t.session} {index + 1} · {t[issue.field]}: {t[issue.key]}</button></li>))}</ul></section>}
+    {(sessions.length === 0 || invalidSessions.length > 0) && <section aria-labelledby="session-issues-title" className="border-t border-border pt-xl"><h3 id="session-issues-title" className="text-label-md">{t.errors}</h3><ul id="session-issues" className="mt-sm list-disc pl-xl text-body-sm text-danger">{sessions.length === 0 && <li>{t.missing}</li>}{invalidSessions.flatMap(({ session, index, issues }) => issues.map((issue) => <li key={`${session.id}-${issue.field}`}><button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => focusSessionField(session.id, issue.field)}>{t.session} {index + 1} · {t[issue.field]}: {t[issue.key]}</button></li>))}</ul></section>}
     <ConfirmDestructiveDialog isOpen={editor.deleteId !== null} onOpenChange={(open) => { if (!open) editor.setDeleteId(null); }} title={t.deleteTitle} confirmLabel={t.remove} pendingLabel={t.deleting} keepLabel={t.keep} onConfirm={editor.confirmDelete}><p className="text-body-md text-ink-muted">{t.deleteHint}</p></ConfirmDestructiveDialog>
   </section>;
 }

@@ -6,6 +6,7 @@ import { Container } from "@/components/layout/container";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { cn } from "@/lib/cn";
 import type { OrgEvent } from "@/types/organization";
+import { useReviewCopy } from "../event-creator/review-copy";
 
 /**
  * Status notices under the event header: a change waiting for review (`notice-review-pending`),
@@ -14,8 +15,10 @@ import type { OrgEvent } from "@/types/organization";
  */
 export function EventStatusNotices({ event }: { event: OrgEvent }) {
   const t = useTranslations("EventProfile.notice");
+  const review = useReviewCopy();
   const { describeDate, formatTime, formatTableDateTime } = useOrgFormatters();
   const notices: ReactNode[] = [];
+  if (event.state === "PENDING_APPROVAL") notices.push(<Notice key="initial-pending" tone="pending" title={review.pendingTitle}><p>{review.pendingBody}</p></Notice>);
 
   if (event.state === "REJECTED" && event.rejectionNote) {
     notices.push(
