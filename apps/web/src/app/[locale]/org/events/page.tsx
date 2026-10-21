@@ -1,17 +1,13 @@
-import { getTranslations } from "next-intl/server";
-import { OrgPageContainer, OrgPendingPanel } from "@/components/organization/org-page";
+import { EventListScreen } from "@/components/organization/event-list/event-list-screen";
 import { buildOrgPageMetadata } from "@/components/organization/org-page-metadata";
-import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildOrgPageMetadata("events");
 
-/** Event list, the default workspace page, is built in TASK 03. */
-export default async function Page() {
-  const locale = await resolvePageLocale();
-  const t = await getTranslations({ locale, namespace: "OrgPages" });
-  return (
-    <OrgPageContainer>
-      <OrgPendingPanel title={t("events")} />
-    </OrgPageContainer>
-  );
+// Membership is loaded by the client shell before this page mounts, so the server cannot
+// validate an instant navigation segment here (same boundary as the event profile).
+export const instant = false;
+
+/** Default workspace event ledger. */
+export default function Page() {
+  return <EventListScreen />;
 }

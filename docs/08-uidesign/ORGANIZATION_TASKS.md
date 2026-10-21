@@ -70,61 +70,61 @@
 
 ## TASK 03 - SCREEN DANH SÁCH SỰ KIỆN
 
-- [ ] **1. Tiêu đề và bộ lọc**
-  - [ ] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
-  - [ ] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
-  - [ ] Tìm theo tên sự kiện (đề xuất)
+- [x] **1. Tiêu đề và bộ lọc**
+  - [x] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
+  - [x] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
+  - [x] Tìm theo tên sự kiện (đề xuất)
 
-- [ ] **2. Danh sách theo việc cần làm**
-  - [ ] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
-  - [ ] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
-  - [ ] Nhóm "Nháp và chờ duyệt"
-  - [ ] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
+- [x] **2. Danh sách theo việc cần làm**
+  - [x] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
+  - [x] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
+  - [x] Nhóm "Nháp và chờ duyệt"
+  - [x] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
 
-- [ ] **3. Dòng sự kiện**
-  - [ ] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
-  - [ ] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
-  - [ ] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
-  - [ ] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
-  - [ ] Điện thoại: cột số xuống dưới tên sự kiện
+- [x] **3. Dòng sự kiện**
+  - [x] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
+  - [x] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
+  - [x] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
+  - [x] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
+  - [x] Điện thoại: cột số xuống dưới tên sự kiện
 
-- [ ] **4. Trạng thái rỗng**
-  - [ ] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
-  - [ ] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
+- [x] **4. Trạng thái rỗng**
+  - [x] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
+  - [x] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
 
 ---
 
 ## TASK 04 - SCREEN TẠO SỰ KIỆN BƯỚC 1 - THÔNG TIN
 
-- [ ] **1. Khung trình tạo sự kiện (dùng chung bước 1 đến 5)**
-  - [ ] Hàng bước: 1 Thông tin, 2 Suất diễn, 3 Sơ đồ và hạng vé, 4 Chính sách bán và hoàn vé, 5 Xem lại và gửi duyệt; điện thoại hiện "Bước 3/5 · Sơ đồ và hạng vé" và thanh tiến độ mảnh
-  - [ ] Biểu mẫu 720px bên trái; cột phải 4/12 "Xem trước trên trang người mua" dùng component phía người mua; điện thoại mở xem trước toàn màn hình
-  - [ ] Tự lưu nháp khi rời trường, dòng "Đã lưu nháp lúc 14:02"
-  - [ ] Quay lại bước trước không mất dữ liệu; nút "Tiếp tục" vô hiệu kèm danh sách lỗi khi bước hiện tại còn lỗi
+- [x] **1. Khung trình tạo sự kiện (dùng chung bước 1 đến 5)**
+  - [x] Hàng bước: 1 Thông tin, 2 Suất diễn, 3 Sơ đồ và hạng vé, 4 Chính sách bán và hoàn vé, 5 Xem lại và gửi duyệt; điện thoại hiện "Bước 3/5 · Sơ đồ và hạng vé" và thanh tiến độ mảnh
+  - [x] Biểu mẫu 720px bên trái; cột phải 4/12 "Xem trước trên trang người mua" dùng component phía người mua; điện thoại mở xem trước toàn màn hình
+  - [x] Tự lưu nháp khi rời trường, dòng "Đã lưu nháp lúc 14:02"
+  - [x] Quay lại bước trước không mất dữ liệu; nút "Tiếp tục" vô hiệu kèm danh sách lỗi khi bước hiện tại còn lỗi
 
-- [ ] **2. Thông tin sự kiện**
-  - [ ] Tên sự kiện (vi, en), danh mục
-  - [ ] Banner tải lên, khung cắt 16:9 đúng như phía người mua
-  - [ ] Mô tả chi tiết (vi, en) bằng trình soạn văn bản có định dạng
-  - [ ] Quy định sự kiện (vi, en)
-  - [ ] FAQ: thêm, sửa, xóa, sắp xếp câu hỏi và câu trả lời (vi, en)
+- [x] **2. Thông tin sự kiện**
+  - [x] Tên sự kiện (vi, en), danh mục
+  - [x] Banner tải lên, khung cắt 16:9 đúng như phía người mua
+  - [x] Mô tả chi tiết (vi, en) bằng trình soạn văn bản có định dạng
+  - [x] Quy định sự kiện (vi, en)
+  - [x] FAQ: thêm, sửa, xóa, sắp xếp câu hỏi và câu trả lời (vi, en)
 
-- [ ] **3. Địa điểm**
-  - [ ] Tên địa điểm, thành phố, địa chỉ (vi, en)
-  - [ ] Chọn vị trí trên bản đồ để lấy tọa độ
-  - [ ] Sức chứa tối đa của địa điểm, dùng làm ràng buộc cho tổng vé và sơ đồ ghế
+- [x] **3. Địa điểm**
+  - [x] Tên địa điểm, thành phố, địa chỉ (vi, en)
+  - [x] Chọn vị trí trên bản đồ để lấy tọa độ
+  - [x] Sức chứa tối đa của địa điểm, dùng làm ràng buộc cho tổng vé và sơ đồ ghế
 
 ---
 
 ## TASK 05 - SCREEN TẠO SỰ KIỆN BƯỚC 2 - SUẤT DIỄN
 
-- [ ] **1. Danh sách suất diễn**
-  - [ ] Thêm, sửa, xóa suất diễn: giờ bắt đầu, giờ kết thúc
-  - [ ] Giờ mở và đóng soát vé của từng suất, có giá trị mặc định theo giờ bắt đầu
-  - [ ] Trường ngày giờ ghi rõ múi giờ địa điểm ("Giờ Việt Nam, GMT+7")
-  - [ ] Validate: kết thúc sau bắt đầu, khung soát vé hợp lệ, cảnh báo suất trùng giờ
-  - [ ] Nhân bản suất diễn để tạo nhanh nhiều suất (đề xuất)
-  - [ ] Nhiều hơn 6 suất thì nhóm theo tháng
+- [x] **1. Danh sách suất diễn**
+  - [x] Thêm, sửa, xóa suất diễn: giờ bắt đầu, giờ kết thúc
+  - [x] Giờ mở và đóng soát vé của từng suất, có giá trị mặc định theo giờ bắt đầu
+  - [x] Trường ngày giờ ghi rõ múi giờ địa điểm ("Giờ Việt Nam, GMT+7")
+  - [x] Validate: kết thúc sau bắt đầu, khung soát vé hợp lệ, cảnh báo suất trùng giờ
+  - [x] Nhân bản suất diễn để tạo nhanh nhiều suất (đề xuất)
+  - [x] Nhiều hơn 6 suất thì nhóm theo tháng
 
 ---
 
