@@ -66,7 +66,7 @@ export function EventDetailScreen({
             <TicketClassList offers={offers} maxTicketsPerAccount={event.maxTicketsPerAccount} />
             <EventDescription html={event.descriptionHtml} />
             <EventRules rules={event.rules} />
-            <RefundPolicySection policy={event.refundPolicy} />
+            <RefundPolicySection />
             <EventFaqs faqs={event.faqs} />
             <VenueSection venue={event.venue} />
             <OrganizerSection organizer={event.organizer} />

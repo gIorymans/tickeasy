@@ -1,12 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { RefundPolicySummary } from "@/components/events/refund-policy-summary";
+import { RefundPolicyLink } from "@/components/events/refund-policy-link";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { ticketCancelPath } from "@/config/routes";
 import { useCancellationQuote, type CancellationView } from "@/hooks/use-cancellation-quote";
-import type { RefundPolicy } from "@/types/event-detail";
 
 /** The request button when the gateway allows it, otherwise why not (never a dead button). */
 function CancellationAction({ view, ticketId }: { view: CancellationView; ticketId: string }) {
@@ -44,16 +43,14 @@ function CancellationAction({ view, ticketId }: { view: CancellationView; ticket
 interface TicketCancellationSectionProps {
   ticketId: string;
   orderId: string;
-  /** Refund policy of the order (snapshot accepted at purchase). */
-  policy: RefundPolicy;
 }
 
 /**
- * "Chính sách hủy vé" of a ticket still usable: the order's policy, then "Yêu cầu hủy vé" when the
+ * "Chính sách hủy vé" of a ticket still usable: a link to the policy, then "Yêu cầu hủy vé" when the
  * gateway says the order can be cancelled now, or the reason it cannot (TASK 12; the request
  * itself is TASK 13).
  */
-export function TicketCancellationSection({ ticketId, orderId, policy }: TicketCancellationSectionProps) {
+export function TicketCancellationSection({ ticketId, orderId }: TicketCancellationSectionProps) {
   const t = useTranslations("TicketDetail.cancel");
   const view = useCancellationQuote(orderId);
 
@@ -63,10 +60,7 @@ export function TicketCancellationSection({ ticketId, orderId, policy }: TicketC
         {t("heading")}
       </h2>
       <div className="-mx-margin-mobile flex flex-col gap-lg bg-surface p-lg md:mx-0 md:p-xl">
-        <div className="flex max-w-reading-max flex-col gap-md">
-          <RefundPolicySummary policy={policy} />
-        </div>
-        {/* Same measure as the tiers above, so their rates and the rule end on one edge. */}
+        <RefundPolicyLink />
         <div className="h-px max-w-reading-max bg-border" aria-hidden />
         <CancellationAction view={view} ticketId={ticketId} />
       </div>
