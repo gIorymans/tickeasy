@@ -72,11 +72,17 @@
     "termsOfUse": "Điều khoản sử dụng",
     "privacyPolicy": "Chính sách dữ liệu cá nhân",
     "refundPolicy": "Chính sách hoàn vé chung",
-    "supportHeading": "Hỗ trợ",
+    "supportHeading": "Liên hệ",
     "supportEmail": "Email",
-    "supportPhone": "Điện thoại",
+    "supportPhone": "Hotline",
     "organizerHeading": "Dành cho ban tổ chức",
-    "becomeOrganizer": "Trở thành ban tổ chức"
+    "becomeOrganizer": "Trở thành ban tổ chức",
+    "supportAddress": "Văn phòng",
+    "appsHeading": "Ứng dụng Tickeasy",
+    "googlePlayCaption": "Tải nội dung trên",
+    "appStoreCaption": "Tải về trên",
+    "appComingSoon": "Sắp ra mắt",
+    "copyright": "© Tickeasy"
   },
   "BottomNav": {
     "label": "Điều hướng chính",
@@ -131,7 +137,7 @@
     "cancelTicket": "Yêu cầu hủy vé"
   },
   "Home": {
-    "searchHeading": "Tìm sự kiện",
+    "searchHeading": "Vé chính thức, đúng giá niêm yết",
     "searchTagline": "Hòa nhạc, sân khấu, thể thao, hội thảo và lễ hội trên khắp Việt Nam.",
     "keywordLabel": "Từ khóa",
     "keywordPlaceholder": "Tên sự kiện, nghệ sĩ, địa điểm",
@@ -140,8 +146,6 @@
     "citiesUnavailable": "Chưa tải được danh sách thành phố. Tải lại trang để chọn thành phố.",
     "searchSubmit": "Tìm sự kiện",
     "featuredHeading": "Sự kiện nổi bật",
-    "featuredPrevious": "Sự kiện nổi bật trước",
-    "featuredNext": "Sự kiện nổi bật tiếp theo",
     "featuredError": "Chưa tải được sự kiện nổi bật. Kiểm tra kết nối mạng rồi thử lại.",
     "categoriesHeading": "Danh mục",
     "categoriesError": "Chưa tải được danh mục. Kiểm tra kết nối mạng rồi thử lại.",
@@ -152,7 +156,10 @@
     "upcomingEmpty": "Chưa có sự kiện sắp diễn ra",
     "changeCity": "Đổi thành phố",
     "retry": "Thử lại",
-    "retrying": "Đang thử lại..."
+    "retrying": "Đang thử lại...",
+    "featuredPagination": "Vị trí trong dải sự kiện nổi bật",
+    "featuredGoTo": "Xem nhóm {index} trên {total}",
+    "promoLabel": "Quảng cáo"
   },
   "EventList": {
     "shownCount": "Đang hiển thị {shown} trên {total} sự kiện",
@@ -319,14 +326,6 @@
     "descriptionHeading": "Giới thiệu",
     "rulesHeading": "Quy định sự kiện",
     "refundHeading": "Chính sách hoàn vé",
-    "refundNone": "Không hoàn tiền khi bạn tự hủy vé.",
-    "refundColumnWhen": "Thời điểm yêu cầu hủy",
-    "refundColumnRate": "Tỷ lệ hoàn",
-    "refundTier": "{days, plural, other {Trước giờ diễn ít nhất # ngày}}",
-    "refundAfterLast": "{days, plural, other {Ít hơn # ngày trước giờ diễn}}",
-    "refundNoRefund": "Không hoàn",
-    "refundPaidBasis": "Tỷ lệ hoàn tính trên số tiền bạn thực trả cho vé.",
-    "refundCancelled": "Sự kiện hoặc suất diễn bị hủy: hoàn 100% số tiền đã thanh toán, áp dụng với mọi chính sách.",
     "faqHeading": "Câu hỏi thường gặp",
     "venueHeading": "Địa điểm",
     "mapOpen": "Mở bản đồ tương tác",
@@ -354,7 +353,10 @@
     "guestHint": "Bạn sẽ đăng nhập trước khi chọn vé.",
     "waitingRoomHint": "Sự kiện có phòng chờ ảo: bạn sẽ vào hàng chờ trước khi chọn vé.",
     "viewAllSessions": "{count, plural, other {Xem cả # suất diễn}}",
-    "goToSessions": "Chọn suất diễn"
+    "goToSessions": "Chọn suất diễn",
+    "refundSeeHere": "Xem tại đây",
+    "refundSeeHereContext": "chính sách hoàn vé",
+    "refundNewTab": "(mở trong thẻ mới)"
   },
   "OrgPages": {
     "events": "Sự kiện",
@@ -1368,7 +1370,6 @@
       "total": "Tổng thanh toán"
     },
     "refund": {
-      "fullPolicy": "Xem chính sách đầy đủ",
       "newTab": "(mở trong thẻ mới)"
     },
     "payment": {
@@ -1599,14 +1600,12 @@
     "card": {
       "openQr": "Mở mã QR",
       "openQrLabel": "Mở mã QR: {event}",
-      "ticketCount": "{count} vé",
-      "ticketsLabel": "Vé trong đơn",
-      "ticketNumber": "Vé {index}/{total}",
       "row": "Hàng {row}",
       "seat": "Ghế {number}",
       "qrOpensAt": "Mã QR mở lúc {time}, {date}",
       "checkedInAt": "Soát vé lúc {time}, {date}",
-      "viewTicket": "Xem vé"
+      "viewTicket": "Xem vé",
+      "ticketCode": "Mã vé"
     },
     "notice": {
       "timeChanged": "Ban tổ chức đã đổi giờ diễn từ {previous} sang {current}.",
@@ -1640,7 +1639,14 @@
       "walletUnavailable": "Trình duyệt này không lưu được vé trên thiết bị, nên vé sẽ không mở được khi mất mạng."
     },
     "loadMore": "Xem thêm",
-    "loadingMore": "Đang tải thêm..."
+    "loadingMore": "Đang tải thêm...",
+    "search": {
+      "label": "Tìm vé",
+      "placeholder": "Mã vé hoặc tên sự kiện",
+      "clear": "Xóa tìm kiếm",
+      "resultCount": "{count} vé khớp",
+      "noMatch": "Không có vé nào khớp với “{term}”"
+    }
   },
   "TicketDetail": {
     "back": "Vé của tôi",

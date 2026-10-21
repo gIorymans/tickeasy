@@ -72,11 +72,17 @@
     "termsOfUse": "Terms of use",
     "privacyPolicy": "Personal data policy",
     "refundPolicy": "General refund policy",
-    "supportHeading": "Support",
+    "supportHeading": "Contact",
     "supportEmail": "Email",
-    "supportPhone": "Phone",
+    "supportPhone": "Hotline",
     "organizerHeading": "For organizers",
-    "becomeOrganizer": "Become an organizer"
+    "becomeOrganizer": "Become an organizer",
+    "supportAddress": "Office",
+    "appsHeading": "Tickeasy app",
+    "googlePlayCaption": "Get it on",
+    "appStoreCaption": "Download on the",
+    "appComingSoon": "Coming soon",
+    "copyright": "© Tickeasy"
   },
   "BottomNav": {
     "label": "Main navigation",
@@ -131,7 +137,7 @@
     "cancelTicket": "Request cancellation"
   },
   "Home": {
-    "searchHeading": "Find events",
+    "searchHeading": "Official tickets at the listed price",
     "searchTagline": "Concerts, theatre, sports, conferences and festivals across Vietnam.",
     "keywordLabel": "Keyword",
     "keywordPlaceholder": "Event, artist or venue",
@@ -140,8 +146,6 @@
     "citiesUnavailable": "The city list could not be loaded. Reload the page to choose a city.",
     "searchSubmit": "Find events",
     "featuredHeading": "Featured events",
-    "featuredPrevious": "Previous featured events",
-    "featuredNext": "Next featured events",
     "featuredError": "Featured events could not be loaded. Check your connection and try again.",
     "categoriesHeading": "Categories",
     "categoriesError": "Categories could not be loaded. Check your connection and try again.",
@@ -152,7 +156,10 @@
     "upcomingEmpty": "No upcoming events yet",
     "changeCity": "Change city",
     "retry": "Try again",
-    "retrying": "Retrying..."
+    "retrying": "Retrying...",
+    "featuredPagination": "Position in featured events",
+    "featuredGoTo": "Show group {index} of {total}",
+    "promoLabel": "Advertisement"
   },
   "EventList": {
     "shownCount": "Showing {shown} of {total} events",
@@ -319,14 +326,6 @@
     "descriptionHeading": "About",
     "rulesHeading": "Event rules",
     "refundHeading": "Refund policy",
-    "refundNone": "No refund if you cancel your ticket.",
-    "refundColumnWhen": "When you ask to cancel",
-    "refundColumnRate": "Refund",
-    "refundTier": "{days, plural, one {At least # day before the show} other {At least # days before the show}}",
-    "refundAfterLast": "{days, plural, one {Less than # day before the show} other {Less than # days before the show}}",
-    "refundNoRefund": "No refund",
-    "refundPaidBasis": "The refund rate applies to the amount you actually paid for the ticket.",
-    "refundCancelled": "If the event or a session is cancelled, you get a 100% refund of the amount paid, whatever the policy.",
     "faqHeading": "Frequently asked questions",
     "venueHeading": "Venue",
     "mapOpen": "Open interactive map",
@@ -354,7 +353,10 @@
     "guestHint": "You will sign in before choosing tickets.",
     "waitingRoomHint": "This event uses a virtual waiting room: you will join the queue before choosing tickets.",
     "viewAllSessions": "{count, plural, other {View all # sessions}}",
-    "goToSessions": "Pick a session"
+    "goToSessions": "Pick a session",
+    "refundSeeHere": "See here",
+    "refundSeeHereContext": "refund policy",
+    "refundNewTab": "(opens in a new tab)"
   },
   "OrgPages": {
     "events": "Events",
@@ -1368,7 +1370,6 @@
       "total": "Total"
     },
     "refund": {
-      "fullPolicy": "See the full policy",
       "newTab": "(opens in a new tab)"
     },
     "payment": {
@@ -1599,14 +1600,12 @@
     "card": {
       "openQr": "Open QR code",
       "openQrLabel": "Open QR code: {event}",
-      "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
-      "ticketsLabel": "Tickets in this order",
-      "ticketNumber": "Ticket {index}/{total}",
       "row": "Row {row}",
       "seat": "Seat {number}",
       "qrOpensAt": "QR code opens at {time}, {date}",
       "checkedInAt": "Checked in at {time}, {date}",
-      "viewTicket": "View ticket"
+      "viewTicket": "View ticket",
+      "ticketCode": "Ticket code"
     },
     "notice": {
       "timeChanged": "The organizer moved the session from {previous} to {current}.",
@@ -1640,7 +1639,14 @@
       "walletUnavailable": "This browser cannot save tickets on the device, so they will not open without a connection."
     },
     "loadMore": "Show more",
-    "loadingMore": "Loading more..."
+    "loadingMore": "Loading more...",
+    "search": {
+      "label": "Find a ticket",
+      "placeholder": "Ticket code or event name",
+      "clear": "Clear search",
+      "resultCount": "{count, plural, one {# matching ticket} other {# matching tickets}}",
+      "noMatch": "No tickets match “{term}”"
+    }
   },
   "TicketDetail": {
     "back": "My tickets",
