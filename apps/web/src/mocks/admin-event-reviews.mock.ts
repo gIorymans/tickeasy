@@ -1,6 +1,7 @@
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
+  EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
   EventReviewSortKey,
@@ -867,11 +868,184 @@ export function mockListEventReviews(
   };
 }
 
-/** Reads a single event review row by ID. */
-export function mockGetEventReview(id: string): ApiResponse<EventReviewRowDto | null> {
+export function buildEventReviewDetail(row: EventReviewRowDto): EventReviewDetailDto {
+  const isLockedOrg = row.organizer_id === "org-007" && row.id === "6712a107b2c3d4e5f6000007";
+  const startMs = new Date(row.nearest_performance_at).getTime();
+
+  const sessions = Array.from({ length: Math.min(row.session_count, 5) }, (_, idx) => {
+    const sessionStart = new Date(startMs + idx * 86_400_000);
+    const sessionEnd = new Date(sessionStart.getTime() + 3 * 3_600_000);
+    const checkInStart = new Date(sessionStart.getTime() - 90 * 60_000);
+    const checkInEnd = new Date(sessionEnd.getTime() - 30 * 60_000);
+    return {
+      id: `${row.id}-s${idx + 1}`,
+      session_no: idx + 1,
+      starts_at: sessionStart.toISOString(),
+      ends_at: sessionEnd.toISOString(),
+      check_in_starts_at: checkInStart.toISOString(),
+      check_in_ends_at: checkInEnd.toISOString(),
+      status: "SCHEDULED" as const,
+    };
+  });
+
+  const midPrice = Math.round((row.min_price + row.max_price) / 2);
+  const ticket_classes = [
+    {
+      id: `${row.id}-tc-vip`,
+      name: "Vé VIP (Có ghế)",
+      seat_type: "NUMBERED" as const,
+      zone_name: "Khu vực VIP",
+      price: row.max_price,
+      total_quantity: Math.max(50, Math.round(row.total_capacity * 0.15)),
+      max_per_order: 4,
+      sale_start_at: row.sale_start_at ?? row.submitted_at,
+      sale_end_at: row.nearest_performance_at,
+      early_bird: row.sale_start_at
+        ? {
+            price: Math.round(row.max_price * 0.85),
+            ends_at: new Date(new Date(row.sale_start_at).getTime() + 3 * 86_400_000).toISOString(),
+            remaining_quantity: 45,
+          }
+        : null,
+      group_discount: null,
+    },
+    {
+      id: `${row.id}-tc-std`,
+      name: "Vé Khán Đài A",
+      seat_type: "NUMBERED" as const,
+      zone_name: "Khán đài A",
+      price: midPrice,
+      total_quantity: Math.max(100, Math.round(row.total_capacity * 0.35)),
+      max_per_order: 6,
+      sale_start_at: row.sale_start_at ?? row.submitted_at,
+      sale_end_at: row.nearest_performance_at,
+      early_bird: null,
+      group_discount: {
+        min_quantity: 4,
+        discount_type: "PERCENTAGE" as const,
+        discount_value: 10,
+      },
+    },
+    {
+      id: `${row.id}-tc-ga`,
+      name: "Vé Phổ Thông (GA Tự Do)",
+      seat_type: "GA" as const,
+      zone_name: "Khu vực Sân đứng",
+      price: row.min_price,
+      total_quantity: Math.max(150, Math.round(row.total_capacity * 0.5)),
+      max_per_order: 10,
+      sale_start_at: row.sale_start_at ?? row.submitted_at,
+      sale_end_at: row.nearest_performance_at,
+      early_bird: null,
+      group_discount: null,
+    },
+  ];
+
+  const seat_map = {
+    id: `sm-${row.id}`,
+    name: "Sơ đồ bố trí khán đài & sân khấu",
+    thumbnail_url: "/mocks/events/seat-map-standard.png",
+    total_seats: row.total_capacity,
+    zones: [
+      { id: "z-vip", name: "Khu vực VIP", capacity: Math.round(row.total_capacity * 0.15), color: "#1E4FC2" },
+      { id: "z-std", name: "Khán đài A", capacity: Math.round(row.total_capacity * 0.35), color: "#157347" },
+      { id: "z-ga", name: "Sân đứng GA", capacity: Math.round(row.total_capacity * 0.5), color: "#4A4F5A" },
+    ],
+  };
+
+  const isExceededRefund = row.id === "6712a106b2c3d4e5f6000006";
+  const refund_policy =
+    row.id === "6712a104b2c3d4e5f6000004"
+      ? ({ type: "NO_REFUND" as const })
+      : ({
+          type: "TIME_BASED" as const,
+          tiers: isExceededRefund
+            ? [
+                { min_days_before: 20, refund_percent: 90 },
+                { min_days_before: 10, refund_percent: 60 },
+                { min_days_before: 3, refund_percent: 30 },
+              ]
+            : [
+                { min_days_before: 15, refund_percent: 80 },
+                { min_days_before: 7, refund_percent: 50 },
+                { min_days_before: 3, refund_percent: 20 },
+              ],
+        });
+
+  const vouchers = [
+    {
+      code: "CHAOMUAHE",
+      discount_type: "PERCENTAGE" as const,
+      discount_value: 10,
+      min_order_value: 500000,
+      usage_limit: 300,
+    },
+    {
+      code: "TICKEASY50K",
+      discount_type: "FIXED_AMOUNT" as const,
+      discount_value: 50000,
+      min_order_value: 400000,
+      usage_limit: 150,
+    },
+  ];
+
+  const fee_rate = {
+    rate_percent: 5,
+    source: (row.organizer_id === "org-001" ? "ORGANIZER" : "DEFAULT") as
+      | "EVENT"
+      | "ORGANIZER"
+      | "DEFAULT",
+  };
+
+  return {
+    ...row,
+    organizer_status: isLockedOrg ? "LOCKED" : "ACTIVE",
+    description_html: `
+      <p>Sự kiện <strong>${row.event_name}</strong> là một trong những chương trình nghệ thuật trọng điểm của năm 2026 do <em>${row.organizer_name}</em> tổ chức.</p>
+      <p>Chương trình được đầu tư dàn dựng công phu với hệ thống âm thanh, ánh sáng hàng đầu tại ${row.venue_name}, hứa hẹn mang đến trải nghiệm thưởng thức trọn vẹn và bùng nổ cảm xúc cho khán giả.</p>
+      <h3>Nội dung nổi bật</h3>
+      <ul>
+        <li>Không gian nghệ thuật sống động và trang thiết bị hiện đại.</li>
+        <li>Sự góp mặt của các nghệ sĩ và chuyên gia uy tín trong ngành.</li>
+        <li>Khu vực check-in độc đáo cùng quà lưu niệm đặc biệt cho vé VIP.</li>
+      </ul>
+    `.trim(),
+    rules_text: `1. Khán giả xuất trình vé điện tử có mã QR động trên ứng dụng Tickeasy khi soát vé.
+2. Không mang theo chất cháy nổ, đồ uống có cồn ngoài địa điểm và vũ khí nguy hiểm.
+3. Không quay phim, chụp ảnh với thiết bị chuyên dụng hoặc phát trực tiếp khi chưa có sự đồng ý của BTC.
+4. Trẻ em dưới 6 tuổi cần có người giám hộ đi kèm.
+5. Ban tổ chức có quyền từ chối khán giả có hành vi quấy rối trật tự chung.`,
+    faqs: [
+      {
+        question: "Vé đã mua có thể hoàn trả lại được không?",
+        answer:
+          "Chính sách hoàn vé được áp dụng theo các mốc thời gian quy định của sự kiện. Quý khách vui lòng kiểm tra mục Chính sách hoàn vé trước khi thanh toán.",
+      },
+      {
+        question: "Tôi có thể chuyển nhượng vé cho bạn bè không?",
+        answer:
+          "Vé điện tử có thể được chuyển nhượng chính thức thông qua tính năng Chuyển vé trong ứng dụng Tickeasy trước giờ diễn ít nhất 2 tiếng.",
+      },
+      {
+        question: "Thời gian mở cửa đón khách là khi nào?",
+        answer:
+          "Cửa đón khách và quầy soát vé sẽ mở trước giờ biểu diễn 90 phút để khán giả ổn định chỗ ngồi.",
+      },
+    ],
+    sessions,
+    ticket_classes,
+    seat_map,
+    refund_policy,
+    vouchers,
+    fee_rate,
+  };
+}
+
+/** Reads a single event review detail by ID. */
+export function mockGetEventReview(id: string): ApiResponse<EventReviewDetailDto | null> {
   assertMockSession();
   const row = eventReviewsStore.find((item) => item.id === id) ?? null;
-  return { data: row, meta: {} };
+  return { data: row ? buildEventReviewDetail(row) : null, meta: {} };
 }
 
 /** Handles review decisions (claim, release, approve, reject). */

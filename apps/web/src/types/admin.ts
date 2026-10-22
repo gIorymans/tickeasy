@@ -336,3 +336,82 @@ export interface EventReviewListMeta {
   counts_by_status: Record<EventReviewStatus, number>;
 }
 
+export interface EventReviewSessionDto {
+  id: string;
+  session_no: number;
+  starts_at: string;
+  ends_at: string;
+  check_in_starts_at?: string;
+  check_in_ends_at?: string;
+  status: "SCHEDULED" | "CANCELLED" | "COMPLETED";
+}
+
+export interface EventReviewTicketClassDto {
+  id: string;
+  name: string;
+  seat_type: "NUMBERED" | "GA";
+  zone_name?: string;
+  price: number;
+  total_quantity: number;
+  max_per_order: number;
+  sale_start_at: string;
+  sale_end_at: string;
+  early_bird?: {
+    price: number;
+    ends_at: string | null;
+    remaining_quantity: number | null;
+  } | null;
+  group_discount?: {
+    min_quantity: number;
+    discount_type: "PERCENTAGE" | "FIXED_AMOUNT";
+    discount_value: number;
+  } | null;
+}
+
+export interface EventReviewSeatMapZoneDto {
+  id: string;
+  name: string;
+  capacity: number;
+  color?: string;
+}
+
+export interface EventReviewSeatMapDto {
+  id: string;
+  name: string;
+  thumbnail_url?: string;
+  total_seats: number;
+  zones: EventReviewSeatMapZoneDto[];
+}
+
+export type EventReviewRefundPolicyDto =
+  | { type: "NO_REFUND" }
+  | { type: "TIME_BASED"; tiers: { min_days_before: number; refund_percent: number }[] };
+
+export interface EventReviewVoucherDto {
+  code: string;
+  discount_type: "PERCENTAGE" | "FIXED_AMOUNT";
+  discount_value: number;
+  min_order_value?: number;
+  usage_limit?: number;
+}
+
+export interface EventReviewFeeRateDto {
+  rate_percent: number;
+  source: "EVENT" | "ORGANIZER" | "DEFAULT";
+}
+
+/** Full event review detail payload (TASK 08 / TASK 09). */
+export interface EventReviewDetailDto extends EventReviewRowDto {
+  organizer_status: "ACTIVE" | "LOCKED" | "PENDING";
+  description_html: string;
+  rules_text: string;
+  faqs: { question: string; answer: string }[];
+  sessions: EventReviewSessionDto[];
+  ticket_classes: EventReviewTicketClassDto[];
+  seat_map: EventReviewSeatMapDto | null;
+  refund_policy: EventReviewRefundPolicyDto;
+  vouchers: EventReviewVoucherDto[];
+  fee_rate: EventReviewFeeRateDto;
+}
+
+

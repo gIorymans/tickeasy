@@ -1926,5 +1926,136 @@
       "assignee": "Người xử lý",
       "status": "Trạng thái"
     }
+  },
+  "AdminEventReviewDetail": {
+    "backToQueue": "Về hàng đợi duyệt sự kiện",
+    "loading": "Đang tải chi tiết sự kiện...",
+    "errorLoading": "Chưa tải được thông tin sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorNotFound": "Không tìm thấy sự kiện cần duyệt.",
+    "submittedAtPrefix": "Gửi lúc",
+    "nearestPerformancePrefix": "Suất gần nhất",
+    "salePeriodPrefix": "Thời gian bán vé",
+    "organizerLabel": "Ban tổ chức",
+    "lockedOrganizerWarning": "Cảnh báo: Tổ chức này hiện đang bị tạm khóa. Bạn không thể duyệt sự kiện mới của tổ chức này.",
+    "lockedOrganizerDisabledReason": "Tổ chức đang bị tạm khóa",
+    "sections": {
+      "general": "Thông tin sự kiện",
+      "sessions": "Lịch suất diễn",
+      "ticketClasses": "Hạng vé và bảng giá",
+      "seatMap": "Sơ đồ ghế (chỉ xem)",
+      "refundPolicy": "Chính sách hoàn vé",
+      "promotions": "Ưu đãi do BTC cấu hình",
+      "feeRate": "Tỷ lệ phí nền tảng",
+      "auditLog": "Nhật ký thao tác"
+    },
+    "general": {
+      "category": "Danh mục",
+      "venue": "Địa điểm",
+      "city": "Thành phố",
+      "address": "Địa chỉ chi tiết",
+      "totalCapacity": "Tổng sức chứa",
+      "saleStartsAt": "Bắt đầu bán vé",
+      "saleEndsAt": "Kết thúc bán vé",
+      "description": "Mô tả sự kiện",
+      "rules": "Quy định tham gia",
+      "faqs": "Câu hỏi thường gặp (FAQ)"
+    },
+    "sessions": {
+      "sessionNo": "Suất {no}",
+      "startsAt": "Bắt đầu",
+      "endsAt": "Kết thúc",
+      "checkIn": "Giờ soát vé",
+      "status": "Trạng thái"
+    },
+    "ticketClasses": {
+      "name": "Tên hạng vé",
+      "seatType": "Loại chỗ",
+      "seatTypeNumbered": "Có số ghế",
+      "seatTypeGa": "Tự do (GA)",
+      "zone": "Phân khu",
+      "price": "Giá niêm yết",
+      "quantity": "Số lượng vé",
+      "maxPerOrder": "Tối đa / đơn",
+      "salePeriod": "Thời gian bán",
+      "earlyBird": "Giá Early Bird: {price} (còn {remaining} vé)",
+      "groupDiscount": "Giảm {value}% khi mua từ {min} vé"
+    },
+    "seatMap": {
+      "title": "Sơ đồ phân khu chỗ ngồi",
+      "noMap": "Sự kiện sử dụng vé tự do (GA), không cấu hình sơ đồ ghế.",
+      "zoneName": "Phân khu",
+      "capacity": "Sức chứa"
+    },
+    "refundPolicy": {
+      "noRefund": "Sự kiện này không áp dụng chính sách hoàn trả vé.",
+      "timeBased": "Hoàn tiền theo mốc thời gian trước sự kiện:",
+      "daysBefore": "Trước ít nhất {days} ngày",
+      "refundPercent": "Hoàn {percent}% giá vé",
+      "warningExceeded": "Cảnh báo: Tỷ lệ hoàn vé {percent}% vượt mức hoàn tối đa của hệ thống ({maxPercent}%)."
+    },
+    "promotions": {
+      "noPromotions": "Ban tổ chức không cấu hình ưu đãi hay mã giảm giá cho sự kiện này.",
+      "earlyBirdTitle": "Ưu đãi mua sớm (Early Bird)",
+      "groupTitle": "Ưu đãi mua nhóm (Group Discount)",
+      "vouchersTitle": "Mã giảm giá do BTC tài trợ",
+      "voucherCode": "Mã {code}",
+      "discountPercent": "Giảm {value}%",
+      "discountAmount": "Giảm {value} ₫",
+      "minOrder": "Đơn từ {value} ₫",
+      "usageLimit": "Giới hạn {limit} lượt"
+    },
+    "feeRate": {
+      "title": "Tỷ lệ phí sàn áp dụng",
+      "rate": "{rate}%",
+      "source": "Nguồn áp dụng: {source}",
+      "sourceEvent": "Tỷ lệ riêng theo sự kiện",
+      "sourceOrganizer": "Tỷ lệ riêng theo ban tổ chức",
+      "sourceDefault": "Mức chuẩn toàn nền tảng",
+      "note": "Tỷ lệ phí này sẽ được chốt cố định cho toàn bộ vé bán ra của sự kiện ngay khi bạn bấm Duyệt."
+    },
+    "criteria": {
+      "content": "Thông tin sự kiện, nội dung mô tả và hình ảnh banner rõ ràng, hợp pháp, không vi phạm tiêu chuẩn cộng đồng.",
+      "sessions": "Lịch suất diễn, thời gian mở/kết thúc bán vé và các hạng vé, giá vé, số lượng ghế được cấu hình hợp lệ.",
+      "refund": "Chính sách hoàn vé tuân thủ đúng quy định sàn (tỷ lệ hoàn không vượt mức trần {maxRefundPercent}%).",
+      "organizer": "Ban tổ chức có tư cách hợp lệ, tài khoản nhận tiền đã xác minh, không trong tình trạng vi phạm hoặc mạo danh."
+    },
+    "supplement": {
+      "title": "Yêu cầu ban tổ chức bổ sung thông tin",
+      "groups": {
+        "content": "Thông tin & Nội dung sự kiện",
+        "schedule": "Lịch suất diễn & Soát vé",
+        "ticket": "Hạng vé & Cấu hình giá",
+        "refund": "Chính sách hoàn vé & Điều khoản"
+      },
+      "fields": {
+        "banner": "Hình ảnh banner sự kiện",
+        "description": "Nội dung mô tả sự kiện",
+        "rules": "Quy định tham gia",
+        "venue": "Địa điểm & Sức chứa",
+        "sessionTime": "Thời gian suất diễn",
+        "checkInTime": "Thời gian mở/đóng soát vé",
+        "ticketPrice": "Mức giá niêm yết vé",
+        "ticketQuota": "Giới hạn vé mỗi đơn hàng",
+        "refundTiers": "Tỷ lệ và mốc thời gian hoàn vé"
+      }
+    },
+    "rejection": {
+      "title": "Từ chối sự kiện \"{name}\"?",
+      "consequence1": "Sự kiện sẽ chuyển sang trạng thái Từ chối và không thể mở bán vé trên sàn.",
+      "consequence2": "Ban tổ chức sẽ nhận được thông báo qua email kèm lý do từ chối chính thức.",
+      "reasons": {
+        "violateContent": "Nội dung, tiêu đề hoặc hình ảnh vi phạm pháp luật / thuần phong mỹ tục",
+        "invalidLicense": "Địa điểm hoặc sự kiện chưa có giấy phép biểu diễn / PCCC hợp lệ",
+        "pricingMismatch": "Cấu hình giá vé hoặc sức chứa không hợp lý / vượt quá quy định",
+        "policyViolation": "Chính sách hoàn vé hoặc điều khoản mua vé vi phạm quy định sàn",
+        "organizerRisk": "Ban tổ chức có dấu hiệu gian lận hoặc đang bị xử lý vi phạm",
+        "other": "Lý do khác (không thể khắc phục)"
+      }
+    },
+    "successApproved": "Sự kiện đã được duyệt thành công. Tỷ lệ phí {rate}% đã được chốt cho toàn bộ vé của sự kiện.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức.",
+    "successRejected": "Sự kiện đã bị từ chối.",
+    "successReleased": "Đã trả sự kiện về hàng đợi.",
+    "successClaimed": "Đã nhận xử lý sự kiện."
   }
 }
