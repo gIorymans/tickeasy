@@ -3,7 +3,7 @@ import { emptyEventDraft } from "@/lib/organization/event-draft";
 import type { OrgEventDto } from "@/types/organization";
 import { CITIES } from "./catalog.mock";
 
-interface ReviewRecord { event: OrgEventDto; values: EventDraftValues | null; deleted: boolean; assigned: boolean; submittedAt: string | null }
+interface ReviewRecord { event: OrgEventDto; values: EventDraftValues | null; deleted: boolean; assigned: boolean; submittedAt: string | null; changeValues?: EventDraftValues }
 const STORAGE_KEY = "tickeasy-org-event-reviews-v1";
 
 /** Browser-only mock mutations survive navigation and refresh, like the draft adapter. */
@@ -13,9 +13,9 @@ export function readReviewRecords(): Record<string, ReviewRecord> {
 }
 
 /** Store one mock lifecycle transition atomically; storage errors remain visible to the caller. */
-export function writeReviewRecord(event: OrgEventDto, values: EventDraftValues | null, deleted = false, assignCreator = false) {
+export function writeReviewRecord(event: OrgEventDto, values: EventDraftValues | null, deleted = false, assignCreator = false, changeValues?: EventDraftValues) {
   const records = readReviewRecords();
-  records[event.id] = { event, values, deleted, assigned: records[event.id]?.assigned ?? assignCreator, submittedAt: event.status === "PENDING_APPROVAL" ? new Date().toISOString() : null };
+  records[event.id] = { event, values, deleted, assigned: records[event.id]?.assigned ?? assignCreator, submittedAt: event.status === "PENDING_APPROVAL" ? new Date().toISOString() : null, changeValues: changeValues ?? records[event.id]?.changeValues };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
 
