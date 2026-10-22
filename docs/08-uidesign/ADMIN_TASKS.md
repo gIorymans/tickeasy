@@ -197,22 +197,22 @@
 
 ## TASK 09 - SCREEN DUYỆT THAY ĐỔI QUAN TRỌNG
 
-- [ ] **1. So sánh thay đổi**
+- [X] **1. So sánh thay đổi**
 
-  - [ ] Hai cột "Đang hiển thị" và "Đề xuất"; chỉ đánh dấu các trường thuộc nhóm phải duyệt lại: tên, địa điểm, lịch suất diễn, hủy suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
-  - [ ] Lý do thay đổi BTC đã nhập
-  - [ ] Số liệu ảnh hưởng: số vé đã bán của suất hoặc hạng vé bị thay đổi
-  - [ ] Ghi rõ "Phiên bản đang hiển thị vẫn bán bình thường trong lúc chờ duyệt"
-  - [ ] Ghi rõ tỷ lệ phí đã chốt không đổi
-- [ ] **2. Panel quyết định**
+  - [X] Hai cột "Đang hiển thị" và "Đề xuất"; chỉ đánh dấu các trường thuộc nhóm phải duyệt lại: tên, địa điểm, lịch suất diễn, hủy suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
+  - [X] Lý do thay đổi BTC đã nhập
+  - [X] Số liệu ảnh hưởng: số vé đã bán của suất hoặc hạng vé bị thay đổi
+  - [X] Ghi rõ "Phiên bản đang hiển thị vẫn bán bình thường trong lúc chờ duyệt"
+  - [X] Ghi rõ tỷ lệ phí đã chốt không đổi
+- [X] **2. Panel quyết định**
 
-  - [ ] Duyệt: phiên bản mới thay thế phiên bản cũ; nêu số người có vé sẽ nhận thông báo thay đổi (đề xuất)
-  - [ ] Từ chối: ghi chú lý do bắt buộc, phiên bản đang hiển thị giữ nguyên
-- [ ] **3. Tra cứu sự kiện và gỡ nội dung vi phạm**
+  - [X] Duyệt: phiên bản mới thay thế phiên bản cũ; nêu số người có vé sẽ nhận thông báo thay đổi (đề xuất)
+  - [X] Từ chối: ghi chú lý do bắt buộc, phiên bản đang hiển thị giữ nguyên
+- [X] **3. Tra cứu sự kiện và gỡ nội dung vi phạm**
 
-  - [ ] Trang chi tiết sự kiện chỉ đọc, mở từ tìm kiếm toàn cục và trang tổ chức: trạng thái, tạm dừng bán, tỷ lệ phí đã chốt, lịch sử duyệt
-  - [ ] Gỡ mô tả hoặc banner vi phạm: hộp thoại xác nhận, lý do bắt buộc, ghi nhật ký
-  - [ ] Không có thao tác sửa, tạm dừng hay hủy sự kiện thay BTC
+  - [X] Trang chi tiết sự kiện chỉ đọc, mở từ tìm kiếm toàn cục và trang tổ chức: trạng thái, tạm dừng bán, tỷ lệ phí đã chốt, lịch sử duyệt
+  - [X] Gỡ mô tả hoặc banner vi phạm: hộp thoại xác nhận, lý do bắt buộc, ghi nhật ký
+  - [X] Không có thao tác sửa, tạm dừng hay hủy sự kiện thay BTC
 
 ---
 

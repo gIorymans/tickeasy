@@ -1,11 +1,14 @@
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
+  ContentViolationDto,
+  EventImpactSummaryDto,
   EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
   EventReviewSortKey,
   EventReviewStatus,
+  EventVersionSnapshotDto,
 } from "@/types/admin";
 import {
   appendMockAuditEntry,
@@ -21,6 +24,15 @@ const THIRD_ADMIN = { account_id: "f83b2a19-4e6c-4b72-9d3a-5f1e8c0b2d71", name: 
 const NOW_MS = Date.now();
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+
+// Map storing content violations for events
+const EVENT_VIOLATIONS = new Map<
+  string,
+  {
+    banner?: ContentViolationDto;
+    description?: ContentViolationDto;
+  }
+>();
 
 function iso(ms: number): string {
   return new Date(ms).toISOString();
@@ -997,9 +1009,91 @@ export function buildEventReviewDetail(row: EventReviewRowDto): EventReviewDetai
       | "DEFAULT",
   };
 
+  const violations = EVENT_VIOLATIONS.get(row.id);
+
+  // If this is an IMPORTANT_CHANGE review, construct the current live version and impact summary
+  const isImportantChange = row.review_type === "IMPORTANT_CHANGE";
+  const current_version: EventVersionSnapshotDto | undefined = isImportantChange
+    ? {
+        event_name:
+          row.id === "6712a112b2c3d4e5f6000012"
+            ? "Ha Noi Rock City Vol.12 - Đêm Nhạc Rock Mùa Thu"
+            : row.event_name.replace(/ - Tăng Suất & Mở Rộng Vé|: Giao Hưởng Bốn Mùa/g, ""),
+        venue_name:
+          row.id === "6712a113b2c3d4e5f6000013"
+            ? "Trung tâm Hội nghị Ariyana Đà Nẵng"
+            : row.venue_name,
+        city_name: row.city_name,
+        sessions: sessions.slice(0, Math.max(1, sessions.length - 1)),
+        ticket_classes: ticket_classes
+          .filter((tc) => tc.id !== `${row.id}-tc-fanzone`)
+          .map((tc) =>
+            tc.id === `${row.id}-tc-vip`
+              ? {
+                  ...tc,
+                  price: Math.max(100000, tc.price - 300000),
+                  total_quantity: Math.max(50, tc.total_quantity - 300),
+                }
+              : tc,
+          ),
+        refund_policy:
+          row.id === "6712a114b2c3d4e5f6000014"
+            ? ({ type: "NO_REFUND" as const })
+            : refund_policy,
+        banner_url: row.banner_url ?? "/mocks/events/dem-nhac-trinh-cong-son-2026.jpg",
+        description_html: `
+          <p>Sự kiện <strong>${row.event_name}</strong> phiên bản đang hiển thị trên sàn Tickeasy.</p>
+          <p>Ban tổ chức đang mở bán vé bình thường trong thời gian chờ duyệt các đề xuất thay đổi mới.</p>
+        `.trim(),
+      }
+    : undefined;
+
+  // Enhance ticket classes for proposal if important change (e.g. added fan zone ticket class)
+  const proposalTicketClasses = isImportantChange
+    ? [
+        ...ticket_classes,
+        {
+          id: `${row.id}-tc-fanzone`,
+          name: "Vé Fan Zone Cận Sân Khấu (Mới)",
+          seat_type: "GA" as const,
+          zone_name: "Khu vực Sân đứng Fan Zone",
+          price: row.max_price + 300000,
+          total_quantity: 200,
+          max_per_order: 2,
+          sale_start_at: row.sale_start_at ?? row.submitted_at,
+          sale_end_at: row.nearest_performance_at,
+          early_bird: null,
+          group_discount: null,
+        },
+      ]
+    : ticket_classes;
+
+  const impact_summary: EventImpactSummaryDto | undefined = isImportantChange
+    ? {
+        total_tickets_sold: 4650,
+        affected_sessions: [
+          {
+            session_id: `${row.id}-s1`,
+            session_no: 1,
+            tickets_sold: 4650,
+            change_description: "Suất diễn đang mở bán, người mua đã nhận vé cho lịch trình ban đầu",
+          },
+        ],
+        affected_ticket_classes: [
+          {
+            ticket_class_id: `${row.id}-tc-vip`,
+            name: "Vé VIP (Có ghế)",
+            tickets_sold: 350,
+            change_description: "Đã bán 350 vé trước khi đề xuất tăng giá và phát hành thêm 300 vé",
+          },
+        ],
+      }
+    : undefined;
+
   return {
     ...row,
     organizer_status: isLockedOrg ? "LOCKED" : "ACTIVE",
+    is_sales_paused: row.id === "6712a125b2c3d4e5f6000025",
     description_html: `
       <p>Sự kiện <strong>${row.event_name}</strong> là một trong những chương trình nghệ thuật trọng điểm của năm 2026 do <em>${row.organizer_name}</em> tổ chức.</p>
       <p>Chương trình được đầu tư dàn dựng công phu với hệ thống âm thanh, ánh sáng hàng đầu tại ${row.venue_name}, hứa hẹn mang đến trải nghiệm thưởng thức trọn vẹn và bùng nổ cảm xúc cho khán giả.</p>
@@ -1033,11 +1127,22 @@ export function buildEventReviewDetail(row: EventReviewRowDto): EventReviewDetai
       },
     ],
     sessions,
-    ticket_classes,
+    ticket_classes: proposalTicketClasses,
     seat_map,
     refund_policy,
     vouchers,
     fee_rate,
+
+    // IMPORTANT_CHANGE properties
+    change_reason:
+      row.change_summary ??
+      "Do nhu cầu khán giả tăng cao và điều chỉnh kỹ thuật sân khấu, Ban tổ chức đề xuất cập nhật các nội dung trên.",
+    impact_summary,
+    current_version,
+
+    // Risk control / violations
+    banner_violation: violations?.banner,
+    description_violation: violations?.description,
   };
 }
 
@@ -1056,6 +1161,8 @@ export function mockDecideEventReview(id: string, decision: ApplicationDecision)
     throw new Error(`Event review ${id} not found.`);
   }
 
+  const isChange = target.review_type === "IMPORTANT_CHANGE";
+
   if (decision.kind === "claim") {
     target.assignee = MOCK_CURRENT_ADMIN;
     appendMockAuditEntry(id, "CLAIM", "Admin nhận xử lý sự kiện");
@@ -1065,12 +1172,68 @@ export function mockDecideEventReview(id: string, decision: ApplicationDecision)
   } else if (decision.kind === "approve") {
     target.status = "APPROVED";
     target.assignee = MOCK_CURRENT_ADMIN;
-    appendMockAuditEntry(id, "APPROVE", "Duyệt sự kiện");
+    if (isChange) {
+      appendMockAuditEntry(
+        id,
+        "Duyệt thay đổi quan trọng",
+        "Phiên bản mới đã thay thế phiên bản cũ trên hệ thống. Đã gửi thông báo thay đổi tới toàn bộ người mua vé.",
+      );
+    } else {
+      appendMockAuditEntry(id, "APPROVE", "Duyệt sự kiện mới");
+    }
   } else if (decision.kind === "reject") {
     target.status = "REJECTED";
     target.assignee = MOCK_CURRENT_ADMIN;
-    appendMockAuditEntry(id, "REJECT", decision.note ?? "Từ chối sự kiện");
+    if (isChange) {
+      appendMockAuditEntry(
+        id,
+        "Từ chối thay đổi quan trọng",
+        decision.note
+          ? `Lý do: ${decision.note}. Phiên bản đang hiển thị giữ nguyên.`
+          : "Phiên bản đang hiển thị giữ nguyên.",
+      );
+    } else {
+      appendMockAuditEntry(id, "REJECT", decision.note ?? "Từ chối sự kiện");
+    }
   }
 
+  return { data: null, meta: {} };
+}
+
+/** Removes event banner due to compliance violation (TASK 09). */
+export function mockRemoveEventBanner(id: string, reason: string): ApiResponse<null> {
+  assertMockSession();
+  const current = EVENT_VIOLATIONS.get(id) ?? {};
+  current.banner = {
+    is_removed: true,
+    removed_at: new Date().toISOString(),
+    removed_by: MOCK_CURRENT_ADMIN.name,
+    reason,
+  };
+  EVENT_VIOLATIONS.set(id, current);
+  appendMockAuditEntry(
+    id,
+    "Gỡ banner vi phạm",
+    `Quản lý nền tảng đã gỡ banner sự kiện do vi phạm tiêu chuẩn: ${reason}`,
+  );
+  return { data: null, meta: {} };
+}
+
+/** Removes event description due to compliance violation (TASK 09). */
+export function mockRemoveEventDescription(id: string, reason: string): ApiResponse<null> {
+  assertMockSession();
+  const current = EVENT_VIOLATIONS.get(id) ?? {};
+  current.description = {
+    is_removed: true,
+    removed_at: new Date().toISOString(),
+    removed_by: MOCK_CURRENT_ADMIN.name,
+    reason,
+  };
+  EVENT_VIOLATIONS.set(id, current);
+  appendMockAuditEntry(
+    id,
+    "Gỡ mô tả vi phạm",
+    `Quản lý nền tảng đã gỡ mô tả sự kiện do vi phạm quy định: ${reason}`,
+  );
   return { data: null, meta: {} };
 }

@@ -23,6 +23,8 @@ import {
   mockDecideEventReview,
   mockGetEventReview,
   mockListEventReviews,
+  mockRemoveEventBanner,
+  mockRemoveEventDescription,
   type EventReviewListQuery,
 } from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
@@ -310,6 +312,44 @@ export async function decideEventReview(id: string, decision: ApplicationDecisio
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(decision),
+    },
+  );
+}
+
+/**
+ * Removes event banner due to violation (TASK 09).
+ * @throws ApiError when the call failed
+ */
+export async function removeEventBanner(id: string, reason: string): Promise<void> {
+  if (IS_MOCK_API) {
+    await withMockLatency(() => mockRemoveEventBanner(id, reason));
+    return;
+  }
+  await apiRequest<null>(
+    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/violations/banner`,
+    {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+  );
+}
+
+/**
+ * Removes event description due to violation (TASK 09).
+ * @throws ApiError when the call failed
+ */
+export async function removeEventDescription(id: string, reason: string): Promise<void> {
+  if (IS_MOCK_API) {
+    await withMockLatency(() => mockRemoveEventDescription(id, reason));
+    return;
+  }
+  await apiRequest<null>(
+    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/violations/description`,
+    {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
     },
   );
 }

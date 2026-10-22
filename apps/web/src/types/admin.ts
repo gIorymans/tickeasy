@@ -400,6 +400,43 @@ export interface EventReviewFeeRateDto {
   source: "EVENT" | "ORGANIZER" | "DEFAULT";
 }
 
+/** Impact summary on sold tickets when an important change is requested (TASK 09). */
+export interface EventImpactSummaryDto {
+  total_tickets_sold: number;
+  affected_sessions: {
+    session_id: string;
+    session_no: number;
+    tickets_sold: number;
+    change_description: string;
+  }[];
+  affected_ticket_classes: {
+    ticket_class_id: string;
+    name: string;
+    tickets_sold: number;
+    change_description: string;
+  }[];
+}
+
+/** Snapshot of an event state for before/after comparison (TASK 09). */
+export interface EventVersionSnapshotDto {
+  event_name: string;
+  venue_name: string;
+  city_name: string;
+  sessions: EventReviewSessionDto[];
+  ticket_classes: EventReviewTicketClassDto[];
+  refund_policy: EventReviewRefundPolicyDto;
+  banner_url?: string | null;
+  description_html: string;
+}
+
+/** Information on content removed due to compliance violation (TASK 09). */
+export interface ContentViolationDto {
+  is_removed: boolean;
+  removed_at?: string;
+  removed_by?: string;
+  reason?: string;
+}
+
 /** Full event review detail payload (TASK 08 / TASK 09). */
 export interface EventReviewDetailDto extends EventReviewRowDto {
   organizer_status: "ACTIVE" | "LOCKED" | "PENDING";
@@ -412,6 +449,16 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   refund_policy: EventReviewRefundPolicyDto;
   vouchers: EventReviewVoucherDto[];
   fee_rate: EventReviewFeeRateDto;
+
+  // IMPORTANT_CHANGE fields (TASK 09)
+  change_reason?: string;
+  impact_summary?: EventImpactSummaryDto;
+  current_version?: EventVersionSnapshotDto;
+
+  // Read-only / risk control fields for approved events (TASK 09)
+  is_sales_paused?: boolean;
+  banner_violation?: ContentViolationDto;
+  description_violation?: ContentViolationDto;
 }
 
 
