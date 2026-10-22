@@ -13,6 +13,8 @@ import {
   fetchOrganizerApplication,
   fetchOrganizerApplications,
   fetchSystemParameters,
+  removeEventBanner,
+  removeEventDescription,
   type ApplicationDecision,
   type ApplicationListQuery,
   type EventReviewListQuery,
@@ -141,6 +143,34 @@ export function useDecideEventReview() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
+/** Removes event banner due to violation (TASK 09). */
+export function useRemoveEventBanner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      removeEventBanner(id, reason),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
+    },
+  });
+}
+
+/** Removes event description due to violation (TASK 09). */
+export function useRemoveEventDescription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      removeEventDescription(id, reason),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
     },
   });
 }
