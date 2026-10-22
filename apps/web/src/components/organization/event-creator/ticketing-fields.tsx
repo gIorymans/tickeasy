@@ -7,12 +7,12 @@ import { cn } from "@/lib/cn";
 import { CREATOR_INPUT } from "./creator-fields";
 
 /** Reusable labelled field with an adjacent validation message. */
-export function TicketField({ id, label, error, children, hint }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode }) {
+export function TicketField({ id, label, error, children, hint }: { id: string; label: React.ReactNode; error?: string; hint?: string; children: React.ReactNode }) {
   return <div className="flex min-w-0 flex-col gap-sm"><label htmlFor={id} className="text-label-md">{label}</label>{children}{hint && <p id={`${id}-hint`} className="text-body-sm text-ink-subtle">{hint}</p>}{error && <p id={`${id}-error`} className="text-body-sm text-danger">{error}</p>}</div>;
 }
 
 /** Integer input preserves incomplete numeric entries; money formats on blur without rounding. */
-export function TicketNumberField({ id, label, value, onChange, money = false, decimal = false, error, hint }: { id: string; label: string; value: number | null; onChange: (value: number | null) => void; money?: boolean; decimal?: boolean; error?: string; hint?: string }) {
+export function TicketNumberField({ id, label, value, onChange, money = false, decimal = false, error, hint }: { id: string; label: React.ReactNode; value: number | null; onChange: (value: number | null) => void; money?: boolean; decimal?: boolean; error?: string; hint?: string }) {
   const locale = useLocale();
   const [focused, setFocused] = useState(false);
   const [raw, setRaw] = useState("");

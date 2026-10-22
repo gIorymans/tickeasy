@@ -11,13 +11,13 @@ import { Languages } from "lucide-react";
 export const CREATOR_INPUT = "min-h-tap-min w-full rounded-sm border border-border-strong bg-surface px-md py-sm text-body-md text-ink disabled:bg-neutral";
 
 /** Adjacent language fields keep short translations visible together. */
-export function BilingualTextField({ path, label, multiline = false }: {
-  path: "name" | "venue.name" | "venue.address" | `rules.${number}.text` | `faqs.${number}.question` | `faqs.${number}.answer`;
-  label: string; multiline?: boolean;
+export function BilingualTextField({ path, label, multiline = false, reviewFlag }: {
+  path: "name" | "venue.name" | "venue.address" | `rules.${number}.text` | `faqs.${number}.question` | `faqs.${number}.answer` | `ticketing.ticketClasses.${number}.name`;
+  label: string; multiline?: boolean; reviewFlag?: string;
 }) {
   const t = useCreatorCopy();
   return <div className="flex min-w-0 flex-col gap-sm">
-    <div className="grid min-w-0 gap-lg sm:grid-cols-2">{(["vi", "en"] as const).map((lang) => <CreatorTextField key={lang} path={`${path}.${lang}`} label={`${label} · ${t[lang]}`} lang={lang} multiline={multiline} />)}</div>
+    <div className="grid min-w-0 gap-lg sm:grid-cols-2">{(["vi", "en"] as const).map((lang) => <CreatorTextField key={lang} path={`${path}.${lang}`} label={`${label} · ${t[lang]}`} lang={lang} multiline={multiline} reviewFlag={reviewFlag} />)}</div>
     <TranslationPlaceholder label={label} />
   </div>;
 }
@@ -29,8 +29,8 @@ export function TranslationPlaceholder({ label }: { label: string }) {
 }
 
 /** Persistent label and semantic control, shared by bilingual event and FAQ fields. */
-export function CreatorTextField({ path, label, multiline = false, hint, lang, maxLength }: {
-  path: FieldPath<EventDraftValues>; label: string; multiline?: boolean; hint?: string; lang?: string; maxLength?: number;
+export function CreatorTextField({ path, label, multiline = false, hint, lang, maxLength, reviewFlag }: {
+  path: FieldPath<EventDraftValues>; label: string; multiline?: boolean; hint?: string; lang?: string; maxLength?: number; reviewFlag?: string;
 }) {
   const { register, control } = useFormContext<EventDraftValues>();
   const t = useCreatorCopy();
@@ -43,7 +43,7 @@ export function CreatorTextField({ path, label, multiline = false, hint, lang, m
     "aria-invalid": invalid || undefined, "aria-describedby": [hint ? `${id}-hint` : "", invalid ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined,
     className: cn(CREATOR_INPUT, multiline && "min-h-[128px] resize-y", invalid && "border-danger") };
   return <div className="flex min-w-0 flex-col gap-sm">
-    <label htmlFor={id} className="text-label-md text-ink">{label}</label>
+    <label htmlFor={id} className="flex flex-wrap items-center gap-sm text-label-md text-ink">{label}{reviewFlag && <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{reviewFlag}</span>}</label>
     {multiline ? <textarea {...props} rows={4} /> : <input {...props} type="text" />}
     {hint && <p id={`${id}-hint`} className="text-body-sm text-ink-subtle">{hint}</p>}
     {invalid && <p id={`${id}-error`} className="text-body-sm text-danger">{t.required} {label.toLocaleLowerCase()}.</p>}

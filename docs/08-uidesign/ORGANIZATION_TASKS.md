@@ -250,21 +250,21 @@
 
 ## TASK 11 - SCREEN SỬA SỰ KIỆN ĐÃ DUYỆT (THÔNG TIN, SUẤT DIỄN, HẠNG VÉ VÀ SƠ ĐỒ)
 
-- [ ] **1. Biểu mẫu theo vùng**
-  - [ ] Tab Thông tin, Suất diễn, Hạng vé và sơ đồ là biểu mẫu từng vùng, không đánh số bước
-  - [ ] Nhãn "Cần duyệt lại" ngay sau nhãn trường thuộc nhóm thay đổi quan trọng: tên sự kiện, địa điểm, ngày giờ suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
-  - [ ] Thay đổi không cần duyệt (mô tả, banner, FAQ, tăng số vé trong sức chứa) lưu và có hiệu lực ngay
-  - [ ] Ràng buộc cạnh trường: "Không nhỏ hơn 1.284 vé đã bán", "Sức chứa địa điểm: 15.000"
-  - [ ] Sơ đồ đã khóa khi suất đang bán: vô hiệu kèm lý do
+- [x] **1. Biểu mẫu theo vùng**
+  - [x] Tab Thông tin, Suất diễn, Hạng vé và sơ đồ là biểu mẫu từng vùng, không đánh số bước
+  - [x] Nhãn "Cần duyệt lại" ngay sau nhãn trường thuộc nhóm thay đổi quan trọng: tên sự kiện, địa điểm, ngày giờ suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
+  - [x] Thay đổi không cần duyệt (mô tả, banner, FAQ, tăng số vé trong sức chứa) lưu và có hiệu lực ngay
+  - [x] Ràng buộc cạnh trường: "Không nhỏ hơn 1.284 vé đã bán", "Sức chứa địa điểm: 15.000"
+  - [x] Sơ đồ đã khóa khi suất đang bán: vô hiệu kèm lý do
 
-- [ ] **2. Gửi duyệt thay đổi**
-  - [ ] Hộp thoại `change-diff`: tên trường, giá trị cũ gạch ngang, giá trị mới đậm
-  - [ ] Ô "Lý do thay đổi" bắt buộc, câu "Trang bán vé tiếp tục hiển thị thông tin cũ đến khi admin duyệt"
-  - [ ] Nút vàng "Gửi duyệt thay đổi"
-  - [ ] Thay đổi đang chờ duyệt: thông báo trên hồ sơ sự kiện; bị từ chối: ghi chú admin nguyên văn
+- [x] **2. Gửi duyệt thay đổi**
+  - [x] Hộp thoại `change-diff`: tên trường, giá trị cũ gạch ngang, giá trị mới đậm
+  - [x] Ô "Lý do thay đổi" bắt buộc, câu "Trang bán vé tiếp tục hiển thị thông tin cũ đến khi admin duyệt"
+  - [x] Nút vàng "Gửi duyệt thay đổi"
+  - [x] Thay đổi đang chờ duyệt: thông báo trên hồ sơ sự kiện; bị từ chối: ghi chú admin nguyên văn
 
-- [ ] **3. Thông tin ảnh hưởng người mua**
-  - [ ] Đổi giờ hoặc địa điểm của suất đã bán: nói trước số vé bị ảnh hưởng và gợi ý gửi thông báo sau khi được duyệt (đề xuất)
+- [x] **3. Thông tin ảnh hưởng người mua**
+  - [x] Đổi giờ hoặc địa điểm của suất đã bán: nói trước số vé bị ảnh hưởng và gợi ý gửi thông báo sau khi được duyệt (đề xuất)
 
 ---
 
