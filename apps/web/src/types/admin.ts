@@ -186,6 +186,72 @@ export interface SettlementListMeta {
   near_payout_due_count: number;
 }
 
+/** Detail item for ticket class breakdown in settlement (TASK 11). */
+export interface SettlementTicketClassBreakdownDto {
+  id: string;
+  name: string;
+  zone_name?: string | null;
+  quantity_sold: number;
+  unit_price: number;
+  total_amount: number;
+}
+
+/** Accounting ledger breakdown lines for settlement (TASK 11). */
+export interface SettlementLedgerDto {
+  gross_revenue: number;
+  /** Organizer-funded discount (subtracted, negative). */
+  organizer_discount: number;
+  /** Platform-funded discount subsidy (added back to organizer). */
+  platform_discount_subsidy: number;
+  /** Platform fee (subtracted). */
+  platform_fee: number;
+  platform_fee_percent?: number;
+  /** Payment gateway fee for collection and refunds (subtracted). */
+  payment_gateway_fee: number;
+  /** Amount refunded to buyers (subtracted). */
+  refund_amount_to_buyers: number;
+  /** Organizer share from non-refundable portion of cancelled/refunded tickets (added). */
+  organizer_refund_share: number;
+  /** Debt from event cancellation (subtracted if any). */
+  event_cancellation_debt: number;
+  /** Manual adjustments from dispute or reconciliation (can be positive or negative). */
+  adjustments: number;
+  adjustment_reason?: string | null;
+  /** Final net revenue payable to organizer. */
+  net_revenue: number;
+}
+
+/** Record of one payout disbursement to organizer bank account (TASK 11). */
+export interface SettlementPayoutRecordDto {
+  id: string;
+  amount: number;
+  recipient_account: {
+    bank_name: string;
+    account_number: string;
+    account_holder: string;
+  };
+  reference_code: string;
+  transferred_at: string;
+  created_by: { account_id: string; name: string };
+  document_url?: string | null;
+  note?: string | null;
+}
+
+/** Full settlement detail payload (TASK 11). */
+export interface SettlementDetailDto extends SettlementRowDto {
+  ledger: SettlementLedgerDto;
+  ticket_classes: SettlementTicketClassBreakdownDto[];
+  pending_bank_change_id?: string | null;
+  payouts: SettlementPayoutRecordDto[];
+  accountant_notes?: string | null;
+  accountant_notes_updated_at?: string | null;
+  accountant_notes_updated_by?: { account_id: string; name: string } | null;
+  held_at?: string | null;
+  held_by?: { account_id: string; name: string } | null;
+  approved_at?: string | null;
+  approved_by?: { account_id: string; name: string } | null;
+}
+
 export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
 
 export interface OrganizerApplicationRowDto {

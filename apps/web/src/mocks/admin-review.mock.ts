@@ -302,6 +302,18 @@ const AUDIT_LOGS = new Map<string, AuditEntryDto[]>();
 
 /** Starting history of a record; the supplement round appears only on resubmitted applications. */
 function seedAuditLog(recordId: string): AuditEntryDto[] {
+  if (recordId.startsWith("stl-")) {
+    return [
+      {
+        id: `${recordId}-init`,
+        occurred_at: new Date(LOAD_TIME - 3 * 24 * HOUR_MS).toISOString(),
+        actor: null,
+        action: "Hệ thống tự động kết xuất dữ liệu đối soát kỳ D+3",
+        note: "Đối soát tự động từ các giao dịch đơn hàng và lượt quét vé hoàn tất.",
+      },
+    ];
+  }
+
   const start: AuditEntryDto = {
     id: `${recordId}-1`,
     occurred_at: new Date(LOAD_TIME - 6 * 24 * HOUR_MS).toISOString(),

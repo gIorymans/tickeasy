@@ -1,11 +1,16 @@
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
+  SettlementDetailDto,
+  SettlementLedgerDto,
   SettlementListMeta,
+  SettlementPayoutRecordDto,
   SettlementRowDto,
   SettlementSortKey,
   SettlementStatus,
+  SettlementTicketClassBreakdownDto,
 } from "@/types/admin";
+import { appendMockAuditEntry, MOCK_CURRENT_ADMIN } from "./admin-review.mock";
 import { withMockLatency } from "./mock-utils";
 
 const NOW_MS = Date.now();
@@ -631,25 +636,515 @@ export async function mockListSettlements(
   );
 }
 
+/* ==========================================================================
+   Settlement Detail & Mutations Store (TASK 11)
+   ========================================================================== */
+
+function buildDefaultSettlementDetail(row: SettlementRowDto): SettlementDetailDto {
+  const gross = row.gross_revenue;
+  const platformFee = Math.round(gross * 0.05); // 5%
+  const gatewayFee = Math.round(gross * 0.015); // 1.5%
+  const organizerDiscount = Math.round(gross * 0.02);
+  const platformSubsidy = Math.round(gross * 0.01);
+  const refundBuyers = Math.round(gross * 0.01);
+  const organizerRefundShare = Math.round(refundBuyers * 0.3);
+  const debt = row.debt_amount || 0;
+
+  // Exact math: gross - organizerDiscount + platformSubsidy - platformFee - gatewayFee - refundBuyers + organizerRefundShare - debt + adjustments = row.net_revenue
+  const calculatedSubtotal =
+    gross -
+    organizerDiscount +
+    platformSubsidy -
+    platformFee -
+    gatewayFee -
+    refundBuyers +
+    organizerRefundShare -
+    debt;
+  const adjustments = row.net_revenue - calculatedSubtotal;
+
+  const ledger: SettlementLedgerDto = {
+    gross_revenue: gross,
+    organizer_discount: organizerDiscount,
+    platform_discount_subsidy: platformSubsidy,
+    platform_fee: platformFee,
+    platform_fee_percent: 5,
+    payment_gateway_fee: gatewayFee,
+    refund_amount_to_buyers: refundBuyers,
+    organizer_refund_share: organizerRefundShare,
+    event_cancellation_debt: debt,
+    adjustments,
+    adjustment_reason: adjustments !== 0 ? "Điều chỉnh bù trừ sai số đối soát cổng thanh toán" : null,
+    net_revenue: row.net_revenue,
+  };
+
+  const vDiamondAmount = Math.round(gross * 0.3);
+  const vGoldAmount = Math.round(gross * 0.4);
+  const vGaAmount = gross - vDiamondAmount - vGoldAmount;
+
+  const ticketClasses: SettlementTicketClassBreakdownDto[] = [
+    {
+      id: `${row.id}-tc-1`,
+      name: "VIP Diamond",
+      zone_name: "Khán đài trung tâm A",
+      quantity_sold: Math.max(1, Math.round(vDiamondAmount / 3_000_000)),
+      unit_price: 3_000_000,
+      total_amount: vDiamondAmount,
+    },
+    {
+      id: `${row.id}-tc-2`,
+      name: "VIP Gold",
+      zone_name: "Khán đài cánh B",
+      quantity_sold: Math.max(1, Math.round(vGoldAmount / 1_500_000)),
+      unit_price: 1_500_000,
+      total_amount: vGoldAmount,
+    },
+    {
+      id: `${row.id}-tc-3`,
+      name: "Hạng Tiêu Chuẩn (GA)",
+      zone_name: "Khu vực đứng tự do C",
+      quantity_sold: Math.max(1, Math.round(vGaAmount / 800_000)),
+      unit_price: 800_000,
+      total_amount: vGaAmount,
+    },
+  ];
+
+  const payouts: SettlementPayoutRecordDto[] = [];
+  if (row.paid_amount && row.paid_amount > 0) {
+    payouts.push({
+      id: `payout-${row.id}-1`,
+      amount: row.paid_amount,
+      recipient_account: {
+        bank_name: row.bank_account_info?.bank_name ?? "Vietcombank",
+        account_number: row.bank_account_info?.account_number ?? "0071001234567",
+        account_holder: row.bank_account_info?.account_holder ?? row.organizer_name,
+      },
+      reference_code: `FT${row.id.replace(/[^0-9]/g, "") || "202610"}9901`,
+      transferred_at: iso(NOW_MS - 2 * DAY_MS),
+      created_by: MOCK_CURRENT_ADMIN,
+      document_url: "https://example.com/mock-receipt.pdf",
+      note: "Giải ngân đợt 1",
+    });
+  }
+
+  return {
+    ...row,
+    ledger,
+    ticket_classes: ticketClasses,
+    pending_bank_change_id: row.has_pending_bank_change ? "lc-002-3001" : null,
+    payouts,
+    accountant_notes:
+      row.status === "ON_HOLD"
+        ? "Đang tạm giữ đối soát theo biên bản kiểm toán."
+        : row.status === "APPROVED"
+          ? "Đã duyệt chốt số liệu đối soát."
+          : row.status === "PARTIALLY_PAID"
+            ? `Đã chi đợt 1 ${row.paid_amount?.toLocaleString("vi-VN")} ₫.`
+            : "Chờ kế toán trưởng kiểm tra và duyệt chốt số liệu.",
+    accountant_notes_updated_at: iso(NOW_MS - 1 * DAY_MS),
+    accountant_notes_updated_by: MOCK_CURRENT_ADMIN,
+    held_at: row.status === "ON_HOLD" ? iso(NOW_MS - 2 * DAY_MS) : null,
+    held_by: row.status === "ON_HOLD" ? MOCK_CURRENT_ADMIN : null,
+    approved_at:
+      row.status === "APPROVED" || row.status === "PARTIALLY_PAID" || row.status === "PAID"
+        ? iso(NOW_MS - 3 * DAY_MS)
+        : null,
+    approved_by:
+      row.status === "APPROVED" || row.status === "PARTIALLY_PAID" || row.status === "PAID"
+        ? MOCK_CURRENT_ADMIN
+        : null,
+  };
+}
+
+const settlementDetailsStore = new Map<string, SettlementDetailDto>();
+
+// Prepopulate key mock samples
+function initSettlementDetails() {
+  for (const row of settlementsStore) {
+    if (!settlementDetailsStore.has(row.id)) {
+      settlementDetailsStore.set(row.id, buildDefaultSettlementDetail(row));
+    }
+  }
+
+  // Customize stl-001 (CALCULATED standard)
+  const stl1 = settlementDetailsStore.get("stl-001");
+  if (stl1) {
+    stl1.ledger = {
+      gross_revenue: 14_500_000_000,
+      organizer_discount: 250_000_000,
+      platform_discount_subsidy: 100_000_000,
+      platform_fee: 725_000_000,
+      platform_fee_percent: 5,
+      payment_gateway_fee: 217_500_000,
+      refund_amount_to_buyers: 100_000_000,
+      organizer_refund_share: 30_000_000,
+      event_cancellation_debt: 0,
+      adjustments: 437_500_000,
+      adjustment_reason: "Bù trừ sai lệch đối soát cổng thanh toán tuần đầu mở bán theo biên bản số 12/BB-TE.",
+      net_revenue: 13_775_000_000,
+    };
+    stl1.ticket_classes = [
+      {
+        id: "stl-001-tc-1",
+        name: "VIP Diamond",
+        zone_name: "Khán đài trung tâm A",
+        quantity_sold: 1200,
+        unit_price: 3_500_000,
+        total_amount: 4_200_000_000,
+      },
+      {
+        id: "stl-001-tc-2",
+        name: "VIP Gold",
+        zone_name: "Khán đài cánh B",
+        quantity_sold: 2650,
+        unit_price: 2_000_000,
+        total_amount: 5_300_000_000,
+      },
+      {
+        id: "stl-001-tc-3",
+        name: "GA Standard",
+        zone_name: "Khu vực đứng tự do C",
+        quantity_sold: 5000,
+        unit_price: 1_000_000,
+        total_amount: 5_000_000_000,
+      },
+    ];
+    stl1.accountant_notes = "Đã đối soát xong biên bản bán vé soát vé với bên kiểm soát cổng ngày 18/10. Số liệu đã khớp toàn bộ.";
+  }
+
+  // Customize stl-002 (CALCULATED with pending bank change)
+  const stl2 = settlementDetailsStore.get("stl-002");
+  if (stl2) {
+    stl2.has_pending_bank_change = true;
+    stl2.pending_bank_change_id = "lc-002-3001";
+    stl2.ledger = {
+      gross_revenue: 2_800_000_000,
+      organizer_discount: 50_000_000,
+      platform_discount_subsidy: 20_000_000,
+      platform_fee: 140_000_000,
+      platform_fee_percent: 5,
+      payment_gateway_fee: 42_000_000,
+      refund_amount_to_buyers: 30_000_000,
+      organizer_refund_share: 9_000_000,
+      event_cancellation_debt: 0,
+      adjustments: 93_000_000,
+      adjustment_reason: "Bù chi phí quảng bá chéo giữa các suất diễn",
+      net_revenue: 2_660_000_000,
+    };
+    stl2.ticket_classes = [
+      {
+        id: "stl-002-tc-1",
+        name: "Hạng Premium",
+        zone_name: "Khán đài trung tâm",
+        quantity_sold: 600,
+        unit_price: 2_000_000,
+        total_amount: 1_200_000_000,
+      },
+      {
+        id: "stl-002-tc-2",
+        name: "Hạng Tiêu Chuẩn",
+        zone_name: "Cánh gà và tầng 2",
+        quantity_sold: 1600,
+        unit_price: 1_000_000,
+        total_amount: 1_600_000_000,
+      },
+    ];
+    stl2.accountant_notes =
+      "LƯU Ý: Ban tổ chức đang gửi yêu cầu đổi số tài khoản nhận tiền (mã lc-002-3001). Không thực hiện lệnh chuyển khoản cho đến khi yêu cầu được duyệt!";
+  }
+
+  // Customize stl-006 (ON_HOLD)
+  const stl6 = settlementDetailsStore.get("stl-006");
+  if (stl6) {
+    stl6.status = "ON_HOLD";
+    stl6.hold_reason =
+      "Đang đối soát lại số lượng vé quét thực tế tại cổng và xử lý khiếu nại hoàn vé của 120 khán giả.";
+    stl6.held_at = iso(NOW_MS - 2 * DAY_MS);
+    stl6.held_by = MOCK_CURRENT_ADMIN;
+    stl6.accountant_notes = "Tạm giữ giải ngân theo yêu cầu của ban rủi ro và đối soát vé ngày 20/10.";
+  }
+
+  // Customize stl-010 (APPROVED)
+  const stl10 = settlementDetailsStore.get("stl-010");
+  if (stl10) {
+    stl10.status = "APPROVED";
+    stl10.approved_at = iso(NOW_MS - 1 * DAY_MS);
+    stl10.approved_by = MOCK_CURRENT_ADMIN;
+    stl10.accountant_notes = "Đã kiểm tra biên bản đối soát doanh thu. Số liệu chuẩn xác, phê duyệt chốt giải ngân trước hạn D+15.";
+  }
+
+  // Customize stl-013 (PARTIALLY_PAID)
+  const stl13 = settlementDetailsStore.get("stl-013");
+  if (stl13) {
+    stl13.status = "PARTIALLY_PAID";
+    stl13.net_revenue = 7_600_000_000;
+    stl13.paid_amount = 3_000_000_000;
+    stl13.payout_amount = 4_600_000_000;
+    stl13.approved_at = iso(NOW_MS - 5 * DAY_MS);
+    stl13.approved_by = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
+    stl13.payouts = [
+      {
+        id: "payout-stl-013-1",
+        amount: 3_000_000_000,
+        recipient_account: {
+          bank_name: "VietinBank - CN Chợ Lớn",
+          account_number: "102876543210",
+          account_holder: "CONG TY TNHH AM THUC BA MIEN",
+        },
+        reference_code: "FT261020883391",
+        transferred_at: iso(NOW_MS - 2 * DAY_MS),
+        created_by: MOCK_CURRENT_ADMIN,
+        document_url: "https://example.com/receipt-payout-001.pdf",
+        note: "Giải ngân đợt 1 (tạm ứng trước doanh thu theo hợp đồng số 88/2026/HĐDV-TE)",
+      },
+    ];
+    stl13.accountant_notes =
+      "Đã chi đợt 1 số tiền 3 tỷ VND. Còn lại 4.6 tỷ sẽ chi trước hạn giải ngân D+15 sau khi nhận đủ chứng từ hóa đơn GTGT.";
+  }
+}
+
+initSettlementDetails();
+
 export async function mockGetSettlementDetail(
   id: string,
   signal?: AbortSignal
-): Promise<ApiResponse<SettlementRowDto>> {
+): Promise<ApiResponse<SettlementDetailDto>> {
   if (signal?.aborted) {
     throw new DOMException("Aborted", "AbortError");
   }
 
-  const found = settlementsStore.find((s) => s.id === id);
+  let found = settlementDetailsStore.get(id);
   if (!found) {
-    throw new Error("Không tìm thấy quyết toán.");
+    const row = settlementsStore.find((s) => s.id === id);
+    if (!row) {
+      throw new Error("Không tìm thấy quyết toán.");
+    }
+    found = buildDefaultSettlementDetail(row);
+    settlementDetailsStore.set(id, found);
   }
 
   return withMockLatency(
     () => ({
-      data: found,
+      data: found!,
       meta: {},
     }),
     signal,
+    150
+  );
+}
+
+export async function mockApproveSettlement(
+  id: string
+): Promise<ApiResponse<{ status: SettlementStatus }>> {
+  const detail = settlementDetailsStore.get(id);
+  if (!detail) {
+    throw new Error("Không tìm thấy quyết toán.");
+  }
+
+  detail.status = "APPROVED";
+  detail.approved_at = new Date().toISOString();
+  detail.approved_by = MOCK_CURRENT_ADMIN;
+  detail.hold_reason = null;
+
+  // Sync row in settlementsStore
+  const row = settlementsStore.find((s) => s.id === id);
+  if (row) {
+    row.status = "APPROVED";
+    row.hold_reason = null;
+  }
+
+  appendMockAuditEntry(
+    id,
+    "Duyệt chốt số liệu quyết toán",
+    "Phê duyệt chốt bảng kê doanh thu và xác nhận đủ điều kiện giải ngân."
+  );
+
+  return withMockLatency(
+    () => ({
+      data: { status: "APPROVED" },
+      meta: {},
+    }),
+    undefined,
+    200
+  );
+}
+
+export async function mockHoldSettlement(
+  id: string,
+  reason: string
+): Promise<ApiResponse<{ status: SettlementStatus }>> {
+  const detail = settlementDetailsStore.get(id);
+  if (!detail) {
+    throw new Error("Không tìm thấy quyết toán.");
+  }
+
+  detail.status = "ON_HOLD";
+  detail.hold_reason = reason;
+  detail.held_at = new Date().toISOString();
+  detail.held_by = MOCK_CURRENT_ADMIN;
+
+  // Sync row in settlementsStore
+  const row = settlementsStore.find((s) => s.id === id);
+  if (row) {
+    row.status = "ON_HOLD";
+    row.hold_reason = reason;
+  }
+
+  appendMockAuditEntry(id, "Tạm giữ giải ngân", reason);
+
+  return withMockLatency(
+    () => ({
+      data: { status: "ON_HOLD" },
+      meta: {},
+    }),
+    undefined,
+    200
+  );
+}
+
+export async function mockReleaseHoldSettlement(
+  id: string,
+  note?: string
+): Promise<ApiResponse<{ status: SettlementStatus }>> {
+  const detail = settlementDetailsStore.get(id);
+  if (!detail) {
+    throw new Error("Không tìm thấy quyết toán.");
+  }
+
+  const restoredStatus: SettlementStatus = detail.approved_at ? "APPROVED" : "CALCULATED";
+  detail.status = restoredStatus;
+  detail.hold_reason = null;
+
+  // Sync row in settlementsStore
+  const row = settlementsStore.find((s) => s.id === id);
+  if (row) {
+    row.status = restoredStatus;
+    row.hold_reason = null;
+  }
+
+  appendMockAuditEntry(
+    id,
+    "Mở lại tạm giữ giải ngân",
+    note ? `Lý do mở lại: ${note}` : "Đã đối soát xong các phát sinh khiếu nại, mở lại tiến độ thanh toán."
+  );
+
+  return withMockLatency(
+    () => ({
+      data: { status: restoredStatus },
+      meta: {},
+    }),
+    undefined,
+    200
+  );
+}
+
+export interface ConfirmPayoutPayload {
+  amount: number;
+  referenceCode: string;
+  transferredAt: string;
+  documentUrl?: string | null;
+  note?: string | null;
+}
+
+export async function mockConfirmPayout(
+  id: string,
+  payload: ConfirmPayoutPayload
+): Promise<ApiResponse<{ status: SettlementStatus; payout: SettlementPayoutRecordDto }>> {
+  const detail = settlementDetailsStore.get(id);
+  if (!detail) {
+    throw new Error("Không tìm thấy quyết toán.");
+  }
+
+  if (detail.has_pending_bank_change) {
+    throw new Error(
+      "Không thể xác nhận chi khi ban tổ chức đang có yêu cầu đổi tài khoản nhận tiền chờ duyệt."
+    );
+  }
+
+  if (payload.amount <= 0) {
+    throw new Error("Số tiền giải ngân phải lớn hơn 0 ₫.");
+  }
+
+  const remaining = detail.net_revenue - (detail.paid_amount ?? 0);
+  if (payload.amount > remaining) {
+    throw new Error(
+      `Số tiền giải ngân vượt quá số tiền còn lại phải thanh toán (${remaining.toLocaleString("vi-VN")} ₫).`
+    );
+  }
+
+  const newPayout: SettlementPayoutRecordDto = {
+    id: `payout-${id}-${Date.now()}`,
+    amount: payload.amount,
+    recipient_account: {
+      bank_name: detail.bank_account_info?.bank_name ?? "Ngân hàng",
+      account_number: detail.bank_account_info?.account_number ?? "00000000",
+      account_holder: detail.bank_account_info?.account_holder ?? detail.organizer_name,
+    },
+    reference_code: payload.referenceCode,
+    transferred_at: payload.transferredAt,
+    created_by: MOCK_CURRENT_ADMIN,
+    document_url: payload.documentUrl || null,
+    note: payload.note || null,
+  };
+
+  const newPaidAmount = (detail.paid_amount ?? 0) + payload.amount;
+  detail.paid_amount = newPaidAmount;
+  detail.payout_amount = Math.max(0, detail.net_revenue - newPaidAmount);
+  detail.payouts = [newPayout, ...detail.payouts];
+
+  const newStatus: SettlementStatus =
+    newPaidAmount >= detail.net_revenue ? "PAID" : "PARTIALLY_PAID";
+  detail.status = newStatus;
+
+  // Sync row in settlementsStore
+  const row = settlementsStore.find((s) => s.id === id);
+  if (row) {
+    row.status = newStatus;
+    row.paid_amount = newPaidAmount;
+    row.payout_amount = detail.payout_amount;
+  }
+
+  const formattedMoney = new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+  }).format(payload.amount);
+
+  appendMockAuditEntry(
+    id,
+    `Xác nhận chi giải ngân: ${formattedMoney}`,
+    `Mã tham chiếu: ${payload.referenceCode}. Tài khoản thực nhận: ${newPayout.recipient_account.bank_name} - ${newPayout.recipient_account.account_number}.`
+  );
+
+  return withMockLatency(
+    () => ({
+      data: { status: newStatus, payout: newPayout },
+      meta: {},
+    }),
+    undefined,
+    250
+  );
+}
+
+export async function mockUpdateAccountantNotes(
+  id: string,
+  notes: string
+): Promise<ApiResponse<{ accountant_notes: string }>> {
+  const detail = settlementDetailsStore.get(id);
+  if (!detail) {
+    throw new Error("Không tìm thấy quyết toán.");
+  }
+
+  detail.accountant_notes = notes;
+  detail.accountant_notes_updated_at = new Date().toISOString();
+  detail.accountant_notes_updated_by = MOCK_CURRENT_ADMIN;
+
+  appendMockAuditEntry(id, "Cập nhật ghi chú của kế toán", null);
+
+  return withMockLatency(
+    () => ({
+      data: { accountant_notes: notes },
+      meta: {},
+    }),
+    undefined,
     150
   );
 }
