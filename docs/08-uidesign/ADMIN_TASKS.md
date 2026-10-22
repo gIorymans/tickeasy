@@ -232,31 +232,31 @@
 
 ## TASK 11 - SCREEN CHI TIẾT QUYẾT TOÁN
 
-- [ ] **1. Đầu trang**
+- [X] **1. Đầu trang**
 
-  - [ ] Tên sự kiện, ban tổ chức, thẻ trạng thái, mốc D, thời điểm lập, hạn giải ngân
-  - [ ] Doanh thu ròng hiển thị cỡ lớn
-- [ ] **2. Bảng kê dạng sổ**
+  - [X] Tên sự kiện, ban tổ chức, thẻ trạng thái, mốc D, thời điểm lập, hạn giải ngân
+  - [X] Doanh thu ròng hiển thị cỡ lớn
+- [X] **2. Bảng kê dạng sổ**
 
-  - [ ] Doanh thu gộp, trừ giảm giá do BTC tài trợ, bù ngân sách sàn tài trợ, trừ phí nền tảng, trừ phí cổng thanh toán (thu và hoàn), trừ tiền hoàn cho người mua, cộng phần BTC hưởng từ vé hoàn, công nợ hủy sự kiện, điều chỉnh
-  - [ ] Dòng tổng doanh thu ròng có gạch đôi; số tiền đầy đủ đến đồng
-  - [ ] Chi tiết theo hạng vé: số lượng, đơn giá, thành tiền
-  - [ ] Dưới 768px giữ dạng bảng, cuộn ngang trong khung, cột đầu dính trái
-- [ ] **3. Tài khoản nhận tiền**
+  - [X] Doanh thu gộp, trừ giảm giá do BTC tài trợ, bù ngân sách sàn tài trợ, trừ phí nền tảng, trừ phí cổng thanh toán (thu và hoàn), trừ tiền hoàn cho người mua, cộng phần BTC hưởng từ vé hoàn, công nợ hủy sự kiện, điều chỉnh
+  - [X] Dòng tổng doanh thu ròng có gạch đôi; số tiền đầy đủ đến đồng
+  - [X] Chi tiết theo hạng vé: số lượng, đơn giá, thành tiền
+  - [X] Dưới 768px giữ dạng bảng, cuộn ngang trong khung, cột đầu dính trái
+- [X] **3. Tài khoản nhận tiền**
 
-  - [ ] Ngân hàng, số tài khoản, tên chủ tài khoản sẽ nhận
-  - [ ] Cảnh báo khi có yêu cầu đổi tài khoản nhận tiền đang chờ, kèm liên kết tới yêu cầu
-- [ ] **4. Hành động**
+  - [X] Ngân hàng, số tài khoản, tên chủ tài khoản sẽ nhận
+  - [X] Cảnh báo khi có yêu cầu đổi tài khoản nhận tiền đang chờ, kèm liên kết tới yêu cầu
+- [X] **4. Hành động**
 
-  - [ ] Duyệt chốt số liệu (từ Đã tính hoặc Tạm giữ)
-  - [ ] Tạm giữ giải ngân: lý do bắt buộc; mở lại khi đã xử lý xong
-  - [ ] Xác nhận đã chi: tài khoản nhận, số tiền, mã tham chiếu chuyển khoản, thời điểm chuyển, chứng từ (đề xuất); hỗ trợ chi nhiều lần cho tới khi đủ
-  - [ ] Không cho xác nhận đã chi khi có yêu cầu đổi tài khoản nhận tiền đang chờ, nêu lý do
-  - [ ] Ghi chú của kế toán
-- [ ] **5. Lịch sử**
+  - [X] Duyệt chốt số liệu (từ Đã tính hoặc Tạm giữ)
+  - [X] Tạm giữ giải ngân: lý do bắt buộc; mở lại khi đã xử lý xong
+  - [X] Xác nhận đã chi: tài khoản nhận, số tiền, mã tham chiếu chuyển khoản, thời điểm chuyển, chứng từ (đề xuất); hỗ trợ chi nhiều lần cho tới khi đủ
+  - [X] Không cho xác nhận đã chi khi có yêu cầu đổi tài khoản nhận tiền đang chờ, nêu lý do
+  - [X] Ghi chú của kế toán
+- [X] **5. Lịch sử**
 
-  - [ ] Các lần chi: số tiền, tài khoản thực nhận tại thời điểm chi, mã tham chiếu, người ghi nhận
-  - [ ] Nhật ký thao tác
+  - [X] Các lần chi: số tiền, tài khoản thực nhận tại thời điểm chi, mã tham chiếu, người ghi nhận
+  - [X] Nhật ký thao tác
 
 ---
 
