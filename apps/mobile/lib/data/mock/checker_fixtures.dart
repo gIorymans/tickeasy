@@ -1,0 +1,279 @@
+import 'dart:convert';
+
+import '../../core/app_config.dart';
+import '../../core/app_failure.dart';
+import '../../core/gate_clock.dart';
+import '../../core/json_value.dart';
+import '../../features/auth/auth_repository.dart';
+import '../../features/auth/session.dart';
+import '../../features/events/assigned_event.dart';
+import '../../features/events/event_cache.dart';
+import '../../features/events/event_repository.dart';
+
+void _requireMock() {
+  if (!AppConfig.useMock) throw StateError('Mock fixtures are debug-only');
+}
+
+String _activeScenario = AppConfig.mockScenario;
+
+/// Selects a fixture through the attached debug VM without reinstalling the app.
+/// This never enables mock mode; USE_MOCK must already be true in a debug build.
+/// Hot restart resets this non-persisted override to the build-time scenario.
+void setMockScenarioForDebug(String scenario) {
+  _requireMock();
+  const scenarios = {
+    'normal',
+    'empty',
+    'offline',
+    'offline-empty',
+    'event-error',
+    'expired',
+    'revoked',
+  };
+  if (!scenarios.contains(scenario)) {
+    throw ArgumentError.value(scenario, 'scenario', 'Unknown mock scenario');
+  }
+  _activeScenario = scenario;
+}
+
+Map<String, Object?> _errorFixture(String code) => {
+  'error': {'code': code, 'message': code, 'details': <Object?>[]},
+};
+
+AppFailure _mockFailure(String code) {
+  final envelope = _errorFixture(code);
+  final parsedCode = jsonString(jsonObject(envelope['error']), 'code');
+  return AppFailure(switch (parsedCode) {
+    'AUTH_INVALID_CREDENTIALS' => FailureKind.invalidCredentials,
+    'AUTH_ACCOUNT_LOCKED' => FailureKind.accountLocked,
+    'AUTH_SESSION_REVOKED' => FailureKind.revoked,
+    'NETWORK_UNAVAILABLE' => FailureKind.network,
+    _ => FailureKind.unavailable,
+  });
+}
+
+String _token(DateTime expiresAt) {
+  final header = base64Url
+      .encode(utf8.encode(jsonEncode({'alg': 'HS256', 'typ': 'JWT'})))
+      .replaceAll('=', '');
+  final claims = base64Url
+      .encode(
+        utf8.encode(
+          jsonEncode({
+            'sub': 'c7dca111-911e-4cc4-b3db-fb7d97a9d001',
+            'role': 'TICKET_CHECKER',
+            'exp': expiresAt.millisecondsSinceEpoch ~/ 1000,
+          }),
+        ),
+      )
+      .replaceAll('=', '');
+  return '$header.$claims.debug-fixture';
+}
+
+/// Debug-only Identity fixture using the same token-pair data as the real service.
+class MockAuthRepository implements AuthRepository {
+  MockAuthRepository(this.clock);
+  final GateClock clock;
+
+  @override
+  Future<Session> login(String email, String password) async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (email == 'locked@tickeasy.test') {
+      throw _mockFailure('AUTH_ACCOUNT_LOCKED');
+    }
+    if (email == 'offline@tickeasy.test') {
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    if (email != 'checker@tickeasy.test' || password != 'Tickeasy123') {
+      throw _mockFailure('AUTH_INVALID_CREDENTIALS');
+    }
+    final lifetime = _activeScenario == 'expired'
+        ? const Duration(seconds: 15)
+        : const Duration(hours: 8);
+    final response = <String, Object?>{
+      'data': {
+        'accessToken': _token(clock.nowUtc().add(lifetime)),
+        'refreshToken': _token(clock.nowUtc().add(const Duration(days: 7))),
+      },
+      'meta': {'serverTime': clock.nowUtc().toIso8601String()},
+    };
+    return Session.fromJson(jsonObject(response['data']));
+  }
+
+  @override
+  Future<Session> refresh(Session session) async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (_activeScenario == 'revoked') {
+      throw _mockFailure('AUTH_SESSION_REVOKED');
+    }
+    if (_activeScenario == 'offline' || _activeScenario == 'offline-empty') {
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    if (_activeScenario == 'expired' &&
+        session.expiresAt.difference(clock.nowUtc()) >
+            const Duration(seconds: 15)) {
+      return Session(
+        accessToken: _token(clock.nowUtc().add(const Duration(seconds: 15))),
+        refreshToken: session.refreshToken,
+      );
+    }
+    return session;
+  }
+
+  @override
+  void dispose() {}
+}
+
+Map<String, Object?> _session(
+  String id,
+  DateTime start, {
+  String status = 'SCHEDULED',
+  DateTime? closesAt,
+}) => {
+  '_id': id,
+  'startsAt': start.toIso8601String(),
+  'endsAt': start.add(const Duration(hours: 3)).toIso8601String(),
+  'checkinOpensAt': start.subtract(const Duration(hours: 2)).toIso8601String(),
+  'checkinClosesAt': (closesAt ?? start.add(const Duration(hours: 5)))
+      .toIso8601String(),
+  'status': status,
+};
+
+Map<String, Object?> _event(
+  String id,
+  String vi,
+  String en,
+  String venueVi,
+  String venueEn,
+  List<Map<String, Object?>> sessions, {
+  bool allowed = true,
+  String status = 'PUBLISHED',
+}) => {
+  '_id': id,
+  'name': {'vi': vi, 'en': en},
+  'venue': {
+    'name': {'vi': venueVi, 'en': venueEn},
+  },
+  'status': status,
+  'canCheckin': allowed,
+  'sessions': sessions,
+};
+
+/// Synthetic Catalog-shaped data, including denied, cancelled and closed cases.
+Map<String, Object?> eventListFixture(GateClock clock) {
+  _requireMock();
+  final day = clock.venueDay(clock.nowUtc());
+  final evening = day.add(const Duration(hours: 12, minutes: 30));
+  final future = evening.add(const Duration(days: 2));
+  return {
+    'data': [
+      _event(
+        '690000000000000000000001',
+        'Đêm nhạc Trịnh Công Sơn · Một cõi đi về',
+        'Trinh Cong Son concert · A place to return',
+        'Nhà hát Hòa Bình',
+        'Hoa Binh Theater',
+        [
+          _session('690000000000000000001001', evening),
+          _session(
+            '690000000000000000001002',
+            evening.add(const Duration(hours: 2)),
+          ),
+        ],
+      ),
+      _event(
+        '690000000000000000000002',
+        'Hòa nhạc mùa thu: Những giai điệu Việt Nam qua các thế hệ cùng dàn nhạc giao hưởng và những giọng ca được yêu mến tại Sài Gòn',
+        'Autumn concert: Vietnamese melodies through generations with the symphony orchestra and beloved voices of Saigon',
+        'Nhà thi đấu Phú Thọ',
+        'Phu Tho Indoor Stadium',
+        [
+          _session(
+            '690000000000000000002001',
+            evening.add(const Duration(minutes: 30)),
+          ),
+        ],
+      ),
+      _event(
+        '690000000000000000000003',
+        'Kịch Lưu Quang Vũ · Hồn Trương Ba, da hàng thịt',
+        'Luu Quang Vu theatre · The soul of Truong Ba',
+        'Nhà hát Thành phố',
+        'Ho Chi Minh City Opera House',
+        [_session('690000000000000000003001', future)],
+      ),
+      _event(
+        '690000000000000000000004',
+        'Sự kiện ngoài phạm vi được gán',
+        'Unassigned event',
+        'Nhà hát Thành phố',
+        'City Opera House',
+        [_session('690000000000000000004001', evening)],
+        allowed: false,
+      ),
+      _event(
+        '690000000000000000000005',
+        'Suất đã đóng soát vé',
+        'Closed session',
+        'Nhà hát Hòa Bình',
+        'Hoa Binh Theater',
+        [
+          _session(
+            '690000000000000000005001',
+            evening,
+            closesAt: clock.nowUtc().subtract(const Duration(minutes: 1)),
+          ),
+        ],
+      ),
+      _event(
+        '690000000000000000000006',
+        'Suất đã hủy',
+        'Cancelled session',
+        'Nhà hát Hòa Bình',
+        'Hoa Binh Theater',
+        [_session('690000000000000000006001', future, status: 'CANCELLED')],
+      ),
+    ],
+    'meta': {
+      'total': 6,
+      'page': 0,
+      'page_size': 20,
+      'has_next': false,
+      'serverTime': clock.nowUtc().toIso8601String(),
+    },
+  };
+}
+
+/// Simulates complete ticket datasets strictly in the separate mock database.
+/// No production event fetch is ever allowed to create a dataset marker.
+class MockEventRepository implements EventRepository {
+  MockEventRepository(this.clock, this.cache, this.accountId);
+  final GateClock clock;
+  final EventCache cache;
+  final String accountId;
+
+  @override
+  Future<List<AssignedEvent>> fetchAssignedEvents() async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    if (_activeScenario == 'offline' || _activeScenario == 'offline-empty') {
+      if (_activeScenario == 'offline-empty') {
+        await cache.clear(accountId);
+      }
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    if (_activeScenario == 'event-error') {
+      throw _mockFailure('SERVICE_UNAVAILABLE');
+    }
+    if (_activeScenario == 'empty') return [];
+    final envelope = eventListFixture(clock);
+    final data = envelope['data'];
+    if (data is! List<Object?>) throw const AppFailure(FailureKind.malformed);
+    final events = data.map(AssignedEvent.fromJson).toList();
+    await cache.recordDownloadedSession(accountId, '690000000000000000001001');
+    await cache.recordDownloadedSession(accountId, '690000000000000000003001');
+    return events;
+  }
+}
