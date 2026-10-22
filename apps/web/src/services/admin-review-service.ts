@@ -29,6 +29,7 @@ import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   AuditEntryDto,
   DocumentPageDto,
+  EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
   EventReviewSortKey,
@@ -284,10 +285,10 @@ export async function fetchEventReviews(query: EventReviewListQuery, signal?: Ab
  * Single event review row/detail for the quick-look drawer or review screen.
  * @throws ApiError when the call failed
  */
-export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewRowDto | null> {
+export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewDetailDto | null> {
   const response = IS_MOCK_API
     ? await withMockLatency(() => mockGetEventReview(id), signal)
-    : await apiRequest<EventReviewRowDto | null>(
+    : await apiRequest<EventReviewDetailDto | null>(
         `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}`,
         { signal },
       );

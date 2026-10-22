@@ -1926,5 +1926,136 @@
       "assignee": "Assignee",
       "status": "Status"
     }
+  },
+  "AdminEventReviewDetail": {
+    "backToQueue": "Back to event review queue",
+    "loading": "Loading event details...",
+    "errorLoading": "Could not load event details. Check your network connection and try again.",
+    "errorNotFound": "Event review record not found.",
+    "submittedAtPrefix": "Submitted at",
+    "nearestPerformancePrefix": "Nearest show",
+    "salePeriodPrefix": "Ticket sale period",
+    "organizerLabel": "Organizer",
+    "lockedOrganizerWarning": "Warning: This organizer is currently locked. You cannot approve new events for this organization.",
+    "lockedOrganizerDisabledReason": "Organizer is locked",
+    "sections": {
+      "general": "Event Information",
+      "sessions": "Performance Schedule",
+      "ticketClasses": "Ticket Classes & Pricing",
+      "seatMap": "Seat Map (View Only)",
+      "refundPolicy": "Refund Policy",
+      "promotions": "Configured Discounts & Offers",
+      "feeRate": "Platform Fee Rate",
+      "auditLog": "Audit Log"
+    },
+    "general": {
+      "category": "Category",
+      "venue": "Venue",
+      "city": "City",
+      "address": "Full Address",
+      "totalCapacity": "Total Capacity",
+      "saleStartsAt": "Sale Starts At",
+      "saleEndsAt": "Sale Ends At",
+      "description": "Event Description",
+      "rules": "Event Rules & Regulations",
+      "faqs": "Frequently Asked Questions (FAQ)"
+    },
+    "sessions": {
+      "sessionNo": "Show #{no}",
+      "startsAt": "Starts At",
+      "endsAt": "Ends At",
+      "checkIn": "Check-in Window",
+      "status": "Status"
+    },
+    "ticketClasses": {
+      "name": "Ticket Class",
+      "seatType": "Seat Type",
+      "seatTypeNumbered": "Numbered Seating",
+      "seatTypeGa": "General Admission (GA)",
+      "zone": "Zone",
+      "price": "Listed Price",
+      "quantity": "Total Tickets",
+      "maxPerOrder": "Max / Order",
+      "salePeriod": "Sale Period",
+      "earlyBird": "Early Bird: {price} ({remaining} remaining)",
+      "groupDiscount": "{value}% off for orders with {min}+ tickets"
+    },
+    "seatMap": {
+      "title": "Seating Zone Layout",
+      "noMap": "This event uses General Admission (GA) and does not have a numbered seat map.",
+      "zoneName": "Zone Name",
+      "capacity": "Capacity"
+    },
+    "refundPolicy": {
+      "noRefund": "This event has a strict no-refund policy.",
+      "timeBased": "Time-based refund policy before the event:",
+      "daysBefore": "At least {days} days before show",
+      "refundPercent": "{percent}% refund",
+      "warningExceeded": "Warning: Refund tier {percent}% exceeds system maximum threshold ({maxPercent}%)."
+    },
+    "promotions": {
+      "noPromotions": "No special offers or promo codes configured by the organizer.",
+      "earlyBirdTitle": "Early Bird Pricing",
+      "groupTitle": "Group Purchase Discounts",
+      "vouchersTitle": "Organizer Promo Codes",
+      "voucherCode": "Code {code}",
+      "discountPercent": "{value}% off",
+      "discountAmount": "{value} ₫ off",
+      "minOrder": "Orders from {value} ₫",
+      "usageLimit": "Limit: {limit} uses"
+    },
+    "feeRate": {
+      "title": "Applicable Platform Fee",
+      "rate": "{rate}%",
+      "source": "Fee source: {source}",
+      "sourceEvent": "Event-specific custom rate",
+      "sourceOrganizer": "Organizer custom rate",
+      "sourceDefault": "Platform default standard rate",
+      "note": "This fee rate will be locked in for all ticket sales of this event upon approval."
+    },
+    "criteria": {
+      "content": "Event details, description content, and banner image are clear, compliant, and do not violate community standards.",
+      "sessions": "Performance schedule, sale window, ticket classes, pricing, and seating capacity are valid and feasible.",
+      "refund": "Refund policy complies with platform rules (refund percent does not exceed {maxRefundPercent}% ceiling).",
+      "organizer": "Organizer is in good standing, payout account is verified, with no fraud or impersonation flags."
+    },
+    "supplement": {
+      "title": "Request organizer to supplement information",
+      "groups": {
+        "content": "Event Information & Content",
+        "schedule": "Schedule & Check-in",
+        "ticket": "Ticket Classes & Pricing",
+        "refund": "Refund Policy & Terms"
+      },
+      "fields": {
+        "banner": "Event banner image",
+        "description": "Event description content",
+        "rules": "Event rules & regulations",
+        "venue": "Venue & capacity",
+        "sessionTime": "Show start/end times",
+        "checkInTime": "Check-in opening/closing times",
+        "ticketPrice": "Ticket listed prices",
+        "ticketQuota": "Max tickets per order",
+        "refundTiers": "Refund tiers and milestones"
+      }
+    },
+    "rejection": {
+      "title": "Reject event \"{name}\"?",
+      "consequence1": "The event will be set to Rejected and cannot go on sale on the platform.",
+      "consequence2": "The organizer will receive an email notification with the official rejection reason.",
+      "reasons": {
+        "violateContent": "Content, title, or images violate laws or platform guidelines",
+        "invalidLicense": "Venue or event lacks required permits or fire safety clearances",
+        "pricingMismatch": "Ticket pricing or capacity configuration is unreasonable or invalid",
+        "policyViolation": "Refund policy or terms violate platform standards",
+        "organizerRisk": "Organizer has fraud indicators or is under sanction",
+        "other": "Other unresolvable reason"
+      }
+    },
+    "successApproved": "Event successfully approved. A platform fee of {rate}% has been locked for all tickets.",
+    "successRequestedInfo": "Supplement request sent to the organizer.",
+    "successRejected": "Event review has been rejected.",
+    "successReleased": "Event returned to queue.",
+    "successClaimed": "Claimed event review."
   }
 }
