@@ -218,15 +218,15 @@
 
 ## TASK 10 - SCREEN DANH SÁCH QUYẾT TOÁN
 
-- [ ] **1. Tab và bộ lọc**
+- [X] **1. Tab và bộ lọc**
 
-  - [ ] Tab: Đã tính, Tạm giữ giải ngân, Đã duyệt, Đã chi một phần, Đã chi, Đã hủy
-  - [ ] Lọc theo sự kiện, tổ chức, khoảng mốc D, sắp đến hạn giải ngân
-- [ ] **2. Bảng**
+  - [X] Tab: Đã tính, Tạm giữ giải ngân, Đã duyệt, Đã chi một phần, Đã chi, Đã hủy
+  - [X] Lọc theo sự kiện, tổ chức, khoảng mốc D, sắp đến hạn giải ngân
+- [X] **2. Bảng**
 
-  - [ ] Cột: sự kiện, ban tổ chức, mốc D, hạn giải ngân D+15, doanh thu ròng, công nợ, trạng thái
-  - [ ] Hạn giải ngân hiển thị như hạn SLA (sắp đến hạn, quá hạn)
-  - [ ] Xuất CSV, toast khi xuất xong
+  - [X] Cột: sự kiện, ban tổ chức, mốc D, hạn giải ngân D+15, doanh thu ròng, công nợ, trạng thái
+  - [X] Hạn giải ngân hiển thị như hạn SLA (sắp đến hạn, quá hạn)
+  - [X] Xuất CSV, toast khi xuất xong
 
 ---
 

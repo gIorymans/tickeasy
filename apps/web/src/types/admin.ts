@@ -146,6 +146,46 @@ export type SettlementStatus =
   | "PAID"
   | "CANCELLED";
 
+export type SettlementSortKey =
+  | "payoutDueAt"
+  | "dMilestone"
+  | "netRevenue"
+  | "debtAmount"
+  | "eventName"
+  | "organizerName";
+
+export interface SettlementRowDto {
+  id: string;
+  settlement_number: string;
+  event_id: string;
+  event_name: string;
+  organizer_id: string;
+  organizer_name: string;
+  d_milestone: number;
+  d_milestone_label: string;
+  payout_due_at: string;
+  gross_revenue: number;
+  net_revenue: number;
+  debt_amount: number;
+  status: SettlementStatus;
+  hold_reason?: string | null;
+  paid_amount?: number;
+  payout_amount?: number;
+  has_pending_bank_change?: boolean;
+  bank_account_info?: {
+    bank_name: string;
+    account_number: string;
+    account_holder: string;
+  };
+  created_at: string;
+}
+
+export interface SettlementListMeta {
+  total: number;
+  counts_by_status: Record<SettlementStatus, number>;
+  near_payout_due_count: number;
+}
+
 export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
 
 export interface OrganizerApplicationRowDto {
