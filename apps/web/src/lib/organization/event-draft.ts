@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { htmlToPlainText } from "@/lib/format/html-text";
 import { draftSessionSchema } from "./event-sessions";
+import { emptyTicketing, ticketingSchema } from "./event-ticketing";
+import { refundPolicySchema, salesPolicySchema } from "./event-policy";
 
 const bilingual = z.object({ vi: z.string(), en: z.string() });
 const rule = z.object({ id: z.string(), text: bilingual });
@@ -16,6 +18,11 @@ const draftRules = z.union([z.array(rule), bilingual]).transform((value) => {
 
 /** Editable subset of catalog `events`; incomplete fields are valid in a draft. */
 export const eventDraftSchema = z.object({
+  ticketing: ticketingSchema.default(emptyTicketing),
+  saleStartAt: z.iso.datetime().nullable().default(null),
+  saleEndAt: z.iso.datetime().nullable().default(null),
+  salesPolicy: salesPolicySchema.default({ maxTicketsPerAccount: null, waitingRoomEnabled: false, recipientIdentityRequired: false }),
+  refundPolicy: refundPolicySchema.default({ type: "NON_REFUNDABLE", tiers: [] }),
   sessions: z.array(draftSessionSchema).default([]),
   name: bilingual,
   categoryId: z.string(),
@@ -41,6 +48,9 @@ export type DraftIssue = { field: string; key: "required" | "capacityInvalid" | 
 /** Empty, deliberately unfilled draft for the first event-creation step. */
 export function emptyEventDraft(): EventDraftValues {
   return {
+    ticketing: emptyTicketing(), saleStartAt: null, saleEndAt: null,
+    salesPolicy: { maxTicketsPerAccount: null, waitingRoomEnabled: false, recipientIdentityRequired: false },
+    refundPolicy: { type: "NON_REFUNDABLE", tiers: [] },
     sessions: [],
     name: { vi: "", en: "" }, categoryId: "", bannerUrl: "", bannerName: "",
     description: { vi: "", en: "" }, rules: [], faqs: [],
