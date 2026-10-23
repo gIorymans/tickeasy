@@ -2897,5 +2897,73 @@
       "unlock": "Đã mở khóa tài khoản.",
       "dismiss": "Đóng"
     }
+  },
+  "AdminCategories": {
+    "summary": "{total, number} danh mục, {active, number} đang bật. Thứ tự dưới đây là thứ tự hiển thị trên trang chủ và bộ lọc tìm kiếm.",
+    "add": "Thêm danh mục",
+    "caption": "Danh mục theo thứ tự hiển thị",
+    "columns": {
+      "order": "Thứ tự",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "slug": "Slug",
+      "eventCount": "Số sự kiện",
+      "active": "Bật/tắt",
+      "actions": "Thao tác"
+    },
+    "moveUp": "Lên",
+    "moveDown": "Xuống",
+    "moveUpLabel": "Chuyển {name} lên",
+    "moveDownLabel": "Chuyển {name} xuống",
+    "dragLabel": "Kéo để đổi vị trí {name}",
+    "dragHint": "Có thể kéo biểu tượng ở đầu dòng để đổi vị trí.",
+    "edit": "Sửa",
+    "editLabel": "Sửa {name}",
+    "toggleLabel": "Hiển thị {name} cho người mua",
+    "on": "Bật",
+    "off": "Tắt",
+    "moved": "Đã chuyển {name} đến vị trí {position, number}.",
+    "reorderFailed": "Chưa lưu được thứ tự mới. Danh sách đã trở lại thứ tự cũ.",
+    "toggleFailed": "Chưa đổi được trạng thái của {name}. Thử lại.",
+    "enabled": "Đã bật {name}. Danh mục hiện lại trên trang chủ và bộ lọc tìm kiếm.",
+    "disabled": "Đã tắt {name}.",
+    "saved": "Đã lưu danh mục {name}.",
+    "created": "Đã thêm danh mục {name} vào cuối danh sách.",
+    "dismiss": "Đóng",
+    "empty": "Chưa có danh mục nào. Thêm danh mục đầu tiên để người mua lọc sự kiện theo thể loại.",
+    "error": "Chưa tải được danh mục.",
+    "retry": "Thử lại",
+    "loading": "Đang tải danh mục",
+    "disable": {
+      "title": "Tắt danh mục {name}?",
+      "events": "{count, plural, =0 {Chưa có sự kiện nào thuộc danh mục này.} other {# sự kiện đang thuộc danh mục này.}}",
+      "hidden": "Danh mục biến mất khỏi thanh danh mục ở trang chủ và bộ lọc tìm kiếm của người mua.",
+      "eventsStay": "Các sự kiện vẫn hiện trong kết quả tìm kiếm theo từ khóa và trang chi tiết; vé đã bán không bị ảnh hưởng.",
+      "newEvents": "Ban tổ chức không chọn được danh mục này khi tạo sự kiện mới.",
+      "confirm": "Tắt danh mục",
+      "pending": "Đang tắt..."
+    },
+    "form": {
+      "createTitle": "Thêm danh mục",
+      "editTitle": "Sửa danh mục {name}",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "slug": "Slug",
+      "slugHelp": "Dùng trong đường dẫn lọc, ví dụ /search?category={slug}. Chỉ chữ thường không dấu, số và dấu gạch ngang.",
+      "slugAuto": "Tự sinh từ tên tiếng Việt cho tới khi bạn sửa slug.",
+      "slugChangeWarning": "Đổi slug làm đường dẫn lọc cũ (/search?category={slug}) không còn đúng.",
+      "errors": {
+        "nameViRequired": "Nhập tên tiếng Việt, tối đa 60 ký tự.",
+        "nameEnRequired": "Nhập tên tiếng Anh, tối đa 60 ký tự.",
+        "slugRequired": "Nhập slug.",
+        "slugInvalid": "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang giữa các từ, tối đa 60 ký tự.",
+        "slugTaken": "Slug này đã được danh mục khác dùng."
+      },
+      "cancel": "Hủy",
+      "create": "Thêm danh mục",
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại."
+    }
   }
 }
