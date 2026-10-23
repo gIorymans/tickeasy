@@ -33,7 +33,7 @@ export function useApprovedEventEdit(eventId: string, section: EventEditSection,
       setBaseline(response.data);
       setSaved(submissionReason === null ? "immediate" : "review");
       if (submissionReason !== null) { form.reset(response.data.values); setReviewOpen(false); setReason(""); setReasonTouched(false); }
-      await Promise.all([client.invalidateQueries({ queryKey: ["org", "events", eventId] }), client.invalidateQueries({ queryKey: ["org", "event-list"] })]);
+      await Promise.all([client.invalidateQueries({ queryKey: ["org", "events", eventId] }), client.invalidateQueries({ queryKey: ["org", "event-list"] }), client.invalidateQueries({ queryKey: ["org", "promotions", eventId] })]);
     },
   });
   const save = () => { setSaved(null); mutation.mutate(null); };

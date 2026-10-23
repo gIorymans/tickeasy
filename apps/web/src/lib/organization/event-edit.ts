@@ -39,7 +39,7 @@ export function immediateEventEdit(current: EventDraftValues, next: EventDraftVa
   if (section === "info") { result.description = next.description; result.bannerUrl = next.bannerUrl; result.bannerName = next.bannerName; result.faqs = next.faqs; }
   if (section === "ticketClasses") result.ticketing.ticketClasses = current.ticketing.ticketClasses.map((ticket) => {
     const edited = next.ticketing.ticketClasses.find((item) => item.id === ticket.id);
-    return edited && (edited.totalQuantity ?? 0) > (ticket.totalQuantity ?? 0) ? { ...ticket, totalQuantity: edited.totalQuantity } : ticket;
+    return edited ? { ...ticket, offers: edited.offers, totalQuantity: (edited.totalQuantity ?? 0) > (ticket.totalQuantity ?? 0) ? edited.totalQuantity : ticket.totalQuantity } : ticket;
   });
   return result;
 }

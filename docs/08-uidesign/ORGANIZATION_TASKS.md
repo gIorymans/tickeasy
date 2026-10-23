@@ -292,36 +292,36 @@
 
 ## TASK 13 - SCREEN KHUYẾN MÃI
 
-- [ ] **1. Bảng mã giảm giá**
-  - [ ] Cột: mã, loại giảm (phần trăm kèm mức tối đa hoặc số tiền cố định), phạm vi (toàn sự kiện hoặc hạng vé), đã dùng / tối đa kèm thanh tiến độ, hiệu lực, trạng thái
-  - [ ] Trạng thái: Bản nháp, Hoạt động, Tạm dừng, Hết lượt, Hết hạn
-  - [ ] Tạm dừng, kích hoạt lại mã trong dòng
+- [x] **1. Bảng mã giảm giá**
+  - [x] Cột: mã, loại giảm (phần trăm kèm mức tối đa hoặc số tiền cố định), phạm vi (toàn sự kiện hoặc hạng vé), đã dùng / tối đa kèm thanh tiến độ, hiệu lực, trạng thái
+  - [x] Trạng thái: Bản nháp, Hoạt động, Tạm dừng, Hết lượt, Hết hạn
+  - [x] Tạm dừng, kích hoạt lại mã trong dòng
 
-- [ ] **2. Tạo và sửa mã (trang riêng)**
-  - [ ] Mã, loại giảm, giá trị, mức giảm tối đa (bắt buộc với phần trăm)
-  - [ ] Hiệu lực từ đến, tổng lượt dùng tối đa, lượt mỗi tài khoản (mặc định 1), giá trị đơn tối thiểu
-  - [ ] Phạm vi: toàn sự kiện hoặc chọn hạng vé
-  - [ ] Tùy chọn "Không áp dụng đồng thời với chương trình ưu đãi thời gian/số lượng"
-  - [ ] Vùng "Ví dụ trên một đơn" tự tính: giá vé gốc, số tiền giảm, người mua trả, phí nền tảng trên số thực thu
-  - [ ] Báo lỗi mã trùng
+- [x] **2. Tạo và sửa mã (trang riêng)**
+  - [x] Mã, loại giảm, giá trị, mức giảm tối đa (bắt buộc với phần trăm)
+  - [x] Hiệu lực từ đến, tổng lượt dùng tối đa, lượt mỗi tài khoản (mặc định 1), giá trị đơn tối thiểu
+  - [x] Phạm vi: toàn sự kiện hoặc chọn hạng vé
+  - [x] Tùy chọn "Không áp dụng đồng thời với chương trình ưu đãi thời gian/số lượng"
+  - [x] Vùng "Ví dụ trên một đơn" tự tính: giá vé gốc, số tiền giảm, người mua trả, phí nền tảng trên số thực thu
+  - [x] Báo lỗi mã trùng
 
-- [ ] **3. Giá ưu đãi và ưu đãi nhóm**
-  - [ ] Danh sách chương trình giá ưu đãi theo giai đoạn hoặc số lượng của các hạng vé, liên kết sang chỗ sửa trong Hạng vé và sơ đồ
-  - [ ] Ưu đãi mua theo nhóm: số vé tối thiểu cùng hạng, mức giảm phần trăm hoặc số tiền
+- [x] **3. Giá ưu đãi và ưu đãi nhóm**
+  - [x] Danh sách chương trình giá ưu đãi theo giai đoạn hoặc số lượng của các hạng vé, liên kết sang chỗ sửa trong Hạng vé và sơ đồ
+  - [x] Ưu đãi mua theo nhóm: số vé tối thiểu cùng hạng, mức giảm phần trăm hoặc số tiền
 
 ---
 
 ## TASK 14 - SCREEN NGƯỜI THAM DỰ
 
-- [ ] **1. Bảng vé**
-  - [ ] Chọn suất diễn; lọc theo hạng vé và trạng thái vé; tìm theo mã đơn
-  - [ ] Cột: mã vé, mã đơn, tên người nhận, số điện thoại và email đã che, hạng, phân khu, ghế, trạng thái, thời điểm vào cổng
-  - [ ] Không có nút hiện đầy đủ thông tin liên hệ
-  - [ ] Phân trang 50 dòng
+- [x] **1. Bảng vé**
+  - [x] Chọn suất diễn; lọc theo hạng vé và trạng thái vé; tìm theo mã đơn
+  - [x] Cột: mã vé, mã đơn, tên người nhận, số điện thoại và email đã che, hạng, phân khu, ghế, trạng thái, thời điểm vào cổng
+  - [x] Không có nút hiện đầy đủ thông tin liên hệ
+  - [x] Phân trang 50 dòng
 
-- [ ] **2. Xuất danh sách**
-  - [ ] Nút "Xuất danh sách" kèm dòng nói rõ số điện thoại và email đã được che
-  - [ ] Xuất theo bộ lọc đang chọn (CSV), trạng thái đang xuất với danh sách lớn
+- [x] **2. Xuất danh sách**
+  - [x] Nút "Xuất danh sách" kèm dòng nói rõ số điện thoại và email đã được che
+  - [x] Xuất theo bộ lọc đang chọn (CSV), trạng thái đang xuất với danh sách lớn
 
 ---
 
