@@ -343,25 +343,25 @@
 
 ## TASK 16 - SCREEN NHÂN SỰ (TỔ CHỨC VÀ SỰ KIỆN)
 
-- [ ] **1. Nhân sự tổ chức**
-  - [ ] Bảng thành viên: ảnh đại diện chữ cái đầu, tên, email, vai trò, sự kiện được gán (2 tên rồi "+N sự kiện"), ghi chú "Người đại diện"
-  - [ ] Nhân viên quản lý sự kiện chỉ xem, không có thao tác
-  - [ ] Đổi vai trò, gỡ nhân viên (Quản lý tổ chức); hạ vai trò, gỡ Quản lý tổ chức khác (chỉ Người đại diện); hộp thoại xác nhận nêu hệ quả
-  - [ ] Thành viên tự rời tổ chức; Người đại diện phải chuyển tư cách trước
+- [x] **1. Nhân sự tổ chức**
+  - [x] Bảng thành viên: ảnh đại diện chữ cái đầu, tên, email, vai trò, sự kiện được gán (2 tên rồi "+N sự kiện"), ghi chú "Người đại diện"
+  - [x] Nhân viên quản lý sự kiện chỉ xem, không có thao tác
+  - [x] Đổi vai trò, gỡ nhân viên (Quản lý tổ chức); hạ vai trò, gỡ Quản lý tổ chức khác (chỉ Người đại diện); hộp thoại xác nhận nêu hệ quả
+  - [x] Thành viên tự rời tổ chức; Người đại diện phải chuyển tư cách trước
 
-- [ ] **2. Mời nhân sự**
-  - [ ] Nút vàng "Mời nhân sự": email, vai trò (Quản lý tổ chức, Nhân viên quản lý sự kiện, Nhân viên soát vé), gán sự kiện (đề xuất)
-  - [ ] Báo lỗi: tài khoản đã thuộc tổ chức, đang bị khóa, là Quản lý nền tảng
-  - [ ] Bảng lời mời đang chờ: hạn còn lại ("Hết hạn sau 5 ngày"), gửi lại khi hết hạn, thu hồi (chọn nhiều để thu hồi hàng loạt)
+- [x] **2. Mời nhân sự**
+  - [x] Nút vàng "Mời nhân sự": email, vai trò (Quản lý tổ chức, Nhân viên quản lý sự kiện, Nhân viên soát vé), gán sự kiện (đề xuất)
+  - [x] Báo lỗi: tài khoản đã thuộc tổ chức, đang bị khóa, là Quản lý nền tảng
+  - [x] Bảng lời mời đang chờ: hạn còn lại ("Hết hạn sau 5 ngày"), gửi lại khi hết hạn, thu hồi (chọn nhiều để thu hồi hàng loạt)
 
-- [ ] **3. Nhân sự sự kiện (tab trong hồ sơ sự kiện)**
-  - [ ] Danh sách nhân viên được gán sự kiện, theo vai trò
-  - [ ] Quản lý tổ chức gán và bỏ gán mọi nhân viên; Nhân viên quản lý sự kiện chỉ gán Nhân viên soát vé
+- [x] **3. Nhân sự sự kiện (tab trong hồ sơ sự kiện)**
+  - [x] Danh sách nhân viên được gán sự kiện, theo vai trò
+  - [x] Quản lý tổ chức gán và bỏ gán mọi nhân viên; Nhân viên quản lý sự kiện chỉ gán Nhân viên soát vé
 
-- [ ] **4. Chấp nhận lời mời (phía người được mời)**
-  - [ ] Trang lời mời: tên tổ chức, vai trò, người mời, hạn
-  - [ ] Chưa có tài khoản: đăng ký bằng đúng email được mời rồi quay lại trang lời mời
-  - [ ] Chấp nhận hoặc từ chối; báo lỗi lời mời hết hạn, đã thu hồi, đang thuộc tổ chức khác
+- [x] **4. Chấp nhận lời mời (phía người được mời)**
+  - [x] Trang lời mời: tên tổ chức, vai trò, người mời, hạn
+  - [x] Chưa có tài khoản: đăng ký bằng đúng email được mời rồi quay lại trang lời mời
+  - [x] Chấp nhận hoặc từ chối; báo lỗi lời mời hết hạn, đã thu hồi, đang thuộc tổ chức khác
 
 ---
 
