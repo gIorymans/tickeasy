@@ -746,7 +746,10 @@
     "organizationDetail": "Chi tiết tổ chức",
     "legalChangeReview": "Duyệt thay đổi pháp lý",
     "settlementDetail": "Chi tiết quyết toán",
-    "debtDetail": "Chi tiết công nợ"
+    "debtDetail": "Chi tiết công nợ",
+    "promotionDetail": "Chi tiết mã giảm giá",
+    "promotionNew": "Tạo mã giảm giá",
+    "promotionEdit": "Sửa mã giảm giá"
   },
   "AdminPending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
@@ -1040,6 +1043,13 @@
     "account": {
       "ACTIVE": "Hoạt động",
       "INACTIVE": "Đã khóa"
+    },
+    "promotion": {
+      "ACTIVE": "Hoạt động",
+      "PAUSED": "Tạm dừng",
+      "EXHAUSTED": "Hết lượt",
+      "EXPIRED": "Hết hạn",
+      "DRAFT": "Nháp"
     }
   },
   "Register": {
@@ -3037,5 +3047,182 @@
       "close": "Đóng",
       "retry": "Thử lại"
     }
+  },
+  "AdminPromotions": {
+    "summary": "Mã giảm giá do Tickeasy tài trợ. {active, number} mã đang hoạt động.",
+    "create": "Tạo mã giảm giá",
+    "statusTabsLabel": "Lọc mã giảm giá theo trạng thái",
+    "searchLabel": "Tìm mã",
+    "searchPlaceholder": "Ví dụ TICKEASY10",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Mã giảm giá sàn",
+    "columns": {
+      "code": "Mã",
+      "type": "Loại giảm",
+      "value": "Mức giảm và mức trần",
+      "scope": "Phạm vi",
+      "usage": "Đã dùng / tổng lượt",
+      "validity": "Hiệu lực",
+      "status": "Trạng thái"
+    },
+    "types": {
+      "PERCENTAGE": "Phần trăm",
+      "FIXED_AMOUNT": "Số tiền cố định"
+    },
+    "percentValue": "{percent, number}%, tối đa {cap}",
+    "scopeAll": "Toàn sàn",
+    "scopeCategory": "{count, plural, =1 {Danh mục: {names}} other {# danh mục: {names}}}",
+    "scopeEvent": "{count, plural, =1 {Sự kiện: {names}} other {# sự kiện: {names}}}",
+    "usage": "{used, number} / {max, number}",
+    "validity": "{from} – {until}",
+    "notStarted": "Bắt đầu {date}",
+    "empty": "Không có mã nào ở trạng thái này.",
+    "filteredEmpty": "Không có mã khớp với từ khóa.",
+    "error": "Chưa tải được danh sách mã giảm giá."
+  },
+  "AdminPromotionForm": {
+    "sponsorNote": "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết",
+    "sponsorDetail": "Tiền giảm được trích từ ngân sách tiếp thị của Tickeasy; phí nền tảng vẫn tính trên giá niêm yết.",
+    "sections": {
+      "code": "Mã và mức giảm",
+      "scope": "Phạm vi áp dụng",
+      "conditions": "Hiệu lực và điều kiện"
+    },
+    "code": "Mã",
+    "codeHelp": "Chữ in hoa không dấu và số, 4 đến 30 ký tự. Người mua nhập mã này khi thanh toán.",
+    "codeLockedHelp": "Mã đã phát hành nên không đổi được; người mua có thể đã nhận mã này.",
+    "discountType": "Loại giảm",
+    "discountValuePercent": "Mức giảm (%)",
+    "discountValueAmount": "Mức giảm (₫)",
+    "maxDiscount": "Mức giảm tối đa (₫)",
+    "maxDiscountHelp": "Bắt buộc khi giảm theo phần trăm, để giới hạn ngân sách mỗi đơn.",
+    "scopeType": "Áp dụng cho",
+    "scopeTypes": {
+      "ALL": "Toàn sàn",
+      "CATEGORY": "Theo danh mục",
+      "EVENT": "Theo sự kiện"
+    },
+    "categories": "Danh mục áp dụng",
+    "events": "Sự kiện áp dụng",
+    "eventSearch": "Tìm sự kiện",
+    "eventSearchPlaceholder": "Tìm theo tên sự kiện, danh mục, địa điểm...",
+    "eventSearchEmpty": "Không tìm thấy sự kiện nào khớp với từ khóa tìm kiếm.",
+    "selectedEvents": "Sự kiện đã chọn",
+    "selectedEventsCount": "Đã chọn {count, number} sự kiện",
+    "clearAllEvents": "Bỏ chọn tất cả",
+    "noEventsSelected": "Chưa chọn sự kiện nào. Hãy tìm và chọn từ danh sách bên dưới để áp dụng mã.",
+    "filterAll": "Tất cả ({count, number})",
+    "filterSelected": "Đã chọn ({count, number})",
+    "selectedBadge": "Đã chọn",
+    "noBanner": "Chưa có banner",
+    "removeEvent": "Bỏ {name}",
+    "addEvent": "Chọn {name}",
+    "scopeLoading": "Đang tải danh mục và sự kiện",
+    "scopeError": "Chưa tải được danh mục và sự kiện.",
+    "validFrom": "Bắt đầu",
+    "validUntil": "Kết thúc",
+    "maxUsage": "Tổng lượt dùng",
+    "maxUsageHelp": "Đã dùng {used, number} lượt.",
+    "perAccountLimit": "Lượt dùng mỗi tài khoản",
+    "minOrderValue": "Giá trị đơn hàng tối thiểu (₫)",
+    "minOrderValueHelp": "Tổng tiền vé trước giảm; nhập 0 nếu không giới hạn.",
+    "errors": {
+      "codeRequired": "Nhập mã.",
+      "codeInvalid": "Mã chỉ gồm chữ in hoa không dấu và số, 4 đến 30 ký tự.",
+      "codeTaken": "Mã này đã tồn tại.",
+      "codeLocked": "Không đổi được mã đã phát hành.",
+      "discountRequired": "Nhập mức giảm.",
+      "percentInvalid": "Mức giảm theo phần trăm là số nguyên từ 1 đến 100.",
+      "amountInvalid": "Mức giảm là số tiền lớn hơn 0.",
+      "capRequired": "Nhập mức giảm tối đa cho mã giảm theo phần trăm.",
+      "capInvalid": "Mức giảm tối đa là số tiền lớn hơn 0.",
+      "scopeTargetsRequired": "Chọn ít nhất một mục áp dụng.",
+      "validFromRequired": "Chọn thời điểm bắt đầu.",
+      "validUntilRequired": "Chọn thời điểm kết thúc.",
+      "validUntilBeforeFrom": "Ngày kết thúc phải sau ngày bắt đầu.",
+      "validUntilPast": "Ngày kết thúc đã qua; mã phát hành sẽ hết hạn ngay.",
+      "maxUsageInvalid": "Tổng lượt dùng là số nguyên lớn hơn 0.",
+      "maxUsageBelowUsed": "Tổng lượt dùng không được nhỏ hơn số lượt đã dùng.",
+      "perAccountInvalid": "Lượt dùng mỗi tài khoản là số nguyên lớn hơn 0.",
+      "minOrderInvalid": "Giá trị đơn tối thiểu là số tiền từ 0 trở lên."
+    },
+    "errorSummary": "Còn {count, number} trường cần sửa.",
+    "saveDraft": "Lưu nháp",
+    "publish": "Phát hành",
+    "save": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "cancel": "Hủy",
+    "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
+    "loading": "Đang tải mã giảm giá",
+    "notFound": "Không tìm thấy mã giảm giá.",
+    "error": "Chưa tải được mã giảm giá.",
+    "retry": "Thử lại"
+  },
+  "AdminPromotionDetail": {
+    "backToList": "Mã giảm giá sàn",
+    "loading": "Đang tải mã giảm giá",
+    "notFound": "Không tìm thấy mã giảm giá. Mã có thể đã bị xóa hoặc đường dẫn sai.",
+    "error": "Chưa tải được mã giảm giá.",
+    "retry": "Thử lại",
+    "edit": "Sửa",
+    "pause": "Tạm dừng",
+    "resume": "Mở lại",
+    "publish": "Phát hành",
+    "configTitle": "Cấu hình",
+    "type": "Loại giảm",
+    "value": "Mức giảm",
+    "cap": "Mức giảm tối đa",
+    "scope": "Phạm vi",
+    "validity": "Hiệu lực",
+    "perAccount": "Mỗi tài khoản",
+    "perAccountValue": "{count, number} lượt",
+    "minOrder": "Đơn tối thiểu",
+    "noMinOrder": "Không giới hạn",
+    "usageTitle": "Sử dụng",
+    "used": "Đã dùng",
+    "remaining": "Còn lại",
+    "budget": "Ngân sách đã chi",
+    "budgetHelp": "Tổng tiền giảm Tickeasy đã bù cho các đơn dùng mã.",
+    "averageDiscount": "Giảm trung bình mỗi đơn",
+    "historyTitle": "Lịch sử sử dụng",
+    "historyCaption": "Các đơn hàng đã dùng mã",
+    "historyLatest": "{shown, number} lượt gần nhất trên tổng {total, number} lượt",
+    "historyEmpty": "Chưa có đơn hàng nào dùng mã này.",
+    "order": "Đơn hàng",
+    "event": "Sự kiện",
+    "discount": "Số tiền giảm",
+    "usedAt": "Thời điểm",
+    "pauseDialog": {
+      "title": "Tạm dừng mã {code}?",
+      "used": "Mã đã được dùng {used, number} / {max, number} lượt.",
+      "effect": "Người mua không áp dụng được mã từ bây giờ; đơn đã dùng mã không bị ảnh hưởng.",
+      "resumeLater": "Có thể mở lại trước ngày kết thúc {until}.",
+      "confirm": "Tạm dừng mã",
+      "pending": "Đang tạm dừng..."
+    },
+    "resumeDialog": {
+      "title": "Mở lại mã {code}?",
+      "used": "Mã đã được dùng {used, number} / {max, number} lượt, còn {remaining, number} lượt.",
+      "effect": "Người mua áp dụng lại được mã cho tới {until}.",
+      "confirm": "Mở lại mã",
+      "pending": "Đang mở lại..."
+    },
+    "publishDialog": {
+      "title": "Phát hành mã {code}?",
+      "effect": "Người mua áp dụng được mã từ {from} tới {until}.",
+      "budget": "Ngân sách tối đa có thể chi: {budget}.",
+      "confirm": "Phát hành",
+      "pending": "Đang phát hành..."
+    },
+    "done": {
+      "pause": "Đã tạm dừng mã.",
+      "resume": "Đã mở lại mã.",
+      "publish": "Đã phát hành mã.",
+      "created": "Đã tạo mã {code}.",
+      "saved": "Đã lưu mã {code}.",
+      "dismiss": "Đóng"
+    },
+    "actionFailed": "Chưa thực hiện được. Thử lại."
   }
 }

@@ -7,6 +7,7 @@ import type {
   LegalChangeType,
   OrganizationEventState,
   OrganizationStatus,
+  PromotionStatus,
   OrganizerApplicationStatus,
   SettlementStatus,
 } from "@/types/admin";
@@ -94,4 +95,13 @@ export const ORGANIZATION_EVENT_TONE: Record<OrganizationEventState, AdminStatus
 export const ACCOUNT_TONE: Record<AccountStatus, AdminStatusTone> = {
   ACTIVE: "success",
   INACTIVE: "danger",
+};
+
+/** Tone per voucher status (ADMIN_DESIGN.md: "Tạm dừng (mã giảm giá)" is a warning). */
+export const PROMOTION_TONE: Record<PromotionStatus, AdminStatusTone> = {
+  ACTIVE: "success",
+  PAUSED: "warning",
+  EXHAUSTED: "neutral",
+  EXPIRED: "neutral",
+  DRAFT: "info",
 };

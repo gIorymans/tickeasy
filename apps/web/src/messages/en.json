@@ -746,7 +746,10 @@
     "organizationDetail": "Organization details",
     "legalChangeReview": "Review Legal Change",
     "settlementDetail": "Settlement Details",
-    "debtDetail": "Debt Details"
+    "debtDetail": "Debt Details",
+    "promotionDetail": "Promotion details",
+    "promotionNew": "New promotion code",
+    "promotionEdit": "Edit promotion code"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -1040,6 +1043,13 @@
     "account": {
       "ACTIVE": "Active",
       "INACTIVE": "Locked"
+    },
+    "promotion": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "EXHAUSTED": "Used up",
+      "EXPIRED": "Expired",
+      "DRAFT": "Draft"
     }
   },
   "Register": {
@@ -2988,5 +2998,182 @@
       "close": "Close",
       "retry": "Try again"
     }
+  },
+  "AdminPromotions": {
+    "summary": "Codes funded by Tickeasy. {active, number} active.",
+    "create": "New promotion code",
+    "statusTabsLabel": "Filter codes by status",
+    "searchLabel": "Search code",
+    "searchPlaceholder": "e.g. TICKEASY10",
+    "searchSubmit": "Search",
+    "clearSearch": "Clear search",
+    "caption": "Platform promotion codes",
+    "columns": {
+      "code": "Code",
+      "type": "Discount type",
+      "value": "Discount and cap",
+      "scope": "Scope",
+      "usage": "Used / total",
+      "validity": "Valid",
+      "status": "Status"
+    },
+    "types": {
+      "PERCENTAGE": "Percentage",
+      "FIXED_AMOUNT": "Fixed amount"
+    },
+    "percentValue": "{percent, number}%, up to {cap}",
+    "scopeAll": "Whole platform",
+    "scopeCategory": "{count, plural, =1 {Category: {names}} other {# categories: {names}}}",
+    "scopeEvent": "{count, plural, =1 {Event: {names}} other {# events: {names}}}",
+    "usage": "{used, number} / {max, number}",
+    "validity": "{from} – {until}",
+    "notStarted": "Starts {date}",
+    "empty": "No code has this status.",
+    "filteredEmpty": "No code matches the search.",
+    "error": "Could not load the promotion codes."
+  },
+  "AdminPromotionForm": {
+    "sponsorNote": "Funded by Tickeasy; organizers receive full revenue at the listed price",
+    "sponsorDetail": "The discount comes from the Tickeasy marketing budget; the platform fee is still charged on the listed price.",
+    "sections": {
+      "code": "Code and discount",
+      "scope": "Scope",
+      "conditions": "Validity and conditions"
+    },
+    "code": "Code",
+    "codeHelp": "Upper-case letters without marks and digits, 4 to 30 characters. Buyers type it at checkout.",
+    "codeLockedHelp": "The code is published and cannot change; buyers may already have it.",
+    "discountType": "Discount type",
+    "discountValuePercent": "Discount (%)",
+    "discountValueAmount": "Discount (₫)",
+    "maxDiscount": "Maximum discount (₫)",
+    "maxDiscountHelp": "Required for a percentage, to cap the budget per order.",
+    "scopeType": "Applies to",
+    "scopeTypes": {
+      "ALL": "Whole platform",
+      "CATEGORY": "Categories",
+      "EVENT": "Events"
+    },
+    "categories": "Categories",
+    "events": "Applicable events",
+    "eventSearch": "Search events",
+    "eventSearchPlaceholder": "Search by event name, category, venue...",
+    "eventSearchEmpty": "No events match your search term.",
+    "selectedEvents": "Selected events",
+    "selectedEventsCount": "{count, number} events selected",
+    "clearAllEvents": "Deselect all",
+    "noEventsSelected": "No events selected yet. Search and pick from the list below.",
+    "filterAll": "All ({count, number})",
+    "filterSelected": "Selected ({count, number})",
+    "selectedBadge": "Selected",
+    "noBanner": "No banner",
+    "removeEvent": "Remove {name}",
+    "addEvent": "Select {name}",
+    "scopeLoading": "Loading categories and events",
+    "scopeError": "Could not load categories and events.",
+    "validFrom": "Starts",
+    "validUntil": "Ends",
+    "maxUsage": "Total uses",
+    "maxUsageHelp": "{used, number} used so far.",
+    "perAccountLimit": "Uses per account",
+    "minOrderValue": "Minimum order value (₫)",
+    "minOrderValueHelp": "Ticket total before discount; enter 0 for no minimum.",
+    "errors": {
+      "codeRequired": "Enter a code.",
+      "codeInvalid": "Use upper-case letters without marks and digits, 4 to 30 characters.",
+      "codeTaken": "This code already exists.",
+      "codeLocked": "A published code cannot change.",
+      "discountRequired": "Enter the discount.",
+      "percentInvalid": "A percentage is a whole number from 1 to 100.",
+      "amountInvalid": "The discount is an amount above 0.",
+      "capRequired": "Enter the maximum discount for a percentage code.",
+      "capInvalid": "The maximum discount is an amount above 0.",
+      "scopeTargetsRequired": "Choose at least one item.",
+      "validFromRequired": "Choose the start.",
+      "validUntilRequired": "Choose the end.",
+      "validUntilBeforeFrom": "The end must come after the start.",
+      "validUntilPast": "The end has passed; a published code would expire at once.",
+      "maxUsageInvalid": "Total uses is a whole number above 0.",
+      "maxUsageBelowUsed": "Total uses cannot be below the uses so far.",
+      "perAccountInvalid": "Uses per account is a whole number above 0.",
+      "minOrderInvalid": "The minimum order is an amount of 0 or more."
+    },
+    "errorSummary": "{count, plural, one {# field needs fixing.} other {# fields need fixing.}}",
+    "saveDraft": "Save draft",
+    "publish": "Publish",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "failed": "Not saved. Check the network connection and try again.",
+    "loading": "Loading the promotion code",
+    "notFound": "Promotion code not found.",
+    "error": "Could not load the promotion code.",
+    "retry": "Try again"
+  },
+  "AdminPromotionDetail": {
+    "backToList": "Platform promotion codes",
+    "loading": "Loading the promotion code",
+    "notFound": "Promotion code not found. It may have been deleted or the link is wrong.",
+    "error": "Could not load the promotion code.",
+    "retry": "Try again",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "publish": "Publish",
+    "configTitle": "Configuration",
+    "type": "Discount type",
+    "value": "Discount",
+    "cap": "Maximum discount",
+    "scope": "Scope",
+    "validity": "Valid",
+    "perAccount": "Per account",
+    "perAccountValue": "{count, plural, one {# use} other {# uses}}",
+    "minOrder": "Minimum order",
+    "noMinOrder": "No minimum",
+    "usageTitle": "Usage",
+    "used": "Used",
+    "remaining": "Remaining",
+    "budget": "Budget spent",
+    "budgetHelp": "Total discount Tickeasy covered on orders using the code.",
+    "averageDiscount": "Average discount per order",
+    "historyTitle": "Usage history",
+    "historyCaption": "Orders that used the code",
+    "historyLatest": "Latest {shown, number} of {total, number} uses",
+    "historyEmpty": "No order has used this code yet.",
+    "order": "Order",
+    "event": "Event",
+    "discount": "Discount",
+    "usedAt": "Time",
+    "pauseDialog": {
+      "title": "Pause {code}?",
+      "used": "The code has been used {used, number} / {max, number} times.",
+      "effect": "Buyers cannot apply the code from now on; orders that used it are not affected.",
+      "resumeLater": "You can resume it before it ends on {until}.",
+      "confirm": "Pause code",
+      "pending": "Pausing..."
+    },
+    "resumeDialog": {
+      "title": "Resume {code}?",
+      "used": "The code has been used {used, number} / {max, number} times, {remaining, number} left.",
+      "effect": "Buyers can apply the code again until {until}.",
+      "confirm": "Resume code",
+      "pending": "Resuming..."
+    },
+    "publishDialog": {
+      "title": "Publish {code}?",
+      "effect": "Buyers can apply the code from {from} to {until}.",
+      "budget": "Maximum budget it can spend: {budget}.",
+      "confirm": "Publish",
+      "pending": "Publishing..."
+    },
+    "done": {
+      "pause": "Code paused.",
+      "resume": "Code resumed.",
+      "publish": "Code published.",
+      "created": "Created {code}.",
+      "saved": "Saved {code}.",
+      "dismiss": "Dismiss"
+    },
+    "actionFailed": "Not done. Try again."
   }
 }
