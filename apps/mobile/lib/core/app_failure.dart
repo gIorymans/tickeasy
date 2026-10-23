@@ -8,6 +8,7 @@ enum FailureKind {
   unavailable,
   malformed,
   configuration,
+  checkinAccessDenied,
 }
 
 /// A safe, localized domain failure. Never contains credentials or tokens.

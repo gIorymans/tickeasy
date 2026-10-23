@@ -38,91 +38,91 @@
 
 ## TASK 04 - SCREEN SESSION (CHỌN SUẤT VÀ TẢI DỮ LIỆU VÉ)
 
-- [ ] **1. Chọn suất diễn**
-  - [ ] Danh sách suất: giờ diễn, khung giờ soát vé, trạng thái dữ liệu trên máy ("Chưa tải", "Đã tải 5.000 vé lúc 17:05")
-  - [ ] Ẩn suất đã hủy hoặc đã đóng soát vé
+- [x] **1. Chọn suất diễn**
+  - [x] Danh sách suất: giờ diễn, khung giờ soát vé, trạng thái dữ liệu trên máy ("Chưa tải", "Đã tải 5.000 vé lúc 17:05")
+  - [x] Ẩn suất đã hủy hoặc đã đóng soát vé
 
-- [ ] **2. Tải dữ liệu vé**
-  - [ ] Nút "Tải dữ liệu vé" khi chưa có dữ liệu, "Bắt đầu soát vé" khi đã tải xong
-  - [ ] Tải theo trang kèm tiến độ "Đã tải 3.200 / 5.000 vé"; mất mạng thì giữ phần đã tải và cho "Tải tiếp"
-  - [ ] Lưu khung giờ soát vé và `clockOffset` theo `serverTime`
+- [x] **2. Tải dữ liệu vé**
+  - [x] Nút "Tải dữ liệu vé" khi chưa có dữ liệu, "Bắt đầu soát vé" khi đã tải xong
+  - [x] Tải theo trang kèm tiến độ "Đã tải 3.200 / 5.000 vé"; mất mạng thì giữ phần đã tải và cho "Tải tiếp"
+  - [x] Lưu khung giờ soát vé và `clockOffset` theo `serverTime`
 
 ---
 
 ## TASK 05 - SCREEN SCAN (SOÁT VÉ)
 
-- [ ] **1. Thanh trên**
-  - [ ] Giờ suất diễn, tên sự kiện rút gọn, chip mạng ("Online", "Offline · 12 chờ đồng bộ")
-  - [ ] Bộ đếm "1.284 / 5.000 đã vào": online theo server; offline cộng thêm lượt hợp lệ chưa đồng bộ
+- [x] **1. Thanh trên**
+  - [x] Giờ suất diễn, tên sự kiện rút gọn, chip mạng ("Online", "Offline · 12 chờ đồng bộ")
+  - [x] Bộ đếm "1.284 / 5.000 đã vào": online theo server; offline cộng thêm lượt hợp lệ chưa đồng bộ
 
-- [ ] **2. Camera**
-  - [ ] Quét QR liên tục không cần bấm, khung ngắm ở giữa
-  - [ ] Gợi ý màu khung QR hiện tại ("Khung QR lúc này: Xanh lá"), đổi theo chu kỳ 30 giây cùng ánh xạ với Web App
-  - [ ] Xin quyền camera; bị từ chối thì báo lý do và cho dùng Tìm vé thủ công
+- [x] **2. Camera**
+  - [x] Quét QR liên tục không cần bấm, khung ngắm ở giữa
+  - [x] Gợi ý màu khung QR hiện tại ("Khung QR lúc này: Xanh lá"), đổi theo chu kỳ 30 giây cùng ánh xạ với Web App
+  - [x] Xin quyền camera; bị từ chối thì báo lý do và cho dùng Tìm vé thủ công
 
-- [ ] **3. Thanh dưới và phiên soát vé**
-  - [ ] Nút "Tìm vé thủ công" và lối vào Đồng bộ kèm số lượt chờ
-  - [ ] Ngoài khung giờ soát vé: thay camera bằng thông báo "Chưa mở soát vé..." hoặc "Đã đóng soát vé..."
-  - [ ] Giữ màn hình luôn sáng; thoát phải xác nhận ("Dừng soát suất 19:30?")
+- [x] **3. Thanh dưới và phiên soát vé**
+  - [x] Nút "Tìm vé thủ công" và lối vào Đồng bộ kèm số lượt chờ
+  - [x] Ngoài khung giờ soát vé: thay camera bằng thông báo "Chưa mở soát vé..." hoặc "Đã đóng soát vé..."
+  - [x] Giữ màn hình luôn sáng; thoát phải xác nhận ("Dừng soát suất 19:30?")
 
 ---
 
 ## TASK 06 - KẾT QUẢ QUÉT
 
-- [ ] **1. Khối kết quả**
-  - [ ] Phủ vùng camera, giữ thanh trên; gồm biểu tượng, tiêu đề, dòng chi tiết
-  - [ ] Hợp lệ (xanh lá): hạng vé · ghế, tên đã che; tự quay lại camera sau 1,5 giây
-  - [ ] Vé đã sử dụng (đỏ): kèm giờ vào lần đầu
-  - [ ] Vé không hợp lệ (đỏ): mời khách mở lại vé
-  - [ ] Sai suất diễn, Sai sự kiện (xanh dương): kèm suất của vé khi có dữ liệu
-  - [ ] Kết quả chặn và hướng dẫn chờ nhân viên bấm "Quét vé tiếp"
-  - [ ] Âm thanh và rung riêng cho ba nhóm: cho vào, chặn, hướng dẫn
+- [x] **1. Khối kết quả**
+  - [x] Phủ vùng camera, giữ thanh trên; gồm biểu tượng, tiêu đề, dòng chi tiết
+  - [x] Hợp lệ (xanh lá): hạng vé · ghế, tên đã che; tự quay lại camera sau 1,5 giây
+  - [x] Vé đã sử dụng (đỏ): kèm giờ vào lần đầu
+  - [x] Vé không hợp lệ (đỏ): mời khách mở lại vé
+  - [x] Sai suất diễn, Sai sự kiện (xanh dương): kèm suất của vé khi có dữ liệu
+  - [x] Kết quả chặn và hướng dẫn chờ nhân viên bấm "Quét vé tiếp"
+  - [x] Âm thanh và rung riêng cho ba nhóm: cho vào, chặn, hướng dẫn
 
-- [ ] **2. Gửi lượt quét**
-  - [ ] Sinh `scanId` và `scannedAt` (thời gian thiết bị + `clockOffset`) cho mỗi lượt
-  - [ ] Sau 300ms hiện "Đang kiểm tra..."; quá 1 giây tự chuyển sang kiểm tra trên máy
-  - [ ] Bỏ qua cùng vé trong 10 giây sau lượt hợp lệ trên chính máy này
+- [x] **2. Gửi lượt quét**
+  - [x] Sinh `scanId` và `scannedAt` (thời gian thiết bị + `clockOffset`) cho mỗi lượt
+  - [x] Sau 300ms hiện "Đang kiểm tra..."; quá 1 giây tự chuyển sang kiểm tra trên máy
+  - [x] Bỏ qua cùng vé trong 10 giây sau lượt hợp lệ trên chính máy này
 
 ---
 
 ## TASK 07 - SOÁT VÉ OFFLINE
 
-- [ ] **1. Dữ liệu trên máy**
-  - [ ] SQLite mã hóa lưu vé, `qr_secret_hash`, thông tin đã che và hash số điện thoại; không lưu số điện thoại gốc
-  - [ ] Xóa dữ liệu khi đăng xuất, bị thu hồi quyền hoặc suất đã đóng soát vé (sau khi đồng bộ hết)
+- [x] **1. Dữ liệu trên máy**
+  - [x] SQLite mã hóa lưu vé, `qr_secret_hash`, thông tin đã che và hash số điện thoại; không lưu số điện thoại gốc
+  - [x] Xóa dữ liệu khi đăng xuất, bị thu hồi quyền hoặc suất đã đóng soát vé (sau khi đồng bộ hết)
 
-- [ ] **2. Xác thực trên máy**
-  - [ ] Kiểm tra chữ ký QR (HMAC, lệch ±1 bước) và xác định kết quả theo cùng thứ tự với server
-  - [ ] Hợp lệ: chuyển vé sang đã check-in và đưa lượt quét vào hàng đợi đồng bộ trong cùng transaction
-  - [ ] Khối kết quả có dòng "Kiểm tra trên máy · chưa đồng bộ"
-  - [ ] Dưới 1 giây mỗi vé (NFR04)
+- [x] **2. Xác thực trên máy**
+  - [x] Kiểm tra chữ ký QR (HMAC, lệch ±1 bước) và xác định kết quả theo cùng thứ tự với server
+  - [x] Hợp lệ: chuyển vé sang đã check-in và đưa lượt quét vào hàng đợi đồng bộ trong cùng transaction
+  - [x] Khối kết quả có dòng "Kiểm tra trên máy · chưa đồng bộ"
+  - [x] Dưới 1 giây mỗi vé (NFR04)
 
 ---
 
 ## TASK 08 - SCREEN MANUAL LOOKUP (TÌM VÉ THỦ CÔNG)
 
-- [ ] **1. Tìm và check-in**
-  - [ ] Tìm theo số điện thoại (dùng được cả offline); tên và mã đơn chỉ khi online
-  - [ ] Danh sách vé hợp lệ của suất đang soát: hạng vé, ghế, tên và số điện thoại đã che; chọn được nhiều vé
-  - [ ] Nút "Check-in N vé", chống bấm lặp; offline đưa vào hàng đợi với `method = MANUAL`
-  - [ ] Không tìm thấy: "Không có vé hợp lệ của 0901234567 ở suất 19:30."
+- [x] **1. Tìm và check-in**
+  - [x] Tìm theo số điện thoại (dùng được cả offline); tên và mã đơn chỉ khi online
+  - [x] Danh sách vé hợp lệ của suất đang soát: hạng vé, ghế, tên và số điện thoại đã che; chọn được nhiều vé
+  - [x] Nút "Check-in N vé", chống bấm lặp; offline đưa vào hàng đợi với `method = MANUAL`
+  - [x] Không tìm thấy: "Không có vé hợp lệ của 0901234567 ở suất 19:30."
 
 ---
 
 ## TASK 09 - SCREEN SYNC (ĐỒNG BỘ)
 
-- [ ] **1. Đồng bộ**
-  - [ ] Tự đồng bộ khi có mạng trở lại, theo lô và gửi lại an toàn bằng `scanId`
-  - [ ] Hiển thị số lượt chờ, thời điểm đồng bộ gần nhất, nút "Đồng bộ ngay"
-  - [ ] Danh sách lượt bị bác bỏ khi đồng bộ: giờ quét, hạng vé · ghế, kết quả server
+- [x] **1. Đồng bộ**
+  - [x] Tự đồng bộ khi có mạng trở lại, theo lô và gửi lại an toàn bằng `scanId`
+  - [x] Hiển thị số lượt chờ, thời điểm đồng bộ gần nhất, nút "Đồng bộ ngay"
+  - [x] Danh sách lượt bị bác bỏ khi đồng bộ: giờ quét, hạng vé · ghế, kết quả server
 
 ---
 
 ## TASK 10 - THU HỒI QUYỀN VÀ TÀI KHOẢN
 
-- [ ] **1. Thu hồi quyền**
-  - [ ] Nhận `CHECKIN_ACCESS_DENIED` hoặc `accessRevoked`: đồng bộ nốt lượt chờ, xóa dữ liệu vé, thay màn hình bằng thông báo và nút "Về danh sách sự kiện"
+- [x] **1. Thu hồi quyền**
+  - [x] Nhận `CHECKIN_ACCESS_DENIED` hoặc `accessRevoked`: đồng bộ nốt lượt chờ, xóa dữ liệu vé, thay màn hình bằng thông báo và nút "Về danh sách sự kiện"
 
-- [ ] **2. Tài khoản**
-  - [ ] Tên, email, tổ chức
-  - [ ] Đăng xuất xóa dữ liệu trên máy; vô hiệu kèm lý do khi còn lượt chưa đồng bộ
+- [x] **2. Tài khoản**
+  - [x] Tên, email, tổ chức
+  - [x] Đăng xuất xóa dữ liệu trên máy; vô hiệu kèm lý do khi còn lượt chưa đồng bộ

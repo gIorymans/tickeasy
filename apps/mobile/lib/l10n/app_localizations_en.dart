@@ -168,4 +168,310 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get english => 'English';
+
+  @override
+  String get checkinAccessDenied =>
+      'You no longer have check-in access to this event. Ticket data on this device was deleted.';
+
+  @override
+  String get backToEvents => 'Back to events';
+
+  @override
+  String get chooseSession => 'Choose a session';
+
+  @override
+  String checkinWindow(String opens, String closes) {
+    return 'Check-in $opens to $closes';
+  }
+
+  @override
+  String get dataNotDownloaded => 'Not downloaded';
+
+  @override
+  String dataDownloaded(String count, String time) {
+    return '$count tickets downloaded at $time';
+  }
+
+  @override
+  String dataPartial(String done, String total) {
+    return '$done / $total tickets downloaded, incomplete';
+  }
+
+  @override
+  String downloadProgress(String done, String total) {
+    return '$done / $total tickets downloaded';
+  }
+
+  @override
+  String downloadingProgress(String done, String total) {
+    return 'Downloading $done / $total tickets...';
+  }
+
+  @override
+  String get downloadTickets => 'Download ticket data';
+
+  @override
+  String get resumeDownload => 'Resume download';
+
+  @override
+  String get startScanning => 'Start check-in';
+
+  @override
+  String get needDownloadFirst => 'Download ticket data before checking in';
+
+  @override
+  String get selectSessionFirst => 'Choose a session to continue';
+
+  @override
+  String get downloadInterrupted =>
+      'Connection lost while downloading. Downloaded tickets are kept; tap Resume download when online.';
+
+  @override
+  String get emptySessions => 'This event has no session open for check-in.';
+
+  @override
+  String get loadingSessionData => 'Reading data on this device...';
+
+  @override
+  String get offlineVerdictNote => 'Checked on device · not synced';
+
+  @override
+  String get lookupPhoneLabel => 'Buyer phone number';
+
+  @override
+  String get lookupSearch => 'Find tickets';
+
+  @override
+  String get lookupOnlineLabel => 'Buyer name or order code';
+
+  @override
+  String get lookupOnlineHidden =>
+      'Offline: you can only search by phone number.';
+
+  @override
+  String lookupNotFound(String query, String time) {
+    return 'No valid tickets for $query in the $time session.';
+  }
+
+  @override
+  String get lookupCheckAgain => 'Check the phone number or search term again.';
+
+  @override
+  String get lookupVerifyHint =>
+      'Check the name against the guest\'s ID if needed.';
+
+  @override
+  String lookupCheckIn(int count) {
+    return 'Check in $count tickets';
+  }
+
+  @override
+  String lookupAccepted(int count) {
+    return 'Valid · $count tickets';
+  }
+
+  @override
+  String lookupRefused(int count) {
+    return '$count tickets could not be checked in: already entered, wrong session or outside check-in hours.';
+  }
+
+  @override
+  String get lookupNoSeat => 'No seat number';
+
+  @override
+  String get lookupStatusValid => 'Valid';
+
+  @override
+  String get scanNetworkOnline => 'Online';
+
+  @override
+  String scanNetworkOffline(int count) {
+    return 'Offline · $count pending sync';
+  }
+
+  @override
+  String scanCounterTotal(String total) {
+    return '/ $total checked in';
+  }
+
+  @override
+  String scanFrameHint(String color) {
+    return 'QR frame now: $color';
+  }
+
+  @override
+  String get scanColorBlack => 'Black';
+
+  @override
+  String get scanColorBlue => 'Blue';
+
+  @override
+  String get scanColorGreen => 'Green';
+
+  @override
+  String get scanColorPurple => 'Purple';
+
+  @override
+  String get scanCameraDenied =>
+      'Camera access is needed to scan tickets. Allow camera access in the device Settings, or use Manual lookup.';
+
+  @override
+  String get scanCameraError =>
+      'The camera could not start. Use Manual lookup or reopen the scan screen.';
+
+  @override
+  String scanWindowNotOpen(String time, int minutes) {
+    return 'Check-in is not open yet. Opens at $time, in $minutes min.';
+  }
+
+  @override
+  String scanWindowClosed(String time) {
+    return 'Check-in closed at $time.';
+  }
+
+  @override
+  String scanSyncEntry(int count) {
+    return 'Sync · $count pending';
+  }
+
+  @override
+  String scanStopTitle(String time) {
+    return 'Stop checking session $time?';
+  }
+
+  @override
+  String get scanStopConfirm => 'Stop checking';
+
+  @override
+  String get scanKeepScanning => 'Keep checking';
+
+  @override
+  String get scanVerdictAccepted => 'Valid';
+
+  @override
+  String get scanVerdictAlreadyUsed => 'Already used';
+
+  @override
+  String get scanVerdictInvalid => 'Invalid ticket';
+
+  @override
+  String get scanVerdictWrongSession => 'Wrong session';
+
+  @override
+  String get scanVerdictWrongEvent => 'Wrong event';
+
+  @override
+  String scanFirstEntry(String time, int minutes) {
+    return 'Entered at $time · $minutes min ago';
+  }
+
+  @override
+  String get scanInvalidDetail =>
+      'The code is unreadable, expired or the ticket was cancelled. Ask the guest to reopen the ticket in the app.';
+
+  @override
+  String get scanWrongSessionDetail =>
+      'The ticket belongs to another session of this event';
+
+  @override
+  String get scanWrongEventDetail =>
+      'The ticket is not for the event being checked';
+
+  @override
+  String get scanNext => 'Scan next ticket';
+
+  @override
+  String get scanChecking => 'Checking...';
+
+  @override
+  String syncPending(int count) {
+    return '$count scans waiting to sync';
+  }
+
+  @override
+  String syncInProgress(int done, int total) {
+    return 'Syncing $done / $total';
+  }
+
+  @override
+  String syncLastAt(String time) {
+    return 'Last synced at $time';
+  }
+
+  @override
+  String get syncNever => 'Not synced yet';
+
+  @override
+  String get syncNowAction => 'Sync now';
+
+  @override
+  String get syncAllDone => 'No scans waiting to sync.';
+
+  @override
+  String get syncRejectedTitle => 'Rejected on sync';
+
+  @override
+  String get syncRejectedEmpty => 'No scans have been rejected.';
+
+  @override
+  String get syncRejectedHint =>
+      'No action needed. Keep this list to report to the organizer if asked.';
+
+  @override
+  String syncScannedAt(String time) {
+    return 'Scanned on this device at $time';
+  }
+
+  @override
+  String syncServerUsedAt(String time) {
+    return 'Already entered at $time on another device';
+  }
+
+  @override
+  String get syncServerAlreadyUsed => 'Already used';
+
+  @override
+  String get syncServerInvalid => 'Invalid ticket';
+
+  @override
+  String get syncServerWrongSession => 'Wrong session';
+
+  @override
+  String get syncServerWrongEvent => 'Wrong event';
+
+  @override
+  String get syncServerAccepted => 'Valid';
+
+  @override
+  String get syncRejectedTag => 'Rejected';
+
+  @override
+  String get syncRevoking =>
+      'Sending the remaining scans before closing the check-in session...';
+
+  @override
+  String get accountFullName => 'Full name';
+
+  @override
+  String get accountOrganization => 'Organization';
+
+  @override
+  String get accountNameMissing => 'No name on file';
+
+  @override
+  String get loadingAccount => 'Loading account details...';
+
+  @override
+  String get logout => 'Log out';
+
+  @override
+  String get loggingOut => 'Logging out...';
+
+  @override
+  String get logoutHint => 'Logging out deletes ticket data on this device.';
+
+  @override
+  String logoutBlocked(int count) {
+    return '$count scans are not synced yet. Sync them before logging out, because logging out deletes data on this device.';
+  }
 }

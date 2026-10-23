@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/app_preferences.dart';
 import '../core/theme/checker_theme.dart';
 import '../core/theme/checker_tokens.dart';
+import '../features/account/account_screen.dart';
 import '../features/events/assigned_event.dart';
+import '../features/sync/sync_scope.dart';
+import '../features/sync/sync_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/failure_message.dart';
 import '../shared/status_message.dart';
@@ -35,6 +38,15 @@ class RouteShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (route == CheckerRoute.sync) {
+      return SyncScreen(controller: SyncScope.of(context).sync);
+    }
+    if (route == CheckerRoute.account) {
+      return AccountScreen(
+        createController: SyncScope.of(context).createAccountController,
+        preferences: preferences,
+      );
+    }
     final l = AppLocalizations.of(context);
     final tokens = CheckerTokens.of(context);
     final title = switch (route) {

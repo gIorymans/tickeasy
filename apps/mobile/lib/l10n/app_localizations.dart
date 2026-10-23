@@ -355,6 +355,504 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tiếng Anh'**
   String get english;
+
+  /// No description provided for @checkinAccessDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không còn quyền soát vé sự kiện này. Dữ liệu vé trên máy đã được xóa.'**
+  String get checkinAccessDenied;
+
+  /// No description provided for @backToEvents.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về danh sách sự kiện'**
+  String get backToEvents;
+
+  /// No description provided for @chooseSession.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn suất diễn'**
+  String get chooseSession;
+
+  /// No description provided for @checkinWindow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Soát vé {opens} đến {closes}'**
+  String checkinWindow(String opens, String closes);
+
+  /// No description provided for @dataNotDownloaded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải'**
+  String get dataNotDownloaded;
+
+  /// No description provided for @dataDownloaded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tải {count} vé lúc {time}'**
+  String dataDownloaded(String count, String time);
+
+  /// No description provided for @dataPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tải {done} / {total} vé, chưa xong'**
+  String dataPartial(String done, String total);
+
+  /// No description provided for @downloadProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tải {done} / {total} vé'**
+  String downloadProgress(String done, String total);
+
+  /// No description provided for @downloadingProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải {done} / {total} vé...'**
+  String downloadingProgress(String done, String total);
+
+  /// No description provided for @downloadTickets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải dữ liệu vé'**
+  String get downloadTickets;
+
+  /// No description provided for @resumeDownload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải tiếp'**
+  String get resumeDownload;
+
+  /// No description provided for @startScanning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu soát vé'**
+  String get startScanning;
+
+  /// No description provided for @needDownloadFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần tải dữ liệu vé trước khi soát'**
+  String get needDownloadFirst;
+
+  /// No description provided for @selectSessionFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một suất diễn để tiếp tục'**
+  String get selectSessionFirst;
+
+  /// No description provided for @downloadInterrupted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mất kết nối khi đang tải. Phần đã tải vẫn được giữ, bấm Tải tiếp khi có mạng.'**
+  String get downloadInterrupted;
+
+  /// No description provided for @emptySessions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự kiện này không còn suất nào đang mở soát vé.'**
+  String get emptySessions;
+
+  /// No description provided for @loadingSessionData.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc dữ liệu trên máy...'**
+  String get loadingSessionData;
+
+  /// No description provided for @offlineVerdictNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trên máy · chưa đồng bộ'**
+  String get offlineVerdictNote;
+
+  /// No description provided for @lookupPhoneLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại người mua'**
+  String get lookupPhoneLabel;
+
+  /// No description provided for @lookupSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm vé'**
+  String get lookupSearch;
+
+  /// No description provided for @lookupOnlineLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên người mua hoặc mã đơn'**
+  String get lookupOnlineLabel;
+
+  /// No description provided for @lookupOnlineHidden.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mất mạng: chỉ tìm được theo số điện thoại.'**
+  String get lookupOnlineHidden;
+
+  /// No description provided for @lookupNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có vé hợp lệ của {query} ở suất {time}.'**
+  String lookupNotFound(String query, String time);
+
+  /// No description provided for @lookupCheckAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại số điện thoại hoặc từ khóa.'**
+  String get lookupCheckAgain;
+
+  /// No description provided for @lookupVerifyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đối chiếu tên với giấy tờ của khách nếu cần.'**
+  String get lookupVerifyHint;
+
+  /// No description provided for @lookupCheckIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in {count} vé'**
+  String lookupCheckIn(int count);
+
+  /// No description provided for @lookupAccepted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hợp lệ · {count} vé'**
+  String lookupAccepted(int count);
+
+  /// No description provided for @lookupRefused.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} vé không check-in được: vé đã vào, sai suất hoặc ngoài giờ soát vé.'**
+  String lookupRefused(int count);
+
+  /// No description provided for @lookupNoSeat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không số ghế'**
+  String get lookupNoSeat;
+
+  /// No description provided for @lookupStatusValid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hợp lệ'**
+  String get lookupStatusValid;
+
+  /// No description provided for @scanNetworkOnline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Online'**
+  String get scanNetworkOnline;
+
+  /// No description provided for @scanNetworkOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Offline · {count} chờ đồng bộ'**
+  String scanNetworkOffline(int count);
+
+  /// No description provided for @scanCounterTotal.
+  ///
+  /// In vi, this message translates to:
+  /// **'/ {total} đã vào'**
+  String scanCounterTotal(String total);
+
+  /// No description provided for @scanFrameHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung QR lúc này: {color}'**
+  String scanFrameHint(String color);
+
+  /// No description provided for @scanColorBlack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đen'**
+  String get scanColorBlack;
+
+  /// No description provided for @scanColorBlue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xanh dương'**
+  String get scanColorBlue;
+
+  /// No description provided for @scanColorGreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xanh lá'**
+  String get scanColorGreen;
+
+  /// No description provided for @scanColorPurple.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tím'**
+  String get scanColorPurple;
+
+  /// No description provided for @scanCameraDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần quyền camera để quét vé. Bật quyền camera trong Cài đặt của máy, hoặc dùng Tìm vé thủ công.'**
+  String get scanCameraDenied;
+
+  /// No description provided for @scanCameraError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được camera. Dùng Tìm vé thủ công hoặc mở lại màn hình soát vé.'**
+  String get scanCameraError;
+
+  /// No description provided for @scanWindowNotOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa mở soát vé. Mở lúc {time}, còn {minutes} phút.'**
+  String scanWindowNotOpen(String time, int minutes);
+
+  /// No description provided for @scanWindowClosed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đóng soát vé lúc {time}.'**
+  String scanWindowClosed(String time);
+
+  /// No description provided for @scanSyncEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ · {count} chờ'**
+  String scanSyncEntry(int count);
+
+  /// No description provided for @scanStopTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng soát suất {time}?'**
+  String scanStopTitle(String time);
+
+  /// No description provided for @scanStopConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng soát vé'**
+  String get scanStopConfirm;
+
+  /// No description provided for @scanKeepScanning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục soát vé'**
+  String get scanKeepScanning;
+
+  /// No description provided for @scanVerdictAccepted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hợp lệ'**
+  String get scanVerdictAccepted;
+
+  /// No description provided for @scanVerdictAlreadyUsed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé đã sử dụng'**
+  String get scanVerdictAlreadyUsed;
+
+  /// No description provided for @scanVerdictInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé không hợp lệ'**
+  String get scanVerdictInvalid;
+
+  /// No description provided for @scanVerdictWrongSession.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai suất diễn'**
+  String get scanVerdictWrongSession;
+
+  /// No description provided for @scanVerdictWrongEvent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai sự kiện'**
+  String get scanVerdictWrongEvent;
+
+  /// No description provided for @scanFirstEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã vào lúc {time} · {minutes} phút trước'**
+  String scanFirstEntry(String time, int minutes);
+
+  /// No description provided for @scanInvalidDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã không đọc được, đã hết hạn hoặc vé đã hủy. Mời khách mở lại vé trong ứng dụng.'**
+  String get scanInvalidDetail;
+
+  /// No description provided for @scanWrongSessionDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé thuộc suất diễn khác của sự kiện này'**
+  String get scanWrongSessionDetail;
+
+  /// No description provided for @scanWrongEventDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé không thuộc sự kiện đang soát'**
+  String get scanWrongEventDetail;
+
+  /// No description provided for @scanNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét vé tiếp'**
+  String get scanNext;
+
+  /// No description provided for @scanChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra...'**
+  String get scanChecking;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lượt chờ đồng bộ'**
+  String syncPending(int count);
+
+  /// No description provided for @syncInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đồng bộ {done} / {total}'**
+  String syncInProgress(int done, int total);
+
+  /// No description provided for @syncLastAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ gần nhất lúc {time}'**
+  String syncLastAt(String time);
+
+  /// No description provided for @syncNever.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đồng bộ lần nào'**
+  String get syncNever;
+
+  /// No description provided for @syncNowAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng bộ ngay'**
+  String get syncNowAction;
+
+  /// No description provided for @syncAllDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn lượt chờ đồng bộ.'**
+  String get syncAllDone;
+
+  /// No description provided for @syncRejectedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị bác bỏ khi đồng bộ'**
+  String get syncRejectedTitle;
+
+  /// No description provided for @syncRejectedEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lượt quét nào bị bác bỏ.'**
+  String get syncRejectedEmpty;
+
+  /// No description provided for @syncRejectedHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không cần làm gì thêm. Danh sách này để báo cáo với ban tổ chức khi cần.'**
+  String get syncRejectedHint;
+
+  /// No description provided for @syncScannedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét trên máy lúc {time}'**
+  String syncScannedAt(String time);
+
+  /// No description provided for @syncServerUsedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé đã vào trước đó lúc {time} trên máy khác'**
+  String syncServerUsedAt(String time);
+
+  /// No description provided for @syncServerAlreadyUsed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé đã sử dụng'**
+  String get syncServerAlreadyUsed;
+
+  /// No description provided for @syncServerInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé không hợp lệ'**
+  String get syncServerInvalid;
+
+  /// No description provided for @syncServerWrongSession.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai suất diễn'**
+  String get syncServerWrongSession;
+
+  /// No description provided for @syncServerWrongEvent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai sự kiện'**
+  String get syncServerWrongEvent;
+
+  /// No description provided for @syncServerAccepted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hợp lệ'**
+  String get syncServerAccepted;
+
+  /// No description provided for @syncRejectedTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị bác bỏ'**
+  String get syncRejectedTag;
+
+  /// No description provided for @syncRevoking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang gửi các lượt quét còn lại trước khi đóng phiên soát vé...'**
+  String get syncRevoking;
+
+  /// No description provided for @accountFullName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Họ tên'**
+  String get accountFullName;
+
+  /// No description provided for @accountOrganization.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổ chức'**
+  String get accountOrganization;
+
+  /// No description provided for @accountNameMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có họ tên'**
+  String get accountNameMissing;
+
+  /// No description provided for @loadingAccount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải thông tin tài khoản...'**
+  String get loadingAccount;
+
+  /// No description provided for @logout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng xuất'**
+  String get logout;
+
+  /// No description provided for @loggingOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đăng xuất...'**
+  String get loggingOut;
+
+  /// No description provided for @logoutHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng xuất sẽ xóa dữ liệu vé trên máy này.'**
+  String get logoutHint;
+
+  /// No description provided for @logoutBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {count} lượt chưa đồng bộ. Đồng bộ xong mới đăng xuất được, vì đăng xuất sẽ xóa dữ liệu trên máy.'**
+  String logoutBlocked(int count);
 }
 
 class _AppLocalizationsDelegate

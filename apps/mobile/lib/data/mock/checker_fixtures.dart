@@ -4,11 +4,17 @@ import '../../core/app_config.dart';
 import '../../core/app_failure.dart';
 import '../../core/gate_clock.dart';
 import '../../core/json_value.dart';
+import '../../features/account/account_repository.dart';
 import '../../features/auth/auth_repository.dart';
 import '../../features/auth/session.dart';
 import '../../features/events/assigned_event.dart';
 import '../../features/events/event_cache.dart';
 import '../../features/events/event_repository.dart';
+import '../../features/sync/sync_models.dart';
+import '../../features/sync/sync_repository.dart';
+import '../../features/tickets/offline_ticket.dart';
+import '../../features/tickets/qr_verifier.dart';
+import '../../features/tickets/ticket_repository.dart';
 
 void _requireMock() {
   if (!AppConfig.useMock) throw StateError('Mock fixtures are debug-only');
@@ -29,6 +35,8 @@ void setMockScenarioForDebug(String scenario) {
     'event-error',
     'expired',
     'revoked',
+    'download-drop',
+    'checkin-denied',
   };
   if (!scenarios.contains(scenario)) {
     throw ArgumentError.value(scenario, 'scenario', 'Unknown mock scenario');
@@ -272,8 +280,161 @@ class MockEventRepository implements EventRepository {
     final data = envelope['data'];
     if (data is! List<Object?>) throw const AppFailure(FailureKind.malformed);
     final events = data.map(AssignedEvent.fromJson).toList();
-    await cache.recordDownloadedSession(accountId, '690000000000000000001001');
-    await cache.recordDownloadedSession(accountId, '690000000000000000003001');
     return events;
+  }
+}
+
+/// Synthetic ticket of a mock session. The mock QR key is derived from the
+/// ticket ID so a debug harness can sign matching payloads.
+Map<String, Object?> mockTicketJson(String eventId, String sessionId, int i) {
+  final suffix = i.toString().padLeft(12, '0');
+  final id =
+      '7c1e${sessionId.substring(sessionId.length - 4)}-0000-4000-8000-$suffix';
+  final phone = '0901${(234000 + i % 1000).toString()}';
+  final vip = i % 5 == 0;
+  return {
+    'id': id,
+    'eventId': eventId,
+    'sessionId': sessionId,
+    'status': i % 97 == 0 ? 'CHECKED_IN' : (i % 211 == 0 ? 'VOIDED' : 'VALID'),
+    'qrSecretHash': 'mock-qr-key-$id',
+    'checkedInAt': null,
+    'ticketClassName': vip ? 'VIP' : 'GA',
+    'seatLabel': vip ? 'A${i ~/ 5 + 1}' : null,
+    'customerNameMasked': 'N*** V. ${String.fromCharCode(65 + i % 26)}',
+    'customerPhoneMasked': '090****${phone.substring(phone.length - 3)}',
+    'customerPhoneHash': QrVerifier.phoneHash(phone),
+  };
+}
+
+/// Debug-only paged ticket download in the `{ data, meta }` envelope.
+class MockTicketRepository implements TicketRepository {
+  MockTicketRepository(this.clock);
+  final GateClock clock;
+  static const _total = 1200;
+  bool _dropped = false;
+
+  @override
+  Future<TicketPage> fetchPage({
+    required String eventId,
+    required String sessionId,
+    required int page,
+  }) async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (_activeScenario == 'offline' || _activeScenario == 'offline-empty') {
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    if (_activeScenario == 'checkin-denied') {
+      throw const AppFailure(FailureKind.checkinAccessDenied);
+    }
+    if (_activeScenario == 'download-drop' && page == 1 && !_dropped) {
+      _dropped = true;
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    final events = eventListFixture(clock)['data'];
+    if (events is! List<Object?>) throw const AppFailure(FailureKind.malformed);
+    final session = events
+        .map(AssignedEvent.fromJson)
+        .expand((e) => e.sessions)
+        .where((s) => s.id == sessionId)
+        .firstOrNull;
+    if (session == null) throw const AppFailure(FailureKind.unavailable);
+    const size = TicketRepository.pageSize;
+    final start = page * size;
+    final end = (start + size).clamp(0, _total);
+    final envelope = <String, Object?>{
+      'data': [
+        for (var i = start; i < end; i++) mockTicketJson(eventId, sessionId, i),
+      ],
+      'meta': {
+        'total': _total,
+        'page': page,
+        'page_size': size,
+        'has_next': end < _total,
+        'checkinOpensAt': session.checkinOpensAt.toIso8601String(),
+        'checkinClosesAt': session.checkinClosesAt.toIso8601String(),
+        'serverTime': clock.nowUtc().toIso8601String(),
+      },
+    };
+    try {
+      return TicketPage.fromEnvelope(envelope);
+    } on FormatException {
+      throw const AppFailure(FailureKind.malformed);
+    }
+  }
+}
+
+/// Debug-only sync endpoint. Tickets whose ID ends in 7 were "already used
+/// on another device" three minutes earlier, to exercise First-Scan Wins.
+class MockSyncRepository implements SyncRepository {
+  @override
+  Future<SyncBatchResult> submitBatch({
+    required String syncBatchId,
+    required String eventId,
+    required String sessionId,
+    required List<QueuedScan> scans,
+  }) async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (_activeScenario == 'offline' || _activeScenario == 'offline-empty') {
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    final envelope = <String, Object?>{
+      'data': {
+        'syncBatchId': syncBatchId,
+        'accessRevoked': _activeScenario == 'checkin-denied',
+        'results': [
+          for (final scan in scans)
+            if (scan.ticketId.endsWith('7'))
+              {
+                'scanId': scan.scanId,
+                'result': 'ALREADY_CHECKED_IN',
+                'checkedInAt': scan.scannedAt
+                    .subtract(const Duration(minutes: 3))
+                    .toIso8601String(),
+              }
+            else
+              {
+                'scanId': scan.scanId,
+                'result': scan.localResult.code,
+                'checkedInAt': scan.localResult == ScanResult.accepted
+                    ? scan.scannedAt.toIso8601String()
+                    : null,
+              },
+        ],
+      },
+      'meta': <String, Object?>{},
+    };
+    try {
+      return SyncBatchResult.fromEnvelope(envelope);
+    } on FormatException {
+      throw const AppFailure(FailureKind.malformed);
+    }
+  }
+}
+
+/// Debug-only profile of the fixture checker account.
+class MockAccountRepository implements AccountRepository {
+  @override
+  Future<AccountProfile> fetchProfile() async {
+    _requireMock();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (_activeScenario == 'offline' || _activeScenario == 'offline-empty') {
+      throw _mockFailure('NETWORK_UNAVAILABLE');
+    }
+    final envelope = <String, Object?>{
+      'data': {
+        'fullName': 'Trần Minh Khoa',
+        'email': 'checker@tickeasy.test',
+        'organizationName': 'Saigon Live Entertainment',
+      },
+      'meta': <String, Object?>{},
+    };
+    try {
+      return AccountProfile.fromJson(envelope['data']);
+    } on FormatException {
+      throw const AppFailure(FailureKind.malformed);
+    }
   }
 }

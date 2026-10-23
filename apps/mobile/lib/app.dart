@@ -8,6 +8,10 @@ import 'core/app_preferences.dart';
 import 'core/gate_clock.dart';
 import 'core/theme/checker_theme.dart';
 import 'data/mock/checker_fixtures.dart';
+import 'data/mock/checkin_fixtures.dart';
+import 'features/scan/checkin_repository.dart';
+import 'features/scan/scan_controller.dart';
+import 'features/scan/scan_screen.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/login_screen.dart';
@@ -16,8 +20,17 @@ import 'features/events/event_cache.dart';
 import 'features/events/event_controller.dart';
 import 'features/events/event_list_screen.dart';
 import 'features/events/event_repository.dart';
+import 'features/account/account_controller.dart';
+import 'features/account/account_repository.dart';
+import 'features/sync/revoked_notice.dart';
+import 'features/sync/sync_controller.dart';
+import 'features/sync/sync_repository.dart';
+import 'features/sync/sync_scope.dart';
+import 'features/session/session_controller.dart';
+import 'features/session/session_screen.dart';
+import 'features/tickets/ticket_repository.dart';
+import 'features/tickets/ticket_store.dart';
 import 'l10n/app_localizations.dart';
-import 'navigation/route_shells.dart';
 import 'shared/status_message.dart';
 import 'shared/checker_system_overlay.dart';
 
@@ -31,6 +44,7 @@ class ScannerApp extends StatefulWidget {
 class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
   final _clock = GateClock();
   final _cache = EventCache();
+  final _tickets = TicketStore();
   final _store = SessionStore();
   late final AuthController _auth;
   late final AppPreferences _preferences;
@@ -71,6 +85,7 @@ class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
     _auth.dispose();
     _preferences.dispose();
     unawaited(_cache.close());
+    unawaited(_tickets.close());
     super.dispose();
   }
 
@@ -97,7 +112,9 @@ class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
             accountId: session.accountId,
             clock: _clock,
             cache: _cache,
+            tickets: _tickets,
             preferences: _preferences,
+            onLogout: _auth.logout,
           );
         },
       ),
@@ -112,12 +129,18 @@ class AssignedNavigator extends StatefulWidget {
     required this.accountId,
     required this.clock,
     required this.cache,
+    required this.tickets,
     required this.preferences,
+    required this.onLogout,
   });
   final String accountId;
   final GateClock clock;
   final EventCache cache;
+  final TicketStore tickets;
   final AppPreferences preferences;
+
+  /// Ends the login session after device data was deleted.
+  final Future<void> Function() onLogout;
 
   @override
   State<AssignedNavigator> createState() => _AssignedNavigatorState();
@@ -126,8 +149,55 @@ class AssignedNavigator extends StatefulWidget {
 class _AssignedNavigatorState extends State<AssignedNavigator>
     with WidgetsBindingObserver {
   late final EventController _events;
+  late final TicketRepository _ticketRepository = AppConfig.useMock
+      ? MockTicketRepository(widget.clock)
+      : UnconfiguredTicketRepository();
   final _navigator = GlobalKey<NavigatorState>();
   bool _canPop = false;
+  late final SyncController _sync = SyncController(
+    queue: widget.tickets,
+    repository: AppConfig.useMock
+        ? MockSyncRepository()
+        : UnconfiguredSyncRepository(),
+    clock: widget.clock,
+    accountId: widget.accountId,
+    onSessionsRemoved: (ids) =>
+        widget.cache.forgetDownloadedSessions(widget.accountId, ids),
+  );
+  final _shownRevoked = <String>{};
+
+  AccountController _createAccountController() => AccountController(
+    repository: AppConfig.useMock
+        ? MockAccountRepository()
+        : UnconfiguredAccountRepository(),
+    sync: _sync,
+    clearDeviceData: () async {
+      await widget.tickets.clearAccount(widget.accountId);
+      await widget.cache.clear(widget.accountId);
+    },
+    signOut: widget.onLogout,
+  );
+
+  /// Replaces whatever is open with the revoked notice once the event's
+  /// remaining scans were sent and its data deleted.
+  void _onSyncChanged() {
+    for (final eventId in _sync.revokedEvents) {
+      if (!_shownRevoked.add(eventId)) continue;
+      unawaited(_events.load());
+      _navigator.currentState?.pushAndRemoveUntil<void>(
+        MaterialPageRoute(
+          builder: (_) => RevokedNoticeScreen(
+            onBackToEvents: () {
+              _sync.acknowledgeRevoked(eventId);
+              _shownRevoked.remove(eventId);
+              _navigator.currentState?.popUntil((r) => r.isFirst);
+            },
+          ),
+        ),
+        (r) => r.isFirst,
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -142,22 +212,35 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
       widget.accountId,
     );
     unawaited(_events.load());
+    _sync.addListener(_onSyncChanged);
+    unawaited(_sync.start());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_events.load());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_events.load());
+      unawaited(_sync.networkAvailable());
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sync.removeListener(_onSyncChanged);
+    _sync.dispose();
     _events.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => SyncScope(
+    sync: _sync,
+    createAccountController: _createAccountController,
+    child: _buildNavigator(),
+  );
+
+  Widget _buildNavigator() => PopScope(
     canPop: !_canPop,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) _navigator.currentState?.pop();
@@ -179,10 +262,39 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
             controller: _events,
             onEvent: (event) => Navigator.of(context).push<void>(
               MaterialPageRoute(
-                builder: (_) => RouteShell(
-                  route: CheckerRoute.session,
-                  event: event,
-                  preferences: widget.preferences,
+                builder: (_) => SessionScreen(
+                  controller: SessionController(
+                    widget.tickets,
+                    _ticketRepository,
+                    widget.cache,
+                    widget.clock,
+                    widget.accountId,
+                    event,
+                  ),
+                  onStart: (session, dataset) =>
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => ScanScreen(
+                            controller: ScanController(
+                              store: widget.tickets,
+                              repository: AppConfig.useMock
+                                  ? MockCheckinRepository(
+                                      widget.tickets,
+                                      widget.accountId,
+                                      dataset,
+                                    )
+                                  : UnconfiguredCheckinRepository(),
+                              accountId: widget.accountId,
+                              dataset: dataset,
+                            ),
+                            event: event,
+                            session: session,
+                            store: widget.tickets,
+                            clock: widget.clock,
+                            preferences: widget.preferences,
+                          ),
+                        ),
+                      ),
                 ),
               ),
             ),

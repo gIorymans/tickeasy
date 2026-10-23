@@ -132,6 +132,28 @@ class EventCache {
     }
   }
 
+  /// Drops the "downloaded" mark of sessions whose tickets were deleted
+  /// (revoked access or closed sessions), so they no longer show offline.
+  Future<void> forgetDownloadedSessions(
+    String accountId,
+    Iterable<String> sessionIds,
+  ) async {
+    try {
+      final db = await _database();
+      await db.transaction((txn) async {
+        for (final id in sessionIds) {
+          await txn.delete(
+            'ticket_datasets',
+            where: 'account_id = ? AND session_id = ?',
+            whereArgs: [accountId, id],
+          );
+        }
+      });
+    } on DatabaseException {
+      throw const AppFailure(FailureKind.storage);
+    }
+  }
+
   /// Removes this account's metadata after the login session is invalidated.
   Future<void> clear(String accountId) async {
     try {
