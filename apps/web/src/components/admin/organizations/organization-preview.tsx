@@ -9,7 +9,7 @@ import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useOrganization } from "@/hooks/use-admin-organizations";
 import { ORGANIZATION_TONE } from "@/lib/admin/status";
 import type { OrganizationRowDto } from "@/types/admin";
-import { DetailField, DetailFields } from "./organization-detail-table";
+import { DetailField, DetailFields } from "@/components/admin/ui/admin-detail-section";
 
 /**
  * Body of the quick-look drawer: list figures right away, then contact, members and the current

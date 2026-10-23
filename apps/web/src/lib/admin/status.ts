@@ -1,3 +1,4 @@
+import type { AccountStatus } from "@/types/account";
 import type {
   DebtStatus,
   EventReviewStatus,
@@ -87,4 +88,10 @@ export const ORGANIZATION_EVENT_TONE: Record<OrganizationEventState, AdminStatus
   DRAFT: "neutral",
   COMPLETED: "neutral",
   CANCELLED: "neutral",
+};
+
+/** Tone per account status (business rule 2.3); `INACTIVE` is shown as "Đã khóa". */
+export const ACCOUNT_TONE: Record<AccountStatus, AdminStatusTone> = {
+  ACTIVE: "success",
+  INACTIVE: "danger",
 };

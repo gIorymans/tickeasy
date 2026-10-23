@@ -301,23 +301,23 @@
 
 ## TASK 14 - SCREEN NGƯỜI DÙNG
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tìm theo email, tên
-  - [ ] Tab: Hoạt động, Đã khóa
-  - [ ] Cột: tên, email, phương thức đăng nhập, tổ chức và vai trò (nếu có), ngày tạo, trạng thái
-  - [ ] Xem nhanh bằng drawer
-- [ ] **2. Chi tiết người dùng**
+  - [X] Tìm theo email, tên
+  - [X] Tab: Hoạt động, Đã khóa
+  - [X] Cột: tên, email, phương thức đăng nhập, tổ chức và vai trò (nếu có), ngày tạo, trạng thái
+  - [X] Xem nhanh bằng drawer
+- [X] **2. Chi tiết người dùng**
 
-  - [ ] Hồ sơ cơ bản, tư cách thành viên tổ chức
-  - [ ] Số đơn hàng, số vé hợp lệ (chỉ xem, không sửa vé hay đơn)
-  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
-- [ ] **3. Khóa và mở tài khoản**
+  - [X] Hồ sơ cơ bản, tư cách thành viên tổ chức
+  - [X] Số đơn hàng, số vé hợp lệ (chỉ xem, không sửa vé hay đơn)
+  - [X] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+- [X] **3. Khóa và mở tài khoản**
 
-  - [ ] Khóa: lý do bắt buộc, hệ quả "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực."
-  - [ ] Tài khoản là Người đại diện: cảnh báo và gợi ý tạm khóa tổ chức hoặc chỉ định lại Người đại diện, kèm liên kết
-  - [ ] Mở khóa: lý do bắt buộc
-  - [ ] Không có thao tác khóa với tài khoản Quản lý nền tảng
+  - [X] Khóa: lý do bắt buộc, hệ quả "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực."
+  - [X] Tài khoản là Người đại diện: cảnh báo và gợi ý tạm khóa tổ chức hoặc chỉ định lại Người đại diện, kèm liên kết
+  - [X] Mở khóa: lý do bắt buộc
+  - [X] Không có thao tác khóa với tài khoản Quản lý nền tảng
 
 ---
 

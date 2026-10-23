@@ -1030,6 +1030,10 @@
       "DRAFT": "Nháp",
       "COMPLETED": "Đã kết thúc",
       "CANCELLED": "Đã hủy"
+    },
+    "account": {
+      "ACTIVE": "Hoạt động",
+      "INACTIVE": "Đã khóa"
     }
   },
   "Register": {
@@ -2767,6 +2771,130 @@
       "unsuspend": "Đã mở khóa tổ chức.",
       "reassign": "Đã chỉ định {name} làm Người đại diện.",
       "removeDisplay": "Đã gỡ thông tin hiển thị.",
+      "dismiss": "Đóng"
+    }
+  },
+  "AdminUsers": {
+    "summary": "{active, number} tài khoản hoạt động, {locked, number} đã khóa",
+    "statusTabsLabel": "Lọc người dùng theo trạng thái",
+    "searchLabel": "Tìm người dùng",
+    "searchPlaceholder": "Email hoặc tên",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Danh sách người dùng",
+    "columns": {
+      "name": "Tên",
+      "email": "Email",
+      "signIn": "Đăng nhập bằng",
+      "organization": "Tổ chức và vai trò",
+      "createdAt": "Ngày tạo",
+      "status": "Trạng thái"
+    },
+    "noName": "Chưa đặt tên",
+    "platformAdmin": "Quản lý nền tảng",
+    "representative": "Người đại diện",
+    "signInMethods": {
+      "PASSWORD": "Email và mật khẩu",
+      "GOOGLE": "Google"
+    },
+    "empty": "Chưa có tài khoản nào ở trạng thái này.",
+    "filteredEmpty": "Không có tài khoản khớp với từ khóa.",
+    "error": "Chưa tải được danh sách người dùng.",
+    "drawer": {
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "signIn": "Đăng nhập bằng",
+      "organization": "Tổ chức",
+      "role": "Vai trò",
+      "createdAt": "Ngày tạo",
+      "status": "Trạng thái",
+      "orders": "Số đơn hàng",
+      "validTickets": "Số vé hợp lệ",
+      "loading": "Đang tải thông tin tài khoản",
+      "error": "Chưa tải được thông tin tài khoản.",
+      "retry": "Thử lại",
+      "lockedSince": "Khóa từ {date}. Lý do: {reason}"
+    }
+  },
+  "AdminUserDetail": {
+    "backToList": "Danh sách người dùng",
+    "loading": "Đang tải thông tin tài khoản",
+    "error": "Chưa tải được thông tin tài khoản.",
+    "notFound": "Không tìm thấy tài khoản. Tài khoản có thể đã bị xóa hoặc đường dẫn sai.",
+    "retry": "Thử lại",
+    "actionsLabel": "Thao tác với tài khoản",
+    "lock": "Khóa tài khoản",
+    "unlock": "Mở khóa tài khoản",
+    "platformAdminNote": "Tài khoản Quản lý nền tảng không khóa được tại màn này.",
+    "lockedNotice": "Tài khoản bị khóa từ {date}. Không đăng nhập được, tư cách thành viên tổ chức đang bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực.",
+    "lockedNoticeNoMembership": "Tài khoản bị khóa từ {date}. Không đăng nhập được. Vé đã mua vẫn có hiệu lực.",
+    "representativeNotice": "Tài khoản này là Người đại diện của {organization}. Nếu khóa, cần tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+    "lockedRepresentativeNotice": "Tài khoản đã khóa nhưng vẫn là Người đại diện của {organization}. Tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+    "openOrganization": "Mở trang tổ chức",
+    "profile": {
+      "title": "Hồ sơ",
+      "displayName": "Tên hiển thị",
+      "fullName": "Họ tên",
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "signIn": "Đăng nhập bằng",
+      "createdAt": "Ngày tạo",
+      "termsAcceptedAt": "Chấp thuận điều khoản"
+    },
+    "membership": {
+      "title": "Tư cách thành viên tổ chức",
+      "none": "Tài khoản không thuộc tổ chức nào.",
+      "organization": "Tổ chức",
+      "role": "Vai trò",
+      "representative": "Người đại diện",
+      "representativeYes": "Là Người đại diện",
+      "joinedAt": "Ngày tham gia",
+      "state": "Hiệu lực",
+      "active": "Đang hiệu lực",
+      "inactive": "Vô hiệu hóa do tài khoản bị khóa",
+      "organizationSuspended": "Tổ chức đang tạm khóa"
+    },
+    "purchases": {
+      "title": "Đơn hàng và vé",
+      "orders": "Số đơn hàng",
+      "validTickets": "Số vé hợp lệ",
+      "readOnly": "Chỉ xem. Không sửa đơn hàng hay vé tại màn này."
+    },
+    "history": {
+      "title": "Lịch sử khóa và mở",
+      "caption": "Lịch sử khóa và mở tài khoản",
+      "action": "Thao tác",
+      "time": "Thời điểm",
+      "actor": "Người thực hiện",
+      "reason": "Lý do",
+      "LOCK": "Khóa",
+      "UNLOCK": "Mở khóa",
+      "empty": "Tài khoản chưa từng bị khóa."
+    },
+    "dialogs": {
+      "lock": {
+        "title": "Khóa tài khoản {name}?",
+        "access": "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa.",
+        "tickets": "Vé đã mua vẫn có hiệu lực.",
+        "ticketCount": "{count, plural, =0 {Tài khoản không có vé hợp lệ.} other {# vé hợp lệ của tài khoản vẫn dùng được.}}",
+        "membership": "Tư cách {role} tại {organization} bị vô hiệu hóa.",
+        "representative": "Tài khoản là Người đại diện của {organization}. Sau khi khóa, tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+        "note": "Lý do khóa",
+        "confirm": "Khóa tài khoản",
+        "pending": "Đang khóa..."
+      },
+      "unlock": {
+        "title": "Mở khóa tài khoản {name}?",
+        "access": "Tài khoản đăng nhập lại được.",
+        "membership": "Tư cách {role} tại {organization} có hiệu lực lại.",
+        "note": "Lý do mở khóa",
+        "confirm": "Mở khóa tài khoản",
+        "pending": "Đang mở khóa..."
+      }
+    },
+    "done": {
+      "lock": "Đã khóa tài khoản. Các phiên đăng nhập đã bị thu hồi.",
+      "unlock": "Đã mở khóa tài khoản.",
       "dismiss": "Đóng"
     }
   }
