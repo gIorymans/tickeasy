@@ -6,10 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { AppLocale } from "@/i18n/routing";
 import { emptyEventDraft, getEventDraftIssues, type EventDraftValues } from "@/lib/organization/event-draft";
 import { fetchCategories, fetchCities } from "@/services/catalog-service";
-import { loadEventDraft, saveEventDraft } from "@/services/event-draft-service";
+import { deleteEventDraft, loadEventDraft, saveEventDraft } from "@/services/event-draft-service";
 
 /** Form state, local persistence and reference-data loading for event information. */
-export function useEventDraft(storageKey: string, locale: AppLocale) {
+export function useEventDraft(storageKey: string, locale: AppLocale, initialValues?: EventDraftValues) {
   const form = useForm<EventDraftValues>({ defaultValues: emptyEventDraft() });
   const values = useWatch({ control: form.control }) as EventDraftValues;
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
@@ -18,6 +18,7 @@ export function useEventDraft(storageKey: string, locale: AppLocale) {
   const [revision, setRevision] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const lastSaved = useRef("");
+  const paused = useRef(false);
   const { reset, getValues } = form;
   const reference = useQuery({
     queryKey: ["event-creator-options", locale],
@@ -28,14 +29,14 @@ export function useEventDraft(storageKey: string, locale: AppLocale) {
     let active = true;
     loadEventDraft(storageKey).then(({ data }) => {
       if (!active) return;
-      const initial = data?.values ?? emptyEventDraft();
+      const initial = data?.values ?? initialValues ?? emptyEventDraft();
       reset(initial); lastSaved.current = JSON.stringify(initial);
       setSavedAt(data?.updatedAt ?? null); setSaveState(data ? "saved" : "idle"); setLoadState("ready");
     }).catch(() => { if (active) setLoadState("error"); });
     return () => { active = false; };
-  }, [storageKey, reset, revision]);
+  }, [storageKey, reset, revision, initialValues]);
   const save = useCallback(async () => {
-    if (loadState !== "ready") return false;
+    if (loadState !== "ready" || paused.current) return false;
     const current = structuredClone(getValues());
     const serialized = JSON.stringify(current);
     if (lastSaved.current === serialized) return true;
@@ -61,6 +62,16 @@ export function useEventDraft(storageKey: string, locale: AppLocale) {
     document.addEventListener("visibilitychange", hidden);
     return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", hidden); };
   }, [save]);
-  return { form, values, issues: useMemo(() => getEventDraftIssues(values), [values]), reference, loadState, saveState, savedAt, save,
+  const finish = async (action: () => Promise<void>) => {
+    paused.current = true;
+    await queue.current;
+    try {
+      // Fail local cleanup before a remote transition; a successful submission must not be retried.
+      await deleteEventDraft(storageKey);
+      try { await action(); }
+      catch (error) { await saveEventDraft(storageKey, structuredClone(getValues())); throw error; }
+    } catch (error) { paused.current = false; throw error; }
+  };
+  return { form, values, issues: useMemo(() => getEventDraftIssues(values), [values]), reference, loadState, saveState, savedAt, save, finish,
     retryLoad: () => { setLoadState("loading"); setRevision((value) => value + 1); } };
 }

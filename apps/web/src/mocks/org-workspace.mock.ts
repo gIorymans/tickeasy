@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/lib/api/types";
 import type { OrgEventDto, OrgMembershipDto, OrgRoleCode } from "@/types/organization";
 import { CITIES } from "./catalog.mock";
 import { readMockSessionCookie } from "./mock-utils";
+import { readReviewRecords, writeReviewRecord } from "./org-event-review.mock";
 
 /**
  * Organization workspace mocks. Switch the role or organization state on the dev page `/dev/mock`,
@@ -320,13 +321,14 @@ export function mockGetOrgEvent(eventId: string): ApiResponse<OrgEventDto> {
     throw new ApiError(API_ERROR_CODES.orgEventForbidden, "Not a workspace member", 403);
   }
 
-  const event = EVENTS.find((item) => item.id === eventId);
+  const record = readReviewRecords()[eventId];
+  const event = record?.deleted ? undefined : record?.event ?? EVENTS.find((item) => item.id === eventId);
   if (!event) {
     throw new ApiError(API_ERROR_CODES.eventNotFound, `Event ${eventId} not found`, 404);
   }
 
   const isEventManager = ROLE_CODE[role] === "EVENT_MANAGER";
-  const assigned = role === "event-manager" && MOCK_ASSIGNED_EVENT_IDS.has(eventId);
+  const assigned = record?.assigned === true || (role === "event-manager" && MOCK_ASSIGNED_EVENT_IDS.has(eventId));
   if (isEventManager && !assigned) {
     throw new ApiError(API_ERROR_CODES.orgEventForbidden, "Event not assigned", 403);
   }
@@ -343,6 +345,17 @@ export function mockGetOrgEvent(eventId: string): ApiResponse<OrgEventDto> {
   return { data, meta: {} };
 }
 
+/** Persist an authorized lifecycle change without overwriting fields hidden from the current role. */
+export function mockMutateOrgEvent(eventId: string, update: (event: OrgEventDto) => void): void {
+  mockGetOrgEvent(eventId);
+  const record = readReviewRecords()[eventId];
+  const source = record?.event ?? EVENTS.find((event) => event.id === eventId);
+  if (!source) throw new ApiError(API_ERROR_CODES.eventNotFound, "Event not found", 404);
+  const event = structuredClone(source);
+  update(event);
+  writeReviewRecord(event, record?.values ?? null);
+}
+
 /** Authorized event list; shares the same role checks and scoped detail projection. */
 export function mockGetOrgEvents(): ApiResponse<OrgEventDto[]> {
   requireSession();
@@ -351,8 +364,10 @@ export function mockGetOrgEvents(): ApiResponse<OrgEventDto[]> {
   if (role === "none" || role === "checkin-staff") {
     throw new ApiError(API_ERROR_CODES.orgEventForbidden, "Not a workspace member", 403);
   }
-  const events = role === "event-manager-unassigned" ? [] : EVENTS.filter(
-    (event) => role !== "event-manager" || MOCK_ASSIGNED_EVENT_IDS.has(event.id),
+  const records = readReviewRecords();
+  const all = [...EVENTS.filter((event) => !records[event.id]?.deleted), ...Object.values(records).filter((record) => !record.deleted && !EVENTS.some((event) => event.id === record.event.id)).map((record) => record.event)];
+  const events = all.filter(
+    (event) => ROLE_CODE[role] !== "EVENT_MANAGER" || records[event.id]?.assigned || (role === "event-manager" && MOCK_ASSIGNED_EVENT_IDS.has(event.id)),
   );
   return { data: events.map((event) => mockGetOrgEvent(event.id).data), meta: {} };
 }

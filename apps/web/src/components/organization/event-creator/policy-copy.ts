@@ -1,0 +1,61 @@
+"use client";
+
+import { useLocale } from "next-intl";
+
+const copy = {
+  vi: {
+    sales: "Chính sách bán", salesHint: "Áp dụng cho toàn bộ sự kiện. Thời gian bán của từng hạng vé phải nằm trong khoảng này.",
+    saleStartAt: "Thời điểm mở bán", saleEndAt: "Thời điểm kết thúc bán", timezone: "Giờ Việt Nam, GMT+7",
+    accountLimit: "Giới hạn số vé mỗi tài khoản", accountHint: "Tính trên toàn bộ sự kiện, qua các đơn hàng. Để trống nếu không giới hạn.",
+    waitingRoom: "Bật phòng chờ ảo", waitingRoomHint: "Cho người mua vào hàng đợi trước khi đặt vé khi sự kiện có lượng truy cập lớn.",
+    identity: "Yêu cầu CCCD người nhận vé", identityHint: "Người mua cần cung cấp CCCD của từng người nhận vé để kiểm soát danh tính.",
+    refund: "Chính sách hoàn vé", refundHint: "Chọn điều kiện khi người mua chủ động yêu cầu hoàn vé.",
+    none: "Không hoàn", tiered: "Hoàn có điều kiện thời gian", noneHint: "Không hoàn tiền khi người mua chủ động hủy vé.",
+    tiers: "Các mốc hoàn vé", days: "Trước giờ diễn (ngày)", rate: "Tỷ lệ hoàn (%)", add: "Thêm mốc hoàn", remove: "Xóa mốc",
+    tierHint: "Nhập từ mốc xa đến gần giờ diễn. Số ngày và tỷ lệ hoàn phải giảm dần.",
+    noTiers: "Chưa có mốc hoàn vé. Thêm mốc đầu tiên để đặt điều kiện hoàn.",
+    capPrefix: "Tối đa", capSuffix: "giá vé, theo cấu hình của nền tảng.",
+    cancellation: "Sự kiện hoặc suất diễn bị hủy luôn hoàn 100% cho người mua, bất kể chính sách hoàn vé.",
+    buyerPreview: "Người mua sẽ thấy", invalidPreview: "Hoàn tất các mốc hợp lệ để xem trước chính sách người mua sẽ thấy.",
+    fees: "Phí dự kiến", feeRate: "Phí nền tảng dự kiến", feeLock: "Tỷ lệ phí nền tảng sẽ được chốt khi sự kiện được duyệt lần đầu và giữ nguyên trong suốt vòng đời sự kiện.",
+    example: "Ví dụ trên một vé", chooseTicket: "Hạng vé dùng để tính", noTicket: "Chưa có hạng vé. Thêm hạng vé ở bước 3 để xem ví dụ phí.",
+    ticketPrice: "Giá vé", platformFee: "Phí nền tảng", gatewayFee: "Phí cổng thanh toán ước tính", net: "Doanh thu ròng ước tính",
+    estimateHint: "Ví dụ cho một vé bán thành công, không giảm giá và không hoàn. Phí cổng thanh toán cuối cùng theo số tiền thực tế MoMo thu.",
+    formula: "Doanh thu ròng = Giá vé − Phí nền tảng − Phí cổng thanh toán.",
+    loading: "Đang tải giới hạn hoàn vé và cấu hình áp dụng…", configError: "Chưa tải được cấu hình chính sách. Thử lại để kiểm tra mức trần trước khi tiếp tục.",
+    retry: "Thử lại", errors: "Cần hoàn tất trước khi tiếp tục", reviewPending: "Bước xem lại và gửi duyệt chưa khả dụng. Các chính sách đã được lưu trong bản nháp; bạn có thể quay lại để chỉnh sửa.",
+    required: "Chọn ngày và giờ.", saleOrder: "Thời điểm kết thúc bán phải sau thời điểm mở bán.", accountInteger: "Nhập số vé nguyên lớn hơn 0 hoặc để trống nếu không giới hạn.",
+    tierRequired: "Thêm ít nhất một mốc hoàn vé.", daysInteger: "Nhập số ngày nguyên lớn hơn 0.", rateRange: "Nhập tỷ lệ lớn hơn 0 và không vượt mức trần của nền tảng, tối đa 2 chữ số thập phân.",
+    tierOrder: "Số ngày phải nhỏ hơn mốc phía trước và không được trùng.", rateOrder: "Tỷ lệ hoàn phải thấp hơn mốc phía trước.", ticketWindow: "Có hạng vé bán ngoài thời gian bán sự kiện. Quay lại bước 3 để sửa hạng vé hoặc điều chỉnh thời gian tại đây.",
+    editTickets: "Sửa thời gian bán hạng vé", tier: "Mốc", invalidPrice: "Giá hạng vé chưa hợp lệ. Quay lại bước 3 để hoàn tất giá vé.",
+  },
+  en: {
+    sales: "Sales policy", salesHint: "Applies to the entire event. Each ticket class must be sold within this window.",
+    saleStartAt: "Sales open", saleEndAt: "Sales close", timezone: "Vietnam time, GMT+7",
+    accountLimit: "Ticket limit per account", accountHint: "Across all orders for this event. Leave blank for no limit.",
+    waitingRoom: "Enable virtual waiting room", waitingRoomHint: "Queue buyers before booking when the event receives high traffic.",
+    identity: "Require recipient citizen ID", identityHint: "Buyers must provide each recipient’s citizen ID for identity checks.",
+    refund: "Refund policy", refundHint: "Choose conditions for buyer-requested refunds.",
+    none: "No refund", tiered: "Time-based refund", noneHint: "No refund for buyer-requested cancellations.",
+    tiers: "Refund deadlines", days: "Days before the session", rate: "Refund rate (%)", add: "Add refund deadline", remove: "Remove deadline",
+    tierHint: "Enter deadlines from earliest to latest. Both the number of days and refund rate must decrease.",
+    noTiers: "No refund deadlines yet. Add the first deadline to set refund conditions.",
+    capPrefix: "Up to", capSuffix: "of the ticket price, as configured by the platform.",
+    cancellation: "If the event or a session is cancelled, buyers always receive a 100% refund, regardless of this policy.",
+    buyerPreview: "What buyers will see", invalidPreview: "Complete valid refund deadlines to preview the policy buyers will see.",
+    fees: "Estimated fees", feeRate: "Estimated platform fee", feeLock: "The platform fee rate is locked at the event’s first approval and remains unchanged throughout its lifetime.",
+    example: "Example for one ticket", chooseTicket: "Ticket class for calculation", noTicket: "No ticket classes yet. Add one in step 3 to view a fee example.",
+    ticketPrice: "Ticket price", platformFee: "Platform fee", gatewayFee: "Estimated payment gateway fee", net: "Estimated net revenue",
+    estimateHint: "Example for one successful sale without discounts or refunds. Final gateway fees use the actual amount charged by MoMo.",
+    formula: "Net revenue = Ticket price − Platform fee − Payment gateway fee.",
+    loading: "Loading refund limits and applicable configuration…", configError: "Policy configuration could not be loaded. Retry to verify the refund cap before continuing.",
+    retry: "Retry", errors: "Complete before continuing", reviewPending: "Review and submission are not available yet. Your policies are saved in the draft; you can go back to edit them.",
+    required: "Choose a date and time.", saleOrder: "Sales must close after they open.", accountInteger: "Enter a whole ticket count greater than zero, or leave blank for no limit.",
+    tierRequired: "Add at least one refund deadline.", daysInteger: "Enter a whole number of days greater than zero.", rateRange: "Enter a rate above zero and within the platform cap, with up to 2 decimal places.",
+    tierOrder: "Days must be lower than the previous deadline and cannot repeat.", rateOrder: "The refund rate must be lower than the previous deadline.", ticketWindow: "A ticket class is sold outside the event window. Return to step 3 to edit its dates, or adjust this window.",
+    editTickets: "Edit ticket class sale dates", tier: "Deadline", invalidPrice: "The ticket class price is invalid. Return to step 3 to complete it.",
+  },
+};
+
+/** Creator policy labels follow the active UI locale without mixing languages. */
+export function usePolicyCopy() { return copy[useLocale() === "en" ? "en" : "vi"]; }

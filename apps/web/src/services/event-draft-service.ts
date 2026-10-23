@@ -50,3 +50,17 @@ export async function saveEventDraft(key: string, values: EventDraftValues): Pro
     return { data: saved, meta: {} };
   } finally { db.close(); }
 }
+
+/** Remove a browser draft after pending writes have been drained by its owner. */
+export async function deleteEventDraft(key: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error("EVENT_DRAFT_DELETE_ABORTED"));
+    });
+  } finally { db.close(); }
+}
