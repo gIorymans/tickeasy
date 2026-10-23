@@ -7,6 +7,8 @@ import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { cn } from "@/lib/cn";
 import type { OrgEvent } from "@/types/organization";
 import { useReviewCopy } from "../event-creator/review-copy";
+import { useOrgWorkspace } from "../org-workspace-context";
+import { RefundProgress } from "../event-operations/refund-progress";
 
 /**
  * Status notices under the event header: a change waiting for review (`notice-review-pending`),
@@ -16,6 +18,7 @@ import { useReviewCopy } from "../event-creator/review-copy";
 export function EventStatusNotices({ event }: { event: OrgEvent }) {
   const t = useTranslations("EventProfile.notice");
   const review = useReviewCopy();
+  const { can } = useOrgWorkspace();
   const { describeDate, formatTime, formatTableDateTime } = useOrgFormatters();
   const notices: ReactNode[] = [];
   if (event.state === "PENDING_APPROVAL") notices.push(<Notice key="initial-pending" tone="pending" title={review.pendingTitle}><p>{review.pendingBody}</p></Notice>);
@@ -71,8 +74,9 @@ export function EventStatusNotices({ event }: { event: OrgEvent }) {
     );
   }
 
-  if (notices.length === 0) return null;
-  return <Container width="workspace" className="flex flex-col gap-sm pt-lg">{notices}</Container>;
+  const showRefunds = can("cancelEvents") && (event.state === "CANCELLED" || event.sessions.some((session) => session.status === "CANCELLED"));
+  if (notices.length === 0 && !showRefunds) return null;
+  return <Container width="workspace" className="flex flex-col gap-sm pt-lg">{notices}{showRefunds && <RefundProgress event={event} />}</Container>;
 }
 
 const NOTICE_TONE_CLASS = {

@@ -3,7 +3,7 @@ import type { ApiResponse } from "@/lib/api/types";
 import type { OrgEventDto, OrgMembershipDto, OrgRoleCode } from "@/types/organization";
 import { CITIES } from "./catalog.mock";
 import { readMockSessionCookie } from "./mock-utils";
-import { readReviewRecords } from "./org-event-review.mock";
+import { readReviewRecords, writeReviewRecord } from "./org-event-review.mock";
 
 /**
  * Organization workspace mocks. Switch the role or organization state on the dev page `/dev/mock`,
@@ -343,6 +343,17 @@ export function mockGetOrgEvent(eventId: string): ApiResponse<OrgEventDto> {
     data = { ...data, fee_rate_bp: null, fee_locked_at: null, has_settlement: false };
   }
   return { data, meta: {} };
+}
+
+/** Persist an authorized lifecycle change without overwriting fields hidden from the current role. */
+export function mockMutateOrgEvent(eventId: string, update: (event: OrgEventDto) => void): void {
+  mockGetOrgEvent(eventId);
+  const record = readReviewRecords()[eventId];
+  const source = record?.event ?? EVENTS.find((event) => event.id === eventId);
+  if (!source) throw new ApiError(API_ERROR_CODES.eventNotFound, "Event not found", 404);
+  const event = structuredClone(source);
+  update(event);
+  writeReviewRecord(event, record?.values ?? null);
 }
 
 /** Authorized event list; shares the same role checks and scoped detail projection. */
