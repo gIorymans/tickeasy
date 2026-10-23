@@ -345,6 +345,14 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
   ];
 }
 
+/**
+ * Starts the audit log of a record with its own seeded history instead of the review default.
+ * Does nothing once the log exists, so entries added during the session are kept.
+ */
+export function seedMockAuditLog(recordId: string, entries: AuditEntryDto[]): void {
+  if (!AUDIT_LOGS.has(recordId)) AUDIT_LOGS.set(recordId, entries);
+}
+
 export function auditLogOf(recordId: string): AuditEntryDto[] {
   const existing = AUDIT_LOGS.get(recordId);
   if (existing) return existing;

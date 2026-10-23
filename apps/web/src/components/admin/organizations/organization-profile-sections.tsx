@@ -7,7 +7,7 @@ import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { Link } from "@/i18n/navigation";
 import type { OrganizationDetailDto } from "@/types/admin";
-import { DetailField, DetailFields, DetailSection } from "./organization-detail-table";
+import { DetailField, DetailFields, DetailSection } from "@/components/admin/ui/admin-detail-section";
 import { OrganizationLogo } from "./organization-logo";
 
 type OrganizationProp = { organization: OrganizationDetailDto };

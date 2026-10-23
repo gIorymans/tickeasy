@@ -1030,6 +1030,10 @@
       "DRAFT": "Draft",
       "COMPLETED": "Ended",
       "CANCELLED": "Cancelled"
+    },
+    "account": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Locked"
     }
   },
   "Register": {
@@ -2718,6 +2722,130 @@
       "unsuspend": "Organization reactivated.",
       "reassign": "{name} is now the representative.",
       "removeDisplay": "Display content taken down.",
+      "dismiss": "Dismiss"
+    }
+  },
+  "AdminUsers": {
+    "summary": "{active, number} active, {locked, number} locked",
+    "statusTabsLabel": "Filter users by status",
+    "searchLabel": "Search users",
+    "searchPlaceholder": "Email or name",
+    "searchSubmit": "Search",
+    "clearSearch": "Clear search",
+    "caption": "Users",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "signIn": "Signs in with",
+      "organization": "Organization and role",
+      "createdAt": "Created",
+      "status": "Status"
+    },
+    "noName": "No name set",
+    "platformAdmin": "Platform admin",
+    "representative": "Representative",
+    "signInMethods": {
+      "PASSWORD": "Email and password",
+      "GOOGLE": "Google"
+    },
+    "empty": "No account has this status.",
+    "filteredEmpty": "No account matches the search.",
+    "error": "Could not load the users.",
+    "drawer": {
+      "email": "Email",
+      "phone": "Phone",
+      "signIn": "Signs in with",
+      "organization": "Organization",
+      "role": "Role",
+      "createdAt": "Created",
+      "status": "Status",
+      "orders": "Orders",
+      "validTickets": "Valid tickets",
+      "loading": "Loading the account",
+      "error": "Could not load the account.",
+      "retry": "Try again",
+      "lockedSince": "Locked since {date}. Reason: {reason}"
+    }
+  },
+  "AdminUserDetail": {
+    "backToList": "Users",
+    "loading": "Loading the account",
+    "error": "Could not load the account.",
+    "notFound": "Account not found. It may have been deleted or the link is wrong.",
+    "retry": "Try again",
+    "actionsLabel": "Account actions",
+    "lock": "Lock account",
+    "unlock": "Unlock account",
+    "platformAdminNote": "Platform admin accounts cannot be locked from this screen.",
+    "lockedNotice": "Locked since {date}. The account cannot sign in and its organization membership is disabled. Bought tickets stay valid.",
+    "lockedNoticeNoMembership": "Locked since {date}. The account cannot sign in. Bought tickets stay valid.",
+    "representativeNotice": "This account is the representative of {organization}. If you lock it, suspend the organization or reassign the representative.",
+    "lockedRepresentativeNotice": "The account is locked but is still the representative of {organization}. Suspend the organization or reassign the representative.",
+    "openOrganization": "Open organization",
+    "profile": {
+      "title": "Profile",
+      "displayName": "Display name",
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "signIn": "Signs in with",
+      "createdAt": "Created",
+      "termsAcceptedAt": "Accepted terms"
+    },
+    "membership": {
+      "title": "Organization membership",
+      "none": "The account does not belong to an organization.",
+      "organization": "Organization",
+      "role": "Role",
+      "representative": "Representative",
+      "representativeYes": "Is the representative",
+      "joinedAt": "Joined",
+      "state": "Membership",
+      "active": "Active",
+      "inactive": "Disabled because the account is locked",
+      "organizationSuspended": "Organization suspended"
+    },
+    "purchases": {
+      "title": "Orders and tickets",
+      "orders": "Orders",
+      "validTickets": "Valid tickets",
+      "readOnly": "Read only. Orders and tickets cannot be edited here."
+    },
+    "history": {
+      "title": "Lock history",
+      "caption": "Account lock and unlock history",
+      "action": "Action",
+      "time": "Time",
+      "actor": "By",
+      "reason": "Reason",
+      "LOCK": "Locked",
+      "UNLOCK": "Unlocked",
+      "empty": "The account has never been locked."
+    },
+    "dialogs": {
+      "lock": {
+        "title": "Lock {name}?",
+        "access": "The account cannot sign in, current sessions are revoked and its organization membership is disabled.",
+        "tickets": "Bought tickets stay valid.",
+        "ticketCount": "{count, plural, =0 {The account has no valid tickets.} one {# valid ticket stays usable.} other {# valid tickets stay usable.}}",
+        "membership": "The {role} membership at {organization} is disabled.",
+        "representative": "The account is the representative of {organization}. After locking, suspend the organization or reassign the representative.",
+        "note": "Reason for locking",
+        "confirm": "Lock account",
+        "pending": "Locking..."
+      },
+      "unlock": {
+        "title": "Unlock {name}?",
+        "access": "The account can sign in again.",
+        "membership": "The {role} membership at {organization} becomes active again.",
+        "note": "Reason for unlocking",
+        "confirm": "Unlock account",
+        "pending": "Unlocking..."
+      }
+    },
+    "done": {
+      "lock": "Account locked. Its sessions were revoked.",
+      "unlock": "Account unlocked.",
       "dismiss": "Dismiss"
     }
   }

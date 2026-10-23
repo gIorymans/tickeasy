@@ -15,7 +15,7 @@ import type {
   OrganizationStatusChangeDto,
   SettlementRowDto,
 } from "@/types/admin";
-import { DetailSection, DetailTable } from "./organization-detail-table";
+import { DetailSection, DetailTable } from "@/components/admin/ui/admin-detail-section";
 
 type OrganizationProp = { organization: OrganizationDetailDto };
 

@@ -755,3 +755,57 @@ export interface OrganizationDetailDto extends OrganizationRowDto {
   status_history: OrganizationStatusChangeDto[];
   display_removals: OrganizationDisplayRemovalDto[];
 }
+
+/** How an account signs in: password (`password_hash`) and/or Google (`google_id`). */
+export type AccountSignInMethod = "PASSWORD" | "GOOGLE";
+
+export type UserSortKey = "name" | "createdAt";
+
+/** The account's membership in its one organization (business rule 4.1). */
+export interface UserMembershipDto {
+  organization_id: string;
+  organization_name: string;
+  organization_status: OrganizationStatus;
+  role: OrgRoleCode;
+  is_representative: boolean;
+  joined_at: string;
+  /** False while the account is locked: a locked account loses its membership rights. */
+  is_active: boolean;
+}
+
+/** One row of the users list (TASK 14.1). */
+export interface UserRowDto {
+  id: string;
+  email: string;
+  display_name: string | null;
+  full_name: string | null;
+  sign_in_methods: AccountSignInMethod[];
+  membership: UserMembershipDto | null;
+  /** Quản lý nền tảng accounts cannot be locked from this screen. */
+  is_platform_admin: boolean;
+  status: AccountStatus;
+  created_at: string;
+}
+
+export interface UserListMeta {
+  total: number;
+  counts_by_status: Record<AccountStatus, number>;
+}
+
+/** Lock or unlock of an account, with the mandatory reason (business rule 2.3). */
+export interface AccountStatusChangeDto {
+  id: string;
+  action: "LOCK" | "UNLOCK";
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Full account record for the detail page (TASK 14.2); orders and tickets are counts only. */
+export interface UserDetailDto extends UserRowDto {
+  phone: string | null;
+  terms_accepted_at: string | null;
+  order_count: number;
+  valid_ticket_count: number;
+  status_history: AccountStatusChangeDto[];
+}

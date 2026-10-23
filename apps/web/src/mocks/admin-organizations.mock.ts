@@ -797,3 +797,23 @@ export function mockOrganizationSearchEntries(): AdminSearchOrganizationDto[] {
     tax_code: org.tax_code,
   }));
 }
+
+/** Membership of one account, as the users screen (TASK 14) reads it. */
+export interface MockOrganizationMembership {
+  member: OrganizationMemberDto;
+  organization_id: string;
+  organization_name: string;
+  organization_status: OrganizationStatus;
+}
+
+/** Every membership of every organization, read live so a reassigned representative shows up. */
+export function mockOrganizationMemberships(): MockOrganizationMembership[] {
+  return organizationsDb.flatMap((org) =>
+    org.members.map((member) => ({
+      member: { ...member },
+      organization_id: org.id,
+      organization_name: org.display_name,
+      organization_status: org.status,
+    })),
+  );
+}

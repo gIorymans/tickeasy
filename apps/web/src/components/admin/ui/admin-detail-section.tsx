@@ -95,7 +95,7 @@ interface DetailSectionProps {
   children: ReactNode;
 }
 
-/** A titled block of the organization detail page. */
+/** A titled block of the admin detail page. */
 export function DetailSection({ title, meta, action, flush = false, children }: DetailSectionProps) {
   return (
     <section className="flex min-w-0 flex-col rounded-admin-md border border-admin-border bg-admin-surface">

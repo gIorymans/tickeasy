@@ -1,21 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
-import { ADMIN_CONTROL_HEIGHT_CLASS, adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
+import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
 import { AdminCode, AdminEmptyValue, AdminMoney } from "@/components/admin/ui/admin-cells";
 import { AdminDataTable, type AdminColumn, type AdminTableState } from "@/components/admin/ui/admin-data-table";
 import { AdminDrawer } from "@/components/admin/ui/admin-drawer";
 import { AdminFilterTabs } from "@/components/admin/ui/admin-filter-tabs";
+import { AdminListSearch } from "@/components/admin/ui/admin-list-search";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminOrganizationPath } from "@/config/admin-routes";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useOrganizations } from "@/hooks/use-admin-organizations";
-import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { ORGANIZATION_TONE } from "@/lib/admin/status";
-import { cn } from "@/lib/cn";
 import type { OrganizationRowDto, OrganizationSortKey, OrganizationStatus } from "@/types/admin";
 import { OrganizationFeeRate } from "./organization-fee-rate";
 import { OrganizationPreview } from "./organization-preview";
@@ -32,10 +31,6 @@ export function OrganizationsPage() {
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminOrganizations");
   const tStatus = useTranslations("AdminStatus.organization");
-  const searchId = useId();
-  const searchRef = useRef<HTMLInputElement>(null);
-  useFocusShortcut(searchRef, "/");
-
   const list = useAdminListParams({
     tabs: TABS,
     defaultTab: "ACTIVE",
@@ -59,12 +54,6 @@ export function OrganizationsPage() {
 
   const rows = query.data?.items ?? [];
   const meta = query.data?.meta;
-
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get("q");
-    list.setFilter("q", typeof value === "string" ? value : "");
-  };
 
   const tableState: AdminTableState = query.isPending
     ? { status: "loading" }
@@ -128,35 +117,15 @@ export function OrganizationsPage() {
         }
       />
 
-      <form role="search" onSubmit={handleSearch} className="flex flex-col gap-admin-xs">
-        <label htmlFor={searchId} className="text-admin-label-md text-admin-ink-muted">
-          {t("searchLabel")}
-        </label>
-        <div className="flex flex-wrap gap-admin-sm">
-          <input
-            // Remount when the URL changes (back button, clear), so the box shows the active keyword.
-            key={keyword}
-            ref={searchRef}
-            id={searchId}
-            name="q"
-            type="search"
-            defaultValue={keyword}
-            placeholder={t("searchPlaceholder")}
-            className={cn(
-              "w-full min-w-0 rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info md:w-[360px] max-md:text-[16px]",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          />
-          <button type="submit" className={adminButtonVariants({ variant: "secondary" })}>
-            {t("searchSubmit")}
-          </button>
-          {list.hasFilters && (
-            <button type="button" onClick={list.clearFilters} className={adminButtonVariants({ variant: "ghost" })}>
-              {t("clearSearch")}
-            </button>
-          )}
-        </div>
-      </form>
+      <AdminListSearch
+        label={t("searchLabel")}
+        placeholder={t("searchPlaceholder")}
+        submitLabel={t("searchSubmit")}
+        clearLabel={t("clearSearch")}
+        value={keyword}
+        onSearch={(value) => list.setFilter("q", value)}
+        onClear={list.clearFilters}
+      />
 
       <AdminFilterTabs
         label={t("statusTabsLabel")}
