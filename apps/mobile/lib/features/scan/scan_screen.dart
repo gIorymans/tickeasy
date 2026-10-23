@@ -189,8 +189,6 @@ class _ScanScreenState extends State<ScanScreen> {
                                 pending: _c.pending,
                                 onManual: _openManual,
                                 onSync: () => _openRoute(CheckerRoute.sync),
-                                onAccount: () =>
-                                    _openRoute(CheckerRoute.account),
                               ),
                             ],
                           ),
@@ -249,7 +247,6 @@ class ScanTopBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
@@ -258,12 +255,10 @@ class ScanTopBar extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: tokens.spacing.sm),
-                Flexible(
-                  child: NetworkChip(
-                    online: controller.online,
-                    pending: controller.pending,
-                    onTap: onSync,
-                  ),
+                NetworkChip(
+                  online: controller.online,
+                  pending: controller.pending,
+                  onTap: onSync,
                 ),
               ],
             ),
@@ -322,7 +317,7 @@ class NetworkChip extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: tokens.spacing.tapMin),
           child: Align(
-            alignment: Alignment.topRight,
+            alignment: Alignment.centerRight,
             widthFactor: 1,
             heightFactor: 1,
             child: DecoratedBox(
@@ -593,12 +588,10 @@ class ScanBottomBar extends StatelessWidget {
     required this.pending,
     required this.onManual,
     required this.onSync,
-    required this.onAccount,
   });
   final int pending;
   final VoidCallback onManual;
   final VoidCallback onSync;
-  final VoidCallback onAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -614,25 +607,9 @@ class ScanBottomBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: onManual,
-                      child: Text(l.manualTitle, textAlign: TextAlign.center),
-                    ),
-                  ),
-                  SizedBox(width: tokens.spacing.sm),
-                  IconButton(
-                    tooltip: l.accountTitle,
-                    constraints: BoxConstraints.tightFor(
-                      width: tokens.spacing.tapGate,
-                      height: tokens.spacing.tapGate,
-                    ),
-                    onPressed: onAccount,
-                    icon: Icon(LucideIcons.user, color: tokens.colors.onInk),
-                  ),
-                ],
+              OutlinedButton(
+                onPressed: onManual,
+                child: Text(l.manualTitle, textAlign: TextAlign.center),
               ),
               SizedBox(height: tokens.spacing.sm),
               OutlinedButton(

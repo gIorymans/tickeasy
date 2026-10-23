@@ -262,17 +262,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lookupCheckIn(int count) {
-    return 'Check in $count tickets';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check in $count tickets',
+      one: 'Check in 1 ticket',
+    );
+    return '$_temp0';
   }
 
   @override
   String lookupAccepted(int count) {
-    return 'Valid · $count tickets';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Valid · $count tickets',
+      one: 'Valid · 1 ticket',
+    );
+    return '$_temp0';
   }
 
   @override
   String lookupRefused(int count) {
-    return '$count tickets could not be checked in: already entered, wrong session or outside check-in hours.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tickets could not be checked in',
+      one: '1 ticket could not be checked in',
+    );
+    return '$_temp0: already entered, wrong session or outside check-in hours.';
   }
 
   @override
@@ -385,7 +403,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syncPending(int count) {
-    return '$count scans waiting to sync';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scans waiting to sync',
+      one: '1 scan waiting to sync',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -472,6 +496,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String logoutBlocked(int count) {
-    return '$count scans are not synced yet. Sync them before logging out, because logging out deletes data on this device.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scans are',
+      one: '1 scan is',
+    );
+    return '$_temp0 not synced yet. Sync them before logging out, because logging out deletes data on this device.';
   }
 }

@@ -89,9 +89,9 @@
   "lookupNotFound": "No valid tickets for {query} in the {time} session.",
   "lookupCheckAgain": "Check the phone number or search term again.",
   "lookupVerifyHint": "Check the name against the guest's ID if needed.",
-  "lookupCheckIn": "Check in {count} tickets",
-  "lookupAccepted": "Valid · {count} tickets",
-  "lookupRefused": "{count} tickets could not be checked in: already entered, wrong session or outside check-in hours.",
+  "lookupCheckIn": "{count, plural, =1{Check in 1 ticket} other{Check in {count} tickets}}",
+  "lookupAccepted": "{count, plural, =1{Valid · 1 ticket} other{Valid · {count} tickets}}",
+  "lookupRefused": "{count, plural, =1{1 ticket could not be checked in} other{{count} tickets could not be checked in}}: already entered, wrong session or outside check-in hours.",
   "lookupNoSeat": "No seat number",
   "lookupStatusValid": "Valid",
   "scanNetworkOnline": "Online",
@@ -121,7 +121,7 @@
   "scanWrongEventDetail": "The ticket is not for the event being checked",
   "scanNext": "Scan next ticket",
   "scanChecking": "Checking...",
-  "syncPending": "{count} scans waiting to sync",
+  "syncPending": "{count, plural, =1{1 scan waiting to sync} other{{count} scans waiting to sync}}",
   "syncInProgress": "Syncing {done} / {total}",
   "syncLastAt": "Last synced at {time}",
   "syncNever": "Not synced yet",
@@ -146,5 +146,5 @@
   "logout": "Log out",
   "loggingOut": "Logging out...",
   "logoutHint": "Logging out deletes ticket data on this device.",
-  "logoutBlocked": "{count} scans are not synced yet. Sync them before logging out, because logging out deletes data on this device."
+  "logoutBlocked": "{count, plural, =1{1 scan is} other{{count} scans are}} not synced yet. Sync them before logging out, because logging out deletes data on this device."
 }

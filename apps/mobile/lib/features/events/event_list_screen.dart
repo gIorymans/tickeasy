@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/checker_tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,16 +18,30 @@ class EventListScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onEvent,
+    required this.onAccount,
   });
   final EventController controller;
   final ValueChanged<AvailableEvent> onEvent;
+  final VoidCallback onAccount;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final tokens = CheckerTokens.of(context);
     return Scaffold(
-      appBar: CheckerAppBar.forContext(context, l.eventTitle, hasBack: false),
+      appBar: CheckerAppBar.forContext(
+        context,
+        l.eventTitle,
+        hasBack: false,
+        actions: [
+          IconButton(
+            tooltip: l.accountTitle,
+            onPressed: onAccount,
+            icon: const Icon(LucideIcons.circleUser),
+          ),
+          SizedBox(width: tokens.spacing.sm),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: ListenableBuilder(

@@ -22,6 +22,7 @@ import 'features/events/event_list_screen.dart';
 import 'features/events/event_repository.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_repository.dart';
+import 'features/account/account_screen.dart';
 import 'features/sync/revoked_notice.dart';
 import 'features/sync/sync_controller.dart';
 import 'features/sync/sync_repository.dart';
@@ -243,7 +244,7 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
   Widget _buildNavigator() => PopScope(
     canPop: !_canPop,
     onPopInvokedWithResult: (didPop, result) {
-      if (!didPop) _navigator.currentState?.pop();
+      if (!didPop) unawaited(_navigator.currentState?.maybePop());
     },
     child: NotificationListener<NavigationNotification>(
       onNotification: (notification) {
@@ -260,44 +261,66 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
           settings: settings,
           builder: (context) => EventListScreen(
             controller: _events,
-            onEvent: (event) => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => SessionScreen(
-                  controller: SessionController(
-                    widget.tickets,
-                    _ticketRepository,
-                    widget.cache,
-                    widget.clock,
-                    widget.accountId,
-                    event,
+            onAccount: () => unawaited(
+              Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => AccountScreen(
+                    createController: _createAccountController,
+                    preferences: widget.preferences,
                   ),
-                  onStart: (session, dataset) =>
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => ScanScreen(
-                            controller: ScanController(
-                              store: widget.tickets,
-                              repository: AppConfig.useMock
-                                  ? MockCheckinRepository(
-                                      widget.tickets,
-                                      widget.accountId,
-                                      dataset,
-                                    )
-                                  : UnconfiguredCheckinRepository(),
-                              accountId: widget.accountId,
-                              dataset: dataset,
-                            ),
-                            event: event,
-                            session: session,
-                            store: widget.tickets,
-                            clock: widget.clock,
-                            preferences: widget.preferences,
-                          ),
-                        ),
-                      ),
                 ),
               ),
             ),
+            // Controllers are created once per push, never in the route
+            // builder: it reruns on rebuilds and would swap in a fresh,
+            // never-loaded controller.
+            onEvent: (event) {
+              final sessionController = SessionController(
+                widget.tickets,
+                _ticketRepository,
+                widget.cache,
+                widget.clock,
+                widget.accountId,
+                event,
+              );
+              unawaited(
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => SessionScreen(
+                      controller: sessionController,
+                      onStart: (session, dataset) {
+                        final scanController = ScanController(
+                          store: widget.tickets,
+                          repository: AppConfig.useMock
+                              ? MockCheckinRepository(
+                                  widget.tickets,
+                                  widget.accountId,
+                                  dataset,
+                                )
+                              : UnconfiguredCheckinRepository(),
+                          accountId: widget.accountId,
+                          dataset: dataset,
+                        );
+                        unawaited(
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => ScanScreen(
+                                controller: scanController,
+                                event: event,
+                                session: session,
+                                store: widget.tickets,
+                                clock: widget.clock,
+                                preferences: widget.preferences,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),

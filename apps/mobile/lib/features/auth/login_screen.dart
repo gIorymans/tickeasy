@@ -31,7 +31,6 @@ class LoginScreen extends StatelessWidget {
                     children: [
                       const LoginHeading(),
                       SizedBox(height: tokens.spacing.twoXl),
-                      const Spacer(),
                       LoginForm(controller: controller),
                       SizedBox(height: tokens.spacing.xl),
                     ],
