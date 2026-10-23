@@ -845,3 +845,81 @@ export interface FeaturedEventDto {
   state: FeaturedEventState;
   is_featured: boolean;
 }
+
+/** Lifecycle of a voucher (business rule 3.3), derived from its stored fields. */
+export type PromotionStatus = "ACTIVE" | "PAUSED" | "EXHAUSTED" | "EXPIRED" | "DRAFT";
+
+/** booking `vouchers.discount_type`. */
+export type PromotionDiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
+
+/** Where a platform voucher applies: every event, some categories or some events. */
+export type PromotionScopeType = "ALL" | "CATEGORY" | "EVENT";
+
+export interface PromotionScopeTargetDto {
+  id: string;
+  name: { vi: string; en: string };
+  banner_url?: string;
+  category_name?: { vi: string; en: string };
+  city_name?: { vi: string; en: string };
+  venue_name?: { vi: string; en: string };
+  starts_at?: string | null;
+}
+
+/** One platform-funded voucher (TASK 17), booking `vouchers` with `sponsor_type = PLATFORM`. */
+export interface PromotionDto {
+  id: string;
+  code: string;
+  discount_type: PromotionDiscountType;
+  /** Percent (1-100) or VND, depending on the type. */
+  discount_value: number;
+  /** Cap in VND; required for a percentage discount, null for a fixed amount. */
+  max_discount: number | null;
+  scope_type: PromotionScopeType;
+  /** Categories or events of the scope; empty for `ALL`. */
+  scope_targets: PromotionScopeTargetDto[];
+  valid_from: string;
+  valid_until: string;
+  max_usage: number;
+  used_count: number;
+  per_account_limit: number;
+  min_order_value: number;
+  status: PromotionStatus;
+  /** Discount paid by Tickeasy on every use so far, VND. */
+  budget_spent: number;
+  created_at: string;
+}
+
+/** One order that used the voucher (booking `voucher_usages`). */
+export interface PromotionUsageDto {
+  id: string;
+  order_code: string;
+  event_name: { vi: string; en: string };
+  discount_amount: number;
+  used_at: string;
+}
+
+export interface PromotionDetailDto extends PromotionDto {
+  usages: PromotionUsageDto[];
+}
+
+export interface PromotionListMeta {
+  total: number;
+  counts_by_status: Record<PromotionStatus, number>;
+}
+
+export type PromotionSortKey = "code" | "validUntil" | "usage";
+
+/** Create or edit payload of a platform voucher (TASK 17.2). */
+export interface PromotionInput {
+  code: string;
+  discount_type: PromotionDiscountType;
+  discount_value: number | null;
+  max_discount: number | null;
+  scope_type: PromotionScopeType;
+  scope_target_ids: string[];
+  valid_from: string;
+  valid_until: string;
+  max_usage: number | null;
+  per_account_limit: number | null;
+  min_order_value: number | null;
+}

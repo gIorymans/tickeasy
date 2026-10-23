@@ -350,22 +350,22 @@
 
 ## TASK 17 - SCREEN MÃ GIẢM GIÁ SÀN
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tab: Hoạt động, Tạm dừng, Hết lượt, Hết hạn, Nháp
-  - [ ] Cột: mã, loại giảm, mức giảm và mức trần, phạm vi, đã dùng trên tổng lượt, hiệu lực, trạng thái
-- [ ] **2. Tạo và sửa mã**
+  - [X] Tab: Hoạt động, Tạm dừng, Hết lượt, Hết hạn, Nháp
+  - [X] Cột: mã, loại giảm, mức giảm và mức trần, phạm vi, đã dùng trên tổng lượt, hiệu lực, trạng thái
+- [X] **2. Tạo và sửa mã**
 
-  - [ ] Ghi rõ "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết"
-  - [ ] Mã (duy nhất), loại giảm (phần trăm hoặc số tiền cố định), mức giảm; mức giảm tối đa bắt buộc khi giảm theo phần trăm
-  - [ ] Phạm vi: toàn sàn, theo danh mục hoặc theo sự kiện
-  - [ ] Thời gian hiệu lực, tổng lượt dùng, lượt dùng mỗi tài khoản (mặc định 1), giá trị đơn hàng tối thiểu
-  - [ ] Validate: mã trùng, ngày kết thúc trước ngày bắt đầu, mức giảm không hợp lệ
-- [ ] **3. Chi tiết và thao tác**
+  - [X] Ghi rõ "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết"
+  - [X] Mã (duy nhất), loại giảm (phần trăm hoặc số tiền cố định), mức giảm; mức giảm tối đa bắt buộc khi giảm theo phần trăm
+  - [X] Phạm vi: toàn sàn, theo danh mục hoặc theo sự kiện
+  - [X] Thời gian hiệu lực, tổng lượt dùng, lượt dùng mỗi tài khoản (mặc định 1), giá trị đơn hàng tối thiểu
+  - [X] Validate: mã trùng, ngày kết thúc trước ngày bắt đầu, mức giảm không hợp lệ
+- [X] **3. Chi tiết và thao tác**
 
-  - [ ] Tạm dừng và mở lại; nêu số lượt đã dùng
-  - [ ] Lịch sử sử dụng: đơn hàng, sự kiện, số tiền giảm, thời điểm
-  - [ ] Tổng ngân sách đã chi cho mã (đề xuất)
+  - [X] Tạm dừng và mở lại; nêu số lượt đã dùng
+  - [X] Lịch sử sử dụng: đơn hàng, sự kiện, số tiền giảm, thời điểm
+  - [X] Tổng ngân sách đã chi cho mã (đề xuất)
 
 ---
 
