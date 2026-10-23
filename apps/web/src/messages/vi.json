@@ -1018,6 +1018,18 @@
       "PARTIALLY_PAID": "Đã trả một phần",
       "PAID": "Đã trả",
       "CANCELLED": "Đã hủy"
+    },
+    "organization": {
+      "ACTIVE": "Hoạt động",
+      "SUSPENDED": "Tạm khóa"
+    },
+    "organizationEvent": {
+      "ON_SALE": "Đang bán",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "PENDING_APPROVAL": "Chờ duyệt",
+      "DRAFT": "Nháp",
+      "COMPLETED": "Đã kết thúc",
+      "CANCELLED": "Đã hủy"
     }
   },
   "Register": {
@@ -2537,5 +2549,225 @@
     "notFound": "Không tìm thấy hồ sơ công nợ yêu cầu.",
     "loading": "Đang tải chi tiết công nợ...",
     "errorLoading": "Chưa tải được thông tin công nợ. Vui lòng thử lại."
+  },
+  "AdminOrganizations": {
+    "summary": "{active, number} tổ chức hoạt động, {suspended, number} tạm khóa",
+    "statusTabsLabel": "Lọc tổ chức theo trạng thái",
+    "searchLabel": "Tìm tổ chức",
+    "searchPlaceholder": "Tên pháp lý, tên hiển thị hoặc mã số thuế",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Danh sách tổ chức",
+    "columns": {
+      "legalName": "Tên pháp lý",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "onSaleEvents": "Sự kiện đang bán",
+      "feeRate": "Tỷ lệ phí riêng",
+      "unpaidDebt": "Công nợ chưa trả",
+      "status": "Trạng thái"
+    },
+    "defaultFeeRate": "Mức chung",
+    "empty": "Chưa có tổ chức nào ở trạng thái này.",
+    "filteredEmpty": "Không có tổ chức khớp với từ khóa.",
+    "error": "Chưa tải được danh sách tổ chức.",
+    "drawer": {
+      "displayName": "Tên hiển thị",
+      "orgType": "Loại",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "contact": "Liên hệ",
+      "members": "Thành viên",
+      "membersValue": "{count, number} thành viên",
+      "onSaleEvents": "Sự kiện đang bán",
+      "feeRate": "Tỷ lệ phí",
+      "feeRateOwn": "{rate} (riêng)",
+      "feeRateDefault": "{rate} (mức chung)",
+      "unpaidDebt": "Công nợ chưa trả",
+      "status": "Trạng thái",
+      "loading": "Đang tải thông tin tổ chức",
+      "error": "Chưa tải được thông tin tổ chức.",
+      "retry": "Thử lại",
+      "suspendedSince": "Tạm khóa từ {date}. Lý do: {reason}"
+    },
+    "orgType": {
+      "INDIVIDUAL": "Cá nhân / Hộ kinh doanh",
+      "BUSINESS": "Doanh nghiệp / Tổ chức"
+    }
+  },
+  "AdminOrganizationDetail": {
+    "backToList": "Danh sách tổ chức",
+    "loading": "Đang tải thông tin tổ chức",
+    "error": "Chưa tải được thông tin tổ chức.",
+    "notFound": "Không tìm thấy tổ chức. Tổ chức có thể đã bị xóa hoặc đường dẫn sai.",
+    "retry": "Thử lại",
+    "logoAlt": "Logo {name}",
+    "legalNameLine": "Tên pháp lý: {name}",
+    "suspendedNotice": "Tổ chức tạm khóa từ {date}. Sự kiện đang bán đã tạm dừng, vé đã bán vẫn có hiệu lực.",
+    "actions": {
+      "label": "Thao tác với tổ chức",
+      "suspend": "Tạm khóa tổ chức",
+      "unsuspend": "Mở khóa tổ chức",
+      "reassign": "Chỉ định lại Người đại diện",
+      "removeDisplay": "Gỡ thông tin hiển thị"
+    },
+    "legal": {
+      "title": "Thông tin pháp lý",
+      "legalName": "Tên pháp lý",
+      "orgType": "Loại",
+      "taxCode": "Mã số thuế",
+      "address": "Địa chỉ",
+      "representative": "Người đại diện",
+      "verifiedAt": "Ngày duyệt hồ sơ",
+      "createdAt": "Ngày đăng ký"
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "email": "Email",
+      "phone": "Số điện thoại"
+    },
+    "payout": {
+      "title": "Tài khoản nhận tiền",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Chủ tài khoản",
+      "none": "Tổ chức chưa có tài khoản nhận tiền."
+    },
+    "display": {
+      "title": "Thông tin hiển thị",
+      "displayName": "Tên hiển thị",
+      "sameAsLegal": "Trùng tên pháp lý",
+      "logo": "Logo",
+      "noLogo": "Chưa có logo",
+      "description": "Mô tả",
+      "noDescription": "Chưa có mô tả",
+      "removalsTitle": "Nội dung đã gỡ",
+      "removalLine": "{field} · {date} · {actor}"
+    },
+    "members": {
+      "title": "Thành viên",
+      "caption": "Thành viên của tổ chức",
+      "name": "Tên",
+      "email": "Email",
+      "role": "Vai trò",
+      "joinedAt": "Ngày tham gia",
+      "representative": "Người đại diện",
+      "roles": {
+        "ORG_MANAGER": "Quản lý tổ chức",
+        "EVENT_MANAGER": "Nhân viên quản lý sự kiện",
+        "CHECKIN_STAFF": "Nhân viên soát vé"
+      }
+    },
+    "events": {
+      "title": "Sự kiện",
+      "caption": "Sự kiện của tổ chức",
+      "name": "Sự kiện",
+      "nextShow": "Suất gần nhất",
+      "state": "Trạng thái",
+      "pausedBySuspension": "Tạm dừng do khóa tổ chức",
+      "empty": "Tổ chức chưa có sự kiện nào.",
+      "onSaleCount": "{count, number} đang bán"
+    },
+    "settlements": {
+      "title": "Kỳ quyết toán",
+      "caption": "Kỳ quyết toán của tổ chức",
+      "number": "Mã kỳ",
+      "event": "Sự kiện",
+      "netRevenue": "Doanh thu ròng",
+      "status": "Trạng thái",
+      "empty": "Tổ chức chưa có kỳ quyết toán nào."
+    },
+    "debts": {
+      "title": "Công nợ",
+      "caption": "Công nợ của tổ chức",
+      "code": "Mã công nợ",
+      "event": "Sự kiện",
+      "remaining": "Còn lại",
+      "status": "Trạng thái",
+      "empty": "Tổ chức không có công nợ.",
+      "unpaidTotal": "Công nợ chưa trả: {amount}"
+    },
+    "fee": {
+      "title": "Tỷ lệ phí",
+      "own": "Tỷ lệ phí riêng",
+      "default": "Mức chung toàn nền tảng",
+      "applied": "Đang áp dụng",
+      "note": "Ghi chú thỏa thuận",
+      "updated": "Cập nhật {date} bởi {name}",
+      "usesDefault": "Tổ chức dùng mức chung.",
+      "manage": "Đi tới Tỷ lệ phí"
+    },
+    "history": {
+      "title": "Lịch sử khóa và mở",
+      "caption": "Lịch sử khóa và mở tổ chức",
+      "time": "Thời điểm",
+      "action": "Thao tác",
+      "actor": "Người thực hiện",
+      "reason": "Lý do",
+      "SUSPEND": "Tạm khóa",
+      "UNSUSPEND": "Mở khóa",
+      "empty": "Tổ chức chưa từng bị tạm khóa."
+    },
+    "dialogs": {
+      "suspend": {
+        "title": "Tạm khóa tổ chức {name}?",
+        "onSale": "{count, plural, =0 {Tổ chức không có sự kiện nào đang bán.} other {# sự kiện đang bán sẽ tạm dừng.}}",
+        "tickets": "Vé đã bán vẫn có hiệu lực. Người mua vẫn được yêu cầu hoàn vé theo chính sách và nhân viên vẫn soát vé được.",
+        "noNewEvents": "Không thể tạo hoặc gửi duyệt sự kiện mới.",
+        "settlements": "Quyết toán sự kiện đã diễn ra vẫn tiếp tục bình thường.",
+        "note": "Lý do tạm khóa",
+        "confirm": "Tạm khóa tổ chức",
+        "pending": "Đang tạm khóa..."
+      },
+      "unsuspend": {
+        "title": "Mở khóa tổ chức {name}?",
+        "resume": "{count, plural, =0 {Không có sự kiện nào bị tạm dừng do khóa tổ chức.} other {# sự kiện bị tạm dừng do khóa sẽ mở bán lại.}}",
+        "newEvents": "Tổ chức được tạo và gửi duyệt sự kiện mới.",
+        "note": "Lý do mở khóa",
+        "confirm": "Mở khóa tổ chức",
+        "pending": "Đang mở khóa..."
+      },
+      "reassign": {
+        "title": "Chỉ định lại Người đại diện của {name}?",
+        "current": "Người đại diện hiện tại: {name}.",
+        "duty": "Người đại diện mới chịu trách nhiệm hồ sơ pháp lý, tài khoản nhận tiền và công nợ của tổ chức.",
+        "evidence": "Chỉ chỉ định dựa trên văn bản xác nhận gửi ngoài hệ thống.",
+        "legend": "Người đại diện mới (Quản lý tổ chức hiện có)",
+        "required": "Chọn một Quản lý tổ chức.",
+        "note": "Văn bản xác nhận: số, ngày, người ký",
+        "confirm": "Chỉ định Người đại diện",
+        "pending": "Đang chỉ định...",
+        "noCandidate": "Tổ chức chỉ có một Quản lý tổ chức nên chưa chỉ định lại được."
+      },
+      "removeDisplay": {
+        "title": "Gỡ thông tin hiển thị của {name}?",
+        "public": "Nội dung bị gỡ biến mất khỏi trang công khai ngay.",
+        "fallback": "Gỡ tên hiển thị thì trang công khai dùng tên pháp lý.",
+        "organizer": "Quản lý tổ chức vẫn sửa được thông tin hiển thị.",
+        "legend": "Thông tin cần gỡ",
+        "required": "Chọn thông tin cần gỡ.",
+        "fields": {
+          "DISPLAY_NAME": "Tên hiển thị: {value}",
+          "LOGO": "Logo",
+          "DESCRIPTION": "Mô tả: {value}"
+        },
+        "note": "Lý do gỡ",
+        "confirm": "Gỡ thông tin",
+        "pending": "Đang gỡ...",
+        "nothing": "Không còn thông tin hiển thị nào để gỡ."
+      }
+    },
+    "fieldNames": {
+      "DISPLAY_NAME": "Tên hiển thị",
+      "LOGO": "Logo",
+      "DESCRIPTION": "Mô tả"
+    },
+    "done": {
+      "suspend": "Đã tạm khóa tổ chức.",
+      "unsuspend": "Đã mở khóa tổ chức.",
+      "reassign": "Đã chỉ định {name} làm Người đại diện.",
+      "removeDisplay": "Đã gỡ thông tin hiển thị.",
+      "dismiss": "Đóng"
+    }
   }
 }

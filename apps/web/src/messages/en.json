@@ -1018,6 +1018,18 @@
       "PARTIALLY_PAID": "Partially paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    },
+    "organization": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "organizationEvent": {
+      "ON_SALE": "On sale",
+      "SALE_PAUSED": "Sales paused",
+      "PENDING_APPROVAL": "Pending approval",
+      "DRAFT": "Draft",
+      "COMPLETED": "Ended",
+      "CANCELLED": "Cancelled"
     }
   },
   "Register": {
@@ -2488,5 +2500,225 @@
     "notFound": "Debt record not found.",
     "loading": "Loading debt details...",
     "errorLoading": "Failed to load debt details. Please try again."
+  },
+  "AdminOrganizations": {
+    "summary": "{active, number} active, {suspended, number} suspended",
+    "statusTabsLabel": "Filter organizations by status",
+    "searchLabel": "Search organizations",
+    "searchPlaceholder": "Legal name, display name or tax code",
+    "searchSubmit": "Search",
+    "clearSearch": "Clear search",
+    "caption": "Organizations",
+    "columns": {
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "representative": "Representative",
+      "onSaleEvents": "Events on sale",
+      "feeRate": "Own fee rate",
+      "unpaidDebt": "Unpaid debt",
+      "status": "Status"
+    },
+    "defaultFeeRate": "Platform rate",
+    "empty": "No organization has this status.",
+    "filteredEmpty": "No organization matches the search.",
+    "error": "Could not load the organizations.",
+    "drawer": {
+      "displayName": "Display name",
+      "orgType": "Type",
+      "taxCode": "Tax code",
+      "representative": "Representative",
+      "contact": "Contact",
+      "members": "Members",
+      "membersValue": "{count, plural, one {# member} other {# members}}",
+      "onSaleEvents": "Events on sale",
+      "feeRate": "Fee rate",
+      "feeRateOwn": "{rate} (own)",
+      "feeRateDefault": "{rate} (platform)",
+      "unpaidDebt": "Unpaid debt",
+      "status": "Status",
+      "loading": "Loading the organization",
+      "error": "Could not load the organization.",
+      "retry": "Try again",
+      "suspendedSince": "Suspended since {date}. Reason: {reason}"
+    },
+    "orgType": {
+      "INDIVIDUAL": "Individual / Household business",
+      "BUSINESS": "Company / Organization"
+    }
+  },
+  "AdminOrganizationDetail": {
+    "backToList": "Organizations",
+    "loading": "Loading the organization",
+    "error": "Could not load the organization.",
+    "notFound": "Organization not found. It may have been removed or the link is wrong.",
+    "retry": "Try again",
+    "logoAlt": "{name} logo",
+    "legalNameLine": "Legal name: {name}",
+    "suspendedNotice": "Suspended since {date}. Events on sale are paused; sold tickets stay valid.",
+    "actions": {
+      "label": "Organization actions",
+      "suspend": "Suspend organization",
+      "unsuspend": "Reactivate organization",
+      "reassign": "Reassign representative",
+      "removeDisplay": "Take down display content"
+    },
+    "legal": {
+      "title": "Legal information",
+      "legalName": "Legal name",
+      "orgType": "Type",
+      "taxCode": "Tax code",
+      "address": "Address",
+      "representative": "Representative",
+      "verifiedAt": "Approved on",
+      "createdAt": "Registered on"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "payout": {
+      "title": "Payout account",
+      "bank": "Bank",
+      "accountNumber": "Account number",
+      "accountHolder": "Account holder",
+      "none": "The organization has no payout account."
+    },
+    "display": {
+      "title": "Display information",
+      "displayName": "Display name",
+      "sameAsLegal": "Same as legal name",
+      "logo": "Logo",
+      "noLogo": "No logo",
+      "description": "Description",
+      "noDescription": "No description",
+      "removalsTitle": "Taken-down content",
+      "removalLine": "{field} · {date} · {actor}"
+    },
+    "members": {
+      "title": "Members",
+      "caption": "Organization members",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "joinedAt": "Joined",
+      "representative": "Representative",
+      "roles": {
+        "ORG_MANAGER": "Organization manager",
+        "EVENT_MANAGER": "Event manager",
+        "CHECKIN_STAFF": "Check-in staff"
+      }
+    },
+    "events": {
+      "title": "Events",
+      "caption": "Organization events",
+      "name": "Event",
+      "nextShow": "Next show",
+      "state": "Status",
+      "pausedBySuspension": "Paused by the suspension",
+      "empty": "The organization has no events.",
+      "onSaleCount": "{count, number} on sale"
+    },
+    "settlements": {
+      "title": "Settlements",
+      "caption": "Organization settlements",
+      "number": "Settlement",
+      "event": "Event",
+      "netRevenue": "Net revenue",
+      "status": "Status",
+      "empty": "The organization has no settlements."
+    },
+    "debts": {
+      "title": "Debts",
+      "caption": "Organization debts",
+      "code": "Debt",
+      "event": "Event",
+      "remaining": "Remaining",
+      "status": "Status",
+      "empty": "The organization has no debts.",
+      "unpaidTotal": "Unpaid debt: {amount}"
+    },
+    "fee": {
+      "title": "Fee rate",
+      "own": "Own fee rate",
+      "default": "Platform-wide rate",
+      "applied": "Applied",
+      "note": "Agreement note",
+      "updated": "Updated {date} by {name}",
+      "usesDefault": "The organization uses the platform rate.",
+      "manage": "Go to fee rates"
+    },
+    "history": {
+      "title": "Suspension history",
+      "caption": "Suspension and reactivation history",
+      "time": "Time",
+      "action": "Action",
+      "actor": "By",
+      "reason": "Reason",
+      "SUSPEND": "Suspended",
+      "UNSUSPEND": "Reactivated",
+      "empty": "The organization has never been suspended."
+    },
+    "dialogs": {
+      "suspend": {
+        "title": "Suspend {name}?",
+        "onSale": "{count, plural, =0 {No event is on sale.} one {# event on sale will be paused.} other {# events on sale will be paused.}}",
+        "tickets": "Sold tickets stay valid. Buyers can still request refunds under the policy and staff can still check tickets in.",
+        "noNewEvents": "No new event can be created or sent for review.",
+        "settlements": "Settlements of past events continue as usual.",
+        "note": "Reason for suspension",
+        "confirm": "Suspend organization",
+        "pending": "Suspending..."
+      },
+      "unsuspend": {
+        "title": "Reactivate {name}?",
+        "resume": "{count, plural, =0 {No event was paused by the suspension.} one {# event paused by the suspension will go back on sale.} other {# events paused by the suspension will go back on sale.}}",
+        "newEvents": "The organization can create and submit new events.",
+        "note": "Reason for reactivation",
+        "confirm": "Reactivate organization",
+        "pending": "Reactivating..."
+      },
+      "reassign": {
+        "title": "Reassign the representative of {name}?",
+        "current": "Current representative: {name}.",
+        "duty": "The new representative is responsible for the legal file, payout account and debts.",
+        "evidence": "Only reassign based on a written confirmation sent outside the system.",
+        "legend": "New representative (existing organization manager)",
+        "required": "Choose an organization manager.",
+        "note": "Written confirmation: number, date, signer",
+        "confirm": "Assign representative",
+        "pending": "Assigning...",
+        "noCandidate": "The organization has only one manager, so the representative cannot be reassigned yet."
+      },
+      "removeDisplay": {
+        "title": "Take down display content of {name}?",
+        "public": "The content disappears from public pages immediately.",
+        "fallback": "Without a display name, public pages show the legal name.",
+        "organizer": "Organization managers can still edit the display information.",
+        "legend": "Content to take down",
+        "required": "Choose the content to take down.",
+        "fields": {
+          "DISPLAY_NAME": "Display name: {value}",
+          "LOGO": "Logo",
+          "DESCRIPTION": "Description: {value}"
+        },
+        "note": "Reason for takedown",
+        "confirm": "Take down",
+        "pending": "Taking down...",
+        "nothing": "There is no display content left to take down."
+      }
+    },
+    "fieldNames": {
+      "DISPLAY_NAME": "Display name",
+      "LOGO": "Logo",
+      "DESCRIPTION": "Description"
+    },
+    "done": {
+      "suspend": "Organization suspended.",
+      "unsuspend": "Organization reactivated.",
+      "reassign": "{name} is now the representative.",
+      "removeDisplay": "Display content taken down.",
+      "dismiss": "Dismiss"
+    }
   }
 }

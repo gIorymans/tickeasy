@@ -22,6 +22,8 @@ export const QUERY_KEYS = {
   adminSettlement: (id: string) => ["admin", "settlement", id] as const,
   adminDebts: (queryKey: string) => ["admin", "debts", queryKey] as const,
   adminDebt: (id: string) => ["admin", "debt", id] as const,
+  adminOrganizations: (queryKey: string) => ["admin", "organizations", queryKey] as const,
+  adminOrganization: (id: string) => ["admin", "organization", id] as const,
   adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
   organizerApplication: ["organizer", "application"] as const,
   banks: ["banks"] as const,

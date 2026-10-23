@@ -1,4 +1,5 @@
 import type { AccountStatus } from "./account";
+import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
 
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
@@ -325,8 +326,6 @@ export interface DebtListMeta {
 }
 
 
-export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
-
 export interface OrganizerApplicationRowDto {
   id: string;
   legal_name: string;
@@ -640,4 +639,119 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   description_violation?: ContentViolationDto;
 }
 
+/** identity `organizations.status` (data model 3.2, business rule 3.6). */
+export type OrganizationStatus = "ACTIVE" | "SUSPENDED";
 
+/** identity `organizations.org_type`. */
+export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
+
+export type OrganizationSortKey = "legalName" | "onSaleEvents" | "unpaidDebt" | "createdAt";
+
+/** Sale state of one event of the organization, as read by the admin (TASK 13). */
+export type OrganizationEventState =
+  | "ON_SALE"
+  | "SALE_PAUSED"
+  | "PENDING_APPROVAL"
+  | "DRAFT"
+  | "COMPLETED"
+  | "CANCELLED";
+
+/** Public display field an admin may take down for a violation (business rule 3.5). */
+export type OrganizationDisplayField = "DISPLAY_NAME" | "LOGO" | "DESCRIPTION";
+
+export interface AdminActorDto {
+  account_id: string;
+  name: string;
+}
+
+export interface OrganizationRepresentativeDto extends AdminActorDto {
+  email: string;
+}
+
+/** One row of the organizations list (TASK 13.1). */
+export interface OrganizationRowDto {
+  id: string;
+  legal_name: string;
+  display_name: string;
+  /** Required for `BUSINESS`, may be null for `INDIVIDUAL`. */
+  tax_code: string | null;
+  org_type: OrganizationType;
+  representative: OrganizationRepresentativeDto;
+  on_sale_event_count: number;
+  /** Own platform fee in basis points; null means the platform-wide rate applies. */
+  fee_rate_bp: number | null;
+  /** Remaining amount of the organization's unpaid and partially paid debts. */
+  unpaid_debt_amount: number;
+  status: OrganizationStatus;
+  created_at: string;
+}
+
+export interface OrganizationListMeta {
+  total: number;
+  counts_by_status: Record<OrganizationStatus, number>;
+}
+
+export interface OrganizationMemberDto {
+  account_id: string;
+  name: string;
+  email: string;
+  role: OrgRoleCode;
+  is_representative: boolean;
+  joined_at: string;
+}
+
+export interface OrganizationEventDto {
+  id: string;
+  name: string;
+  state: OrganizationEventState;
+  /** Next upcoming show; null when none is scheduled. */
+  next_show_at: string | null;
+  /** True when sales stopped because the organization was suspended. */
+  paused_by_suspension: boolean;
+}
+
+/** Suspension or reactivation of the organization, with the mandatory reason. */
+export interface OrganizationStatusChangeDto {
+  id: string;
+  action: "SUSPEND" | "UNSUSPEND";
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Display content taken down by an admin, kept so the takedown can be traced. */
+export interface OrganizationDisplayRemovalDto {
+  id: string;
+  field: OrganizationDisplayField;
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+export interface OrganizationPayoutAccountDto {
+  bank_name: string;
+  account_number: string;
+  account_holder: string;
+}
+
+/** Full organization record for the detail page (TASK 13.2). */
+export interface OrganizationDetailDto extends OrganizationRowDto {
+  address: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  logo_url: string | null;
+  description: string | null;
+  payout_account: OrganizationPayoutAccountDto | null;
+  verified_at: string;
+  members: OrganizationMemberDto[];
+  events: OrganizationEventDto[];
+  settlements: SettlementRowDto[];
+  debts: DebtRowDto[];
+  fee_rate_note: string | null;
+  fee_rate_updated_at: string | null;
+  fee_rate_updated_by: AdminActorDto | null;
+  /** Platform-wide rate in basis points, shown next to the own rate. */
+  default_fee_rate_bp: number;
+  status_history: OrganizationStatusChangeDto[];
+  display_removals: OrganizationDisplayRemovalDto[];
+}
