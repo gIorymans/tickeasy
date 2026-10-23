@@ -327,17 +327,17 @@
 
 ## TASK 15 - SCREEN THÔNG BÁO CHO NGƯỜI CÓ VÉ
 
-- [ ] **1. Lịch sử gửi**
-  - [ ] Bảng: tiêu đề, phạm vi, kênh, thời điểm gửi hoặc hẹn giờ, đã gửi / thất bại trên tổng, trạng thái
-  - [ ] Hủy thông báo đã hẹn giờ chưa gửi (đề xuất)
-  - [ ] Empty kèm nút "Soạn thông báo"
+- [x] **1. Lịch sử gửi**
+  - [x] Bảng: tiêu đề, phạm vi, kênh, thời điểm gửi hoặc hẹn giờ, đã gửi / thất bại trên tổng, trạng thái
+  - [x] Hủy thông báo đã hẹn giờ chưa gửi (đề xuất)
+  - [x] Empty kèm nút "Soạn thông báo"
 
-- [ ] **2. Soạn thông báo**
-  - [ ] Phạm vi: toàn sự kiện hoặc một suất diễn; kênh Email, SMS
-  - [ ] Tiêu đề, nội dung; SMS hiển thị số ký tự và số tin
-  - [ ] Gửi ngay hoặc hẹn giờ
-  - [ ] Bên phải: bản xem trước email và số người nhận dự kiến theo phạm vi
-  - [ ] Nút vàng "Gửi thông báo" mở hộp thoại xác nhận nhắc lại số người nhận
+- [x] **2. Soạn thông báo**
+  - [x] Phạm vi: toàn sự kiện hoặc một suất diễn; kênh Email, SMS
+  - [x] Tiêu đề, nội dung; SMS hiển thị số ký tự và số tin
+  - [x] Gửi ngay hoặc hẹn giờ
+  - [x] Bên phải: bản xem trước email và số người nhận dự kiến theo phạm vi
+  - [x] Nút vàng "Gửi thông báo" mở hộp thoại xác nhận nhắc lại số người nhận
 
 ---
 
