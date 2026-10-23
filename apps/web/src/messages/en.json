@@ -917,6 +917,12 @@
       "retry": "Try again",
       "empty": "No activity yet.",
       "system": "System"
+    },
+    "move": {
+      "up": "Up",
+      "down": "Down",
+      "upLabel": "Move {name} up",
+      "downLabel": "Move {name} down"
     }
   },
   "AdminOrganizerApplications": {
@@ -2862,10 +2868,6 @@
       "active": "On/off",
       "actions": "Actions"
     },
-    "moveUp": "Up",
-    "moveDown": "Down",
-    "moveUpLabel": "Move {name} up",
-    "moveDownLabel": "Move {name} down",
     "dragLabel": "Drag to move {name}",
     "dragHint": "You can also drag the handle at the start of a row.",
     "edit": "Edit",
@@ -2915,6 +2917,76 @@
       "save": "Save changes",
       "saving": "Saving...",
       "failed": "Not saved. Check the network connection and try again."
+    }
+  },
+  "AdminFeaturedEvents": {
+    "summary": "{count, number} pinned events. This order is the order on the home page.",
+    "add": "Add event",
+    "caption": "Featured events in display order",
+    "columns": {
+      "order": "Order",
+      "event": "Event",
+      "organizer": "Organizer",
+      "nextSession": "Next show",
+      "state": "Sale status",
+      "actions": "Actions"
+    },
+    "states": {
+      "ON_SALE": "On sale",
+      "SOLD_OUT": "Sold out",
+      "SALE_PAUSED": "Sales paused",
+      "CANCELLED": "Cancelled",
+      "ENDED": "Ended"
+    },
+    "warnings": {
+      "CANCELLED": "The event is cancelled but still pinned on the home page.",
+      "ENDED": "The event has no upcoming show but is still pinned.",
+      "SALE_PAUSED": "Sales are paused; buyers who open it cannot buy.",
+      "SOLD_OUT": "The event is sold out; buyers who open it cannot buy."
+    },
+    "warningSummary": "{count, plural, one {# pinned event can no longer sell tickets.} other {# pinned events can no longer sell tickets.}} Unpin or reorder so the home page puts events on sale first.",
+    "noBanner": "No banner yet",
+    "bannerAlt": "{name} banner",
+    "code": "Code {code}",
+    "unpin": "Unpin",
+    "unpinLabel": "Unpin {name}",
+    "unpinned": "Unpinned {name}.",
+    "unpinFailed": "Could not unpin {name}. Try again.",
+    "pinned": "Pinned {name} at the end of the list.",
+    "moved": "Moved {name} to position {position, number}.",
+    "reorderFailed": "The new order was not saved. The list is back to the previous order.",
+    "dismiss": "Dismiss",
+    "empty": "No event is pinned. The home page will have no featured section.",
+    "error": "Could not load the featured events.",
+    "retry": "Try again",
+    "loading": "Loading featured events",
+    "addDialog": {
+      "title": "Add a featured event",
+      "searchLabel": "Search approved events",
+      "searchPlaceholder": "Event name or event code",
+      "hint": "Only events on sale or sold out can be pinned. Events with paused sales are not listed; cancelled or ended events cannot be pinned.",
+      "resultsLabel": "Search results",
+      "searching": "Searching...",
+      "noResults": "No approved event matches the search.",
+      "error": "Could not search events. Try again.",
+      "pin": "Pin",
+      "pinLabel": "Pin {name}",
+      "pinning": "Pinning...",
+      "alreadyPinned": "Pinned",
+      "blocked": {
+        "CANCELLED": "Cancelled, cannot pin",
+        "ENDED": "Ended, cannot pin"
+      },
+      "rejected": {
+        "notFound": "Event not found. It may have been removed.",
+        "alreadyFeatured": "This event is already pinned.",
+        "cancelled": "The event is cancelled and cannot be pinned.",
+        "ended": "The event has ended and cannot be pinned.",
+        "failed": "Not pinned. Check the network connection and try again.",
+        "salePaused": "Sales are paused, so the event cannot be pinned."
+      },
+      "close": "Close",
+      "retry": "Try again"
     }
   }
 }

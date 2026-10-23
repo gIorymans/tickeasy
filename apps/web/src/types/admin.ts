@@ -827,3 +827,21 @@ export interface AdminCategoryInput {
   name_en: string;
   slug: string;
 }
+
+/** Sale state of a featured event as the admin sees it: the buyer states plus "ended". */
+export type FeaturedEventState = "ON_SALE" | "SOLD_OUT" | "SALE_PAUSED" | "CANCELLED" | "ENDED";
+
+/** One event shown in the featured list or in the add-event search (TASK 16). */
+export interface FeaturedEventDto {
+  /** Catalog `events` ObjectId, used as the event code. */
+  id: string;
+  slug: string;
+  name: { vi: string; en: string };
+  /** Null when the event has no banner yet. */
+  banner_url: string | null;
+  organizer_name: string;
+  /** Nearest session that has not started; null when none is left. */
+  next_session_at: string | null;
+  state: FeaturedEventState;
+  is_featured: boolean;
+}

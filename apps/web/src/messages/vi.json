@@ -917,6 +917,12 @@
       "retry": "Thử lại",
       "empty": "Chưa có thao tác nào.",
       "system": "Hệ thống"
+    },
+    "move": {
+      "up": "Lên",
+      "down": "Xuống",
+      "upLabel": "Chuyển {name} lên",
+      "downLabel": "Chuyển {name} xuống"
     }
   },
   "AdminOrganizerApplications": {
@@ -2911,10 +2917,6 @@
       "active": "Bật/tắt",
       "actions": "Thao tác"
     },
-    "moveUp": "Lên",
-    "moveDown": "Xuống",
-    "moveUpLabel": "Chuyển {name} lên",
-    "moveDownLabel": "Chuyển {name} xuống",
     "dragLabel": "Kéo để đổi vị trí {name}",
     "dragHint": "Có thể kéo biểu tượng ở đầu dòng để đổi vị trí.",
     "edit": "Sửa",
@@ -2964,6 +2966,76 @@
       "save": "Lưu thay đổi",
       "saving": "Đang lưu...",
       "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại."
+    }
+  },
+  "AdminFeaturedEvents": {
+    "summary": "{count, number} sự kiện đang ghim. Thứ tự dưới đây là thứ tự hiện trên trang chủ.",
+    "add": "Thêm sự kiện",
+    "caption": "Sự kiện nổi bật theo thứ tự hiển thị",
+    "columns": {
+      "order": "Thứ tự",
+      "event": "Sự kiện",
+      "organizer": "Ban tổ chức",
+      "nextSession": "Suất gần nhất",
+      "state": "Trạng thái bán",
+      "actions": "Thao tác"
+    },
+    "states": {
+      "ON_SALE": "Đang bán",
+      "SOLD_OUT": "Hết vé",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "CANCELLED": "Đã hủy",
+      "ENDED": "Đã kết thúc"
+    },
+    "warnings": {
+      "CANCELLED": "Sự kiện đã hủy nhưng vẫn đang ghim trên trang chủ.",
+      "ENDED": "Sự kiện không còn suất sắp diễn nhưng vẫn đang ghim.",
+      "SALE_PAUSED": "Sự kiện đang tạm dừng bán; người mua bấm vào sẽ không mua được.",
+      "SOLD_OUT": "Sự kiện đã hết vé; người mua bấm vào sẽ không mua được."
+    },
+    "warningSummary": "{count, plural, other {# sự kiện đang ghim không còn bán được vé.}} Gỡ hoặc đổi thứ tự để trang chủ ưu tiên sự kiện đang bán.",
+    "noBanner": "Chưa có banner",
+    "bannerAlt": "Banner {name}",
+    "code": "Mã {code}",
+    "unpin": "Gỡ",
+    "unpinLabel": "Gỡ {name} khỏi nổi bật",
+    "unpinned": "Đã gỡ {name} khỏi nổi bật.",
+    "unpinFailed": "Chưa gỡ được {name}. Thử lại.",
+    "pinned": "Đã ghim {name} vào cuối danh sách.",
+    "moved": "Đã chuyển {name} đến vị trí {position, number}.",
+    "reorderFailed": "Chưa lưu được thứ tự mới. Danh sách đã trở lại thứ tự cũ.",
+    "dismiss": "Đóng",
+    "empty": "Chưa ghim sự kiện nào. Trang chủ sẽ không có khu vực sự kiện nổi bật.",
+    "error": "Chưa tải được danh sách sự kiện nổi bật.",
+    "retry": "Thử lại",
+    "loading": "Đang tải sự kiện nổi bật",
+    "addDialog": {
+      "title": "Thêm sự kiện nổi bật",
+      "searchLabel": "Tìm sự kiện đã duyệt",
+      "searchPlaceholder": "Tên sự kiện hoặc mã sự kiện",
+      "hint": "Chỉ ghim được sự kiện đang bán hoặc hết vé. Sự kiện tạm dừng bán không hiện trong kết quả; sự kiện đã hủy hoặc đã kết thúc không ghim được.",
+      "resultsLabel": "Kết quả tìm kiếm",
+      "searching": "Đang tìm...",
+      "noResults": "Không có sự kiện đã duyệt khớp với từ khóa.",
+      "error": "Chưa tìm được sự kiện. Thử lại.",
+      "pin": "Ghim",
+      "pinLabel": "Ghim {name}",
+      "pinning": "Đang ghim...",
+      "alreadyPinned": "Đang ghim",
+      "blocked": {
+        "CANCELLED": "Đã hủy, không ghim được",
+        "ENDED": "Đã kết thúc, không ghim được"
+      },
+      "rejected": {
+        "notFound": "Không tìm thấy sự kiện. Sự kiện có thể đã bị gỡ.",
+        "alreadyFeatured": "Sự kiện này đã được ghim.",
+        "cancelled": "Sự kiện đã hủy nên không ghim được.",
+        "ended": "Sự kiện đã kết thúc nên không ghim được.",
+        "failed": "Chưa ghim được. Kiểm tra kết nối mạng rồi thử lại.",
+        "salePaused": "Sự kiện đang tạm dừng bán nên không ghim được."
+      },
+      "close": "Đóng",
+      "retry": "Thử lại"
     }
   }
 }
