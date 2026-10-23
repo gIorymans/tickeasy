@@ -31,11 +31,29 @@
   "refreshEvents": "Tải lại danh sách sự kiện",
   "loadingEvents": "Đang tải sự kiện...",
   "sessionsCount": "{count} suất",
-  "@sessionsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@sessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "todaySessionsCount": "{count} suất hôm nay",
-  "@todaySessionsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@todaySessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "monthNumber": "Th{month}",
-  "@monthNumber": {"placeholders": {"month": {"type": "int"}}},
+  "@monthNumber": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      }
+    }
+  },
   "back": "Quay lại",
   "sessionTitle": "Chọn suất",
   "scanTitle": "Soát vé",
@@ -45,5 +63,276 @@
   "routePending": "Chức năng này chưa sẵn sàng.",
   "language": "Ngôn ngữ",
   "vietnamese": "Tiếng Việt",
-  "english": "Tiếng Anh"
+  "english": "Tiếng Anh",
+  "checkinAccessDenied": "Bạn không còn quyền soát vé sự kiện này. Dữ liệu vé trên máy đã được xóa.",
+  "backToEvents": "Về danh sách sự kiện",
+  "chooseSession": "Chọn suất diễn",
+  "checkinWindow": "Soát vé {opens} đến {closes}",
+  "@checkinWindow": {
+    "placeholders": {
+      "opens": {
+        "type": "String"
+      },
+      "closes": {
+        "type": "String"
+      }
+    }
+  },
+  "dataNotDownloaded": "Chưa tải",
+  "dataDownloaded": "Đã tải {count} vé lúc {time}",
+  "@dataDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataPartial": "Đã tải {done} / {total} vé, chưa xong",
+  "@dataPartial": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadProgress": "Đã tải {done} / {total} vé",
+  "@downloadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadingProgress": "Đang tải {done} / {total} vé...",
+  "@downloadingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadTickets": "Tải dữ liệu vé",
+  "resumeDownload": "Tải tiếp",
+  "startScanning": "Bắt đầu soát vé",
+  "needDownloadFirst": "Cần tải dữ liệu vé trước khi soát",
+  "selectSessionFirst": "Chọn một suất diễn để tiếp tục",
+  "downloadInterrupted": "Mất kết nối khi đang tải. Phần đã tải vẫn được giữ, bấm Tải tiếp khi có mạng.",
+  "emptySessions": "Sự kiện này không còn suất nào đang mở soát vé.",
+  "loadingSessionData": "Đang đọc dữ liệu trên máy...",
+  "offlineVerdictNote": "Kiểm tra trên máy · chưa đồng bộ",
+  "lookupPhoneLabel": "Số điện thoại người mua",
+  "lookupSearch": "Tìm vé",
+  "lookupOnlineLabel": "Tên người mua hoặc mã đơn",
+  "lookupOnlineHidden": "Đang mất mạng: chỉ tìm được theo số điện thoại.",
+  "lookupNotFound": "Không có vé hợp lệ của {query} ở suất {time}.",
+  "@lookupNotFound": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lookupCheckAgain": "Kiểm tra lại số điện thoại hoặc từ khóa.",
+  "lookupVerifyHint": "Đối chiếu tên với giấy tờ của khách nếu cần.",
+  "lookupCheckIn": "Check-in {count} vé",
+  "@lookupCheckIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookupAccepted": "Hợp lệ · {count} vé",
+  "@lookupAccepted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookupRefused": "{count} vé không check-in được: vé đã vào, sai suất hoặc ngoài giờ soát vé.",
+  "@lookupRefused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookupNoSeat": "Không số ghế",
+  "lookupStatusValid": "Hợp lệ",
+  "scanNetworkOnline": "Online",
+  "scanNetworkOffline": "Offline · {count} chờ đồng bộ",
+  "@scanNetworkOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCounterTotal": "/ {total} đã vào",
+  "@scanCounterTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "scanFrameHint": "Khung QR lúc này: {color}",
+  "@scanFrameHint": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "scanColorBlack": "Đen",
+  "scanColorBlue": "Xanh dương",
+  "scanColorGreen": "Xanh lá",
+  "scanColorPurple": "Tím",
+  "scanCameraDenied": "Cần quyền camera để quét vé. Bật quyền camera trong Cài đặt của máy, hoặc dùng Tìm vé thủ công.",
+  "scanCameraError": "Không mở được camera. Dùng Tìm vé thủ công hoặc mở lại màn hình soát vé.",
+  "scanWindowNotOpen": "Chưa mở soát vé. Mở lúc {time}, còn {minutes} phút.",
+  "@scanWindowNotOpen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "scanWindowClosed": "Đã đóng soát vé lúc {time}.",
+  "@scanWindowClosed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSyncEntry": "Đồng bộ · {count} chờ",
+  "@scanSyncEntry": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanStopTitle": "Dừng soát suất {time}?",
+  "@scanStopTitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scanStopConfirm": "Dừng soát vé",
+  "scanKeepScanning": "Tiếp tục soát vé",
+  "scanVerdictAccepted": "Hợp lệ",
+  "scanVerdictAlreadyUsed": "Vé đã sử dụng",
+  "scanVerdictInvalid": "Vé không hợp lệ",
+  "scanVerdictWrongSession": "Sai suất diễn",
+  "scanVerdictWrongEvent": "Sai sự kiện",
+  "scanFirstEntry": "Đã vào lúc {time} · {minutes} phút trước",
+  "@scanFirstEntry": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "scanInvalidDetail": "Mã không đọc được, đã hết hạn hoặc vé đã hủy. Mời khách mở lại vé trong ứng dụng.",
+  "scanWrongSessionDetail": "Vé thuộc suất diễn khác của sự kiện này",
+  "scanWrongEventDetail": "Vé không thuộc sự kiện đang soát",
+  "scanNext": "Quét vé tiếp",
+  "scanChecking": "Đang kiểm tra...",
+  "syncPending": "{count} lượt chờ đồng bộ",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncInProgress": "Đang đồng bộ {done} / {total}",
+  "@syncInProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLastAt": "Đồng bộ gần nhất lúc {time}",
+  "@syncLastAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNever": "Chưa đồng bộ lần nào",
+  "syncNowAction": "Đồng bộ ngay",
+  "syncAllDone": "Không còn lượt chờ đồng bộ.",
+  "syncRejectedTitle": "Bị bác bỏ khi đồng bộ",
+  "syncRejectedEmpty": "Chưa có lượt quét nào bị bác bỏ.",
+  "syncRejectedHint": "Không cần làm gì thêm. Danh sách này để báo cáo với ban tổ chức khi cần.",
+  "syncScannedAt": "Quét trên máy lúc {time}",
+  "@syncScannedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncServerUsedAt": "Vé đã vào trước đó lúc {time} trên máy khác",
+  "@syncServerUsedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncServerAlreadyUsed": "Vé đã sử dụng",
+  "syncServerInvalid": "Vé không hợp lệ",
+  "syncServerWrongSession": "Sai suất diễn",
+  "syncServerWrongEvent": "Sai sự kiện",
+  "syncServerAccepted": "Hợp lệ",
+  "syncRejectedTag": "Bị bác bỏ",
+  "syncRevoking": "Đang gửi các lượt quét còn lại trước khi đóng phiên soát vé...",
+  "accountFullName": "Họ tên",
+  "accountOrganization": "Tổ chức",
+  "accountNameMissing": "Chưa có họ tên",
+  "loadingAccount": "Đang tải thông tin tài khoản...",
+  "logout": "Đăng xuất",
+  "loggingOut": "Đang đăng xuất...",
+  "logoutHint": "Đăng xuất sẽ xóa dữ liệu vé trên máy này.",
+  "logoutBlocked": "Còn {count} lượt chưa đồng bộ. Đồng bộ xong mới đăng xuất được, vì đăng xuất sẽ xóa dữ liệu trên máy.",
+  "@logoutBlocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

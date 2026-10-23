@@ -13,4 +13,5 @@ String failureMessage(AppLocalizations l, FailureKind failure) =>
       FailureKind.unavailable => l.serviceUnavailable,
       FailureKind.malformed => l.responseError,
       FailureKind.configuration => l.configurationError,
+      FailureKind.checkinAccessDenied => l.checkinAccessDenied,
     };

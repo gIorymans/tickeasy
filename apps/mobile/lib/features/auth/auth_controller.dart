@@ -119,7 +119,15 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> _invalidate(FailureKind reason, String accountId) async {
+  /// Signs out on the staff member's request. The caller deletes ticket data
+  /// first (only when nothing is left to sync); expiry never does that.
+  Future<void> logout() async {
+    final current = _session;
+    if (current == null) return;
+    await _invalidate(null, current.accountId);
+  }
+
+  Future<void> _invalidate(FailureKind? reason, String accountId) async {
     if (invalidating || _disposed) return;
     invalidating = true;
     _expiry?.cancel();
