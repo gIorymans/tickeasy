@@ -49,6 +49,8 @@ interface DataTableProps<Row> {
  */
 export interface StackLayout<Row> {
   type: "stack";
+  /** Dense object records may place each field on its own label/value grid row. */
+  fieldLayout?: "inline" | "rows";
   title: (row: Row) => ReactNode;
   status?: (row: Row) => ReactNode;
   /** Column ids shown on the second line, in order. */
@@ -229,11 +231,11 @@ function StackedRows<Row>({ caption, columns, rows, getRowKey, layout, totalLabe
             <div className="min-w-0 text-label-lg text-ink">{layout.title(row)}</div>
             {layout.status?.(row)}
           </div>
-          <dl className="flex flex-wrap gap-x-lg gap-y-xs text-body-sm text-ink tabular-nums">
+          <dl className={cn("gap-x-lg gap-y-xs text-body-sm text-ink tabular-nums", layout.fieldLayout === "rows" ? "flex flex-col" : "flex flex-wrap")}>
             {figureColumns.map((column) => (
-              <div key={column.id} className="flex gap-xs">
+              <div key={column.id} className={layout.fieldLayout === "rows" ? "grid min-w-0 grid-cols-3 items-start gap-md" : "flex gap-xs"}>
                 <dt className="text-ink-muted">{column.header}</dt>
-                <dd>{column.cell(row)}</dd>
+                <dd className={layout.fieldLayout === "rows" ? "col-span-2 min-w-0 break-words" : undefined}>{column.cell(row)}</dd>
               </div>
             ))}
           </dl>

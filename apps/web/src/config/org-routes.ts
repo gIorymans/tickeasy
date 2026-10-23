@@ -57,7 +57,7 @@ export function eventTabFromPath(pathname: string, eventId: string): EventTabKey
   if (pathname === base) return "overview";
   const segment = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1) : null;
   if (segment === null) return null;
-  const entry = Object.entries(EVENT_TAB_SEGMENTS).find(([, value]) => value === segment);
+  const entry = Object.entries(EVENT_TAB_SEGMENTS).find(([, value]) => value === segment || (value === "promotions" && segment.startsWith("promotions/")));
   return entry ? (entry[0] as EventTabKey) : null;
 }
 
