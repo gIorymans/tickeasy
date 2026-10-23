@@ -307,6 +307,55 @@ Map<String, Object?> mockTicketJson(String eventId, String sessionId, int i) {
   };
 }
 
+/// Session of the mock event that also carries the Web App's mock tickets.
+const webTicketSessionId = '690000000000000000001001';
+
+/// Tickets from the Web App mock wallet (apps/web/src/mocks/tickets.mock.ts),
+/// so a QR code shown on the Web App scans as valid here.
+const _webTickets = [
+  (
+    id: 'b7f1c2a0-0002-4d1e-9a10-000000000001',
+    ticketClass: 'VIP',
+    seat: 'Khu A · F12',
+    name: 'N*** V. An',
+    phone: '0901234567',
+  ),
+];
+
+/// FNV-1a 32-bit, the `mockHash` of the Web App mocks.
+int _webMockHash(String value) {
+  var hash = 0x811c9dc5;
+  for (final unit in value.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return hash;
+}
+
+/// QR key the Web App mock hands out: `btoa("mock-qr-key:{id}:{mockHash(id)}")`.
+String webMockQrKey(String ticketId) => base64.encode(
+  utf8.encode('mock-qr-key:$ticketId:${_webMockHash(ticketId)}'),
+);
+
+List<Map<String, Object?>> _webTicketJson(String eventId, String sessionId) => [
+  if (sessionId == webTicketSessionId)
+    for (final t in _webTickets)
+      {
+        'id': t.id,
+        'eventId': eventId,
+        'sessionId': sessionId,
+        'status': 'VALID',
+        'qrSecretHash': webMockQrKey(t.id),
+        'checkedInAt': null,
+        'ticketClassName': t.ticketClass,
+        'seatLabel': t.seat,
+        'customerNameMasked': t.name,
+        'customerPhoneMasked':
+            '${t.phone.substring(0, 3)}****${t.phone.substring(7)}',
+        'customerPhoneHash': QrVerifier.phoneHash(t.phone),
+      },
+];
+
 /// Debug-only paged ticket download in the `{ data, meta }` envelope.
 class MockTicketRepository implements TicketRepository {
   MockTicketRepository(this.clock);
@@ -341,17 +390,20 @@ class MockTicketRepository implements TicketRepository {
         .firstOrNull;
     if (session == null) throw const AppFailure(FailureKind.unavailable);
     const size = TicketRepository.pageSize;
+    final web = _webTicketJson(eventId, sessionId);
+    final total = _total + web.length;
     final start = page * size;
-    final end = (start + size).clamp(0, _total);
+    final end = (start + size).clamp(0, total);
     final envelope = <String, Object?>{
       'data': [
-        for (var i = start; i < end; i++) mockTicketJson(eventId, sessionId, i),
+        for (var i = start; i < end; i++)
+          i < _total ? mockTicketJson(eventId, sessionId, i) : web[i - _total],
       ],
       'meta': {
-        'total': _total,
+        'total': total,
         'page': page,
         'page_size': size,
-        'has_next': end < _total,
+        'has_next': end < total,
         'checkinOpensAt': session.checkinOpensAt.toIso8601String(),
         'checkinClosesAt': session.checkinClosesAt.toIso8601String(),
         'serverTime': clock.nowUtc().toIso8601String(),

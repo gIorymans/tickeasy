@@ -8,13 +8,14 @@ import '../l10n/app_localizations.dart';
 
 /// A toolbar that grows for wrapped titles at system text scales up to 2.0.
 class CheckerAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const CheckerAppBar._(this.title, this.height, this.hasBack);
+  const CheckerAppBar._(this.title, this.height, this.hasBack, this.actions);
 
   /// Measures the localized title using the current device's actual text scaler.
   factory CheckerAppBar.forContext(
     BuildContext context,
     String title, {
     bool hasBack = true,
+    List<Widget>? actions,
   }) {
     final tokens = CheckerTokens.of(context);
     final text =
@@ -26,19 +27,21 @@ class CheckerAppBar extends StatelessWidget implements PreferredSizeWidget {
           maxWidth:
               MediaQuery.sizeOf(context).width -
               tokens.spacing.lg * 2 -
-              (hasBack ? tokens.spacing.tapMin : 0),
+              (hasBack ? tokens.spacing.tapMin : 0) -
+              (actions?.length ?? 0) * tokens.spacing.tapMin,
         );
     final height = math.max(
       tokens.spacing.topBar,
       text.height + tokens.spacing.lg * 2,
     );
     text.dispose();
-    return CheckerAppBar._(title, height, hasBack);
+    return CheckerAppBar._(title, height, hasBack, actions);
   }
 
   final String title;
   final double height;
   final bool hasBack;
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -66,6 +69,7 @@ class CheckerAppBar extends StatelessWidget implements PreferredSizeWidget {
               icon: const Icon(LucideIcons.arrowLeft),
             )
           : null,
+      actions: actions,
     );
   }
 }
