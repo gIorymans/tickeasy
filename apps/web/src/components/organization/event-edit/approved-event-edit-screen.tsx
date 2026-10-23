@@ -16,16 +16,21 @@ import { EditSessions } from "./edit-sessions";
 import { EditTicketing } from "./edit-ticketing";
 import { ChangeReviewDialog } from "./change-review-dialog";
 import { useEditCopy } from "./edit-copy";
+import { EventOperationsPanel } from "../event-operations/event-operations-panel";
 
 /** Approved-event tabs are section forms rather than creation steps. */
 export function ApprovedEventEditScreen({ section }: { section: EventEditSection }) {
+  return <div><ApprovedEventEditor section={section} />{section === "sessions" && <EventOperationsPanel />}</div>;
+}
+
+function ApprovedEventEditor({ section }: { section: EventEditSection }) {
   const event = useProfileEvent(); const t = useEditCopy();
   const editable = ["APPROVED", "ON_SALE", "SALE_PAUSED"].includes(event.state);
   const query = useQuery({ queryKey: ["org", "approved-editor", event.id], queryFn: () => loadApprovedEventEdit(event.id), enabled: editable, retry: false });
   if (!editable) return <div className="flex flex-col items-start gap-lg"><h2 className="text-headline-md">{t[section]}</h2><p>{t.readOnly}</p>{["DRAFT", "REJECTED"].includes(event.state) && <ButtonLink href={orgEventEditorPath(event.id)} variant="secondary" size="compact">{t.creator}</ButtonLink>}</div>;
   if (query.isPending) return <div role="status" className="flex max-w-reading-max flex-col gap-lg"><p className="text-body-sm">{t.loading}</p><SkeletonBlock className="h-4xl" /><SkeletonBlock className="h-4xl" /></div>;
   if (!query.data) return <div role="alert" className="flex flex-col items-start gap-lg"><p>{t.loadError}</p><Button variant="secondary" size="compact" disabled={query.isFetching} onClick={() => void query.refetch()}>{t.retry}</Button></div>;
-  return <ApprovedEventSectionForm key={`${event.id}-${section}`} section={section} initialData={query.data.data} />;
+  return <ApprovedEventSectionForm key={`${event.id}-${section}-${event.sessions.filter((session) => session.status !== "CANCELLED").map((session) => session.id).join(",")}`} section={section} initialData={query.data.data} />;
 }
 
 function ApprovedEventSectionForm({ section, initialData }: { section: EventEditSection; initialData: OrgEventEditData }) {

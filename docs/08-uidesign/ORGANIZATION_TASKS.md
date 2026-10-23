@@ -270,23 +270,23 @@
 
 ## TASK 12 - SCREEN TẠM DỪNG BÁN, HỦY SỰ KIỆN, HỦY SUẤT DIỄN
 
-- [ ] **1. Tạm dừng bán và mở bán lại**
-  - [ ] Hộp thoại nền cảnh báo: chặn giữ chỗ mới, người đang giữ chỗ vẫn thanh toán được trong 10 phút, mã giảm giá gắn sự kiện tạm dừng theo
-  - [ ] Sau khi tạm dừng: thông báo "Đã tạm dừng bán lúc 10:15 bởi Nguyễn An..." trên hồ sơ sự kiện
-  - [ ] Nút vàng "Mở bán lại", xác nhận trước khi mở
+- [x] **1. Tạm dừng bán và mở bán lại**
+  - [x] Hộp thoại nền cảnh báo: chặn giữ chỗ mới, người đang giữ chỗ vẫn thanh toán được trong 10 phút, mã giảm giá gắn sự kiện tạm dừng theo
+  - [x] Sau khi tạm dừng: thông báo "Đã tạm dừng bán lúc 10:15 bởi Nguyễn An..." trên hồ sơ sự kiện
+  - [x] Nút vàng "Mở bán lại", xác nhận trước khi mở
 
-- [ ] **2. Hủy suất diễn (chỉ Quản lý tổ chức)**
-  - [ ] Lối vào là nút chữ đỏ ở vùng "Thao tác khác" của tab Suất diễn
-  - [ ] Tiêu đề nói đúng việc: "Hủy suất diễn 19:30, T7 18/10/2026?"
-  - [ ] `impact-summary`: số vé bị ảnh hưởng, tổng tiền hoàn 100%, phí cổng thanh toán ước tính thành công nợ, "Không thể khôi phục sau khi hủy"
-  - [ ] Ô nội dung thông báo gửi người mua (bắt buộc, có mẫu sẵn)
-  - [ ] Bước OTP email hoặc SMS
-  - [ ] Nút "Hủy suất diễn và hoàn tiền", nút phụ "Giữ suất diễn"
-  - [ ] Hủy suất cuối cùng: ghi chú mốc quyết toán tính lại theo suất cuối không bị hủy
+- [x] **2. Hủy suất diễn (chỉ Quản lý tổ chức)**
+  - [x] Lối vào là nút chữ đỏ ở vùng "Thao tác khác" của tab Suất diễn
+  - [x] Tiêu đề nói đúng việc: "Hủy suất diễn 19:30, T7 18/10/2026?"
+  - [x] `impact-summary`: số vé bị ảnh hưởng, tổng tiền hoàn 100%, phí cổng thanh toán ước tính thành công nợ, "Không thể khôi phục sau khi hủy"
+  - [x] Ô nội dung thông báo gửi người mua (bắt buộc, có mẫu sẵn)
+  - [x] Bước OTP email hoặc SMS
+  - [x] Nút "Hủy suất diễn và hoàn tiền", nút phụ "Giữ suất diễn"
+  - [x] Hủy suất cuối cùng: ghi chú mốc quyết toán tính lại theo suất cuối không bị hủy
 
-- [ ] **3. Hủy sự kiện (chỉ Quản lý tổ chức)**
-  - [ ] Cùng cấu trúc hộp thoại hủy suất, áp dụng toàn bộ suất diễn
-  - [ ] Sau khi hủy: sự kiện chuyển Đã hủy, theo dõi tiến độ hoàn tiền (đề xuất)
+- [x] **3. Hủy sự kiện (chỉ Quản lý tổ chức)**
+  - [x] Cùng cấu trúc hộp thoại hủy suất, áp dụng toàn bộ suất diễn
+  - [x] Sau khi hủy: sự kiện chuyển Đã hủy, theo dõi tiến độ hoàn tiền (đề xuất)
 
 ---
 
