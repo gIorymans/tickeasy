@@ -1,17 +1,16 @@
-import { getTranslations } from "next-intl/server";
-import { OrgPageContainer, OrgPendingPanel } from "@/components/organization/org-page";
+import { OrgPageContainer, OrgCapabilityGate } from "@/components/organization/org-page";
+import { StaffScreen } from "@/components/organization/staff/staff-screen";
 import { buildOrgPageMetadata } from "@/components/organization/org-page-metadata";
 import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildOrgPageMetadata("members");
+export const instant = false;
 
-/** Staff management is built in TASK 16. */
 export default async function Page() {
-  const locale = await resolvePageLocale();
-  const t = await getTranslations({ locale, namespace: "OrgPages" });
+  await resolvePageLocale();
   return (
     <OrgPageContainer>
-      <OrgPendingPanel title={t("members")} />
+      <OrgCapabilityGate capability="manageMembers"><StaffScreen /></OrgCapabilityGate>
     </OrgPageContainer>
   );
 }

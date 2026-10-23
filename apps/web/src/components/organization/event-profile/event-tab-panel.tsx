@@ -12,6 +12,7 @@ import { ApprovedEventEditScreen } from "../event-edit/approved-event-edit-scree
 import { PromotionsScreen } from "../promotions/promotions-screen";
 import { AttendeesScreen } from "../attendees/attendees-screen";
 import { BroadcastsScreen } from "../broadcasts/broadcasts-screen";
+import { StaffScreen } from "../staff/staff-screen";
 
 /**
  * Content area of one event tab; unfinished tab screens are explicitly identified.
@@ -35,5 +36,6 @@ export function EventTabPanel({ tab }: { tab: EventTabKey }) {
   if (tab === "attendees") return <AttendeesScreen />;
   if (tab === "notifications") return <BroadcastsScreen />;
   if (tab === "info" || tab === "sessions" || tab === "ticketClasses") return <ApprovedEventEditScreen section={tab} />;
+  if (tab === "staff") return <StaffScreen eventId={event.id} />;
   return <OrgPendingPanel title={t(`tabs.${tab}`)} headingLevel="h2" />;
 }
