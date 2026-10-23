@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type DragEvent } from "react";
 import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
 import { AdminCode } from "@/components/admin/ui/admin-cells";
+import { AdminMoveButtons } from "@/components/admin/ui/admin-move-buttons";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { cn } from "@/lib/cn";
 import type { AdminCategoryDto } from "@/types/admin";
@@ -34,28 +35,12 @@ export function CategoryList({ categories, pendingToggleIds, onMove, onToggle, o
   const last = categories.length - 1;
 
   const moveButtons = (category: AdminCategoryDto, index: number) => (
-    <>
-      <button
-        type="button"
-        onClick={() => onMove(category.id, index - 1)}
-        disabled={index === 0}
-        aria-label={t("moveUpLabel", { name: category.name.vi })}
-        className={cn(adminButtonVariants({ variant: "secondary" }), SMALL_BUTTON)}
-      >
-        <ArrowUp aria-hidden size={16} strokeWidth={1.75} />
-        {t("moveUp")}
-      </button>
-      <button
-        type="button"
-        onClick={() => onMove(category.id, index + 1)}
-        disabled={index === last}
-        aria-label={t("moveDownLabel", { name: category.name.vi })}
-        className={cn(adminButtonVariants({ variant: "secondary" }), SMALL_BUTTON)}
-      >
-        <ArrowDown aria-hidden size={16} strokeWidth={1.75} />
-        {t("moveDown")}
-      </button>
-    </>
+    <AdminMoveButtons
+      name={category.name.vi}
+      index={index}
+      count={categories.length}
+      onMove={(toIndex) => onMove(category.id, toIndex)}
+    />
   );
 
   const editButton = (category: AdminCategoryDto) => (

@@ -256,6 +256,11 @@ export function countMockEventsInCategory(slug: string): number {
   return EVENTS.filter((event) => event.category.slug === slug).length;
 }
 
+/** Every event of the catalog mock, shared with the admin featured events mock (TASK 16). */
+export function listMockEventSummaries(): EventSummaryDto[] {
+  return EVENTS;
+}
+
 export function findMockEventSummary(slug: string): EventSummaryDto | undefined {
   return EVENTS.find((event) => event.slug === slug);
 }

@@ -487,6 +487,34 @@ const COMPLETED_EVENT: EventDetailDto = {
  * Mock of `GET /api/v1/events/{slug}`.
  * @throws ApiError `CATALOG_EVENT_NOT_FOUND` (404) for an unknown slug
  */
+/** The ended event as a list item (no upcoming session), for admin lists (TASK 16). */
+export function mockCompletedEventSummary(): EventSummaryDto {
+  return {
+    id: COMPLETED_EVENT.id,
+    slug: COMPLETED_EVENT.slug,
+    name: COMPLETED_EVENT.name,
+    category: COMPLETED_EVENT.category,
+    venue: { name: COMPLETED_EVENT.venue.name, city: COMPLETED_EVENT.venue.city },
+    banner_url: COMPLETED_EVENT.banner_url,
+    status: COMPLETED_EVENT.status,
+    is_sale_paused: COMPLETED_EVENT.is_sale_paused,
+    is_featured: false,
+    min_price: COMPLETED_EVENT.min_price,
+    availability: "AVAILABLE",
+    next_session: null,
+    upcoming_session_count: 0,
+  };
+}
+
+/** Display name of the organization that owns event `slug`, for admin lists (TASK 16). */
+export function mockEventOrganizerName(slug: string): string {
+  if (slug === COMPLETED_EVENT.slug) return COMPLETED_EVENT.organizer.display_name;
+  const summary = findMockEventSummary(slug);
+  if (!summary) return "";
+  const overrides = OVERRIDES[slug]?.(summary) ?? {};
+  return (overrides.organizer ?? ORGANIZERS.anhDuong).display_name;
+}
+
 export function mockGetEventDetail(slug: string): ApiResponse<EventDetailDto> {
   failIfScenarioError();
   if (slug === COMPLETED_EVENT.slug) return { data: COMPLETED_EVENT, meta: {} };

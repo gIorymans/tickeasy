@@ -336,15 +336,15 @@
 
 ## TASK 16 - SCREEN SỰ KIỆN NỔI BẬT
 
-- [ ] **1. Danh sách đang ghim**
+- [X] **1. Danh sách đang ghim**
 
-  - [ ] Banner nhỏ 16:9 rộng 96px, tên sự kiện, ban tổ chức, suất gần nhất, trạng thái bán hiện tại
-  - [ ] Cảnh báo sự kiện đã hủy, đã kết thúc, tạm dừng bán hoặc hết vé đang được ghim
-  - [ ] Sắp thứ tự bằng nút Lên / Xuống; gỡ khỏi nổi bật
-- [ ] **2. Thêm sự kiện**
+  - [X] Banner nhỏ 16:9 rộng 96px, tên sự kiện, ban tổ chức, suất gần nhất, trạng thái bán hiện tại
+  - [X] Cảnh báo sự kiện đã hủy, đã kết thúc, tạm dừng bán hoặc hết vé đang được ghim
+  - [X] Sắp thứ tự bằng nút Lên / Xuống; gỡ khỏi nổi bật
+- [X] **2. Thêm sự kiện**
 
-  - [ ] Tìm sự kiện đã duyệt theo tên hoặc mã; không chọn được sự kiện đã hủy hoặc đã kết thúc
-  - [ ] Thiếu banner hiển thị khung "Chưa có banner"
+  - [X] Tìm sự kiện đã duyệt theo tên hoặc mã; không chọn được sự kiện đã hủy hoặc đã kết thúc
+  - [X] Thiếu banner hiển thị khung "Chưa có banner"
 
 ---
 

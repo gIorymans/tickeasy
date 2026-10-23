@@ -10,6 +10,7 @@ import {
 } from "@/mocks/admin-categories.mock";
 import type { AdminCategoryDto, AdminCategoryInput } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
+import { useOptimisticReorder } from "./use-optimistic-reorder";
 import { retryOnServerError } from "./use-org-membership";
 
 const KEY = QUERY_KEYS.adminCategories;
@@ -57,33 +58,7 @@ export function useSetCategoryActive() {
   });
 }
 
-/**
- * Saves a new order. The list updates at once and goes back to the saved order if saving fails,
- * so Up / Down feel instant.
- */
+/** Saves a new order; the list moves at once and rolls back if saving fails. */
 export function useReorderCategories() {
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateCategories();
-  return useMutation({
-    mutationFn: async (orderedIds: string[]) => (await mockReorderCategories(orderedIds)).data,
-    onMutate: async (orderedIds) => {
-      await queryClient.cancelQueries({ queryKey: KEY });
-      const previous = queryClient.getQueryData<AdminCategoryDto[]>(KEY);
-      if (previous) {
-        const byId = new Map(previous.map((item) => [item.id, item]));
-        queryClient.setQueryData<AdminCategoryDto[]>(
-          KEY,
-          orderedIds.flatMap((id, index) => {
-            const item = byId.get(id);
-            return item ? [{ ...item, display_order: index + 1 }] : [];
-          }),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, _ids, context) => {
-      if (context?.previous) queryClient.setQueryData(KEY, context.previous);
-    },
-    onSettled: () => invalidate(),
-  });
+  return useOptimisticReorder<AdminCategoryDto>(KEY, async (orderedIds) => (await mockReorderCategories(orderedIds)).data);
 }
