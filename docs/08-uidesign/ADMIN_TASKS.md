@@ -262,16 +262,16 @@
 
 ## TASK 12 - SCREEN CÔNG NỢ
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tab: Chưa trả, Đã trả một phần, Đã trả, Đã hủy
-  - [ ] Cột: ban tổ chức, sự kiện, lý do (đền bù phí cổng do hủy sự kiện, điều chỉnh), số tiền, đã trả, còn lại, ngày phát sinh, trạng thái
-  - [ ] Tổng công nợ chưa thu theo bộ lọc
-- [ ] **2. Chi tiết và ghi nhận thanh toán**
+  - [X] Tab: Chưa trả, Đã trả một phần, Đã trả, Đã hủy
+  - [X] Cột: ban tổ chức, sự kiện, lý do (đền bù phí cổng do hủy sự kiện, điều chỉnh), số tiền, đã trả, còn lại, ngày phát sinh, trạng thái
+  - [X] Tổng công nợ chưa thu theo bộ lọc
+- [X] **2. Chi tiết và ghi nhận thanh toán**
 
-  - [ ] Liên kết tới kỳ quyết toán và sự kiện liên quan
-  - [ ] Ghi nhận BTC trả nợ: số tiền, mã tham chiếu, thời điểm, ghi chú; hộp thoại xác nhận
-  - [ ] Lịch sử các lần trả và nhật ký thao tác
+  - [X] Liên kết tới kỳ quyết toán và sự kiện liên quan
+  - [X] Ghi nhận BTC trả nợ: số tiền, mã tham chiếu, thời điểm, ghi chú; hộp thoại xác nhận
+  - [X] Lịch sử các lần trả và nhật ký thao tác
 
 ---
 

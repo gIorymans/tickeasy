@@ -302,6 +302,8 @@ const AUDIT_LOGS = new Map<string, AuditEntryDto[]>();
 
 /** Starting history of a record; the supplement round appears only on resubmitted applications. */
 function seedAuditLog(recordId: string): AuditEntryDto[] {
+  // Debts seed their own history (creation, payments, cancellation) in admin-debts.mock.ts.
+  if (recordId.startsWith("debt-")) return [];
   if (recordId.startsWith("stl-")) {
     return [
       {

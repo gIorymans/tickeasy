@@ -252,6 +252,79 @@ export interface SettlementDetailDto extends SettlementRowDto {
   approved_by?: { account_id: string; name: string } | null;
 }
 
+/** Debt status for organizer receivables (TASK 12). */
+export type DebtStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+
+/** Reason for debt incurred (e.g. refund gateway fee compensation on cancellation, adjustments, etc.) (TASK 12). */
+export type DebtReasonType = "EVENT_CANCELLATION" | "ADJUSTMENT" | "OTHER";
+
+export type DebtReason = DebtReasonType;
+
+/** Sortable column keys in debt list (TASK 12). */
+export type DebtSortKey =
+  | "createdAt"
+  | "incurredAt"
+  | "amount"
+  | "paidAmount"
+  | "remainingAmount"
+  | "organizerName"
+  | "eventName";
+
+/** Record of one repayment made by the organizer against a debt (TASK 12). */
+export interface DebtPaymentRecordDto {
+  id: string;
+  debt_id: string;
+  installment_no?: number;
+  amount: number;
+  reference_code: string;
+  paid_at: string;
+  transferred_at?: string;
+  recorded_by: { account_id: string; name: string };
+  note?: string | null;
+  document_url?: string | null;
+  created_at: string;
+}
+
+/** One row in the debts table (TASK 12). */
+export interface DebtRowDto {
+  id: string;
+  debt_code: string;
+  organizer_id: string;
+  organizer_name: string;
+  event_id: string;
+  event_name: string;
+  settlement_id?: string | null;
+  settlement_number?: string | null;
+  reason_type: DebtReasonType;
+  reason_detail?: string | null;
+  amount: number;
+  original_amount?: number;
+  paid_amount: number;
+  remaining_amount: number;
+  status: DebtStatus;
+  incurred_at: string;
+  created_at: string;
+}
+
+/** Debt detail with payment records and links (TASK 12). */
+export interface DebtDetailDto extends DebtRowDto {
+  payments: DebtPaymentRecordDto[];
+  cancellation_note?: string | null;
+  cancelled_at?: string | null;
+  cancelled_by?: { account_id: string; name: string } | null;
+}
+
+/** List response metadata with counts and total uncollected debt (TASK 12). */
+export interface DebtListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<DebtStatus, number>;
+  total_uncollected_amount: number;
+}
+
+
 export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
 
 export interface OrganizerApplicationRowDto {
