@@ -369,6 +369,12 @@ debtsDb.forEach((debt) => {
   }
 });
 
+/** Debts of one organization as list rows, for the organization detail page (TASK 13). */
+export function mockDebtsOfOrganization(organizationId: string): DebtRowDto[] {
+  // A detail record is a valid list row; copy it so callers cannot mutate the store.
+  return debtsDb.filter((debt) => debt.organizer_id === organizationId).map((debt): DebtRowDto => ({ ...debt }));
+}
+
 const COMPARATORS: Record<DebtSortKey, (a: DebtRowDto, b: DebtRowDto) => number> = {
   createdAt: (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   incurredAt: (a, b) => new Date(a.incurred_at).getTime() - new Date(b.incurred_at).getTime(),

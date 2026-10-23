@@ -277,25 +277,25 @@
 
 ## TASK 13 - SCREEN TỔ CHỨC
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tìm theo tên pháp lý, tên hiển thị, mã số thuế
-  - [ ] Tab: Hoạt động, Tạm khóa
-  - [ ] Cột: tên pháp lý, mã số thuế, Người đại diện, số sự kiện đang bán, tỷ lệ phí riêng, công nợ chưa trả, trạng thái
-  - [ ] Xem nhanh bằng drawer
-- [ ] **2. Chi tiết tổ chức**
+  - [X] Tìm theo tên pháp lý, tên hiển thị, mã số thuế
+  - [X] Tab: Hoạt động, Tạm khóa
+  - [X] Cột: tên pháp lý, mã số thuế, Người đại diện, số sự kiện đang bán, tỷ lệ phí riêng, công nợ chưa trả, trạng thái
+  - [X] Xem nhanh bằng drawer
+- [X] **2. Chi tiết tổ chức**
 
-  - [ ] Thông tin pháp lý, liên hệ, tài khoản nhận tiền, thông tin hiển thị (logo 24px cạnh tên)
-  - [ ] Thành viên: tên, email, vai trò, Người đại diện
-  - [ ] Sự kiện của tổ chức kèm trạng thái; kỳ quyết toán và công nợ
-  - [ ] Tỷ lệ phí riêng và liên kết sang Tỷ lệ phí
-  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
-- [ ] **3. Hành động**
+  - [X] Thông tin pháp lý, liên hệ, tài khoản nhận tiền, thông tin hiển thị (logo 24px cạnh tên)
+  - [X] Thành viên: tên, email, vai trò, Người đại diện
+  - [X] Sự kiện của tổ chức kèm trạng thái; kỳ quyết toán và công nợ
+  - [X] Tỷ lệ phí riêng và liên kết sang Tỷ lệ phí
+  - [X] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+- [X] **3. Hành động**
 
-  - [ ] Tạm khóa tổ chức: lý do bắt buộc, hệ quả bằng số liệu thật ("4 sự kiện đang bán sẽ tạm dừng. Vé đã bán vẫn có hiệu lực. Không thể tạo hoặc gửi duyệt sự kiện mới.")
-  - [ ] Mở khóa tổ chức: lý do bắt buộc
-  - [ ] Chỉ định lại Người đại diện: chọn trong số Quản lý tổ chức hiện có, ghi chú văn bản xác nhận ngoài hệ thống
-  - [ ] Gỡ thông tin hiển thị vi phạm (tên hiển thị, logo, mô tả): lý do bắt buộc
+  - [X] Tạm khóa tổ chức: lý do bắt buộc, hệ quả bằng số liệu thật ("4 sự kiện đang bán sẽ tạm dừng. Vé đã bán vẫn có hiệu lực. Không thể tạo hoặc gửi duyệt sự kiện mới.")
+  - [X] Mở khóa tổ chức: lý do bắt buộc
+  - [X] Chỉ định lại Người đại diện: chọn trong số Quản lý tổ chức hiện có, ghi chú văn bản xác nhận ngoài hệ thống
+  - [X] Gỡ thông tin hiển thị vi phạm (tên hiển thị, logo, mô tả): lý do bắt buộc
 
 ---
 

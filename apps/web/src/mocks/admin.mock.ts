@@ -6,11 +6,11 @@ import type {
   AdminSearchDto,
   AdminSearchEventDto,
   AdminSearchOrderDto,
-  AdminSearchOrganizationDto,
   AdminSearchUserDto,
   PlatformStaffDto,
   QueueCountsDto,
 } from "@/types/admin";
+import { mockOrganizationSearchEntries } from "./admin-organizations.mock";
 import { readMockCookie } from "./mock-utils";
 import { assertMockSession } from "./session.mock";
 
@@ -87,40 +87,6 @@ const USERS: AdminSearchUserDto[] = [
     display_name: null,
     full_name: null,
     status: "ACTIVE",
-  },
-];
-
-const ORGANIZATIONS: AdminSearchOrganizationDto[] = [
-  {
-    id: "0f3c9a52-6d1e-4b7a-9c2f-5e8d1a4b7c30",
-    legal_name: "Công ty TNHH Truyền thông và Giải trí Sân Khấu Việt",
-    display_name: "Sân Khấu Việt",
-    tax_code: "0316284759",
-  },
-  {
-    id: "3a7e1c5b-8d2f-4a6e-b9c3-1f5d7b3e9a26",
-    legal_name: "Công ty Cổ phần Sự kiện Ariyana Đà Nẵng",
-    display_name: "Ariyana Events",
-    tax_code: "0401987234",
-  },
-  {
-    id: "6d2b8f4a-1c7e-4d3b-a5f9-8e0c2a6d4b71",
-    legal_name: "Hộ kinh doanh Phòng trà Bến Thành",
-    display_name: "Phòng trà Bến Thành",
-    tax_code: "8034567129",
-  },
-  {
-    id: "9e5c1a7d-4b8f-4e2c-b3a6-0d7f9c5e1b48",
-    legal_name: "Trần Minh Nhật",
-    display_name: "Nhật Acoustic",
-    tax_code: null,
-  },
-  {
-    id: "c1f7d3b9-6a2e-4c8f-a4d1-5b9e3c7a1f02",
-    legal_name:
-      "Công ty Trách nhiệm Hữu hạn Một Thành viên Dịch vụ Tổ chức Biểu diễn Nghệ thuật và Hội nghị Quốc tế Hồ Gươm",
-    display_name: "Hồ Gươm Live",
-    tax_code: "0109876543",
   },
 ];
 
@@ -235,7 +201,7 @@ export function mockAdminSearch(term: string): ApiResponse<AdminSearchDto> {
     data: {
       users: take(USERS.filter((user) => matches(user.email, user.display_name, user.full_name))),
       organizations: take(
-        ORGANIZATIONS.filter((org) => matches(org.legal_name, org.display_name, org.tax_code)),
+        mockOrganizationSearchEntries().filter((org) => matches(org.legal_name, org.display_name, org.tax_code)),
       ),
       events: take(EVENTS.filter((event) => matches(event.name.vi, event.name.en, event.id))),
       orders: take(ORDERS.filter((order) => matches(order.id))),
