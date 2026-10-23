@@ -7,7 +7,7 @@ export const instant = false;
 
 export const generateMetadata = buildEventTabMetadata("notifications");
 
-/** Announcements tab, built in TASK 15. */
+/** Event-scoped announcement history and composer. */
 export default async function Page() {
   await resolvePageLocale();
   return <EventTabPanel tab="notifications" />;

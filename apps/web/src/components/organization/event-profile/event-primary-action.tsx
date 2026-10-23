@@ -8,6 +8,7 @@ import { getEventPrimaryAction } from "@/lib/organization/event-state";
 import type { OrgEvent } from "@/types/organization";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { DisabledReasonButton } from "../ui/disabled-reason-button";
+import { SalesStateAction } from "../event-operations/sales-state-action";
 
 /**
  * The one main action of the event header for its state (ORGANIZATION_DESIGN.md, event header):
@@ -35,24 +36,24 @@ export function EventPrimaryAction({ event }: { event: OrgEvent }) {
 
   if (kind === "pause") {
     if (!can("pauseSales")) return null;
-    // The pause dialog belongs to TASK 12; until then the button says it is not ready.
     return (
-      <DisabledReasonButton label={t("action.pause")} reason={t("blocked.notAvailable")} variant="secondary">
+      <div className="flex flex-wrap items-center gap-md">
+        <SalesStateAction eventId={event.id} paused={false} />
         <ButtonLink href={eventDetailPath(event.slug)} variant="tertiary">
           {t("action.viewPublicPage")}
         </ButtonLink>
-      </DisabledReasonButton>
+      </div>
     );
   }
 
   if (kind === "resume") {
     if (!can("pauseSales")) return null;
-    return (
+    return isSuspended ? (
       <DisabledReasonButton
         label={t("action.resume")}
-        reason={isSuspended ? t("blocked.suspendedResume") : t("blocked.notAvailable")}
+        reason={t("blocked.suspendedResume")}
       />
-    );
+    ) : <SalesStateAction eventId={event.id} paused />;
   }
 
   return null;

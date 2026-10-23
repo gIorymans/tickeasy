@@ -3,6 +3,8 @@ import type { ApiResponse } from "@/lib/api/types";
 import type { OrgEventListItemDto, OrgEventNextAction } from "@/types/organization";
 import { readMockCookie } from "./mock-utils";
 import { mockGetOrgEvents } from "./org-workspace.mock";
+import { readReviewRecords } from "./org-event-review.mock";
+import { mockGetCategories } from "./catalog.mock";
 
 /** `empty`, `error`, or `many` exercise the list without adding controls to the product UI. */
 export const MOCK_ORG_EVENT_LIST_COOKIE = "tickeasy_mock_org_event_list";
@@ -36,19 +38,21 @@ export function mockGetOrgEventList(): ApiResponse<OrgEventListItemDto[]> {
   if (scenario === "error") throw new ApiError("CATALOG_EVENT_LIST_UNAVAILABLE", "Event list unavailable", 503);
   if (scenario === "empty") return { data: [], meta: {} };
   const isManager = readMockCookie("tickeasy_mock_org_role")?.startsWith("event-manager") !== true;
+  const records = readReviewRecords();
   const data = authorized.data.map((event): OrgEventListItemDto => {
-    const fixture = FIXTURES[event.id];
+    const values = records[event.id]?.values;
+    const fixture = FIXTURES[event.id] ?? { banner: null, category: MUSIC, sold: 0, issued: 0, gross: 0, action: null };
     const action = !isManager && fixture.action?.startsWith("SETTLEMENT") ? null : fixture.action;
     return {
       ...event,
-      banner_url: fixture.banner,
-      category_name: fixture.category,
+      banner_url: values?.bannerUrl ?? fixture.banner,
+      category_name: values ? mockGetCategories().data.find((category) => category.id === values.categoryId)?.name ?? fixture.category : fixture.category,
       tickets_sold: fixture.sold,
-      tickets_issued: fixture.issued,
+      tickets_issued: values?.ticketing.ticketClasses.reduce((sum, item) => sum + (item.totalQuantity ?? 0), 0) ?? fixture.issued,
       gross_amount: fixture.gross,
       currency: "VND",
       settlement_status: isManager && event.has_settlement ? (event.id.endsWith("0106") ? "ON_HOLD" : "CALCULATED") : null,
-      next_action: action ? { code: action, count: action === "REVIEW_REQUIRED" ? 2 : null } : null,
+      next_action: event.status === "PENDING_APPROVAL" ? null : action ? { code: action, count: action === "REVIEW_REQUIRED" ? 2 : null } : null,
     };
   });
   // Copies deliberately keep the same valid detail target; only the list render key varies.
