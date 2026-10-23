@@ -2848,5 +2848,73 @@
       "unlock": "Account unlocked.",
       "dismiss": "Dismiss"
     }
+  },
+  "AdminCategories": {
+    "summary": "{total, number} categories, {active, number} on. This order is the display order on the home page and search filters.",
+    "add": "Add category",
+    "caption": "Categories in display order",
+    "columns": {
+      "order": "Order",
+      "nameVi": "Vietnamese name",
+      "nameEn": "English name",
+      "slug": "Slug",
+      "eventCount": "Events",
+      "active": "On/off",
+      "actions": "Actions"
+    },
+    "moveUp": "Up",
+    "moveDown": "Down",
+    "moveUpLabel": "Move {name} up",
+    "moveDownLabel": "Move {name} down",
+    "dragLabel": "Drag to move {name}",
+    "dragHint": "You can also drag the handle at the start of a row.",
+    "edit": "Edit",
+    "editLabel": "Edit {name}",
+    "toggleLabel": "Show {name} to buyers",
+    "on": "On",
+    "off": "Off",
+    "moved": "Moved {name} to position {position, number}.",
+    "reorderFailed": "The new order was not saved. The list is back to the previous order.",
+    "toggleFailed": "Could not change {name}. Try again.",
+    "enabled": "{name} is on. It shows again on the home page and search filters.",
+    "disabled": "{name} is off.",
+    "saved": "Saved {name}.",
+    "created": "Added {name} at the end of the list.",
+    "dismiss": "Dismiss",
+    "empty": "No categories yet. Add the first one so buyers can filter events by type.",
+    "error": "Could not load the categories.",
+    "retry": "Try again",
+    "loading": "Loading categories",
+    "disable": {
+      "title": "Turn off {name}?",
+      "events": "{count, plural, =0 {No event belongs to this category.} one {# event belongs to this category.} other {# events belong to this category.}}",
+      "hidden": "The category disappears from the home page category bar and the buyer search filters.",
+      "eventsStay": "Its events still show in keyword search results and on their pages; sold tickets are not affected.",
+      "newEvents": "Organizers cannot choose this category for new events.",
+      "confirm": "Turn off category",
+      "pending": "Turning off..."
+    },
+    "form": {
+      "createTitle": "Add category",
+      "editTitle": "Edit {name}",
+      "nameVi": "Vietnamese name",
+      "nameEn": "English name",
+      "slug": "Slug",
+      "slugHelp": "Used in filter links, e.g. /search?category={slug}. Lower-case letters without marks, digits and hyphens only.",
+      "slugAuto": "Generated from the Vietnamese name until you edit it.",
+      "slugChangeWarning": "Changing the slug breaks the old filter link (/search?category={slug}).",
+      "errors": {
+        "nameViRequired": "Enter the Vietnamese name, up to 60 characters.",
+        "nameEnRequired": "Enter the English name, up to 60 characters.",
+        "slugRequired": "Enter a slug.",
+        "slugInvalid": "Use lower-case letters without marks, digits and single hyphens between words, up to 60 characters.",
+        "slugTaken": "Another category already uses this slug."
+      },
+      "cancel": "Cancel",
+      "create": "Add category",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "failed": "Not saved. Check the network connection and try again."
+    }
   }
 }

@@ -809,3 +809,21 @@ export interface UserDetailDto extends UserRowDto {
   valid_ticket_count: number;
   status_history: AccountStatusChangeDto[];
 }
+
+/** One category of the ordered list (TASK 15), catalog `categories` plus its event count. */
+export interface AdminCategoryDto {
+  id: string;
+  slug: string;
+  name: { vi: string; en: string };
+  display_order: number;
+  is_active: boolean;
+  /** Events that belong to the category. */
+  event_count: number;
+}
+
+/** Create or edit payload of a category. */
+export interface AdminCategoryInput {
+  name_vi: string;
+  name_en: string;
+  slug: string;
+}

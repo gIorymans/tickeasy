@@ -323,14 +323,14 @@
 
 ## TASK 15 - SCREEN DANH MỤC
 
-- [ ] **1. Danh sách có thứ tự**
+- [X] **1. Danh sách có thứ tự**
 
-  - [ ] Cột: tên tiếng Việt, tên tiếng Anh, slug, số sự kiện, bật/tắt
-  - [ ] Sắp xếp bằng nút Lên / Xuống; kéo thả là phương án phụ (đề xuất)
-- [ ] **2. Tạo và sửa**
+  - [X] Cột: tên tiếng Việt, tên tiếng Anh, slug, số sự kiện, bật/tắt
+  - [X] Sắp xếp bằng nút Lên / Xuống; kéo thả là phương án phụ (đề xuất)
+- [X] **2. Tạo và sửa**
 
-  - [ ] Tên vi, tên en bắt buộc; slug tự sinh, sửa được, kiểm tra trùng
-  - [ ] Tắt danh mục: nêu số sự kiện đang thuộc danh mục và hệ quả trên trang người mua
+  - [X] Tên vi, tên en bắt buộc; slug tự sinh, sửa được, kiểm tra trùng
+  - [X] Tắt danh mục: nêu số sự kiện đang thuộc danh mục và hệ quả trên trang người mua
 
 ---
 
