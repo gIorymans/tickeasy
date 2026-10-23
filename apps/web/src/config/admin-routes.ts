@@ -87,3 +87,9 @@ export function adminLegalChangePath(changeId: string): string {
 export function adminSettlementPath(settlementId: string): string {
   return `${ADMIN_ROUTES.settlements}/${encodeURIComponent(settlementId)}`;
 }
+
+/** @param debtId debt id (TASK 12) */
+export function adminDebtPath(debtId: string): string {
+  return `${ADMIN_ROUTES.debts}/${encodeURIComponent(debtId)}`;
+}
+
