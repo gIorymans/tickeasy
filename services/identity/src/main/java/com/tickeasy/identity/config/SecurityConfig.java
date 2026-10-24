@@ -26,8 +26,8 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/api/v1/auth/**")
-                    .permitAll() // Allow auth endpoints
+                auth.requestMatchers("/api/v1/auth/**", "/api/v1/sessions/**")
+                    .permitAll() // Allow session and auth endpoints
                     .requestMatchers("/actuator/**")
                     .permitAll()
                     .anyRequest()
