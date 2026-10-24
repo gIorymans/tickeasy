@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -520,6 +520,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
       {/* Repayment Modal */}
       {isPaymentModalOpen && (
         <DebtPaymentDetailModal
+          key={`${paymentInitialMode}-${debt.remaining_amount}`}
           isOpen={isPaymentModalOpen}
           debt={debt}
           initialMode={paymentInitialMode}
@@ -567,15 +568,6 @@ function DebtPaymentDetailModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const isSubmitting = useRef(false);
-
-  useEffect(() => {
-    setMode(initialMode);
-    if (initialMode === "FULL") {
-      setAmountInput(String(debt.remaining_amount));
-    } else {
-      setAmountInput(String(Math.round(debt.remaining_amount * 0.5) || debt.remaining_amount));
-    }
-  }, [initialMode, debt.remaining_amount]);
 
   const handleSelectMode = (newMode: "FULL" | "PARTIAL") => {
     setMode(newMode);
