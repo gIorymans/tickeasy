@@ -1,0 +1,71 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+erDiagram
+    %% Hình 4.14. Lược đồ quan hệ dữ liệu quyết toán của Analytics Service (Chương IV, mục 4.2.5)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-14-erd-analytics.png
+    %% Nguồn nội dung: docs/07-databases/analytics-service.md (mục 1, 2).
+    %% Các bảng thống kê (event_sales_daily, session_checkin_stats, platform_daily_stats)
+    %% không có quan hệ với nhóm quyết toán nên không vẽ.
+    settlements ||--o{ settlement_lines : "gồm"
+    settlements ||--o{ settlement_payouts : "được chi"
+    settlements ||--o| organizer_debts : "phát sinh"
+    organizer_debts ||--o{ organizer_debt_payments : "được trả"
+
+    settlement_financial_facts {
+        uuid id PK
+        uuid source_event_id UK
+        varchar fact_type
+        uuid event_id
+        uuid order_id
+        bigint payable_amount
+        bigint refunded_amount
+        bigint retained_amount
+        bigint platform_fee_amount
+        bigint organizer_liability_amount
+    }
+    settlements {
+        uuid id PK
+        uuid event_id UK
+        uuid org_id
+        varchar status
+        bigint organizer_receivable_amount
+        bigint organizer_liability_amount
+        bigint org_net_amount
+        bigint debt_amount
+        timestamptz payout_due_at
+    }
+    settlement_lines {
+        uuid id PK
+        uuid settlement_id FK
+        varchar item_type
+        bigint amount
+    }
+    settlement_payouts {
+        uuid id PK
+        uuid settlement_id FK
+        bigint amount
+        varchar bank_trans_ref UK
+        varchar proof_file_key
+    }
+    organizer_debts {
+        uuid id PK
+        uuid settlement_id FK, UK
+        bigint amount
+        varchar status
+    }
+    organizer_debt_payments {
+        uuid id PK
+        uuid debt_id FK
+        varchar bank_trans_ref UK
+        varchar status
+        uuid verified_by
+    }
+    inbox_events {
+        varchar consumer PK
+        uuid event_id PK
+        varchar event_type
+    }

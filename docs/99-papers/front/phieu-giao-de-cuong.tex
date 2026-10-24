@@ -1,0 +1,28 @@
+% =====================================================================
+% PHIẾU GIAO ĐỀ CƯƠNG THỰC TẬP TỐT NGHIỆP ĐƯỢC PHÊ DUYỆT
+% Scan phiếu đã ký thành PDF, lưu tại front/phieu-giao-de-cuong.pdf.
+% Khi file tồn tại, trang 1 của phiếu được chèn vào đây; nếu phiếu có
+% nhiều trang, bỏ chú thích dòng \TrangPhieu{2} (và thêm trang nếu cần).
+% Trang này chưa đánh số (số trang La Mã bắt đầu từ Mục lục).
+% =====================================================================
+\newcommand{\TrangPhieu}[1]{%
+  \clearpage\thispagestyle{empty}%
+  \noindent\makebox[\textwidth][c]{%
+    \includegraphics[page=#1, width=\textwidth, height=\textheight,
+      keepaspectratio]{front/phieu-giao-de-cuong.pdf}}%
+  \clearpage}
+
+\IfFileExists{front/phieu-giao-de-cuong.pdf}%
+  {\TrangPhieu{1}%
+   % \TrangPhieu{2}%
+  }%
+  {\clearpage\thispagestyle{empty}%
+   \begingroup
+     \centering
+     \vspace*{6cm}
+     {\fontsize{14}{17}\selectfont\bfseries
+       PHIẾU GIAO ĐỀ CƯƠNG\\THỰC TẬP TỐT NGHIỆP ĐƯỢC PHÊ DUYỆT\par}
+     \vspace{1cm}
+     \canbosung{Lưu bản scan phiếu đã ký tại front/phieu-giao-de-cuong.pdf để thay trang này}\par
+   \endgroup
+   \clearpage}

@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  look: classic
+  sequence:
+    mirrorActors: false
+---
+sequenceDiagram
+    %% Hình 4.6. Xử lý một lượt quét vé khi có mạng (Chương IV, mục 4.1.5)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-6-quet-ve-online.png
+    %% Nguồn nội dung: docs/03-architecture/online-checkin-flow.md (mục 1.1, 2).
+    autonumber
+    actor Staff as Nhân viên soát vé
+    participant App as Scanner App
+    participant GW as API Gateway
+    participant TK as Ticketing Service
+    participant ID as Identity Service
+    participant CT as Catalog Service
+    participant DB as PostgreSQL<br/>ticketing
+    participant RD as Redis
+
+    Staff->>App: Quét mã QR
+    App->>App: Sinh mã lượt quét, thời điểm quét<br/>= giờ thiết bị + độ lệch với máy chủ
+    App->>GW: POST /api/v1/checkin-scans
+    GW->>TK: Chuyển tiếp kèm mã tài khoản
+    par
+        TK->>ID: gRPC CheckEventPermission (TICKET_SCAN)
+        ID-->>TK: Có hoặc không có quyền
+    and
+        TK->>CT: gRPC GetSession
+        CT-->>TK: Khung giờ soát vé của suất
+    end
+    alt Không có quyền hoặc ngoài khung giờ soát vé
+        TK-->>App: 403 hoặc 409, kèm lý do
+    else Hợp lệ
+        TK->>DB: Tìm lượt quét cùng mã
+        alt Đã ghi nhận trước đó (gửi lại do timeout)
+            TK-->>App: Trả lại đúng kết quả cũ
+        else Lượt quét mới
+            TK->>DB: Đọc vé, kiểm tra chữ ký QR (lệch tối đa 1 bước),<br/>sự kiện, suất diễn, trạng thái
+            opt Kết quả là hợp lệ
+                TK->>DB: Vé chuyển CHECKED_IN chỉ khi còn VALID,<br/>ghi lượt quét trong cùng giao dịch
+                TK->>RD: Tăng bộ đếm người đã vào (sau khi commit)
+            end
+            TK-->>App: Kết quả, hạng vé, ghế, tên đã che
+        end
+    end
+    App-->>Staff: Màu sắc, âm thanh, rung theo kết quả
+    Note over App,TK: Quá 1 giây không có phản hồi: Scanner App kiểm tra bằng<br/>dữ liệu trên máy và đồng bộ lượt quét sau với cùng mã

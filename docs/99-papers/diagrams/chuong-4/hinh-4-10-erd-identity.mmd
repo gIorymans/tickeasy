@@ -1,0 +1,70 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+erDiagram
+    %% Hình 4.10. Lược đồ quan hệ dữ liệu Identity Service (Chương IV, mục 4.2.2)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-10-erd-identity.png
+    %% Nguồn nội dung: docs/07-databases/identity-service.md (mục 1, 2).
+    %% Chỉ giữ khóa và các cột thể hiện quyết định thiết kế; danh sách cột đầy đủ ở tài liệu nguồn.
+    accounts ||--o{ organizations : "sở hữu"
+    accounts ||--o{ organization_memberships : "tham gia"
+    organizations ||--o{ organization_memberships : "có thành viên"
+    roles ||--o{ organization_memberships : "gán cho"
+    organizations |o--o{ roles : "tạo riêng"
+    roles ||--o{ role_permissions : "gồm"
+    permissions ||--o{ role_permissions : "thuộc"
+    accounts ||--o{ platform_staff_roles : "được cấp"
+    roles ||--o{ platform_staff_roles : "gán cho"
+    organization_memberships ||--o{ event_staff_assignments : "được gán"
+
+    accounts {
+        uuid id PK
+        varchar email UK
+        varchar password_hash
+        varchar google_id UK
+        account_status status
+    }
+    organizations {
+        uuid id PK
+        uuid owner_account_id FK
+        varchar org_type
+        varchar tax_code
+        varchar id_card_number_enc
+        varchar bank_account_no_enc
+        int platform_fee_rate_bp
+        verification_status verification_status
+        organization_status status
+    }
+    roles {
+        uuid id PK
+        varchar code UK
+        role_scope scope
+        uuid org_id FK
+    }
+    permissions {
+        varchar code PK
+        varchar module
+    }
+    role_permissions {
+        uuid role_id PK, FK
+        varchar permission_code PK, FK
+    }
+    organization_memberships {
+        uuid id PK
+        uuid org_id FK
+        uuid account_id FK
+        uuid role_id FK
+        boolean is_representative
+        membership_status status
+    }
+    platform_staff_roles {
+        uuid account_id PK, FK
+        uuid role_id PK, FK
+    }
+    event_staff_assignments {
+        uuid membership_id PK, FK
+        uuid event_id PK
+    }

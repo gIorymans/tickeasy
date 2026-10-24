@@ -1,0 +1,40 @@
+---
+config:
+  theme: neutral
+  look: classic
+  flowchart:
+    curve: basis
+    nodeSpacing: 40
+    rankSpacing: 60
+    diagramPadding: 10
+    wrappingWidth: 200
+---
+flowchart LR
+    %% Hình 2.1. Dòng tiền của một vé qua tài khoản tạm giữ (Chương II, mục 2.2.1)
+    %% Xuất ảnh PNG từ mã này rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-2/hinh-2-1-dong-tien.png
+    %% Nguồn nội dung: docs/02-business/pricing-fee-business.md (mục 1, 3, 4, 6, 7).
+    NguoiMua("Người mua<br/>trả đúng giá vé P")
+    MoMo("MoMo<br/>thu phí cổng F<sub>gw</sub>")
+    TamGiu[("Tài khoản tạm giữ<br/>của Tickeasy<br/>giữ 100% đến mốc D")]
+    QuyetToan("Quyết toán<br/>báo cáo tại D+3<br/>giải ngân chậm nhất D+15")
+    Tickeasy("Tickeasy<br/>phí nền tảng P × R<sub>pf</sub>")
+    BTC("Ban tổ chức<br/>doanh thu ròng<br/>P − P × R<sub>pf</sub> − F<sub>gw</sub>")
+
+    NguoiMua -->|1. Thanh toán| MoMo
+    MoMo -->|2. Chuyển tiền đã trừ phí cổng| TamGiu
+    TamGiu -->|3. Sau mốc D| QuyetToan
+    QuyetToan -->|4a. Phí nền tảng| Tickeasy
+    QuyetToan -->|4b. Chuyển khoản ngoài hệ thống| BTC
+    TamGiu -.->|Hoàn tiền khi hủy vé<br/>hoặc hủy sự kiện| MoMo
+    MoMo -.->|Tiền hoàn| NguoiMua
+
+    classDef party fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#01579b;
+    classDef ext fill:#fff3e0,stroke:#fb8c00,stroke-width:1.5px,color:#e65100;
+    classDef hold fill:#f3e5f5,stroke:#8e24aa,stroke-width:1.5px,color:#4a148c;
+    classDef step fill:#e8f5e9,stroke:#43a047,stroke-width:1.5px,color:#1b5e20;
+
+    class NguoiMua,BTC,Tickeasy party;
+    class MoMo ext;
+    class TamGiu hold;
+    class QuyetToan step;

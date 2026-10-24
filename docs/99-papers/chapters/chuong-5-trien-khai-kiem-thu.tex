@@ -1,0 +1,75 @@
+% =====================================================================
+% CHƯƠNG V. TRIỂN KHAI VÀ KIỂM THỬ
+% Nguồn: infra/README.md, infra/guides/, docs/00-standard (quy trình Git,
+%        chuẩn kiểm thử), docs/04-testing và docs/05-deployment (hiện còn trống).
+% Nguyên tắc: mô tả những gì đã thực sự làm và đo được. Kết quả kiểm thử
+% phải có số liệu, môi trường đo và cách đo; không ghi "hệ thống chạy ổn định"
+% khi không có số liệu đi kèm.
+% =====================================================================
+\Chuong{Triển khai và kiểm thử}
+\label{chap:trien-khai}
+
+\canbosung{Đoạn dẫn chương.}
+
+\section{Triển khai}
+\label{sec:trien-khai}
+
+\subsection{Tổ chức mã nguồn}
+% Monorepo: apps/web, apps/mobile, services/*, libs/tickeasy-common,
+% libs/tickeasy-contracts, infra, docs. Có thể dùng một bảng ngắn.
+\canbosung{Cấu trúc mã nguồn.}
+
+\subsection{Môi trường phát triển và hạ tầng}
+% Hạ tầng dev: Docker Compose trên một máy chủ AWS EC2, dựng và xóa bằng
+% OpenTofu, truy cập qua Tailscale, không mở cổng công khai (infra/README.md).
+% Kèm sơ đồ triển khai nếu có.
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-5/so-do-trien-khai.png}{Sơ đồ triển khai môi trường phát triển}
+  \caption{Sơ đồ triển khai môi trường phát triển}
+  \label{fig:so-do-trien-khai}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\canbosung{Mô tả môi trường và hạ tầng triển khai.}
+
+\subsection{Quy trình phát triển}
+% Quy ước nhánh, commit, review (docs/00-standard, mục 1). Viết ngắn.
+\canbosung{Quy trình phát triển của nhóm.}
+
+\subsection{Giám sát hệ thống}
+% Các service gửi traces, metrics, logs qua OTLP về SigNoz. Có thể kèm
+% ảnh chụp một trace của luồng đặt vé.
+\canbosung{Cách giám sát hệ thống khi vận hành.}
+
+\section{Kiểm thử}
+\label{sec:kiem-thu}
+
+\subsection{Chiến lược kiểm thử}
+% Phạm vi, loại kiểm thử, công cụ. Theo chuẩn của nhóm (docs/00-standard,
+% mục 5): không chỉ kiểm thử luồng thuận lợi mà cả dữ liệu biên, sai định
+% dạng, tranh chấp đồng thời, lỗi từ dịch vụ bên ngoài.
+\canbosung{Chiến lược kiểm thử.}
+
+\subsection{Kiểm thử chức năng}
+% Bảng ca kiểm thử theo mẫu dưới, chọn các ca gắn với use case chính.
+\canbosung{Đoạn dẫn về các ca kiểm thử chức năng.}
+
+\begin{table}[H]
+  \caption{Một số ca kiểm thử chức năng}
+  \label{tab:ca-kiem-thu}
+  \begin{tabularx}{\linewidth}{|Q{1.4cm}|L|L|L|Q{1.8cm}|}
+    \hline
+    \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+    \hline
+    \canbosung{TC01} & & & & \\ \hline
+     & & & & \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+\subsection{Kiểm thử hiệu năng và tính đồng thời}
+% Đo theo đúng chỉ tiêu NFR01-NFR04: kịch bản, công cụ, môi trường (cấu
+% hình máy), số liệu p95, số vé bán ra so với tồn kho khi có 1.000 yêu
+% cầu đồng thời. Trình bày bằng bảng "Chỉ tiêu - Kết quả đo - Đạt/Chưa đạt".
+\canbosung{Kịch bản và kết quả kiểm thử hiệu năng.}

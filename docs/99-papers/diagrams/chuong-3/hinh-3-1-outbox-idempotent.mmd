@@ -1,0 +1,64 @@
+---
+config:
+  theme: neutral
+  look: classic
+  flowchart:
+    curve: basis
+    nodeSpacing: 35
+    rankSpacing: 55
+    diagramPadding: 10
+    wrappingWidth: 190
+---
+flowchart LR
+    %% Hình 3.1. Mẫu transactional outbox và bên nhận xử lý idempotent (Chương III, mục 3.1.3)
+    %% Sơ đồ tổng quát, không gắn với service cụ thể của hệ thống.
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-3/hinh-3-1-outbox-idempotent.png
+    subgraph Phat["Service A (bên phát)"]
+        direction TB
+        XuLy("Xử lý nghiệp vụ")
+        subgraph GiaoDich["Một giao dịch cục bộ"]
+            direction LR
+            BangNV[("Dữ liệu nghiệp vụ")]
+            Outbox[("Bảng outbox")]
+        end
+        ChuyenTiep("Tiến trình chuyển tiếp")
+    end
+
+    Broker[("Message broker")]
+
+    subgraph Nhan["Service B (bên nhận)"]
+        direction TB
+        Consumer("Nhận thông điệp")
+        KiemTra{"Mã thông điệp<br/>đã xử lý?"}
+        BoQua("Bỏ qua")
+        subgraph GiaoDich2["Một giao dịch cục bộ"]
+            direction LR
+            BangNV2[("Dữ liệu nghiệp vụ")]
+            DaXuLy[("Mã thông điệp<br/>đã xử lý")]
+        end
+    end
+
+    XuLy -->|"1. Cập nhật dữ liệu"| BangNV
+    XuLy -->|"1. Ghi thông điệp"| Outbox
+    ChuyenTiep -->|"2. Đọc thông điệp chưa gửi"| Outbox
+    ChuyenTiep -->|"3. Gửi, rồi đánh dấu đã gửi"| Broker
+    Broker -->|"4. Giao ít nhất một lần"| Consumer
+    Consumer --> KiemTra
+    KiemTra -->|"Rồi"| BoQua
+    KiemTra -->|"Chưa"| BangNV2
+    KiemTra -->|"Chưa"| DaXuLy
+
+    classDef service fill:#e8f5e9,stroke:#43a047,stroke-width:1.5px,color:#1b5e20;
+    classDef data fill:#f3e5f5,stroke:#8e24aa,stroke-width:1.5px,color:#4a148c;
+    classDef bus fill:#fff3e0,stroke:#fb8c00,stroke-width:1.5px,color:#e65100;
+    classDef decision fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#01579b;
+    classDef group fill:#fafafa,stroke:#bdbdbd,stroke-width:1px,color:#424242;
+    classDef tx fill:#ffffff,stroke:#8e24aa,stroke-width:1px,stroke-dasharray:4 3,color:#4a148c;
+
+    class XuLy,ChuyenTiep,Consumer,BoQua service;
+    class BangNV,Outbox,BangNV2,DaXuLy data;
+    class Broker bus;
+    class KiemTra decision;
+    class Phat,Nhan group;
+    class GiaoDich,GiaoDich2 tx;

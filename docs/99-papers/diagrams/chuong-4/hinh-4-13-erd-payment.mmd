@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+erDiagram
+    %% Hình 4.13. Lược đồ quan hệ dữ liệu Payment Service (Chương IV, mục 4.2.4)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-13-erd-payment.png
+    %% Nguồn nội dung: docs/07-databases/payment-service.md (mục 1, 2).
+    payment_methods ||--o{ payment_transactions : "dùng cho"
+    payment_transactions |o--o{ payment_webhooks : "nhận"
+    payment_transactions ||--o{ refunds : "được hoàn bởi"
+    refunds |o--o| refunds : "tiếp quản"
+
+    payment_methods {
+        varchar code PK
+        varchar provider
+        boolean is_active
+    }
+    payment_transactions {
+        uuid id PK
+        uuid order_id
+        varchar method_code FK
+        bigint amount
+        int gateway_fee_rate_bp
+        bigint gateway_fee_amount
+        varchar status
+        varchar provider_trans_id UK
+        varchar idempotency_key UK
+    }
+    payment_webhooks {
+        uuid id PK
+        uuid transaction_id FK
+        jsonb raw_payload
+        boolean signature_valid
+        boolean processed
+    }
+    refunds {
+        uuid id PK
+        uuid transaction_id FK
+        uuid order_id
+        varchar source_type
+        bigint refund_amount
+        bigint gateway_fee_amount
+        varchar status
+        varchar idempotency_key UK
+        int attempt_count
+        uuid superseded_by_refund_id FK
+    }

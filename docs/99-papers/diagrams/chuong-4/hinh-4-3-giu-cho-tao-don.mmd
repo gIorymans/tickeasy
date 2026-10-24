@@ -1,0 +1,59 @@
+---
+config:
+  theme: neutral
+  look: classic
+  sequence:
+    mirrorActors: false
+---
+sequenceDiagram
+    %% Hình 4.3. Giữ chỗ trên Redis và tạo đơn trên PostgreSQL (Chương IV, mục 4.1.4)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-3-giu-cho-tao-don.png
+    %% Nguồn nội dung: docs/03-architecture/ticket-reservation-flow.md (mục 1.2, 1.3, 2.2, 2.3).
+    autonumber
+    actor Buyer as Người mua
+    participant Web as Web App
+    participant GW as API Gateway
+    participant BK as Booking Service
+    participant CT as Catalog Service
+    participant RD as Redis
+    participant DB as PostgreSQL<br/>booking
+
+    Note over Buyer,DB: Pha 1: giữ chỗ, chỉ ghi Redis
+    Buyer->>Web: Chọn ghế hoặc số lượng vé
+    Web->>GW: POST /api/v1/bookings (thẻ thông hành, suất diễn, vé)
+    GW->>GW: Xác thực JWT, giới hạn tần suất,<br/>kiểm tra thẻ thông hành nếu phòng chờ đang bật
+    GW->>BK: Chuyển tiếp kèm mã tài khoản
+    par
+        BK->>CT: gRPC GetEventPolicy
+        CT-->>BK: Số vé tối đa mỗi tài khoản
+    and
+        BK->>DB: Đếm vé đã mua và đang chờ thanh toán
+        DB-->>BK: Số vé hiện có
+    end
+    BK->>BK: Kiểm tra giới hạn vé và quy tắc<br/>không để lại ghế trống đơn lẻ
+    BK->>RD: Lua script giữ chỗ, thời hạn 10 phút
+    alt Ghế đã có người giữ hoặc hết vé
+        RD-->>BK: Thất bại
+        BK-->>Web: 409 SEAT_UNAVAILABLE (thẻ thông hành vẫn còn hiệu lực)
+    else Giữ được
+        RD-->>BK: Thành công
+        BK->>RD: Xóa thẻ thông hành
+        BK-->>Web: 201 mã phiên giữ chỗ, thời điểm hết hạn
+        Web-->>Buyer: Bắt đầu đếm ngược 10 phút
+    end
+
+    Note over Buyer,DB: Pha 2: tạo đơn chính thức
+    Buyer->>Web: Xác nhận thông tin liên hệ, nhập mã giảm giá (nếu có)
+    Web->>GW: POST /api/v1/orders
+    GW->>BK: Chuyển tiếp kèm mã tài khoản
+    BK->>RD: Đọc phiên giữ chỗ
+    alt Phiên đã hết hạn
+        BK-->>Web: 400 BOOKING_EXPIRED
+    else Còn hiệu lực
+        opt Có mã giảm giá
+            BK->>DB: Kiểm tra hạn, số lượt và lượt dùng của tài khoản
+        end
+        BK->>DB: Ghi đơn PENDING_PAYMENT và các dòng vé<br/>(chụp lại giá, phí, chính sách hoàn vé)
+        BK-->>Web: 201 mã đơn, số tiền phải trả
+    end

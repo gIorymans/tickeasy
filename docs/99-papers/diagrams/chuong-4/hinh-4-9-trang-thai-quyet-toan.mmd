@@ -1,0 +1,26 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+stateDiagram-v2
+    %% Hình 4.9. Trạng thái của một kỳ quyết toán (Chương IV, mục 4.1.6)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-9-trang-thai-quyet-toan.png
+    %% Nguồn nội dung: docs/03-architecture/organizer-settlement-flow.md (mục 1, 6.1).
+    direction LR
+    state "Đã tính<br/>CALCULATED" as CALCULATED
+    state "Tạm giữ<br/>ON_HOLD" as ON_HOLD
+    state "Đã duyệt<br/>APPROVED" as APPROVED
+    state "Đã chi một phần<br/>PARTIALLY_PAID" as PARTIALLY_PAID
+    state "Đã chi đủ<br/>PAID" as PAID
+
+    [*] --> CALCULATED: Đủ dữ kiện tài chính,<br/>không còn hoàn tiền đang xử lý
+    CALCULATED --> ON_HOLD: Có ít nhất một khoản giữ
+    ON_HOLD --> CALCULATED: Hết khoản giữ, tính lại
+    CALCULATED --> APPROVED: Admin duyệt số liệu
+    APPROVED --> CALCULATED: Thu hồi duyệt khi phát sinh<br/>hoàn tiền mà chưa chi lần nào
+    APPROVED --> PARTIALLY_PAID: Ghi nhận chuyển khoản chưa đủ
+    APPROVED --> PAID: Ghi nhận chuyển khoản đủ
+    PARTIALLY_PAID --> PAID: Tổng chuyển khoản đã đủ
+    PAID --> [*]
