@@ -1,0 +1,48 @@
+% =====================================================================
+% TRANG BÌA VÀ BÌA ĐỆM
+% Bìa ngoài in trên giấy bìa màu xanh nước biển (không dùng bìa kiếng);
+% bìa đệm đặt ngay sau, nội dung giống bìa ngoài.
+% Không sửa nội dung ở đây; thông tin lấy từ config/thong-tin.tex.
+% =====================================================================
+
+% Không dùng môi trường titlepage vì nó đặt lại số trang về 1 sau mỗi bìa.
+\newcommand{\TrangBia}{%
+  \clearpage\thispagestyle{empty}%
+  \begingroup
+    \noindent\begin{tikzpicture}[remember picture, overlay]
+      \draw[line width=0.8pt]
+        ([xshift=2.4cm, yshift=-1.4cm]current page.north west)
+        rectangle
+        ([xshift=-1.4cm, yshift=1.4cm]current page.south east);
+    \end{tikzpicture}%
+    \setstretch{1.0}%
+    \renewcommand{\BangChu}{}% giữ cỡ 13 cho bảng thông tin trên bìa
+    \centering
+    {\fontsize{15}{19}\selectfont\bfseries
+      BỘ KHOA HỌC VÀ CÔNG NGHỆ\\
+      HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG\\
+      CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH\\
+      -----------------------------\par}
+    \vspace{0.8cm}
+    \includegraphics[width=3.2cm]{chung/logo-ptit.png}\par
+    \vspace{1.2cm}
+    {\fontsize{36}{42}\selectfont\bfseries \LoaiBaoCao\par}
+    \vspace{1.2cm}
+    {\CoChuDeTai\bfseries\textit{Đề tài:} ``\TenDeTai''\par}
+    \vfill
+    {\fontsize{13}{18}\selectfont\bfseries
+      \begin{tabular}{@{}l@{\hspace{6pt}}c@{\hspace{6pt}}l@{\hspace{1cm}}l@{}}
+        Người hướng dẫn & : & \MakeUppercase{\NguoiHuongDan} & \\
+        \DanhSachSinhVien
+        Ngành           & : & \MakeUppercase{\Nganh} & \\
+      \end{tabular}\par}
+    \vfill
+    {\fontsize{13}{16}\selectfont\bfseries \ThoiGian\par}
+    \vspace{0.6cm}
+  \endgroup
+  \clearpage}
+
+% Bìa ngoài
+\TrangBia
+% Bìa đệm
+\TrangBia

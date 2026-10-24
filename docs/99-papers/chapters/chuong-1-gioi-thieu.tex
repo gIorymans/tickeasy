@@ -1,0 +1,49 @@
+% =====================================================================
+% CHƯƠNG I. GIỚI THIỆU
+% Nguồn: docs/01-requirement/software-requirement.md (mục 1-4),
+%        docs/02-business/pricing-fee-business.md (mục 1, 4.2).
+% Nhiệm vụ của chương: giới thiệu bối cảnh, vấn đề, mục tiêu và phạm vi ở
+% mức tổng quan. Không nêu chỉ tiêu NFR, quy tắc nghiệp vụ hay cách giải
+% quyết; các nội dung đó thuộc Chương II và Chương IV.
+% =====================================================================
+\Chuong{Giới thiệu}
+\label{chap:gioi-thieu}
+
+Chương này giới thiệu bối cảnh và vấn đề mà đề tài hướng tới, mục tiêu cần đạt, phạm vi của hệ thống và ý nghĩa thực tiễn của đề tài.
+
+\section{Đặt vấn đề}
+\label{sec:dat-van-de}
+
+Đề tài nhắm tới các sự kiện có quy mô từ 50 đến 50.000 người, như concert, đêm ca nhạc hay sự kiện cấp quốc gia. Mỗi sự kiện do một ban tổ chức khác nhau thực hiện, số vé có hạn và nhu cầu mua thường tập trung vào những phút đầu sau khi mở bán.
+
+Trong bối cảnh đó, cả ban tổ chức lẫn người mua đều gặp khó khăn. Ban tổ chức không có đội kỹ thuật riêng phải tự tìm kênh bán vé, tự nhận tiền và đối soát từng giao dịch, việc này tốn công và dễ sai sót khi số đơn lớn. Người mua lo mua phải vé giả, khó mua được vé đúng giá khi vé bị gom để bán lại, và không chắc được hoàn tiền nếu sự kiện bị hủy. Về kỹ thuật, hệ thống bán vé phải chịu được lượng truy cập tăng đột biến lúc mở bán mà không bán sai số vé, đồng thời việc soát vé tại cổng phải nhanh dù đông người và mạng tại địa điểm có thể không ổn định.
+
+Những khó khăn trên cho thấy cần một nền tảng bán vé dùng chung, đáng tin cậy cho cả ban tổ chức và người mua. Đề tài đặt mục tiêu xây dựng nền tảng đó với tên gọi Tickeasy.
+
+\section{Mục tiêu và phạm vi nghiên cứu}
+\label{sec:muc-tieu-pham-vi}
+
+\subsection{Mục tiêu}
+\label{subsec:muc-tieu}
+
+Đề tài xây dựng Tickeasy theo mô hình sàn giao dịch, nơi nhiều ban tổ chức cùng đăng và bán vé trên một nền tảng chung. Nền tảng cần hỗ trợ trọn chu trình của một sự kiện: ban tổ chức đăng ký và tạo sự kiện, người mua tìm kiếm, đặt vé và thanh toán, nhân viên soát vé tại cổng, sau cùng là báo cáo và quyết toán với ban tổ chức. Bên cạnh đó, hệ thống phải hoạt động ổn định vào thời điểm mở bán đông người và vẫn soát vé được khi thiết bị mất kết nối mạng. Các yêu cầu cụ thể được đặc tả ở mục~\ref{sec:dac-ta-yeu-cau}.
+
+\subsection{Phạm vi}
+\label{subsec:pham-vi}
+
+Hệ thống phục vụ bốn nhóm người dùng: khách chưa đăng nhập, người mua vé, ban tổ chức và quản lý nền tảng. Phần lớn người dùng làm việc trên Web App; nhân viên soát vé của ban tổ chức dùng Scanner App trên điện thoại. Hệ thống kết nối với cổng thanh toán MoMo, Google Maps và dịch vụ gửi email, tin nhắn. Hình~\ref{fig:pham-vi-he-thong} thể hiện quan hệ giữa các bên này với hệ thống.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.8\linewidth]{chuong-1/hinh-1-1-pham-vi-he-thong.png}{Phạm vi hệ thống: người dùng, hai ứng dụng và các hệ thống bên ngoài (mã Mermaid: diagrams/chuong-1/hinh-1-1-pham-vi-he-thong.mmd)}
+  \caption{Phạm vi hệ thống Tickeasy và các bên liên quan}
+  \label{fig:pham-vi-he-thong}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+Đề tài chỉ tích hợp một cổng thanh toán là MoMo. Việc chuyển khoản trả doanh thu cho ban tổ chức sau sự kiện được thực hiện ngoài hệ thống; hệ thống chỉ lập báo cáo quyết toán và ghi nhận kết quả.
+
+\section{Ý nghĩa thực tiễn}
+\label{sec:y-nghia}
+
+Đề tài mang lại lợi ích cho cả ba bên. Ban tổ chức có sẵn một kênh bán vé, soát vé và theo dõi doanh thu mà không phải tự xây dựng hay tự đối soát. Người mua có một nguồn vé chính thức và được bảo vệ quyền lợi khi sự kiện bị hủy. Nền tảng có nguồn thu từ phí trên mỗi vé bán ra, nên lợi ích của nền tảng gắn trực tiếp với hiệu quả bán vé của các ban tổ chức.

@@ -1,0 +1,53 @@
+---
+config:
+  theme: neutral
+  look: classic
+  sequence:
+    mirrorActors: false
+---
+sequenceDiagram
+    %% Hình 4.4. Thanh toán thành công và phát hành vé (Chương IV, mục 4.1.4)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-4-thanh-toan-phat-ve.png
+    %% Nguồn nội dung: docs/03-architecture/ticket-reservation-flow.md (mục 1.4, 2.4).
+    autonumber
+    actor Buyer as Người mua
+    participant Web as Web App
+    participant GW as API Gateway
+    participant PM as Payment Service
+    participant MoMo as MoMo
+    participant KF as Kafka
+    participant BK as Booking Service
+    participant TK as Ticketing Service
+    participant NT as Notification Service
+
+    Web->>GW: POST /api/v1/payments/create-payment-url
+    GW->>PM: Chuyển tiếp
+    PM->>PM: Ghi giao dịch PENDING
+    PM->>MoMo: Tạo phiên thanh toán
+    MoMo-->>PM: Đường dẫn thanh toán
+    PM-->>Web: Đường dẫn thanh toán
+    Buyer->>MoMo: Thanh toán trên ứng dụng MoMo
+
+    MoMo->>GW: IPN kết quả thanh toán
+    GW->>PM: Chuyển tiếp
+    PM->>PM: Lưu nội dung IPN, kiểm tra chữ ký HMAC
+    PM->>PM: Cập nhật SUCCESS chỉ khi giao dịch còn PENDING,<br/>ghi outbox PAYMENT_SUCCEEDED trong cùng giao dịch
+    PM-->>MoMo: 204 đã nhận
+    PM-)KF: PAYMENT_SUCCEEDED
+
+    KF-)BK: PAYMENT_SUCCEEDED
+    BK->>BK: Chuyển đơn sang PAID chỉ khi còn PENDING_PAYMENT,<br/>xóa khóa giữ chỗ, ghi lượt dùng mã giảm giá
+    BK-)KF: ORDER_PAID
+
+    KF-)TK: ORDER_PAID
+    TK->>TK: Tạo từng vé kèm khóa QR riêng
+    TK-)KF: TICKETS_ISSUED
+    KF-)NT: TICKETS_ISSUED
+    NT-->>Buyer: Email xác nhận kèm vé, SMS mã đặt chỗ
+
+    MoMo-->>Web: Chuyển người mua về trang kết quả
+    loop Đến khi đơn có kết quả cuối
+        Web->>GW: GET /api/v1/orders/{orderId}/status
+        GW-->>Web: PENDING_PAYMENT hoặc PAID
+    end

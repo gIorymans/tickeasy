@@ -1,0 +1,55 @@
+---
+config:
+  theme: neutral
+  look: classic
+  flowchart:
+    curve: basis
+    nodeSpacing: 35
+    rankSpacing: 70
+    diagramPadding: 10
+    wrappingWidth: 190
+---
+flowchart LR
+    %% Hình 1.1. Phạm vi hệ thống Tickeasy và các bên liên quan (Chương I, mục 1.2.2)
+    %% Xuất ảnh PNG từ mã này (ví dụ Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-1/hinh-1-1-pham-vi-he-thong.png
+    %% Nguồn nội dung: docs/01-requirement/software-requirement.md (mục 3, 4).
+    subgraph NguoiDung["Người dùng"]
+        direction TB
+        Khach("Khách")
+        NguoiMua("Người mua vé")
+        BTC("Ban tổ chức")
+        SoatVe("Nhân viên soát vé")
+        Admin("Quản lý nền tảng")
+    end
+
+    subgraph Tickeasy["Nền tảng Tickeasy"]
+        direction TB
+        Web("Web App")
+        Scanner("Scanner App")
+    end
+
+    subgraph BenNgoai["Hệ thống bên ngoài"]
+        direction TB
+        MoMo("MoMo<br/>Thanh toán, hoàn tiền")
+        Maps("Google Maps<br/>Bản đồ")
+        MailSms("Mail và SMS<br/>Thông báo")
+    end
+
+    Khach --> Web
+    NguoiMua --> Web
+    BTC --> Web
+    Admin --> Web
+    SoatVe --> Scanner
+
+    Tickeasy --> MoMo
+    Tickeasy --> Maps
+    Tickeasy --> MailSms
+
+    classDef user fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#01579b;
+    classDef app fill:#e8f5e9,stroke:#43a047,stroke-width:1.5px,color:#1b5e20;
+    classDef ext fill:#fff3e0,stroke:#fb8c00,stroke-width:1.5px,color:#e65100;
+
+    class Khach,NguoiMua,BTC,SoatVe,Admin user;
+    class Web,Scanner app;
+    class MoMo,Maps,MailSms ext;
