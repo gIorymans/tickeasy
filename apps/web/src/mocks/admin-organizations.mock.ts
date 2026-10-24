@@ -21,6 +21,7 @@ import type { OrgRoleCode } from "@/types/organization";
 import { mockDebtsOfOrganization } from "./admin-debts.mock";
 import { appendMockAuditEntry, auditLogOf, MOCK_CURRENT_ADMIN } from "./admin-review.mock";
 import { mockSettlementsOfOrganization } from "./admin-settlements.mock";
+import { getOrganizationFeeRate, getPlatformFeeRate } from "./fee-rates-store.mock";
 import { withMockLatency } from "./mock-utils";
 import { assertMockSession } from "./session.mock";
 
@@ -29,9 +30,6 @@ const DAY_MS = 24 * 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const daysAgo = (days: number) => iso(NOW_MS - days * DAY_MS);
 const daysAhead = (days: number) => iso(NOW_MS + days * DAY_MS);
-
-/** Platform-wide fee rate, the one the fee rate screen (TASK 18) edits. */
-export const MOCK_DEFAULT_FEE_RATE_BP = 500;
 
 const OTHER_ADMIN: AdminActorDto = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
 
@@ -66,10 +64,6 @@ interface OrganizationRecord {
   created_at: string;
   members: OrganizationMemberDto[];
   events: OrganizationEventDto[];
-  fee_rate_bp: number | null;
-  fee_rate_note: string | null;
-  fee_rate_updated_at: string | null;
-  fee_rate_updated_by: AdminActorDto | null;
   status: OrganizationStatus;
   status_history: OrganizationStatusChangeDto[];
   display_removals: OrganizationDisplayRemovalDto[];
@@ -140,10 +134,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-104", "Liveshow Tình Khúc Mùa Đông", "PENDING_APPROVAL", 75),
       event("evt-105", "Đêm Nhạc Rock Huyền Thoại", "DRAFT", null),
     ],
-    fee_rate_bp: 450,
-    fee_rate_note: "Hợp đồng khung 2026: cam kết tối thiểu 12 sự kiện mỗi năm.",
-    fee_rate_updated_at: daysAgo(120),
-    fee_rate_updated_by: MOCK_CURRENT_ADMIN,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -173,10 +163,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-106", "Kịch: Người Mẹ Cầm Súng", "ON_SALE", 5),
       event("evt-107", "Kịch Hài Cuối Tuần: Chuyện Nhà Bên", "ON_SALE", 12),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -210,10 +196,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-110", "Vòng Chung Kết Bóng Rổ Quốc Gia", "ON_SALE", 33),
       event("evt-111", "Triển Lãm Công Nghệ Xanh", "ON_SALE", 47),
     ],
-    fee_rate_bp: 400,
-    fee_rate_note: "Thỏa thuận đối tác chiến lược, ký ngày 01/03/2026.",
-    fee_rate_updated_at: daysAgo(230),
-    fee_rate_updated_by: OTHER_ADMIN,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -240,10 +222,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-004", "Giải Bóng Đá Giao Hữu Mùa Thu 2026", "COMPLETED", null),
       event("evt-112", "Giải Chạy Đêm Hà Nội 2026", "ON_SALE", 25),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -273,10 +251,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-113", "Nhạc Hội Biển Mỹ Khê 2027", "ON_SALE", 95),
       event("evt-114", "Đêm Nhạc Sông Hàn", "SALE_PAUSED", 14),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -300,10 +274,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-006", "Indie Night Vol. 12", "COMPLETED", null),
       event("evt-115", "Indie Night Vol. 13", "ON_SALE", 8),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -330,10 +300,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-007", "Lễ Hội Văn Hóa Ẩm Thực Ba Miền 2026", "COMPLETED", null),
       event("evt-018", "Lễ Hội Ẩm Thực Phố Cổ", "COMPLETED", null),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -362,10 +328,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-010", "Đại Nhạc Hội EDM SoundWave 2026", "CANCELLED", null),
       event("evt-116", "EDM Countdown 2027", "ON_SALE", 69),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -392,10 +354,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-011", "Giải Chạy Bán Marathon Hạ Long Heritage 2026", "COMPLETED", null),
       event("evt-117", "Giải Chạy Bán Marathon Hạ Long Heritage 2027", "PENDING_APPROVAL", 180),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -423,10 +381,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-118", "Tuần Phim Độc Lập Mùa Đông", "SALE_PAUSED", 18, true),
       event("evt-119", "Đêm Chiếu Phim Ngoài Trời Hồ Gươm", "SALE_PAUSED", 30, true),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "SUSPENDED",
     status_history: [
       {
@@ -464,10 +418,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-120", "Rock Hà Nội 2026: Đêm Tái Ngộ", "ON_SALE", 40),
       event("evt-121", "Nhạc Hội Mùa Đông Hồ Tây", "ON_SALE", 55),
     ],
-    fee_rate_bp: 550,
-    fee_rate_note: "Phụ phí rủi ro sau sự kiện hủy đột xuất tháng 9/2026.",
-    fee_rate_updated_at: daysAgo(15),
-    fee_rate_updated_by: OTHER_ADMIN,
     status: "ACTIVE",
     status_history: [],
     display_removals: [],
@@ -496,10 +446,6 @@ const INITIAL_ORGANIZATIONS: OrganizationRecord[] = [
       event("evt-123", "Ca Trù Phố Cổ", "SALE_PAUSED", 10, true),
       event("evt-124", "Chèo Cổ: Quan Âm Thị Kính", "DRAFT", null),
     ],
-    fee_rate_bp: null,
-    fee_rate_note: null,
-    fee_rate_updated_at: null,
-    fee_rate_updated_by: null,
     status: "SUSPENDED",
     status_history: [
       {
@@ -547,13 +493,14 @@ organizationsDb.forEach((org) => {
     action: "Duyệt hồ sơ ban tổ chức. Tổ chức được kích hoạt",
     note: null,
   });
-  if (org.fee_rate_updated_at && org.fee_rate_bp !== null) {
+  const fee = getOrganizationFeeRate(org.id);
+  if (fee) {
     log.push({
       id: `${org.id}-fee`,
-      occurred_at: org.fee_rate_updated_at,
-      actor: org.fee_rate_updated_by,
-      action: `Đặt tỷ lệ phí riêng ${(org.fee_rate_bp / 100).toLocaleString("vi-VN")}%`,
-      note: org.fee_rate_note,
+      occurred_at: fee.effective_at,
+      actor: fee.updated_by,
+      action: `Đặt tỷ lệ phí riêng ${(fee.rate_bp / 100).toLocaleString("vi-VN")}%`,
+      note: fee.note,
     });
   }
   org.status_history.forEach((change) => {
@@ -593,7 +540,7 @@ function toRow(org: OrganizationRecord): OrganizationRowDto {
     org_type: org.org_type,
     representative: representativeOf(org),
     on_sale_event_count: org.events.filter((item) => item.state === "ON_SALE").length,
-    fee_rate_bp: org.fee_rate_bp,
+    fee_rate_bp: getOrganizationFeeRate(org.id)?.rate_bp ?? null,
     unpaid_debt_amount: unpaidDebt,
     status: org.status,
     created_at: org.created_at,
@@ -614,10 +561,10 @@ function toDetail(org: OrganizationRecord): OrganizationDetailDto {
     events: org.events.map((item) => ({ ...item })),
     settlements: mockSettlementsOfOrganization(org.id),
     debts: mockDebtsOfOrganization(org.id),
-    fee_rate_note: org.fee_rate_note,
-    fee_rate_updated_at: org.fee_rate_updated_at,
-    fee_rate_updated_by: org.fee_rate_updated_by,
-    default_fee_rate_bp: MOCK_DEFAULT_FEE_RATE_BP,
+    fee_rate_note: getOrganizationFeeRate(org.id)?.note ?? null,
+    fee_rate_updated_at: getOrganizationFeeRate(org.id)?.effective_at ?? null,
+    fee_rate_updated_by: getOrganizationFeeRate(org.id)?.updated_by ?? null,
+    default_fee_rate_bp: getPlatformFeeRate().rate_bp,
     status_history: [...org.status_history],
     display_removals: [...org.display_removals],
   };
