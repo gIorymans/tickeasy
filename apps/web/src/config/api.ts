@@ -106,6 +106,8 @@ export const API_PATHS = {
   adminSearch: "/api/v1/admin/search",
   adminSystemParameters: "/api/v1/admin/system-parameters",
   adminOrganizerApplications: "/api/v1/admin/organizer-applications",
+  adminLegalChanges: "/api/v1/admin/legal-changes",
+  adminEventReviews: "/api/v1/admin/event-reviews",
   adminAuditLogs: "/api/v1/admin/audit-logs",
   adminDocumentViews: "/api/v1/admin/document-views",
 } as const;

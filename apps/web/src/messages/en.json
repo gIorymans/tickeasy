@@ -729,6 +729,55 @@
     "retry": "Try again",
     "retrying": "Trying again..."
   },
+  "AdminInbox": {
+    "viewAll": "View all {count, number}",
+    "organizerPanel": {
+      "title": "Organizer applications & legal changes awaiting review",
+      "empty": "No applications pending review."
+    },
+    "organizerTable": {
+      "caption": "Organizer applications and legal changes awaiting review",
+      "legalName": "Legal name",
+      "type": "Type",
+      "individual": "Individual",
+      "business": "Business",
+      "requestType": "Request",
+      "requestNew": "New application",
+      "requestLegal": "Legal change",
+      "requestBank": "Bank account change",
+      "submittedAt": "Submitted",
+      "sla": "SLA deadline",
+      "status": "Status"
+    },
+    "eventPanel": {
+      "title": "New events & important changes awaiting review",
+      "empty": "No events pending review."
+    },
+    "eventTable": {
+      "caption": "New events and important changes awaiting review",
+      "eventName": "Event",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "newEvent": "New event",
+      "importantChange": "Important change",
+      "nearestShow": "Next show",
+      "status": "Status",
+      "statusSubmitted": "Awaiting review",
+      "statusReviewing": "In review"
+    },
+    "settlementPanel": {
+      "title": "Settlements requiring action",
+      "empty": "No settlements requiring action."
+    },
+    "settlementTable": {
+      "caption": "Settlements requiring action",
+      "eventName": "Event",
+      "organizer": "Organizer",
+      "netRevenue": "Net revenue",
+      "payoutDue": "Payout deadline",
+      "status": "Status"
+    }
+  },
   "AdminPages": {
     "inbox": "Work queue",
     "organizerApplications": "Organizer applications",
@@ -745,7 +794,8 @@
     "systemParameters": "System parameters",
     "dashboard": "Overview",
     "userDetail": "User details",
-    "organizationDetail": "Organization details"
+    "organizationDetail": "Organization details",
+    "legalChangeReview": "Review Legal Change"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -882,7 +932,8 @@
       "failed": "The decision was not recorded. Check your connection and try again.",
       "openDecision": "Decide ({done, number}/{total, number} criteria)",
       "openDetails": "View status",
-      "closeSheet": "Close"
+      "closeSheet": "Close",
+      "supplementDeadline": "The supplement deadline is 14 days from request. Past 14 days the application will expire."
     },
     "diff": {
       "summary": "{changed, number} of {total, number} fields changed",
@@ -917,6 +968,69 @@
       "system": "System"
     }
   },
+  "AdminOrganizerApplications": {
+    "summary": "{pending, number} pending, {overdue, number} overdue",
+    "statusTabsLabel": "Application status",
+    "filters": {
+      "keywordLabel": "Legal name or tax code",
+      "keywordPlaceholder": "Search legal name, tax code...",
+      "typeLabel": "Organization type",
+      "typeAll": "All types",
+      "typeIndividual": "Individual",
+      "typeBusiness": "Business",
+      "dateFrom": "Submitted from",
+      "dateTo": "Submitted to",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Handled by you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "legalName": "Legal name",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed application {name}.",
+    "claimFailed": "Failed to claim application. Check network and try again.",
+    "resubmissionBadge": "Round {count}",
+    "previousAssignee": "Prev: {name}",
+    "drawer": {
+      "title": "Application details",
+      "status": "Status",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "previousAssignee": "Previous reviewer",
+      "submissionCount": "Submission round",
+      "contactEmail": "Contact email"
+    },
+    "emptyMessage": "No applications in this status.",
+    "filteredEmptyMessage": "No results match current filters.",
+    "errorMessage": "Failed to load applications. Check network and try again.",
+    "csvFileName": "organizer-applications.csv",
+    "csvHeaders": {
+      "legalName": "Legal name",
+      "type": "Type",
+      "taxCode": "Tax code",
+      "submittedAt": "Submitted date",
+      "slaDueAt": "SLA deadline",
+      "assignee": "Assignee",
+      "status": "Status"
+    }
+  },
   "AdminStatus": {
     "organizerApplication": {
       "DRAFT": "Draft",
@@ -934,6 +1048,19 @@
       "PARTIALLY_PAID": "Partly paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    },
+    "legalChange": {
+      "SUBMITTED": "Submitted",
+      "REVIEWING": "Reviewing",
+      "NEEDS_INFO": "Needs info",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "eventReview": {
+      "NEW_SUBMITTED": "New event pending",
+      "CHANGE_SUBMITTED": "Important change pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
     }
   },
   "Register": {
@@ -1655,6 +1782,434 @@
       "resultCount": "{count, plural, one {# matching ticket} other {# matching tickets}}",
       "noMatch": "No tickets match “{term}”"
     }
+  },
+  "AdminOrganizerApplicationReview": {
+    "backToQueue": "Back to applications queue",
+    "submissionRound": "Submission {count}",
+    "submittedAtPrefix": "Submitted at",
+    "slaDuePrefix": "SLA Deadline",
+    "successApproved": "Application approved. Organization has been activated.",
+    "successRequestedInfo": "Supplement request sent to the organizer. Supplement deadline is 14 days.",
+    "successRejected": "Application rejected.",
+    "successReleased": "Application returned to queue.",
+    "successClaimed": "Application claimed for review.",
+    "sections": {
+      "legal": "Legal Information",
+      "contact": "Contact Information",
+      "payout": "Payout Account",
+      "display": "Display Information",
+      "documents": "Legal Documents",
+      "contract": "Organizer Service Contract",
+      "history": "Submission History",
+      "auditLog": "Audit Log"
+    },
+    "fields": {
+      "legalName": "Legal name",
+      "orgType": "Entity type",
+      "orgTypeIndividual": "Individual / Household business",
+      "orgTypeBusiness": "Enterprise / Organization",
+      "taxCode": "Tax code",
+      "representative": "Legal representative",
+      "representativeId": "Representative ID card",
+      "address": "Contact address",
+      "email": "Contact email",
+      "phone": "Contact phone number",
+      "phoneVerified": "Verified via SMS OTP",
+      "bank": "Bank name",
+      "accountNumber": "Account number",
+      "accountHolder": "Account holder name",
+      "payoutRuleNote": "Account holder name must match legal name. Businesses must use a corporate account; individuals must use personal account.",
+      "displayName": "Display name",
+      "logo": "Organizer logo",
+      "noLogo": "No logo uploaded",
+      "description": "Organizer description",
+      "contractVersion": "Contract version",
+      "contractAcceptedAt": "Accepted at",
+      "contractAcceptedBy": "Accepted by",
+      "contractNote": "Electronically accepted terms on fund withholding, platform fees, payment gateway fees, and liability for event cancellation debts."
+    },
+    "history": {
+      "roundTitle": "Submission {round}",
+      "firstSubmission": "Initial submission",
+      "resubmitted": "Resubmitted after request for information",
+      "requestedFields": "Requested correction fields",
+      "adminNote": "Admin note",
+      "reviewedBy": "Reviewing admin"
+    },
+    "criteria": {
+      "complete": "Complete information and documents; clear photos, valid unexpired documents.",
+      "matches": "Legal name, tax code and representative match documents and tax authority records; tax code is active.",
+      "bank": "Bank account holder matches legal name. Businesses must use a corporate account; individuals must use personal account.",
+      "risk": "Manual check reveals no connection to organizations locked for fraud or outstanding debts, and no signs of impersonation."
+    },
+    "rejection": {
+      "title": "Reject application {name}?",
+      "consequence1": "Application status will change to Rejected and the applicant will receive notification with reasons.",
+      "consequence2": "Applicant may reapply with a new application once the issues are resolved."
+    },
+    "errorNotFound": "Organizer application not found.",
+    "errorLoading": "Could not load organizer application. Please check your network connection and try again.",
+    "loading": "Loading organizer application..."
+  },
+  "AdminLegalChanges": {
+    "summary": "{pending, number} pending, {overdue, number} overdue",
+    "statusTabsLabel": "Legal change status",
+    "filters": {
+      "keywordLabel": "Organization or tax code",
+      "keywordPlaceholder": "Search organization, tax code...",
+      "changeTypeLabel": "Change type",
+      "changeTypeAll": "All change types",
+      "changeTypeLegal": "Legal information",
+      "changeTypePayout": "Payout account",
+      "changeTypeRepresentative": "Legal representative",
+      "changeTypeCombined": "Combined changes",
+      "dateFrom": "From submission date",
+      "dateTo": "To submission date",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Assigned to you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "organization": "Organization",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "types": {
+      "LEGAL_INFO": "Legal info",
+      "PAYOUT_ACCOUNT": "Payout account",
+      "REPRESENTATIVE": "Representative",
+      "COMBINED": "Combined"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed change request of {name}.",
+    "claimFailed": "Could not claim request. Check your network connection and try again.",
+    "resubmissionBadge": "Round {count}",
+    "previousAssignee": "Prev: {name}",
+    "pendingSettlementBadge": "Pending payout",
+    "pendingSettlementTooltip": "Organization has pending settlements. Cannot mark as paid until this request is resolved.",
+    "drawer": {
+      "title": "Change request preview",
+      "openReview": "Open review",
+      "status": "Status",
+      "organization": "Organization",
+      "taxCode": "Tax code",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "previousAssignee": "Previous reviewer",
+      "submissionCount": "Submission round",
+      "contactEmail": "Contact email",
+      "reason": "Reason for change",
+      "pendingSettlementWarning": "This organization has {count, plural, other {# pending settlement(s)}} currently blocked from disbursement."
+    },
+    "emptyMessage": "No requests in this status.",
+    "filteredEmptyMessage": "No results match the selected filters.",
+    "errorMessage": "Could not load change requests. Check your network connection and try again.",
+    "csvFileName": "legal-change-requests.csv",
+    "csvHeaders": {
+      "organization": "Organization",
+      "taxCode": "Tax code",
+      "changeType": "Change type",
+      "submittedAt": "Submitted at",
+      "slaDueAt": "SLA due",
+      "assignee": "Assignee",
+      "status": "Status",
+      "pendingSettlement": "Pending payout"
+    }
+  },
+  "AdminLegalChangeReview": {
+    "backToQueue": "Back to legal changes queue",
+    "submissionRound": "Round {count}",
+    "submittedAtPrefix": "Submitted at",
+    "slaDuePrefix": "SLA due",
+    "noticeCurrentStillActive": "Current information remains effective while under review. Once approved, proposed information takes effect immediately.",
+    "warningPendingSettlement": "This organization has pending settlements. Disbursements cannot be marked as paid until this change request is approved or rejected.",
+    "taxCodeReadOnly": "Tax code (read-only)",
+    "taxCodeReadOnlyBadge": "Tax code cannot be changed",
+    "taxCodeReadOnlyNote": "Tax code cannot be changed per platform rules. A new legal entity must register a new organization.",
+    "diffCaption": "Comparison of current effective information and proposed changes",
+    "diffSectionTitle": "Proposed changes comparison",
+    "documentsSectionTitle": "New legal documents",
+    "historySectionTitle": "Submission history and supplement requests",
+    "auditLogSectionTitle": "Audit log",
+    "reasonTitle": "Reason provided by Legal Representative",
+    "otpVerified": "OTP verified via {channel} at {time}",
+    "otpChannelSms": "SMS",
+    "otpChannelEmail": "Email",
+    "changeTypeBadge": "Request: {type}",
+    "fields": {
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "representativeName": "Legal representative",
+      "representativeId": "Representative ID number",
+      "contactAddress": "Registered / contact address",
+      "bankName": "Payout bank",
+      "bankAccountNumber": "Payout account number",
+      "bankAccountHolder": "Account holder name"
+    },
+    "criteria": {
+      "complete": "All information and required documents are provided, clear and legally valid.",
+      "matches": "Legal name, tax code and representative match documents and tax registry data; tax code is active.",
+      "bank": "Bank account holder matches legal name (individual accounts for individuals, corporate accounts for businesses).",
+      "risk": "Manual check found no connection to organizations locked for fraud or outstanding debts, and no signs of impersonation."
+    },
+    "supplement": {
+      "groups": {
+        "legal": "Legal info & representative",
+        "payout": "Payout account",
+        "documents": "Supporting documents"
+      },
+      "fields": {
+        "legalName": "Legal name",
+        "representative": "Representative details",
+        "address": "Registered address",
+        "bankAccount": "Account number / Bank",
+        "accountHolder": "Account holder name",
+        "documentLicense": "Business registration certificate",
+        "documentId": "Representative ID card",
+        "documentBank": "Bank account confirmation"
+      }
+    },
+    "rejection": {
+      "title": "Reject legal change request for {name}?",
+      "consequence1": "Currently active legal information and payout account will remain unchanged.",
+      "consequence2": "Pending settlements (if any) will resume disbursement to the current bank account.",
+      "reasons": {
+        "holderMismatch": "Account holder name does not match legal name or wrong account type",
+        "invalidDocuments": "Documents show signs of forgery, blurriness or are invalid",
+        "taxMismatch": "Information does not match tax authority registry or tax code is closed",
+        "riskImpersonation": "Detected risk of impersonation or connection to a suspended organization",
+        "other": "Other unresolvable reason"
+      }
+    },
+    "successApproved": "Legal change request approved. New information is now active.",
+    "successRequestedInfo": "Information supplement request sent to the organizer. Deadline is 14 days.",
+    "successRejected": "Legal change request has been rejected. Previous information remains active.",
+    "successReleased": "Change request returned to queue.",
+    "successClaimed": "Claimed change request.",
+    "errorNotFound": "Legal change request not found.",
+    "errorLoading": "Could not load change request details. Check your network connection and try again.",
+    "loading": "Loading legal change request..."
+  },
+  "AdminEventReviews": {
+    "summary": "{pending, number} events awaiting review",
+    "statusTabsLabel": "Event review queue status",
+    "filters": {
+      "keywordLabel": "Event name or code",
+      "keywordPlaceholder": "Search by event name, code...",
+      "organizerLabel": "Organizer",
+      "organizerPlaceholder": "Search organizer...",
+      "categoryLabel": "Category",
+      "categoryAll": "All categories",
+      "cityLabel": "City",
+      "cityAll": "All cities",
+      "dateFrom": "From submitted date",
+      "dateTo": "To submitted date",
+      "assigneeLabel": "Assignee",
+      "assigneeAll": "All",
+      "assigneeMine": "Assigned to you",
+      "assigneeOthers": "Others",
+      "assigneeUnassigned": "Unassigned",
+      "submitSearch": "Search",
+      "clearFilters": "Clear filters"
+    },
+    "columns": {
+      "eventName": "Event name",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "submittedAt": "Submitted at",
+      "nearestPerformanceAt": "Nearest performance",
+      "assignee": "Assignee",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "types": {
+      "NEW_EVENT": "New event",
+      "IMPORTANT_CHANGE": "Important change"
+    },
+    "claim": "Claim",
+    "claiming": "Claiming...",
+    "claimSuccess": "Claimed event \"{name}\".",
+    "claimFailed": "Failed to claim event. Please check your connection and retry.",
+    "saleStartPrefix": "Sale starts: {date}",
+    "drawer": {
+      "title": "Event details",
+      "openReview": "Open review workspace",
+      "status": "Status",
+      "reviewType": "Request type",
+      "eventCode": "Event code",
+      "organizer": "Organizer",
+      "category": "Category",
+      "city": "City",
+      "venue": "Venue",
+      "submittedAt": "Submitted at",
+      "nearestPerformance": "Nearest performance",
+      "saleStart": "Sale start time",
+      "sessionCount": "Show count",
+      "totalCapacity": "Total tickets / capacity",
+      "priceRange": "Price range",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "changeSummary": "Proposed changes summary"
+    },
+    "emptyMessage": "No events in this status.",
+    "filteredEmptyMessage": "No events match the selected filters.",
+    "errorMessage": "Failed to load event reviews. Please check your network and retry.",
+    "csvFileName": "event-reviews-queue.csv",
+    "csvHeaders": {
+      "eventName": "Event name",
+      "eventCode": "Event code",
+      "organizer": "Organizer",
+      "reviewType": "Request type",
+      "category": "Category",
+      "city": "City",
+      "submittedAt": "Submitted at",
+      "nearestPerformanceAt": "Nearest performance",
+      "assignee": "Assignee",
+      "status": "Status"
+    }
+  },
+  "AdminEventReviewDetail": {
+    "backToQueue": "Back to event review queue",
+    "loading": "Loading event details...",
+    "errorLoading": "Could not load event details. Check your network connection and try again.",
+    "errorNotFound": "Event review record not found.",
+    "submittedAtPrefix": "Submitted at",
+    "nearestPerformancePrefix": "Nearest show",
+    "salePeriodPrefix": "Ticket sale period",
+    "organizerLabel": "Organizer",
+    "lockedOrganizerWarning": "Warning: This organizer is currently locked. You cannot approve new events for this organization.",
+    "lockedOrganizerDisabledReason": "Organizer is locked",
+    "sections": {
+      "general": "Event Information",
+      "sessions": "Performance Schedule",
+      "ticketClasses": "Ticket Classes & Pricing",
+      "seatMap": "Seat Map (View Only)",
+      "refundPolicy": "Refund Policy",
+      "promotions": "Configured Discounts & Offers",
+      "feeRate": "Platform Fee Rate",
+      "auditLog": "Audit Log"
+    },
+    "general": {
+      "category": "Category",
+      "venue": "Venue",
+      "city": "City",
+      "address": "Full Address",
+      "totalCapacity": "Total Capacity",
+      "saleStartsAt": "Sale Starts At",
+      "saleEndsAt": "Sale Ends At",
+      "description": "Event Description",
+      "rules": "Event Rules & Regulations",
+      "faqs": "Frequently Asked Questions (FAQ)"
+    },
+    "sessions": {
+      "sessionNo": "Show #{no}",
+      "startsAt": "Starts At",
+      "endsAt": "Ends At",
+      "checkIn": "Check-in Window",
+      "status": "Status"
+    },
+    "ticketClasses": {
+      "name": "Ticket Class",
+      "seatType": "Seat Type",
+      "seatTypeNumbered": "Numbered Seating",
+      "seatTypeGa": "General Admission (GA)",
+      "zone": "Zone",
+      "price": "Listed Price",
+      "quantity": "Total Tickets",
+      "maxPerOrder": "Max / Order",
+      "salePeriod": "Sale Period",
+      "earlyBird": "Early Bird: {price} ({remaining} remaining)",
+      "groupDiscount": "{value}% off for orders with {min}+ tickets"
+    },
+    "seatMap": {
+      "title": "Seating Zone Layout",
+      "noMap": "This event uses General Admission (GA) and does not have a numbered seat map.",
+      "zoneName": "Zone Name",
+      "capacity": "Capacity"
+    },
+    "refundPolicy": {
+      "noRefund": "This event has a strict no-refund policy.",
+      "timeBased": "Time-based refund policy before the event:",
+      "daysBefore": "At least {days} days before show",
+      "refundPercent": "{percent}% refund",
+      "warningExceeded": "Warning: Refund tier {percent}% exceeds system maximum threshold ({maxPercent}%)."
+    },
+    "promotions": {
+      "noPromotions": "No special offers or promo codes configured by the organizer.",
+      "earlyBirdTitle": "Early Bird Pricing",
+      "groupTitle": "Group Purchase Discounts",
+      "vouchersTitle": "Organizer Promo Codes",
+      "voucherCode": "Code {code}",
+      "discountPercent": "{value}% off",
+      "discountAmount": "{value} ₫ off",
+      "minOrder": "Orders from {value} ₫",
+      "usageLimit": "Limit: {limit} uses"
+    },
+    "feeRate": {
+      "title": "Applicable Platform Fee",
+      "rate": "{rate}%",
+      "source": "Fee source: {source}",
+      "sourceEvent": "Event-specific custom rate",
+      "sourceOrganizer": "Organizer custom rate",
+      "sourceDefault": "Platform default standard rate",
+      "note": "This fee rate will be locked in for all ticket sales of this event upon approval."
+    },
+    "criteria": {
+      "content": "Event details, description content, and banner image are clear, compliant, and do not violate community standards.",
+      "sessions": "Performance schedule, sale window, ticket classes, pricing, and seating capacity are valid and feasible.",
+      "refund": "Refund policy complies with platform rules (refund percent does not exceed {maxRefundPercent}% ceiling).",
+      "organizer": "Organizer is in good standing, payout account is verified, with no fraud or impersonation flags."
+    },
+    "supplement": {
+      "title": "Request organizer to supplement information",
+      "groups": {
+        "content": "Event Information & Content",
+        "schedule": "Schedule & Check-in",
+        "ticket": "Ticket Classes & Pricing",
+        "refund": "Refund Policy & Terms"
+      },
+      "fields": {
+        "banner": "Event banner image",
+        "description": "Event description content",
+        "rules": "Event rules & regulations",
+        "venue": "Venue & capacity",
+        "sessionTime": "Show start/end times",
+        "checkInTime": "Check-in opening/closing times",
+        "ticketPrice": "Ticket listed prices",
+        "ticketQuota": "Max tickets per order",
+        "refundTiers": "Refund tiers and milestones"
+      }
+    },
+    "rejection": {
+      "title": "Reject event \"{name}\"?",
+      "consequence1": "The event will be set to Rejected and cannot go on sale on the platform.",
+      "consequence2": "The organizer will receive an email notification with the official rejection reason.",
+      "reasons": {
+        "violateContent": "Content, title, or images violate laws or platform guidelines",
+        "invalidLicense": "Venue or event lacks required permits or fire safety clearances",
+        "pricingMismatch": "Ticket pricing or capacity configuration is unreasonable or invalid",
+        "policyViolation": "Refund policy or terms violate platform standards",
+        "organizerRisk": "Organizer has fraud indicators or is under sanction",
+        "other": "Other unresolvable reason"
+      }
+    },
+    "successApproved": "Event successfully approved. A platform fee of {rate}% has been locked for all tickets.",
+    "successRequestedInfo": "Supplement request sent to the organizer.",
+    "successRejected": "Event review has been rejected.",
+    "successReleased": "Event returned to queue.",
+    "successClaimed": "Claimed event review."
   },
   "TicketDetail": {
     "back": "My tickets",

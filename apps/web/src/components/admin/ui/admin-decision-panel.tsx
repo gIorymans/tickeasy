@@ -59,6 +59,7 @@ function useDecisionState(props: AdminDecisionPanelProps) {
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [running, setRunning] = useState<RunningAction | null>(null);
   const [failed, setFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Ignores a second press before React re-renders the locked buttons.
   const isRunning = useRef(false);
 
@@ -77,8 +78,13 @@ function useDecisionState(props: AdminDecisionPanelProps) {
     setFailed(false);
     try {
       await task();
-    } catch {
+    } catch (error) {
       setFailed(true);
+      if (error instanceof Error && error.message) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage(null);
+      }
     } finally {
       isRunning.current = false;
       setRunning(null);
@@ -115,6 +121,7 @@ function useDecisionState(props: AdminDecisionPanelProps) {
     setIsRejectOpen,
     running,
     failed,
+    errorMessage,
     run,
   };
 }
@@ -250,7 +257,7 @@ function DecisionBody({ props, state }: { props: AdminDecisionPanelProps; state:
         </dd>
       </dl>
 
-      {state.failed && <AdminNotice tone="danger" message={t("failed")} />}
+      {state.failed && <AdminNotice tone="danger" message={state.errorMessage ?? t("failed")} />}
 
       {assignee === null && (
         <button
@@ -361,7 +368,10 @@ function SupplementForm({ props, state }: { props: AdminDecisionPanelProps; stat
 
   return (
     <div className="flex flex-col gap-admin-md rounded-admin-sm border border-admin-border-strong p-admin-md">
-      <p className="text-admin-label-md text-admin-ink">{t("supplementTitle")}</p>
+      <div className="flex flex-col gap-admin-xs">
+        <p className="text-admin-label-md text-admin-ink">{t("supplementTitle")}</p>
+        <p className="text-admin-body-sm text-admin-ink-muted">{t("supplementDeadline")}</p>
+      </div>
       {props.supplementGroups.map((group) => (
         <fieldset key={group.id} className="flex flex-col">
           <legend className="text-admin-label-sm text-admin-ink-subtle">{group.label}</legend>

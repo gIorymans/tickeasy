@@ -160,6 +160,34 @@ export interface OrganizerApplicationRowDto {
   assignee: { account_id: string; name: string } | null;
   submission_count: number;
   contact_email: string;
+  previous_assignee?: { account_id: string; name: string } | null;
+}
+
+export interface OrganizerApplicationSubmissionDto {
+  round: number;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: { account_id: string; name: string } | null;
+  requested_fields?: string[] | null;
+  note?: string | null;
+}
+
+export interface OrganizerApplicationDetailDto extends OrganizerApplicationRowDto {
+  representative_name: string;
+  representative_id_number?: string | null;
+  contact_address: string;
+  contact_phone: string;
+  contact_phone_verified: boolean;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  display_name: string;
+  description: string;
+  logo_url: string | null;
+  contract_terms_version: string;
+  contract_accepted_at: string;
+  contract_accepted_by: string;
+  submissions: OrganizerApplicationSubmissionDto[];
 }
 
 /** Status tabs of the queue with their counts, returned in `meta`. */
@@ -186,3 +214,251 @@ export interface DocumentPageDto {
   label: string;
   url: string;
 }
+
+/** Status of a legal or payout change request (business rule 3.5). */
+export type LegalChangeStatus =
+  | "SUBMITTED"
+  | "REVIEWING"
+  | "NEEDS_INFO"
+  | "APPROVED"
+  | "REJECTED";
+
+/** Categories of changes in a legal change request. */
+export type LegalChangeType =
+  | "LEGAL_INFO"
+  | "PAYOUT_ACCOUNT"
+  | "REPRESENTATIVE"
+  | "COMBINED";
+
+export interface LegalChangeRowDto {
+  id: string;
+  organization_id: string;
+  legal_name: string;
+  tax_code: string | null;
+  change_type: LegalChangeType;
+  submitted_at: string;
+  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
+  sla_due_at: string | null;
+  status: LegalChangeStatus;
+  assignee: { account_id: string; name: string } | null;
+  has_pending_settlement: boolean;
+  submission_count: number;
+  contact_email: string;
+  previous_assignee?: { account_id: string; name: string } | null;
+}
+
+export interface LegalChangeDetailDto extends LegalChangeRowDto {
+  // Current active details (Đang hiệu lực)
+  current_legal_name: string;
+  current_representative_name: string;
+  current_representative_id_number?: string | null;
+  current_contact_address: string;
+  current_bank_name: string;
+  current_bank_account_number: string;
+  current_bank_account_holder: string;
+
+  // Proposed changes (Đề xuất)
+  proposed_legal_name: string;
+  proposed_representative_name: string;
+  proposed_representative_id_number?: string | null;
+  proposed_contact_address: string;
+  proposed_bank_name: string;
+  proposed_bank_account_number: string;
+  proposed_bank_account_holder: string;
+
+  // Reason submitted by the representative
+  reason: string;
+  // OTP verification info (business rule 3.5 requires email or SMS OTP)
+  otp_verified_at: string;
+  otp_channel: "EMAIL" | "SMS";
+  // Number of settlements on hold waiting for this request
+  pending_settlement_count?: number;
+  submissions: OrganizerApplicationSubmissionDto[];
+}
+
+export interface LegalChangeListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<LegalChangeStatus, number>;
+}
+
+/** Status of an event in the review queue (TASK 07). */
+export type EventReviewStatus =
+  | "NEW_SUBMITTED"
+  | "CHANGE_SUBMITTED"
+  | "APPROVED"
+  | "REJECTED";
+
+/** Request type in the event review queue: new event or important change. */
+export type EventReviewType = "NEW_EVENT" | "IMPORTANT_CHANGE";
+
+/** Sortable column keys in the event review table. */
+export type EventReviewSortKey =
+  | "nearestPerformanceAt"
+  | "submittedAt"
+  | "eventName"
+  | "organizerName";
+
+/** One row in the event review queue table. */
+export interface EventReviewRowDto {
+  id: string;
+  event_name: string;
+  organizer_id: string;
+  organizer_name: string;
+  review_type: EventReviewType;
+  category_id: string;
+  category_slug: string;
+  category_name: string;
+  city_code: string;
+  city_name: string;
+  venue_name: string;
+  submitted_at: string;
+  nearest_performance_at: string;
+  sale_start_at: string | null;
+  status: EventReviewStatus;
+  assignee: { account_id: string; name: string } | null;
+  total_capacity: number;
+  min_price: number;
+  max_price: number;
+  session_count: number;
+  change_summary?: string | null;
+  banner_url?: string | null;
+}
+
+/** Metadata returned with event review queue queries. */
+export interface EventReviewListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<EventReviewStatus, number>;
+}
+
+export interface EventReviewSessionDto {
+  id: string;
+  session_no: number;
+  starts_at: string;
+  ends_at: string;
+  check_in_starts_at?: string;
+  check_in_ends_at?: string;
+  status: "SCHEDULED" | "CANCELLED" | "COMPLETED";
+}
+
+export interface EventReviewTicketClassDto {
+  id: string;
+  name: string;
+  seat_type: "NUMBERED" | "GA";
+  zone_name?: string;
+  price: number;
+  total_quantity: number;
+  max_per_order: number;
+  sale_start_at: string;
+  sale_end_at: string;
+  early_bird?: {
+    price: number;
+    ends_at: string | null;
+    remaining_quantity: number | null;
+  } | null;
+  group_discount?: {
+    min_quantity: number;
+    discount_type: "PERCENTAGE" | "FIXED_AMOUNT";
+    discount_value: number;
+  } | null;
+}
+
+export interface EventReviewSeatMapZoneDto {
+  id: string;
+  name: string;
+  capacity: number;
+  color?: string;
+}
+
+export interface EventReviewSeatMapDto {
+  id: string;
+  name: string;
+  thumbnail_url?: string;
+  total_seats: number;
+  zones: EventReviewSeatMapZoneDto[];
+}
+
+export type EventReviewRefundPolicyDto =
+  | { type: "NO_REFUND" }
+  | { type: "TIME_BASED"; tiers: { min_days_before: number; refund_percent: number }[] };
+
+export interface EventReviewVoucherDto {
+  code: string;
+  discount_type: "PERCENTAGE" | "FIXED_AMOUNT";
+  discount_value: number;
+  min_order_value?: number;
+  usage_limit?: number;
+}
+
+export interface EventReviewFeeRateDto {
+  rate_percent: number;
+  source: "EVENT" | "ORGANIZER" | "DEFAULT";
+}
+
+/** Impact summary on sold tickets when an important change is requested (TASK 09). */
+export interface EventImpactSummaryDto {
+  total_tickets_sold: number;
+  affected_sessions: {
+    session_id: string;
+    session_no: number;
+    tickets_sold: number;
+    change_description: string;
+  }[];
+  affected_ticket_classes: {
+    ticket_class_id: string;
+    name: string;
+    tickets_sold: number;
+    change_description: string;
+  }[];
+}
+
+/** Snapshot of an event state for before/after comparison (TASK 09). */
+export interface EventVersionSnapshotDto {
+  event_name: string;
+  venue_name: string;
+  city_name: string;
+  sessions: EventReviewSessionDto[];
+  ticket_classes: EventReviewTicketClassDto[];
+  refund_policy: EventReviewRefundPolicyDto;
+  banner_url?: string | null;
+  description_html: string;
+}
+
+/** Information on content removed due to compliance violation (TASK 09). */
+export interface ContentViolationDto {
+  is_removed: boolean;
+  removed_at?: string;
+  removed_by?: string;
+  reason?: string;
+}
+
+/** Full event review detail payload (TASK 08 / TASK 09). */
+export interface EventReviewDetailDto extends EventReviewRowDto {
+  organizer_status: "ACTIVE" | "LOCKED" | "PENDING";
+  description_html: string;
+  rules_text: string;
+  faqs: { question: string; answer: string }[];
+  sessions: EventReviewSessionDto[];
+  ticket_classes: EventReviewTicketClassDto[];
+  seat_map: EventReviewSeatMapDto | null;
+  refund_policy: EventReviewRefundPolicyDto;
+  vouchers: EventReviewVoucherDto[];
+  fee_rate: EventReviewFeeRateDto;
+
+  // IMPORTANT_CHANGE fields (TASK 09)
+  change_reason?: string;
+  impact_summary?: EventImpactSummaryDto;
+  current_version?: EventVersionSnapshotDto;
+
+  // Read-only / risk control fields for approved events (TASK 09)
+  is_sales_paused?: boolean;
+  banner_violation?: ContentViolationDto;
+  description_violation?: ContentViolationDto;
+}
+
+
