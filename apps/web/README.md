@@ -5,7 +5,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
+npm run dev -- --hostname localhost
 # or
 yarn dev
 # or
@@ -15,6 +15,8 @@ bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+Use the explicit `localhost` hostname for local checks. With Next.js 16.4, a hostname mismatch can make `next-intl` treat the `/vi` rewrite as an external request and repeatedly redirect Vietnamese pages to themselves.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

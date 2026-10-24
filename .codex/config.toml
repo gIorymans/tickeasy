@@ -1,5 +1,12 @@
 [mcp_servers.chrome-devtools]
 command = "cmd"
 args = ["/c", "npx", "-y", "chrome-devtools-mcp@latest"]
-env = { SystemRoot = "C:\Windows", PROGRAMFILES = "C:\Program Files" }
+env = { SystemRoot = 'C:\Windows', PROGRAMFILES = 'C:\Program Files' }
 startup_timeout_ms = 20_000
+
+[mcp_servers.dart]
+command = 'D:\Development\flutter\bin\cache\dart-sdk\bin\dart.exe'
+args = ["mcp-server"]
+env = { FLUTTER_ROOT = 'D:\Development\flutter', ANDROID_HOME = 'D:\Development\android-sdk', JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot' }
+startup_timeout_sec = 30
+tool_timeout_sec = 120

@@ -4,6 +4,8 @@ import { apiRequest } from "@/lib/api/client";
 import { toOrgEventState } from "@/lib/organization/event-state";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetCurrentMembership, mockGetOrgEvent } from "@/mocks/org-workspace.mock";
+import { mockGetOrgEventList } from "@/mocks/org-event-list.mock";
+import type { OrgEventListItem, OrgEventListItemDto } from "@/types/organization";
 import type { OrgEvent, OrgEventDto, OrgMembership, OrgMembershipDto } from "@/types/organization";
 
 function toMembership(dto: OrgMembershipDto): OrgMembership {
@@ -79,4 +81,24 @@ export async function fetchOrgEvent(
         headers: { "Accept-Language": locale },
       });
   return toOrgEvent(response.data, locale);
+}
+
+/** Loads the authorized event ledger; catalog and analytics are composed by the Gateway. */
+export async function fetchOrgEventList(locale: AppLocale, signal?: AbortSignal): Promise<OrgEventListItem[]> {
+  const response = IS_MOCK_API
+    ? await withMockLatency(mockGetOrgEventList, signal)
+    : await apiRequest<OrgEventListItemDto[]>(API_PATHS.orgEvents, {
+        signal, headers: { "Accept-Language": locale },
+      });
+  return response.data.map((dto) => ({
+    ...toOrgEvent(dto, locale),
+    bannerUrl: dto.banner_url,
+    categoryName: dto.category_name[locale],
+    ticketsSold: dto.tickets_sold,
+    ticketsIssued: dto.tickets_issued,
+    grossAmount: dto.gross_amount,
+    currency: dto.currency,
+    settlementStatus: dto.settlement_status,
+    nextAction: dto.next_action,
+  }));
 }

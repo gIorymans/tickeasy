@@ -11,17 +11,18 @@ interface HomeHeroProps {
 
 /**
  * Full-bleed search banner at the top of Home. The backdrop is a Tickeasy-owned
- * atmosphere image, never an organizer banner, since those often carry their own text.
+ * animated atmosphere GIF (unoptimized so Next keeps the animation), never an organizer banner, since those often carry their own text.
  * A flat ink overlay keeps the white heading readable over any part of the image.
  */
 export function HomeHero({ heading, tagline, children }: HomeHeroProps) {
   return (
     <section aria-labelledby="home-search" className="relative isolate overflow-hidden bg-ink">
       <Image
-        src="/images/home-hero.jpg"
+        src="/images/concert-sparkling.gif"
         alt=""
         fill
         priority
+        unoptimized
         sizes="100vw"
         className="-z-10 object-cover object-[center_70%]"
       />
