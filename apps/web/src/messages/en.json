@@ -797,7 +797,10 @@
     "organizationDetail": "Organization details",
     "legalChangeReview": "Review Legal Change",
     "settlementDetail": "Settlement Details",
-    "debtDetail": "Debt Details"
+    "debtDetail": "Debt Details",
+    "promotionDetail": "Promotion details",
+    "promotionNew": "New promotion code",
+    "promotionEdit": "Edit promotion code"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -968,6 +971,12 @@
       "retry": "Try again",
       "empty": "No activity yet.",
       "system": "System"
+    },
+    "move": {
+      "up": "Up",
+      "down": "Down",
+      "upLabel": "Move {name} up",
+      "downLabel": "Move {name} down"
     }
   },
   "AdminOrganizerApplications": {
@@ -1069,6 +1078,29 @@
       "PARTIALLY_PAID": "Partially paid",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    },
+    "organization": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "organizationEvent": {
+      "ON_SALE": "On sale",
+      "SALE_PAUSED": "Sales paused",
+      "PENDING_APPROVAL": "Pending approval",
+      "DRAFT": "Draft",
+      "COMPLETED": "Ended",
+      "CANCELLED": "Cancelled"
+    },
+    "account": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Locked"
+    },
+    "promotion": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "EXHAUSTED": "Used up",
+      "EXPIRED": "Expired",
+      "DRAFT": "Draft"
     }
   },
   "Register": {

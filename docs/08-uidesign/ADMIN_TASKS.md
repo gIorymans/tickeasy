@@ -277,95 +277,95 @@
 
 ## TASK 13 - SCREEN TỔ CHỨC
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tìm theo tên pháp lý, tên hiển thị, mã số thuế
-  - [ ] Tab: Hoạt động, Tạm khóa
-  - [ ] Cột: tên pháp lý, mã số thuế, Người đại diện, số sự kiện đang bán, tỷ lệ phí riêng, công nợ chưa trả, trạng thái
-  - [ ] Xem nhanh bằng drawer
-- [ ] **2. Chi tiết tổ chức**
+  - [X] Tìm theo tên pháp lý, tên hiển thị, mã số thuế
+  - [X] Tab: Hoạt động, Tạm khóa
+  - [X] Cột: tên pháp lý, mã số thuế, Người đại diện, số sự kiện đang bán, tỷ lệ phí riêng, công nợ chưa trả, trạng thái
+  - [X] Xem nhanh bằng drawer
+- [X] **2. Chi tiết tổ chức**
 
-  - [ ] Thông tin pháp lý, liên hệ, tài khoản nhận tiền, thông tin hiển thị (logo 24px cạnh tên)
-  - [ ] Thành viên: tên, email, vai trò, Người đại diện
-  - [ ] Sự kiện của tổ chức kèm trạng thái; kỳ quyết toán và công nợ
-  - [ ] Tỷ lệ phí riêng và liên kết sang Tỷ lệ phí
-  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
-- [ ] **3. Hành động**
+  - [X] Thông tin pháp lý, liên hệ, tài khoản nhận tiền, thông tin hiển thị (logo 24px cạnh tên)
+  - [X] Thành viên: tên, email, vai trò, Người đại diện
+  - [X] Sự kiện của tổ chức kèm trạng thái; kỳ quyết toán và công nợ
+  - [X] Tỷ lệ phí riêng và liên kết sang Tỷ lệ phí
+  - [X] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+- [X] **3. Hành động**
 
-  - [ ] Tạm khóa tổ chức: lý do bắt buộc, hệ quả bằng số liệu thật ("4 sự kiện đang bán sẽ tạm dừng. Vé đã bán vẫn có hiệu lực. Không thể tạo hoặc gửi duyệt sự kiện mới.")
-  - [ ] Mở khóa tổ chức: lý do bắt buộc
-  - [ ] Chỉ định lại Người đại diện: chọn trong số Quản lý tổ chức hiện có, ghi chú văn bản xác nhận ngoài hệ thống
-  - [ ] Gỡ thông tin hiển thị vi phạm (tên hiển thị, logo, mô tả): lý do bắt buộc
+  - [X] Tạm khóa tổ chức: lý do bắt buộc, hệ quả bằng số liệu thật ("4 sự kiện đang bán sẽ tạm dừng. Vé đã bán vẫn có hiệu lực. Không thể tạo hoặc gửi duyệt sự kiện mới.")
+  - [X] Mở khóa tổ chức: lý do bắt buộc
+  - [X] Chỉ định lại Người đại diện: chọn trong số Quản lý tổ chức hiện có, ghi chú văn bản xác nhận ngoài hệ thống
+  - [X] Gỡ thông tin hiển thị vi phạm (tên hiển thị, logo, mô tả): lý do bắt buộc
 
 ---
 
 ## TASK 14 - SCREEN NGƯỜI DÙNG
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tìm theo email, tên
-  - [ ] Tab: Hoạt động, Đã khóa
-  - [ ] Cột: tên, email, phương thức đăng nhập, tổ chức và vai trò (nếu có), ngày tạo, trạng thái
-  - [ ] Xem nhanh bằng drawer
-- [ ] **2. Chi tiết người dùng**
+  - [X] Tìm theo email, tên
+  - [X] Tab: Hoạt động, Đã khóa
+  - [X] Cột: tên, email, phương thức đăng nhập, tổ chức và vai trò (nếu có), ngày tạo, trạng thái
+  - [X] Xem nhanh bằng drawer
+- [X] **2. Chi tiết người dùng**
 
-  - [ ] Hồ sơ cơ bản, tư cách thành viên tổ chức
-  - [ ] Số đơn hàng, số vé hợp lệ (chỉ xem, không sửa vé hay đơn)
-  - [ ] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
-- [ ] **3. Khóa và mở tài khoản**
+  - [X] Hồ sơ cơ bản, tư cách thành viên tổ chức
+  - [X] Số đơn hàng, số vé hợp lệ (chỉ xem, không sửa vé hay đơn)
+  - [X] Lịch sử khóa và mở kèm lý do; nhật ký thao tác
+- [X] **3. Khóa và mở tài khoản**
 
-  - [ ] Khóa: lý do bắt buộc, hệ quả "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực."
-  - [ ] Tài khoản là Người đại diện: cảnh báo và gợi ý tạm khóa tổ chức hoặc chỉ định lại Người đại diện, kèm liên kết
-  - [ ] Mở khóa: lý do bắt buộc
-  - [ ] Không có thao tác khóa với tài khoản Quản lý nền tảng
+  - [X] Khóa: lý do bắt buộc, hệ quả "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực."
+  - [X] Tài khoản là Người đại diện: cảnh báo và gợi ý tạm khóa tổ chức hoặc chỉ định lại Người đại diện, kèm liên kết
+  - [X] Mở khóa: lý do bắt buộc
+  - [X] Không có thao tác khóa với tài khoản Quản lý nền tảng
 
 ---
 
 ## TASK 15 - SCREEN DANH MỤC
 
-- [ ] **1. Danh sách có thứ tự**
+- [X] **1. Danh sách có thứ tự**
 
-  - [ ] Cột: tên tiếng Việt, tên tiếng Anh, slug, số sự kiện, bật/tắt
-  - [ ] Sắp xếp bằng nút Lên / Xuống; kéo thả là phương án phụ (đề xuất)
-- [ ] **2. Tạo và sửa**
+  - [X] Cột: tên tiếng Việt, tên tiếng Anh, slug, số sự kiện, bật/tắt
+  - [X] Sắp xếp bằng nút Lên / Xuống; kéo thả là phương án phụ (đề xuất)
+- [X] **2. Tạo và sửa**
 
-  - [ ] Tên vi, tên en bắt buộc; slug tự sinh, sửa được, kiểm tra trùng
-  - [ ] Tắt danh mục: nêu số sự kiện đang thuộc danh mục và hệ quả trên trang người mua
+  - [X] Tên vi, tên en bắt buộc; slug tự sinh, sửa được, kiểm tra trùng
+  - [X] Tắt danh mục: nêu số sự kiện đang thuộc danh mục và hệ quả trên trang người mua
 
 ---
 
 ## TASK 16 - SCREEN SỰ KIỆN NỔI BẬT
 
-- [ ] **1. Danh sách đang ghim**
+- [X] **1. Danh sách đang ghim**
 
-  - [ ] Banner nhỏ 16:9 rộng 96px, tên sự kiện, ban tổ chức, suất gần nhất, trạng thái bán hiện tại
-  - [ ] Cảnh báo sự kiện đã hủy, đã kết thúc, tạm dừng bán hoặc hết vé đang được ghim
-  - [ ] Sắp thứ tự bằng nút Lên / Xuống; gỡ khỏi nổi bật
-- [ ] **2. Thêm sự kiện**
+  - [X] Banner nhỏ 16:9 rộng 96px, tên sự kiện, ban tổ chức, suất gần nhất, trạng thái bán hiện tại
+  - [X] Cảnh báo sự kiện đã hủy, đã kết thúc, tạm dừng bán hoặc hết vé đang được ghim
+  - [X] Sắp thứ tự bằng nút Lên / Xuống; gỡ khỏi nổi bật
+- [X] **2. Thêm sự kiện**
 
-  - [ ] Tìm sự kiện đã duyệt theo tên hoặc mã; không chọn được sự kiện đã hủy hoặc đã kết thúc
-  - [ ] Thiếu banner hiển thị khung "Chưa có banner"
+  - [X] Tìm sự kiện đã duyệt theo tên hoặc mã; không chọn được sự kiện đã hủy hoặc đã kết thúc
+  - [X] Thiếu banner hiển thị khung "Chưa có banner"
 
 ---
 
 ## TASK 17 - SCREEN MÃ GIẢM GIÁ SÀN
 
-- [ ] **1. Danh sách**
+- [X] **1. Danh sách**
 
-  - [ ] Tab: Hoạt động, Tạm dừng, Hết lượt, Hết hạn, Nháp
-  - [ ] Cột: mã, loại giảm, mức giảm và mức trần, phạm vi, đã dùng trên tổng lượt, hiệu lực, trạng thái
-- [ ] **2. Tạo và sửa mã**
+  - [X] Tab: Hoạt động, Tạm dừng, Hết lượt, Hết hạn, Nháp
+  - [X] Cột: mã, loại giảm, mức giảm và mức trần, phạm vi, đã dùng trên tổng lượt, hiệu lực, trạng thái
+- [X] **2. Tạo và sửa mã**
 
-  - [ ] Ghi rõ "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết"
-  - [ ] Mã (duy nhất), loại giảm (phần trăm hoặc số tiền cố định), mức giảm; mức giảm tối đa bắt buộc khi giảm theo phần trăm
-  - [ ] Phạm vi: toàn sàn, theo danh mục hoặc theo sự kiện
-  - [ ] Thời gian hiệu lực, tổng lượt dùng, lượt dùng mỗi tài khoản (mặc định 1), giá trị đơn hàng tối thiểu
-  - [ ] Validate: mã trùng, ngày kết thúc trước ngày bắt đầu, mức giảm không hợp lệ
-- [ ] **3. Chi tiết và thao tác**
+  - [X] Ghi rõ "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết"
+  - [X] Mã (duy nhất), loại giảm (phần trăm hoặc số tiền cố định), mức giảm; mức giảm tối đa bắt buộc khi giảm theo phần trăm
+  - [X] Phạm vi: toàn sàn, theo danh mục hoặc theo sự kiện
+  - [X] Thời gian hiệu lực, tổng lượt dùng, lượt dùng mỗi tài khoản (mặc định 1), giá trị đơn hàng tối thiểu
+  - [X] Validate: mã trùng, ngày kết thúc trước ngày bắt đầu, mức giảm không hợp lệ
+- [X] **3. Chi tiết và thao tác**
 
-  - [ ] Tạm dừng và mở lại; nêu số lượt đã dùng
-  - [ ] Lịch sử sử dụng: đơn hàng, sự kiện, số tiền giảm, thời điểm
-  - [ ] Tổng ngân sách đã chi cho mã (đề xuất)
+  - [X] Tạm dừng và mở lại; nêu số lượt đã dùng
+  - [X] Lịch sử sử dụng: đơn hàng, sự kiện, số tiền giảm, thời điểm
+  - [X] Tổng ngân sách đã chi cho mã (đề xuất)
 
 ---
 

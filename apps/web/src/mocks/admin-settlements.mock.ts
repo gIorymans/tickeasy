@@ -504,6 +504,11 @@ export function resetMockSettlements() {
   settlementsStore = [...INITIAL_SETTLEMENTS];
 }
 
+/** Settlements of one organization, for the organization detail page (TASK 13). */
+export function mockSettlementsOfOrganization(organizationId: string): SettlementRowDto[] {
+  return settlementsStore.filter((row) => row.organizer_id === organizationId);
+}
+
 export const MOCK_SETTLEMENT_ORGANIZERS = Array.from(
   new Map(INITIAL_SETTLEMENTS.map((s) => [s.organizer_id, { id: s.organizer_id, name: s.organizer_name }])).values()
 );

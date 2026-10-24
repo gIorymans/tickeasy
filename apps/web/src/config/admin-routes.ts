@@ -93,3 +93,15 @@ export function adminDebtPath(debtId: string): string {
   return `${ADMIN_ROUTES.debts}/${encodeURIComponent(debtId)}`;
 }
 
+/** @param promotionId booking `vouchers` id (TASK 17) */
+export function adminPromotionPath(promotionId: string): string {
+  return `${ADMIN_ROUTES.promotions}/${encodeURIComponent(promotionId)}`;
+}
+
+/** Edit form of a platform voucher (TASK 17). */
+export function adminPromotionEditPath(promotionId: string): string {
+  return `${adminPromotionPath(promotionId)}/edit`;
+}
+
+/** Create form of a platform voucher (TASK 17). */
+export const ADMIN_PROMOTION_NEW_PATH = `${ADMIN_ROUTES.promotions}/new`;

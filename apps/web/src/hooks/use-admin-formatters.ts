@@ -37,9 +37,13 @@ export function useAdminFormatters() {
     return `${fraction > 0 ? "+" : ADMIN_MINUS_SIGN}${text}`;
   };
 
+  /** Fee rate from basis points: 450 → "4,5%". */
+  const formatFeeRate = (basisPoints: number): string =>
+    format.number(basisPoints / 10_000, { style: "percent", maximumFractionDigits: 2 });
+
   /** Table date and time with the year, in the venue time zone. @param isoUtc UTC ISO 8601 */
   const formatDateTime = (isoUtc: string): string =>
     formatDate(new TZDate(isoUtc, EVENT_TIME_ZONE), pattern);
 
-  return { formatCount, formatMoney, formatPercentChange, formatDateTime };
+  return { formatCount, formatMoney, formatPercentChange, formatFeeRate, formatDateTime };
 }
