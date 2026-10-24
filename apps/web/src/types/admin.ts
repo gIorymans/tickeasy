@@ -146,6 +146,185 @@ export type SettlementStatus =
   | "PAID"
   | "CANCELLED";
 
+export type SettlementSortKey =
+  | "payoutDueAt"
+  | "dMilestone"
+  | "netRevenue"
+  | "debtAmount"
+  | "eventName"
+  | "organizerName";
+
+export interface SettlementRowDto {
+  id: string;
+  settlement_number: string;
+  event_id: string;
+  event_name: string;
+  organizer_id: string;
+  organizer_name: string;
+  d_milestone: number;
+  d_milestone_label: string;
+  payout_due_at: string;
+  gross_revenue: number;
+  net_revenue: number;
+  debt_amount: number;
+  status: SettlementStatus;
+  hold_reason?: string | null;
+  paid_amount?: number;
+  payout_amount?: number;
+  has_pending_bank_change?: boolean;
+  bank_account_info?: {
+    bank_name: string;
+    account_number: string;
+    account_holder: string;
+  };
+  created_at: string;
+}
+
+export interface SettlementListMeta {
+  total: number;
+  counts_by_status: Record<SettlementStatus, number>;
+  near_payout_due_count: number;
+}
+
+/** Detail item for ticket class breakdown in settlement (TASK 11). */
+export interface SettlementTicketClassBreakdownDto {
+  id: string;
+  name: string;
+  zone_name?: string | null;
+  quantity_sold: number;
+  unit_price: number;
+  total_amount: number;
+}
+
+/** Accounting ledger breakdown lines for settlement (TASK 11). */
+export interface SettlementLedgerDto {
+  gross_revenue: number;
+  /** Organizer-funded discount (subtracted, negative). */
+  organizer_discount: number;
+  /** Platform-funded discount subsidy (added back to organizer). */
+  platform_discount_subsidy: number;
+  /** Platform fee (subtracted). */
+  platform_fee: number;
+  platform_fee_percent?: number;
+  /** Payment gateway fee for collection and refunds (subtracted). */
+  payment_gateway_fee: number;
+  /** Amount refunded to buyers (subtracted). */
+  refund_amount_to_buyers: number;
+  /** Organizer share from non-refundable portion of cancelled/refunded tickets (added). */
+  organizer_refund_share: number;
+  /** Debt from event cancellation (subtracted if any). */
+  event_cancellation_debt: number;
+  /** Manual adjustments from dispute or reconciliation (can be positive or negative). */
+  adjustments: number;
+  adjustment_reason?: string | null;
+  /** Final net revenue payable to organizer. */
+  net_revenue: number;
+}
+
+/** Record of one payout disbursement to organizer bank account (TASK 11). */
+export interface SettlementPayoutRecordDto {
+  id: string;
+  amount: number;
+  recipient_account: {
+    bank_name: string;
+    account_number: string;
+    account_holder: string;
+  };
+  reference_code: string;
+  transferred_at: string;
+  created_by: { account_id: string; name: string };
+  document_url?: string | null;
+  note?: string | null;
+}
+
+/** Full settlement detail payload (TASK 11). */
+export interface SettlementDetailDto extends SettlementRowDto {
+  ledger: SettlementLedgerDto;
+  ticket_classes: SettlementTicketClassBreakdownDto[];
+  pending_bank_change_id?: string | null;
+  payouts: SettlementPayoutRecordDto[];
+  accountant_notes?: string | null;
+  accountant_notes_updated_at?: string | null;
+  accountant_notes_updated_by?: { account_id: string; name: string } | null;
+  held_at?: string | null;
+  held_by?: { account_id: string; name: string } | null;
+  approved_at?: string | null;
+  approved_by?: { account_id: string; name: string } | null;
+}
+
+/** Debt status for organizer receivables (TASK 12). */
+export type DebtStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+
+/** Reason for debt incurred (e.g. refund gateway fee compensation on cancellation, adjustments, etc.) (TASK 12). */
+export type DebtReasonType = "EVENT_CANCELLATION" | "ADJUSTMENT" | "OTHER";
+
+export type DebtReason = DebtReasonType;
+
+/** Sortable column keys in debt list (TASK 12). */
+export type DebtSortKey =
+  | "createdAt"
+  | "incurredAt"
+  | "amount"
+  | "paidAmount"
+  | "remainingAmount"
+  | "organizerName"
+  | "eventName";
+
+/** Record of one repayment made by the organizer against a debt (TASK 12). */
+export interface DebtPaymentRecordDto {
+  id: string;
+  debt_id: string;
+  installment_no?: number;
+  amount: number;
+  reference_code: string;
+  paid_at: string;
+  transferred_at?: string;
+  recorded_by: { account_id: string; name: string };
+  note?: string | null;
+  document_url?: string | null;
+  created_at: string;
+}
+
+/** One row in the debts table (TASK 12). */
+export interface DebtRowDto {
+  id: string;
+  debt_code: string;
+  organizer_id: string;
+  organizer_name: string;
+  event_id: string;
+  event_name: string;
+  settlement_id?: string | null;
+  settlement_number?: string | null;
+  reason_type: DebtReasonType;
+  reason_detail?: string | null;
+  amount: number;
+  original_amount?: number;
+  paid_amount: number;
+  remaining_amount: number;
+  status: DebtStatus;
+  incurred_at: string;
+  created_at: string;
+}
+
+/** Debt detail with payment records and links (TASK 12). */
+export interface DebtDetailDto extends DebtRowDto {
+  payments: DebtPaymentRecordDto[];
+  cancellation_note?: string | null;
+  cancelled_at?: string | null;
+  cancelled_by?: { account_id: string; name: string } | null;
+}
+
+/** List response metadata with counts and total uncollected debt (TASK 12). */
+export interface DebtListMeta {
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+  counts_by_status: Record<DebtStatus, number>;
+  total_uncollected_amount: number;
+}
+
+
 export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
 
 export interface OrganizerApplicationRowDto {

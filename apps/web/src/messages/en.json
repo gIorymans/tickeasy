@@ -795,7 +795,9 @@
     "dashboard": "Overview",
     "userDetail": "User details",
     "organizationDetail": "Organization details",
-    "legalChangeReview": "Review Legal Change"
+    "legalChangeReview": "Review Legal Change",
+    "settlementDetail": "Settlement Details",
+    "debtDetail": "Debt Details"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -1061,6 +1063,12 @@
       "CHANGE_SUBMITTED": "Important change pending",
       "APPROVED": "Approved",
       "REJECTED": "Rejected"
+    },
+    "debt": {
+      "UNPAID": "Unpaid",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
     }
   },
   "Register": {

@@ -82,3 +82,14 @@ export function adminEventReviewPath(eventId: string): string {
 export function adminLegalChangePath(changeId: string): string {
   return `${ADMIN_ROUTES.legalChanges}/${encodeURIComponent(changeId)}`;
 }
+
+/** @param settlementId analytics `settlements` id */
+export function adminSettlementPath(settlementId: string): string {
+  return `${ADMIN_ROUTES.settlements}/${encodeURIComponent(settlementId)}`;
+}
+
+/** @param debtId debt id (TASK 12) */
+export function adminDebtPath(debtId: string): string {
+  return `${ADMIN_ROUTES.debts}/${encodeURIComponent(debtId)}`;
+}
+
