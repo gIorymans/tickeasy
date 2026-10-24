@@ -12,13 +12,14 @@ import { ApprovedEventEditScreen } from "../event-edit/approved-event-edit-scree
 import { PromotionsScreen } from "../promotions/promotions-screen";
 import { AttendeesScreen } from "../attendees/attendees-screen";
 import { BroadcastsScreen } from "../broadcasts/broadcasts-screen";
+import { StaffScreen } from "../staff/staff-screen";
+import { SettlementDetailScreen } from "../settlements/settlement-detail-screen";
 
 /**
  * Content area of one event tab; unfinished tab screens are explicitly identified.
  * The settlement tab is refused to event managers and hidden until a settlement exists.
  */
 export function EventTabPanel({ tab }: { tab: EventTabKey }) {
-  const t = useTranslations("EventProfile");
   const tAccess = useTranslations("OrgAccess");
   const event = useProfileEvent();
   const { can } = useOrgWorkspace();
@@ -35,5 +36,7 @@ export function EventTabPanel({ tab }: { tab: EventTabKey }) {
   if (tab === "attendees") return <AttendeesScreen />;
   if (tab === "notifications") return <BroadcastsScreen />;
   if (tab === "info" || tab === "sessions" || tab === "ticketClasses") return <ApprovedEventEditScreen section={tab} />;
-  return <OrgPendingPanel title={t(`tabs.${tab}`)} headingLevel="h2" />;
+  if (tab === "staff") return <StaffScreen eventId={event.id} />;
+  if (tab === "settlement") return <SettlementDetailScreen reference={{ eventId: event.id }} />;
+  return <OrgPendingPanel title={String(tab)} headingLevel="h2" />;
 }

@@ -10,6 +10,11 @@ export const ORG_ROUTES = {
   eventEditor: "/org/event-editor",
 } as const;
 
+/** Standalone statement route, also linked from the organization settlement ledger. */
+export function orgSettlementPath(settlementId: string): string {
+  return `${ORG_ROUTES.settlements}/${encodeURIComponent(settlementId)}`;
+}
+
 /** Tabs of one event profile, in display order (ORGANIZATION_DESIGN.md Layout). */
 export const EVENT_TAB_KEYS = [
   "overview",

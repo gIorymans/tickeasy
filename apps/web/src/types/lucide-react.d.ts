@@ -1,0 +1,60 @@
+declare module "lucide-react" {
+  import type { ComponentType, SVGProps } from "react";
+
+  export type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & {
+    size?: number | string;
+    strokeWidth?: number | string;
+  }>;
+
+  export const ArrowDown: LucideIcon;
+  export const ArrowLeft: LucideIcon;
+  export const ArrowRight: LucideIcon;
+  export const ArrowUp: LucideIcon;
+  export const ArrowUpRight: LucideIcon;
+  export const Bell: LucideIcon;
+  export const CalendarPlus: LucideIcon;
+  export const Check: LucideIcon;
+  export const ChevronDown: LucideIcon;
+  export const ChevronLeft: LucideIcon;
+  export const ChevronRight: LucideIcon;
+  export const ChevronUp: LucideIcon;
+  export const CircleAlert: LucideIcon;
+  export const Copy: LucideIcon;
+  export const Compass: LucideIcon;
+  export const Download: LucideIcon;
+  export const Eye: LucideIcon;
+  export const EyeOff: LucideIcon;
+  export const FileText: LucideIcon;
+  export const Grid2X2: LucideIcon;
+  export const Languages: LucideIcon;
+  export const ListChecks: LucideIcon;
+  export const Mail: LucideIcon;
+  export const MailPlus: LucideIcon;
+  export const MapPin: LucideIcon;
+  export const Maximize: LucideIcon;
+  export const Menu: LucideIcon;
+  export const Minus: LucideIcon;
+  export const MoreHorizontal: LucideIcon;
+  export const Navigation: LucideIcon;
+  export const Pencil: LucideIcon;
+  export const Phone: LucideIcon;
+  export const Plus: LucideIcon;
+  export const Redo2: LucideIcon;
+  export const RotateCw: LucideIcon;
+  export const Search: LucideIcon;
+  export const Share2: LucideIcon;
+  export const ShieldCheck: LucideIcon;
+  export const SlidersHorizontal: LucideIcon;
+  export const SquareMousePointer: LucideIcon;
+  export const Ticket: LucideIcon;
+  export const Trash2: LucideIcon;
+  export const TriangleAlert: LucideIcon;
+  export const Undo2: LucideIcon;
+  export const Upload: LucideIcon;
+  export const Wifi: LucideIcon;
+  export const WifiOff: LucideIcon;
+  export const X: LucideIcon;
+  export const ZoomIn: LucideIcon;
+  export const ZoomOut: LucideIcon;
+  export const UserRound: LucideIcon;
+}
