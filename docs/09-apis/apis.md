@@ -19,6 +19,9 @@
 - Priority 4: vé, check-in, hủy đơn, hoàn tiền và thông báo.
 - Priority 5: báo cáo, quyết toán và công nợ.
 
+**1.3. Endpoint quan trọng**
+- Endpoint in đậm kèm `(!Important: ...)` có xử lý phức tạp: giao dịch, idempotent, Kafka, saga, Lua script, xử lý đồng thời hoặc tải cao. Ghi tối đa 3 xử lý chính.
+
 ---
 
 ## 2. Module: Identity - Xác thực (Priority 1)
@@ -26,7 +29,7 @@
 * POST api/v1/registrations
 * POST api/v1/email-verifications
 * POST api/v1/email-verifications/confirm
-* POST api/v1/sessions
+* **POST api/v1/sessions** (!Important: rate limit, Redis)
 * POST api/v1/sessions/current/refresh
 * DELETE api/v1/sessions/current
 * GET api/v1/oauth/google/authorization
@@ -40,7 +43,7 @@
 
 * GET api/v1/accounts/me
 * PATCH api/v1/accounts/me
-* DELETE api/v1/accounts/me
+* **DELETE api/v1/accounts/me** (!Important: transaction, outbox, Kafka)
 * GET api/v1/accounts/me/profile
 * PATCH api/v1/accounts/me/profile
 * PUT api/v1/accounts/me/avatar
@@ -118,9 +121,9 @@
 
 ## 8. Module: Catalog - Khám phá sự kiện (Priority 2)
 
-* GET api/v1/events
-* GET api/v1/events/suggestions
-* GET api/v1/events/{slug}
+* **GET api/v1/events** (!Important: tải cao, Elasticsearch, Redis cache)
+* **GET api/v1/events/suggestions** (!Important: tải cao, Elasticsearch)
+* **GET api/v1/events/{slug}** (!Important: tải cao, Redis cache)
 
 ---
 
@@ -179,8 +182,8 @@
 * POST api/v1/organizations/current/events/{eventId}/change-requests
 
 **10.6. Tạm dừng bán**
-* POST api/v1/organizations/current/events/{eventId}/sales-pause
-* DELETE api/v1/organizations/current/events/{eventId}/sales-pause
+* **POST api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
+* **DELETE api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
 
 ---
 
@@ -199,18 +202,18 @@
 **12.1. Hồ sơ ban tổ chức**
 * GET api/v1/admin/organizer-applications
 * GET api/v1/admin/organizer-applications/{applicationId}
-* POST api/v1/admin/organizer-applications/{applicationId}/claim
+* **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
 * POST api/v1/admin/organizer-applications/{applicationId}/release
-* POST api/v1/admin/organizer-applications/{applicationId}/approve
+* **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
 * POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
 * POST api/v1/admin/organizer-applications/{applicationId}/rejections
 
 **12.2. Thay đổi pháp lý và tài khoản nhận tiền**
 * GET api/v1/admin/organization-change-requests
 * GET api/v1/admin/organization-change-requests/{changeRequestId}
-* POST api/v1/admin/organization-change-requests/{changeRequestId}/claim
+* **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
 * POST api/v1/admin/organization-change-requests/{changeRequestId}/release
-* POST api/v1/admin/organization-change-requests/{changeRequestId}/approve
+* **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
 * POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
 * POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
 
@@ -222,7 +225,7 @@
 * GET api/v1/admin/organizations
 * GET api/v1/admin/organizations/{organizationId}
 * GET api/v1/admin/organizations/{organizationId}/members
-* POST api/v1/admin/organizations/{organizationId}/suspend
+* **POST api/v1/admin/organizations/{organizationId}/suspend** (!Important: saga, Kafka, outbox)
 * POST api/v1/admin/organizations/{organizationId}/reactivate
 * PUT api/v1/admin/organizations/{organizationId}/representative
 * POST api/v1/admin/organizations/{organizationId}/content-removals
@@ -230,7 +233,7 @@
 **13.2. Người dùng**
 * GET api/v1/admin/accounts
 * GET api/v1/admin/accounts/{accountId}
-* POST api/v1/admin/accounts/{accountId}/lock
+* **POST api/v1/admin/accounts/{accountId}/lock** (!Important: Kafka, outbox, Redis)
 * POST api/v1/admin/accounts/{accountId}/unlock
 
 ---
@@ -240,17 +243,17 @@
 **14.1. Sự kiện mới**
 * GET api/v1/admin/event-submissions
 * GET api/v1/admin/event-submissions/{submissionId}
-* POST api/v1/admin/event-submissions/{submissionId}/claim
+* **POST api/v1/admin/event-submissions/{submissionId}/claim** (!Important: optimistic lock, concurrency)
 * POST api/v1/admin/event-submissions/{submissionId}/release
-* POST api/v1/admin/event-submissions/{submissionId}/approve
+* **POST api/v1/admin/event-submissions/{submissionId}/approve** (!Important: transaction, outbox, Kafka)
 * POST api/v1/admin/event-submissions/{submissionId}/rejections
 
 **14.2. Thay đổi quan trọng**
 * GET api/v1/admin/event-change-requests
 * GET api/v1/admin/event-change-requests/{changeRequestId}
-* POST api/v1/admin/event-change-requests/{changeRequestId}/claim
+* **POST api/v1/admin/event-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
 * POST api/v1/admin/event-change-requests/{changeRequestId}/release
-* POST api/v1/admin/event-change-requests/{changeRequestId}/approve
+* **POST api/v1/admin/event-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
 * POST api/v1/admin/event-change-requests/{changeRequestId}/rejections
 
 **14.3. Tra cứu và gỡ nội dung vi phạm**
@@ -291,24 +294,24 @@
 
 ## 16. Module: Gateway - Phòng chờ ảo (Priority 3)
 
-* POST api/v1/waiting-room-entries
-* GET api/v1/waiting-room-entries/{entryId}
-* GET api/v1/waiting-room-entries/{entryId}/events
+* **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
+* **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
+* **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
 * POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
-* POST api/v1/internal/waiting-room/trigger
+* **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
 
 ---
 
 ## 17. Module: Booking - Giữ chỗ và thông tin đặt vé (Priority 3)
 
-* GET api/v1/event-sessions/{sessionId}/booking-context
-* GET api/v1/event-sessions/{sessionId}/seats
-* POST api/v1/reservations
+* **GET api/v1/event-sessions/{sessionId}/booking-context** (!Important: tải cao, Redis cache)
+* **GET api/v1/event-sessions/{sessionId}/seats** (!Important: tải cao, Redis, realtime)
+* **POST api/v1/reservations** (!Important: Lua script, Redis, concurrency)
 * GET api/v1/reservations/{reservationId}
-* DELETE api/v1/reservations/{reservationId}
+* **DELETE api/v1/reservations/{reservationId}** (!Important: Lua script, Redis, idempotent)
 * GET api/v1/reservations/{reservationId}/checkout
 * PUT api/v1/reservations/{reservationId}/recipient
-* PUT api/v1/reservations/{reservationId}/voucher
+* **PUT api/v1/reservations/{reservationId}/voucher** (!Important: concurrency, Redis)
 * DELETE api/v1/reservations/{reservationId}/voucher
 
 ---
@@ -336,7 +339,7 @@
 
 ## 19. Module: Booking - Đơn hàng (Priority 3)
 
-* POST api/v1/orders
+* **POST api/v1/orders** (!Important: idempotency key, transaction, outbox)
 * GET api/v1/orders
 * GET api/v1/orders/{orderId}
 
@@ -345,8 +348,8 @@
 ## 20. Module: Payment - Thanh toán (Priority 3)
 
 * GET api/v1/payment-methods
-* POST api/v1/orders/{orderId}/payment-sessions
-* POST api/v1/payments/webhook/momo
+* **POST api/v1/orders/{orderId}/payment-sessions** (!Important: idempotency key, gRPC, MoMo)
+* **POST api/v1/payments/webhook/momo** (!Important: idempotent, saga, Kafka)
 
 ---
 
@@ -364,16 +367,16 @@
 * GET api/v1/accounts/me/checkin-events/{eventId}/sessions
 * GET api/v1/tickets
 * GET api/v1/tickets/search
-* POST api/v1/checkin-scans
-* POST api/v1/checkin-scan-batches
-* GET api/v1/event-sessions/{sessionId}/checkin-stats
+* **POST api/v1/checkin-scans** (!Important: idempotent, concurrency, Redis counter)
+* **POST api/v1/checkin-scan-batches** (!Important: idempotent, transaction, Kafka)
+* **GET api/v1/event-sessions/{sessionId}/checkin-stats** (!Important: realtime, Redis counter)
 
 ---
 
 ## 23. Module: Ticketing - Người tham dự (Priority 4)
 
 * GET api/v1/organizations/current/events/{eventId}/attendees
-* POST api/v1/organizations/current/events/{eventId}/attendee-exports
+* **POST api/v1/organizations/current/events/{eventId}/attendee-exports** (!Important: async job, MinIO)
 * GET api/v1/organizations/current/events/{eventId}/attendee-exports/{exportId}
 
 ---
@@ -381,7 +384,7 @@
 ## 24. Module: Booking - Hủy đơn của người mua (Priority 4)
 
 * GET api/v1/orders/{orderId}/cancellation-quote
-* POST api/v1/orders/{orderId}/cancellations
+* **POST api/v1/orders/{orderId}/cancellations** (!Important: idempotency key, saga, Kafka)
 * GET api/v1/orders/{orderId}/cancellation
 
 ---
@@ -391,16 +394,16 @@
 **25.1. Ban tổ chức**
 * GET api/v1/organizations/current/events/{eventId}/refund-impact
 * GET api/v1/organizations/current/events/{eventId}/refund-requests
-* POST api/v1/organizations/current/events/{eventId}/refund-requests
+* **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)
 * GET api/v1/organizations/current/events/{eventId}/refund-requests/{refundRequestId}
 
 **25.2. Admin**
 * GET api/v1/admin/refund-requests
 * GET api/v1/admin/refund-requests/{refundRequestId}
-* POST api/v1/admin/refund-requests/{refundRequestId}/approve
+* **POST api/v1/admin/refund-requests/{refundRequestId}/approve** (!Important: saga, Kafka, outbox)
 * POST api/v1/admin/refund-requests/{refundRequestId}/rejections
 * GET api/v1/admin/refund-batches/{refundBatchId}
-* POST api/v1/admin/refund-batches/{refundBatchId}/items/{itemId}/retry
+* **POST api/v1/admin/refund-batches/{refundBatchId}/items/{itemId}/retry** (!Important: idempotency key, saga, Kafka)
 
 ---
 
@@ -410,11 +413,11 @@
 * GET api/v1/notifications
 * PATCH api/v1/notifications
 * PATCH api/v1/notifications/{notificationId}
-* POST api/v1/orders/{orderId}/ticket-emails
+* **POST api/v1/orders/{orderId}/ticket-emails** (!Important: Kafka, rate limit)
 
 **26.2. Thông báo cho người có vé**
 * GET api/v1/organizations/current/events/{eventId}/broadcasts
-* POST api/v1/organizations/current/events/{eventId}/broadcasts
+* **POST api/v1/organizations/current/events/{eventId}/broadcasts** (!Important: Kafka, async batch, scheduling)
 * GET api/v1/organizations/current/events/{eventId}/broadcasts/audience
 * DELETE api/v1/organizations/current/events/{eventId}/broadcasts/{broadcastId}
 
@@ -447,10 +450,10 @@
 **28.2. Admin - Quyết toán**
 * GET api/v1/admin/settlements
 * GET api/v1/admin/settlements/{settlementId}
-* POST api/v1/admin/settlements/{settlementId}/approve
-* POST api/v1/admin/settlements/{settlementId}/holds
+* **POST api/v1/admin/settlements/{settlementId}/approve** (!Important: transaction, gRPC)
+* **POST api/v1/admin/settlements/{settlementId}/holds** (!Important: transaction, lock)
 * DELETE api/v1/admin/settlements/{settlementId}/holds/{holdId}
-* POST api/v1/admin/settlements/{settlementId}/payouts
+* **POST api/v1/admin/settlements/{settlementId}/payouts** (!Important: transaction, lock, Kafka)
 * POST api/v1/admin/settlements/{settlementId}/notes
 * POST api/v1/admin/settlement-exports
 
@@ -458,7 +461,7 @@
 * GET api/v1/admin/debts
 * GET api/v1/admin/debts/{debtId}
 * POST api/v1/admin/debts/{debtId}/payments
-* POST api/v1/admin/debt-payments/{paymentId}/verify
+* **POST api/v1/admin/debt-payments/{paymentId}/verify** (!Important: transaction, Kafka)
 * POST api/v1/admin/debt-payments/{paymentId}/rejections
 
 ---
