@@ -367,18 +367,18 @@
 
 ## TASK 17 - SCREEN QUYẾT TOÁN (CHỈ QUẢN LÝ TỔ CHỨC)
 
-- [ ] **1. Danh sách kỳ quyết toán**
-  - [ ] Bảng theo sự kiện: ngày kết thúc suất cuối, doanh thu gộp, doanh thu ròng, trạng thái (đang lập, đã chốt, tạm giữ, đã chi một phần, đã chi)
-  - [ ] Dòng tổng công nợ chưa trả nếu có
+- [x] **1. Danh sách kỳ quyết toán**
+  - [x] Bảng theo sự kiện: ngày kết thúc suất cuối, doanh thu gộp, doanh thu ròng, trạng thái (đang lập, đã chốt, tạm giữ, đã chi một phần, đã chi)
+  - [x] Dòng tổng công nợ chưa trả nếu có
 
-- [ ] **2. Bản kê một kỳ**
-  - [ ] Đầu trang: tên sự kiện, trạng thái, các mốc D, lập quyết toán, hạn giải ngân
-  - [ ] Khoản mục thứ tự cố định: Doanh thu bán vé theo hạng, Giảm giá do BTC tài trợ, Phí nền tảng (kèm tỷ lệ), Phí cổng thanh toán, Hoàn tiền cho người mua, Phần BTC được hưởng từ vé hoàn, Điều chỉnh
-  - [ ] Dòng tổng "Doanh thu ròng của BTC" và công thức bằng chữ ngay dưới
-  - [ ] Dòng chú thích giảm giá do Tickeasy tài trợ không trừ vào doanh thu BTC
-  - [ ] Lịch sử giải ngân: ngày, số tiền, tài khoản nhận đã che, mã tham chiếu
-  - [ ] Vùng công nợ riêng: lý do, số tiền, trạng thái, đã trả, còn lại
-  - [ ] Nút "Tải bản kê" (PDF hoặc CSV); trang giới hạn 960px
+- [x] **2. Bản kê một kỳ**
+  - [x] Đầu trang: tên sự kiện, trạng thái, các mốc D, lập quyết toán, hạn giải ngân
+  - [x] Khoản mục thứ tự cố định: Doanh thu bán vé theo hạng, Giảm giá do BTC tài trợ, Phí nền tảng (kèm tỷ lệ), Phí cổng thanh toán, Hoàn tiền cho người mua, Phần BTC được hưởng từ vé hoàn, Điều chỉnh
+  - [x] Dòng tổng "Doanh thu ròng của BTC" và công thức bằng chữ ngay dưới
+  - [x] Dòng chú thích giảm giá do Tickeasy tài trợ không trừ vào doanh thu BTC
+  - [x] Lịch sử giải ngân: ngày, số tiền, tài khoản nhận đã che, mã tham chiếu
+  - [x] Vùng công nợ riêng: lý do, số tiền, trạng thái, đã trả, còn lại
+  - [x] Nút "Tải bản kê" (PDF hoặc CSV); trang giới hạn 960px
 
 ---
 

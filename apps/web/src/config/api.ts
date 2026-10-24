@@ -84,6 +84,8 @@ export const API_PATHS = {
    */
   currentMembership: "/api/v1/memberships/current",
   orgEvents: "/api/v1/organizations/current/events",
+  /** Analytics statement projection; mocked until the Gateway REST contract is available. */
+  orgSettlements: "/api/v1/organizations/current/settlements",
   /**
    * Organizer registration (business rules 3.1-3.4). Not yet specified in docs/03-architecture;
    * served by mocks until the gateway contract exists.
