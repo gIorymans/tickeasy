@@ -28,6 +28,10 @@ interface AdminConfirmDialogProps {
   consequences: ReactNode[];
   /** Reason catalog to choose from (e.g. rejection reasons); one must be chosen. */
   reasonOptions?: ConfirmReasonOption[];
+  /** Legend of the options when they are not a reason, e.g. "Người đại diện mới". */
+  reasonLabel?: string;
+  /** Error shown when no option is chosen; defaults to the reason catalog message. */
+  reasonRequiredMessage?: string;
   /** Free-text note; `required` when the business rule asks for a reason. */
   note?: { label: string; required: boolean };
   confirmLabel: string;
@@ -55,6 +59,8 @@ function ConfirmModal({
   title,
   consequences,
   reasonOptions,
+  reasonLabel,
+  reasonRequiredMessage,
   note,
   confirmLabel,
   pendingLabel,
@@ -136,7 +142,7 @@ function ConfirmModal({
               aria-describedby={showErrors && reasonMissing ? reasonErrorId : undefined}
               className="flex flex-col gap-admin-xs"
             >
-              <legend className="mb-admin-xs text-admin-label-md text-admin-ink-muted">{t("reasonLabel")}</legend>
+              <legend className="mb-admin-xs text-admin-label-md text-admin-ink-muted">{reasonLabel ?? t("reasonLabel")}</legend>
               {reasonOptions.map((option) => (
                 <label
                   key={option.id}
@@ -156,7 +162,7 @@ function ConfirmModal({
               ))}
               {showErrors && reasonMissing && (
                 <p id={reasonErrorId} className="text-admin-body-sm text-admin-danger">
-                  {t("reasonRequired")}
+                  {reasonRequiredMessage ?? t("reasonRequired")}
                 </p>
               )}
             </fieldset>

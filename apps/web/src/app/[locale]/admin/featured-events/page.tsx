@@ -1,11 +1,12 @@
-import { AdminPendingPage } from "@/components/admin/admin-page";
 import { buildAdminPageMetadata } from "@/components/admin/admin-page-metadata";
+import { FeaturedEventsPage } from "@/components/admin/featured-events/featured-events-page";
 import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildAdminPageMetadata("featuredEvents");
+export const instant = false;
 
-/** Built in TASK 16. */
+/** Screen Sự kiện nổi bật (TASK 16). */
 export default async function Page() {
   await resolvePageLocale();
-  return <AdminPendingPage pageKey="featuredEvents" />;
+  return <FeaturedEventsPage />;
 }

@@ -302,8 +302,9 @@ const AUDIT_LOGS = new Map<string, AuditEntryDto[]>();
 
 /** Starting history of a record; the supplement round appears only on resubmitted applications. */
 function seedAuditLog(recordId: string): AuditEntryDto[] {
-  // Debts seed their own history (creation, payments, cancellation) in admin-debts.mock.ts.
-  if (recordId.startsWith("debt-")) return [];
+  // Debts and organizations seed their own history in admin-debts.mock.ts and
+  // admin-organizations.mock.ts.
+  if (recordId.startsWith("debt-") || recordId.startsWith("org-")) return [];
   if (recordId.startsWith("stl-")) {
     return [
       {
@@ -342,6 +343,14 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
     },
     start,
   ];
+}
+
+/**
+ * Starts the audit log of a record with its own seeded history instead of the review default.
+ * Does nothing once the log exists, so entries added during the session are kept.
+ */
+export function seedMockAuditLog(recordId: string, entries: AuditEntryDto[]): void {
+  if (!AUDIT_LOGS.has(recordId)) AUDIT_LOGS.set(recordId, entries);
 }
 
 export function auditLogOf(recordId: string): AuditEntryDto[] {

@@ -1,4 +1,5 @@
 import type { AccountStatus } from "./account";
+import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
 
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
@@ -325,8 +326,6 @@ export interface DebtListMeta {
 }
 
 
-export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
-
 export interface OrganizerApplicationRowDto {
   id: string;
   legal_name: string;
@@ -640,4 +639,287 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   description_violation?: ContentViolationDto;
 }
 
+/** identity `organizations.status` (data model 3.2, business rule 3.6). */
+export type OrganizationStatus = "ACTIVE" | "SUSPENDED";
 
+/** identity `organizations.org_type`. */
+export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
+
+export type OrganizationSortKey = "legalName" | "onSaleEvents" | "unpaidDebt" | "createdAt";
+
+/** Sale state of one event of the organization, as read by the admin (TASK 13). */
+export type OrganizationEventState =
+  | "ON_SALE"
+  | "SALE_PAUSED"
+  | "PENDING_APPROVAL"
+  | "DRAFT"
+  | "COMPLETED"
+  | "CANCELLED";
+
+/** Public display field an admin may take down for a violation (business rule 3.5). */
+export type OrganizationDisplayField = "DISPLAY_NAME" | "LOGO" | "DESCRIPTION";
+
+export interface AdminActorDto {
+  account_id: string;
+  name: string;
+}
+
+export interface OrganizationRepresentativeDto extends AdminActorDto {
+  email: string;
+}
+
+/** One row of the organizations list (TASK 13.1). */
+export interface OrganizationRowDto {
+  id: string;
+  legal_name: string;
+  display_name: string;
+  /** Required for `BUSINESS`, may be null for `INDIVIDUAL`. */
+  tax_code: string | null;
+  org_type: OrganizationType;
+  representative: OrganizationRepresentativeDto;
+  on_sale_event_count: number;
+  /** Own platform fee in basis points; null means the platform-wide rate applies. */
+  fee_rate_bp: number | null;
+  /** Remaining amount of the organization's unpaid and partially paid debts. */
+  unpaid_debt_amount: number;
+  status: OrganizationStatus;
+  created_at: string;
+}
+
+export interface OrganizationListMeta {
+  total: number;
+  counts_by_status: Record<OrganizationStatus, number>;
+}
+
+export interface OrganizationMemberDto {
+  account_id: string;
+  name: string;
+  email: string;
+  role: OrgRoleCode;
+  is_representative: boolean;
+  joined_at: string;
+}
+
+export interface OrganizationEventDto {
+  id: string;
+  name: string;
+  state: OrganizationEventState;
+  /** Next upcoming show; null when none is scheduled. */
+  next_show_at: string | null;
+  /** True when sales stopped because the organization was suspended. */
+  paused_by_suspension: boolean;
+}
+
+/** Suspension or reactivation of the organization, with the mandatory reason. */
+export interface OrganizationStatusChangeDto {
+  id: string;
+  action: "SUSPEND" | "UNSUSPEND";
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Display content taken down by an admin, kept so the takedown can be traced. */
+export interface OrganizationDisplayRemovalDto {
+  id: string;
+  field: OrganizationDisplayField;
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+export interface OrganizationPayoutAccountDto {
+  bank_name: string;
+  account_number: string;
+  account_holder: string;
+}
+
+/** Full organization record for the detail page (TASK 13.2). */
+export interface OrganizationDetailDto extends OrganizationRowDto {
+  address: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  logo_url: string | null;
+  description: string | null;
+  payout_account: OrganizationPayoutAccountDto | null;
+  verified_at: string;
+  members: OrganizationMemberDto[];
+  events: OrganizationEventDto[];
+  settlements: SettlementRowDto[];
+  debts: DebtRowDto[];
+  fee_rate_note: string | null;
+  fee_rate_updated_at: string | null;
+  fee_rate_updated_by: AdminActorDto | null;
+  /** Platform-wide rate in basis points, shown next to the own rate. */
+  default_fee_rate_bp: number;
+  status_history: OrganizationStatusChangeDto[];
+  display_removals: OrganizationDisplayRemovalDto[];
+}
+
+/** How an account signs in: password (`password_hash`) and/or Google (`google_id`). */
+export type AccountSignInMethod = "PASSWORD" | "GOOGLE";
+
+export type UserSortKey = "name" | "createdAt";
+
+/** The account's membership in its one organization (business rule 4.1). */
+export interface UserMembershipDto {
+  organization_id: string;
+  organization_name: string;
+  organization_status: OrganizationStatus;
+  role: OrgRoleCode;
+  is_representative: boolean;
+  joined_at: string;
+  /** False while the account is locked: a locked account loses its membership rights. */
+  is_active: boolean;
+}
+
+/** One row of the users list (TASK 14.1). */
+export interface UserRowDto {
+  id: string;
+  email: string;
+  display_name: string | null;
+  full_name: string | null;
+  sign_in_methods: AccountSignInMethod[];
+  membership: UserMembershipDto | null;
+  /** Quản lý nền tảng accounts cannot be locked from this screen. */
+  is_platform_admin: boolean;
+  status: AccountStatus;
+  created_at: string;
+}
+
+export interface UserListMeta {
+  total: number;
+  counts_by_status: Record<AccountStatus, number>;
+}
+
+/** Lock or unlock of an account, with the mandatory reason (business rule 2.3). */
+export interface AccountStatusChangeDto {
+  id: string;
+  action: "LOCK" | "UNLOCK";
+  reason: string;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Full account record for the detail page (TASK 14.2); orders and tickets are counts only. */
+export interface UserDetailDto extends UserRowDto {
+  phone: string | null;
+  terms_accepted_at: string | null;
+  order_count: number;
+  valid_ticket_count: number;
+  status_history: AccountStatusChangeDto[];
+}
+
+/** One category of the ordered list (TASK 15), catalog `categories` plus its event count. */
+export interface AdminCategoryDto {
+  id: string;
+  slug: string;
+  name: { vi: string; en: string };
+  display_order: number;
+  is_active: boolean;
+  /** Events that belong to the category. */
+  event_count: number;
+}
+
+/** Create or edit payload of a category. */
+export interface AdminCategoryInput {
+  name_vi: string;
+  name_en: string;
+  slug: string;
+}
+
+/** Sale state of a featured event as the admin sees it: the buyer states plus "ended". */
+export type FeaturedEventState = "ON_SALE" | "SOLD_OUT" | "SALE_PAUSED" | "CANCELLED" | "ENDED";
+
+/** One event shown in the featured list or in the add-event search (TASK 16). */
+export interface FeaturedEventDto {
+  /** Catalog `events` ObjectId, used as the event code. */
+  id: string;
+  slug: string;
+  name: { vi: string; en: string };
+  /** Null when the event has no banner yet. */
+  banner_url: string | null;
+  organizer_name: string;
+  /** Nearest session that has not started; null when none is left. */
+  next_session_at: string | null;
+  state: FeaturedEventState;
+  is_featured: boolean;
+}
+
+/** Lifecycle of a voucher (business rule 3.3), derived from its stored fields. */
+export type PromotionStatus = "ACTIVE" | "PAUSED" | "EXHAUSTED" | "EXPIRED" | "DRAFT";
+
+/** booking `vouchers.discount_type`. */
+export type PromotionDiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
+
+/** Where a platform voucher applies: every event, some categories or some events. */
+export type PromotionScopeType = "ALL" | "CATEGORY" | "EVENT";
+
+export interface PromotionScopeTargetDto {
+  id: string;
+  name: { vi: string; en: string };
+  banner_url?: string;
+  category_name?: { vi: string; en: string };
+  city_name?: { vi: string; en: string };
+  venue_name?: { vi: string; en: string };
+  starts_at?: string | null;
+}
+
+/** One platform-funded voucher (TASK 17), booking `vouchers` with `sponsor_type = PLATFORM`. */
+export interface PromotionDto {
+  id: string;
+  code: string;
+  discount_type: PromotionDiscountType;
+  /** Percent (1-100) or VND, depending on the type. */
+  discount_value: number;
+  /** Cap in VND; required for a percentage discount, null for a fixed amount. */
+  max_discount: number | null;
+  scope_type: PromotionScopeType;
+  /** Categories or events of the scope; empty for `ALL`. */
+  scope_targets: PromotionScopeTargetDto[];
+  valid_from: string;
+  valid_until: string;
+  max_usage: number;
+  used_count: number;
+  per_account_limit: number;
+  min_order_value: number;
+  status: PromotionStatus;
+  /** Discount paid by Tickeasy on every use so far, VND. */
+  budget_spent: number;
+  created_at: string;
+}
+
+/** One order that used the voucher (booking `voucher_usages`). */
+export interface PromotionUsageDto {
+  id: string;
+  order_code: string;
+  event_name: { vi: string; en: string };
+  discount_amount: number;
+  used_at: string;
+}
+
+export interface PromotionDetailDto extends PromotionDto {
+  usages: PromotionUsageDto[];
+}
+
+export interface PromotionListMeta {
+  total: number;
+  counts_by_status: Record<PromotionStatus, number>;
+}
+
+export type PromotionSortKey = "code" | "validUntil" | "usage";
+
+/** Create or edit payload of a platform voucher (TASK 17.2). */
+export interface PromotionInput {
+  code: string;
+  discount_type: PromotionDiscountType;
+  discount_value: number | null;
+  max_discount: number | null;
+  scope_type: PromotionScopeType;
+  scope_target_ids: string[];
+  valid_from: string;
+  valid_until: string;
+  max_usage: number | null;
+  per_account_limit: number | null;
+  min_order_value: number | null;
+}

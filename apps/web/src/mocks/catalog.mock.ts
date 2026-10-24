@@ -35,7 +35,8 @@ export const CITIES: Record<"HCM" | "HN" | "DN" | "CT", CityDto> = {
   CT: { code: "CT", name: { vi: "Cần Thơ", en: "Can Tho" } },
 };
 
-const CATEGORIES: CategoryDto[] = [
+/** Shared with the admin categories mock (TASK 15), so a change there shows on buyer pages. */
+export const CATEGORIES: CategoryDto[] = [
   { id: "6710a1f0c2b1a3d4e5f60001", slug: "am-nhac", name: { vi: "Âm nhạc", en: "Music" }, display_order: 1, is_active: true },
   { id: "6710a1f0c2b1a3d4e5f60002", slug: "san-khau", name: { vi: "Sân khấu", en: "Theatre" }, display_order: 2, is_active: true },
   { id: "6710a1f0c2b1a3d4e5f60003", slug: "the-thao", name: { vi: "Thể thao", en: "Sports" }, display_order: 3, is_active: true },
@@ -250,6 +251,16 @@ const EVENTS: EventSummaryDto[] = [
 ];
 
 /** Summary of one mock event, so the detail mock stays consistent with the lists. */
+/** Events of one category, for the event count of the admin categories screen. */
+export function countMockEventsInCategory(slug: string): number {
+  return EVENTS.filter((event) => event.category.slug === slug).length;
+}
+
+/** Every event of the catalog mock, shared with the admin featured events mock (TASK 16). */
+export function listMockEventSummaries(): EventSummaryDto[] {
+  return EVENTS;
+}
+
 export function findMockEventSummary(slug: string): EventSummaryDto | undefined {
   return EVENTS.find((event) => event.slug === slug);
 }

@@ -6,11 +6,11 @@ import type {
   AdminSearchDto,
   AdminSearchEventDto,
   AdminSearchOrderDto,
-  AdminSearchOrganizationDto,
-  AdminSearchUserDto,
   PlatformStaffDto,
   QueueCountsDto,
 } from "@/types/admin";
+import { mockOrganizationSearchEntries } from "./admin-organizations.mock";
+import { mockUserSearchEntries } from "./admin-users.mock";
 import { readMockCookie } from "./mock-utils";
 import { assertMockSession } from "./session.mock";
 
@@ -44,85 +44,6 @@ const QUEUE_COUNTS: QueueCountsDto = {
   legal_changes: { pending: 4, overdue: 0 },
   event_reviews: { pending: 9, overdue: 1 },
 };
-
-const USERS: AdminSearchUserDto[] = [
-  {
-    id: "5d1f8a2c-6b3e-4c9d-a7f0-2e4b6c8d1a35",
-    email: "bao.pham.1994@gmail.com",
-    display_name: "Phạm Quốc Bảo",
-    full_name: "Phạm Quốc Bảo",
-    status: "ACTIVE",
-  },
-  {
-    id: "8e2a6c4f-1d7b-4a3e-9c5f-6b0d2e8a4c17",
-    email: "ngochan.trinh@outlook.com",
-    display_name: "Ngọc Hân",
-    full_name: "Trịnh Thị Ngọc Hân",
-    status: "ACTIVE",
-  },
-  {
-    id: "b4c7e1a9-3f5d-4e2b-8a6c-0d9f7e3b5a21",
-    email: "khoa.do@sankhauviet.vn",
-    display_name: null,
-    full_name: "Đỗ Minh Khoa",
-    status: "ACTIVE",
-  },
-  {
-    id: "f9a3d5b7-2c8e-4f1a-b6d4-3e7c9a1f5b08",
-    email: "tung.vo.dn@gmail.com",
-    display_name: "Võ Thanh Tùng",
-    full_name: "Võ Thanh Tùng",
-    status: "INACTIVE",
-  },
-  {
-    id: "1b6d9f3a-5e7c-4b2d-a8f1-9c3e5b7d1f64",
-    email: "linh.hoang@ariyana-events.vn",
-    display_name: "Hoàng Gia Linh",
-    full_name: "Hoàng Gia Linh",
-    status: "ACTIVE",
-  },
-  {
-    id: "7c3e5a1d-9b2f-4d8c-b0e6-4a2f8c6e0d93",
-    email: "an.nguyen.bt@yahoo.com",
-    display_name: null,
-    full_name: null,
-    status: "ACTIVE",
-  },
-];
-
-const ORGANIZATIONS: AdminSearchOrganizationDto[] = [
-  {
-    id: "0f3c9a52-6d1e-4b7a-9c2f-5e8d1a4b7c30",
-    legal_name: "Công ty TNHH Truyền thông và Giải trí Sân Khấu Việt",
-    display_name: "Sân Khấu Việt",
-    tax_code: "0316284759",
-  },
-  {
-    id: "3a7e1c5b-8d2f-4a6e-b9c3-1f5d7b3e9a26",
-    legal_name: "Công ty Cổ phần Sự kiện Ariyana Đà Nẵng",
-    display_name: "Ariyana Events",
-    tax_code: "0401987234",
-  },
-  {
-    id: "6d2b8f4a-1c7e-4d3b-a5f9-8e0c2a6d4b71",
-    legal_name: "Hộ kinh doanh Phòng trà Bến Thành",
-    display_name: "Phòng trà Bến Thành",
-    tax_code: "8034567129",
-  },
-  {
-    id: "9e5c1a7d-4b8f-4e2c-b3a6-0d7f9c5e1b48",
-    legal_name: "Trần Minh Nhật",
-    display_name: "Nhật Acoustic",
-    tax_code: null,
-  },
-  {
-    id: "c1f7d3b9-6a2e-4c8f-a4d1-5b9e3c7a1f02",
-    legal_name:
-      "Công ty Trách nhiệm Hữu hạn Một Thành viên Dịch vụ Tổ chức Biểu diễn Nghệ thuật và Hội nghị Quốc tế Hồ Gươm",
-    display_name: "Hồ Gươm Live",
-    tax_code: "0109876543",
-  },
-];
 
 const EVENTS: AdminSearchEventDto[] = [
   {
@@ -233,9 +154,9 @@ export function mockAdminSearch(term: string): ApiResponse<AdminSearchDto> {
 
   return {
     data: {
-      users: take(USERS.filter((user) => matches(user.email, user.display_name, user.full_name))),
+      users: take(mockUserSearchEntries().filter((user) => matches(user.email, user.display_name, user.full_name))),
       organizations: take(
-        ORGANIZATIONS.filter((org) => matches(org.legal_name, org.display_name, org.tax_code)),
+        mockOrganizationSearchEntries().filter((org) => matches(org.legal_name, org.display_name, org.tax_code)),
       ),
       events: take(EVENTS.filter((event) => matches(event.name.vi, event.name.en, event.id))),
       orders: take(ORDERS.filter((order) => matches(order.id))),
