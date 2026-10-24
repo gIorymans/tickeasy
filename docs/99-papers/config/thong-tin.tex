@@ -1,0 +1,31 @@
+% =====================================================================
+% THÔNG TIN BÁO CÁO - điền một lần, dùng lại ở bìa, header, footer.
+% Các chỗ \canbosung{...} sẽ hiện chữ đỏ trong PDF cho đến khi được thay.
+% =====================================================================
+
+% Loại báo cáo. Báo cáo định kỳ thì đổi thành:
+%   BÁO CÁO ĐỊNH KỲ THỰC TẬP\\TỐT NGHIỆP ĐẠI HỌC
+\newcommand{\LoaiBaoCao}{BÁO CÁO THỰC TẬP\\TỐT NGHIỆP ĐẠI HỌC}
+
+% Tên đề tài. Tên dưới đây là đề xuất theo mô tả sản phẩm trong
+% docs/01-requirement; cần thống nhất với tên trên phiếu giao đề cương.
+\newcommand{\TenDeTai}{Thiết kế và xây dựng\\Hệ thống đặt vé sự kiện chịu tải cao dựa trên\\Kiến trúc hướng sự kiện và Cơ chế điều phối phân tán}
+
+% Cỡ chữ tên đề tài trên bìa: quy định 16-30, chọn theo độ dài tên.
+\newcommand{\CoChuDeTai}{\fontsize{24}{30}\selectfont}
+
+% \NoCaseChange giữ nguyên "ThS." khi trang bìa tự in hoa tên người hướng dẫn.
+\newcommand{\NguoiHuongDan}{\NoCaseChange{ThS.} Bùi Tiến Đức}
+\newcommand{\Nganh}{Công nghệ thông tin}
+
+% Tên nhóm hiển thị ở footer dạng "Nhóm_<tên nhóm>", ví dụ Nhóm_A01.
+\newcommand{\TenNhom}{C03}
+
+% Dòng thời gian cuối bìa.
+\newcommand{\ThoiGian}{TP.HCM, tháng 10/2026}
+
+% Danh sách sinh viên: mỗi người một dòng \ThemSinhVien{Họ và tên}{MSSV}{Lớp}.
+% Thêm hoặc bớt dòng theo số thành viên thực tế của nhóm.
+\ThemSinhVien{Phạm Tấn Nguyên}{N22DCCN156}{D22CQCNPM02-N}
+\ThemSinhVien{Ngô Tấn Sang}{N22DCCN167}{D22CQCNPM02-N}
+\ThemSinhVien{Vũ Tiến Đạt}{N22DCCN120}{D22CQCNPM02-N}

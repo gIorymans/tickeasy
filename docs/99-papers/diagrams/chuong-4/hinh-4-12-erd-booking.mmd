@@ -1,0 +1,79 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+erDiagram
+    %% Hình 4.12. Lược đồ quan hệ dữ liệu Booking Service (Chương IV, mục 4.2.4)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-12-erd-booking.png
+    %% Nguồn nội dung: docs/07-databases/booking-service.md (mục 1, 2).
+    orders ||--|{ order_items : "gồm"
+    orders ||--o| order_cancellations : "bị hủy bởi"
+    refund_batches ||--o{ refund_batch_items : "gồm"
+    orders ||--o{ refund_batch_items : "được hoàn trong"
+    vouchers ||--o{ voucher_usages : "được dùng"
+    orders ||--o| voucher_usages : "áp dụng"
+
+    orders {
+        uuid id PK
+        uuid buyer_account_id
+        uuid event_id
+        uuid session_id
+        timestamptz session_start_at
+        varchar status
+        bigint subtotal_amount
+        bigint payable_amount
+        jsonb refund_policy_snapshot
+        timestamptz expires_at
+    }
+    order_items {
+        uuid id PK
+        uuid order_id FK
+        uuid ticket_class_id
+        varchar session_seat_id
+        bigint paid_price
+        int platform_fee_rate_bp
+        varchar status
+    }
+    order_cancellations {
+        uuid id PK
+        uuid order_id FK, UK
+        varchar status
+        int refund_rate_bp
+        bigint refund_amount
+        bigint retained_amount
+        varchar idempotency_key UK
+    }
+    refund_batches {
+        uuid id PK
+        uuid refund_request_id UK
+        uuid_array session_ids
+        varchar reason_type
+        varchar status
+    }
+    refund_batch_items {
+        uuid id PK
+        uuid refund_batch_id FK
+        uuid order_id FK
+        bigint target_refund_amount
+        bigint previous_refunded_amount
+        bigint refund_amount
+        varchar status
+        varchar idempotency_key UK
+    }
+    vouchers {
+        uuid id PK
+        varchar code UK
+        varchar sponsor_type
+        varchar discount_type
+        int max_usage
+        int used_count
+    }
+    voucher_usages {
+        uuid id PK
+        uuid voucher_id FK
+        uuid account_id
+        uuid order_id FK
+        bigint discount_amount
+    }

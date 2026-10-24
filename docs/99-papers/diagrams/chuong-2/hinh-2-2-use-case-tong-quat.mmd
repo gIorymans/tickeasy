@@ -1,0 +1,67 @@
+---
+config:
+  theme: neutral
+  look: classic
+  flowchart:
+    curve: basis
+    nodeSpacing: 30
+    rankSpacing: 90
+    diagramPadding: 10
+    wrappingWidth: 200
+---
+flowchart LR
+    %% Hình 2.2. Biểu đồ use case tổng quát (Chương II, mục 2.3.4)
+    %% Mermaid không có loại biểu đồ use case UML; sơ đồ này mô phỏng bằng
+    %% flowchart: tác nhân hai bên, nhóm chức năng (M1-M9) trong khung hệ thống.
+    %% Có thể vẽ lại bằng công cụ UML (draw.io, PlantUML, StarUML) nếu giảng viên yêu cầu ký hiệu chuẩn.
+    %% Xuất ảnh PNG từ mã này rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-2/hinh-2-2-use-case-tong-quat.png
+    %% Nguồn nội dung: docs/01-requirement/software-requirement.md (mục 4, 5).
+    Khach(["Khách"])
+    NguoiMua(["Người mua vé"])
+    BTC(["Ban tổ chức<br/>(quản lý tổ chức,<br/>nhân viên quản lý sự kiện)"])
+    SoatVe(["Nhân viên soát vé"])
+    Admin(["Quản lý nền tảng"])
+
+    subgraph HeThong["Hệ thống Tickeasy"]
+        direction TB
+        M1(["M1. Tài khoản và xác thực"])
+        M4(["M4. Khám phá sự kiện"])
+        M5(["M5. Đặt vé và giữ chỗ"])
+        M6(["M6. Ví vé"])
+        M3(["M3. Quản lý sự kiện"])
+        M9(["M9. Báo cáo và quyết toán"])
+        M7(["M7. Soát vé"])
+        M2(["M2. Quản trị nền tảng"])
+        M8(["M8. Thông báo"])
+    end
+
+    MoMo(["MoMo"])
+    MailSms(["Mail và SMS"])
+    Maps(["Google Maps"])
+
+    Khach --- M4
+    NguoiMua --- M1
+    NguoiMua --- M4
+    NguoiMua --- M5
+    NguoiMua --- M6
+    BTC --- M1
+    BTC --- M3
+    BTC --- M9
+    BTC --- M7
+    SoatVe --- M7
+    Admin --- M2
+
+    M5 --- MoMo
+    M6 --- MoMo
+    M8 --- MailSms
+    M1 --- MailSms
+    M4 --- Maps
+
+    classDef actor fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#01579b;
+    classDef uc fill:#ffffff,stroke:#424242,stroke-width:1.2px,color:#212121;
+    classDef ext fill:#fff3e0,stroke:#fb8c00,stroke-width:1.5px,color:#e65100;
+
+    class Khach,NguoiMua,BTC,SoatVe,Admin actor;
+    class M1,M2,M3,M4,M5,M6,M7,M8,M9 uc;
+    class MoMo,MailSms,Maps ext;

@@ -1,0 +1,36 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+stateDiagram-v2
+    %% Hình 4.2. Vòng đời của sự kiện (Chương IV, mục 4.1.3)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-2-vong-doi-su-kien.png
+    %% Nguồn nội dung: docs/07-databases/catalog-service.md (mục 3.1),
+    %%   docs/02-business/event-management-business.md (mục 1, 3).
+    direction LR
+    state "Nháp<br/>DRAFT" as DRAFT
+    state "Chờ duyệt<br/>PENDING_APPROVAL" as PENDING
+    state "Bị từ chối<br/>REJECTED" as REJECTED
+    state "Đã duyệt<br/>APPROVED" as APPROVED
+    state "Đang bán<br/>PUBLISHED" as PUBLISHED
+    state "Đã kết thúc<br/>COMPLETED" as COMPLETED
+    state "Đã hủy<br/>CANCELLED" as CANCELLED
+
+    [*] --> DRAFT: BTC tạo sự kiện
+    DRAFT --> PENDING: BTC gửi duyệt
+    PENDING --> APPROVED: Admin duyệt,<br/>khóa tỷ lệ phí nền tảng
+    PENDING --> REJECTED: Admin từ chối kèm lý do
+    APPROVED --> PUBLISHED: Mở bán
+    PUBLISHED --> COMPLETED: Sự kiện kết thúc
+    PUBLISHED --> CANCELLED: Quản lý tổ chức hủy,<br/>hoàn 100% cho người mua
+    COMPLETED --> [*]
+    CANCELLED --> [*]
+
+    note right of PUBLISHED
+        Tạm dừng bán là cờ riêng (isSalePaused),
+        không đổi trạng thái vòng đời.
+        Thay đổi quan trọng đi qua yêu cầu thay đổi,
+        phiên bản cũ vẫn bán cho đến khi được duyệt.
+    end note

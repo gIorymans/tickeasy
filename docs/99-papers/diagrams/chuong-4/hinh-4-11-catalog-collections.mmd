@@ -1,0 +1,67 @@
+---
+config:
+  theme: neutral
+  look: classic
+---
+erDiagram
+    %% Hình 4.11. Các collection của Catalog Service trên MongoDB (Chương IV, mục 4.2.3)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-11-catalog-collections.png
+    %% Nguồn nội dung: docs/07-databases/catalog-service.md (mục 1, 2).
+    %% Trường kiểu Object/Array là tài liệu con nhúng trong events, không phải collection riêng.
+    categories ||--o{ events : "phân loại"
+    events ||--o{ event_sessions : "có suất"
+    events ||--o{ seat_maps : "dùng"
+    seat_maps ||--o{ seats : "gồm ghế"
+    seat_maps ||--o{ event_sessions : "áp cho"
+    events ||--o{ event_change_requests : "đề xuất thay đổi"
+
+    categories {
+        ObjectId _id PK
+        String slug
+        Object name
+    }
+    events {
+        ObjectId _id PK
+        ObjectId orgId
+        ObjectId categoryId FK
+        String status
+        Boolean isSalePaused
+        Object venue "tên, thành phố, tọa độ"
+        Array ticketClasses "giá, số lượng, loại ghế"
+        Object refundPolicy "loại, phiên bản, các mốc"
+        Number feeRateBp "khóa khi duyệt lần đầu"
+    }
+    event_sessions {
+        ObjectId _id PK
+        ObjectId eventId FK
+        ObjectId seatMapId FK
+        Date startsAt
+        Date checkinOpensAt
+        Date checkinClosesAt
+        String status
+    }
+    seat_maps {
+        ObjectId _id PK
+        ObjectId eventId FK
+        Array zones "SEATED hoặc GA"
+        Boolean isLocked
+    }
+    seats {
+        ObjectId _id PK
+        ObjectId seatMapId FK
+        String zoneId
+        String label
+    }
+    event_change_requests {
+        ObjectId _id PK
+        ObjectId eventId FK
+        String status
+        Object changes
+    }
+    platform_configs {
+        ObjectId _id PK
+        Number defaultFeeRateBp
+        Number buyerCancellationMaxRefundRateBp
+        String financeConfigVersion
+    }

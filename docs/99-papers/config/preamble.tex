@@ -1,0 +1,304 @@
+% =====================================================================
+% PREAMBLE - Định dạng chung của báo cáo TTTN
+% Căn cứ: "Hình thức, quy cách và cấu trúc quyển TTTN"
+%         (công văn 13/KCNTT2 ngày 03/4/2013, dựa theo QĐ 923/QĐ-HV).
+% Chỉ sửa file này khi cần đổi quy cách trình bày, không viết nội dung ở đây.
+% Chỉ dùng các gói có sẵn trong bản MiKTeX/TeX Live phổ biến.
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% 1. Font chữ và ngôn ngữ
+%    Quy định: Times New Roman, cỡ 12 hoặc 13. Báo cáo dùng cỡ 13.
+%    Muốn dùng cỡ 12: xóa khối "\renewcommand\normalsize" bên dưới.
+% ---------------------------------------------------------------------
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\usepackage[vietnamese]{babel}
+
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{13pt}{15.6pt}%
+  \abovedisplayskip 12\p@ \@plus3\p@ \@minus7\p@
+  \abovedisplayshortskip \z@ \@plus3\p@
+  \belowdisplayshortskip 6.5\p@ \@plus3.5\p@ \@minus3\p@
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\normalsize
+\makeatother
+
+% ---------------------------------------------------------------------
+% 2. Khổ giấy và lề
+%    Quy định: A4; trên/dưới/phải 2,0 cm; trái 3,0 cm; header/footer cách mép 1,0 cm.
+% ---------------------------------------------------------------------
+\usepackage[a4paper,
+  top=2cm, bottom=2cm, left=3cm, right=2cm,
+  headheight=15pt, headsep=\dimexpr1cm-15pt\relax,
+  footskip=1cm]{geometry}
+
+% ---------------------------------------------------------------------
+% 3. Đoạn văn
+%    Quy định: căn đều hai bên; cách đoạn trước/sau 3 pt; giãn dòng 1,1-1,2.
+%    \setstretch{1.15} trên nền baselineskip 1,2 của LaTeX xấp xỉ
+%    "Multiple 1,2" của Word với Times New Roman.
+% ---------------------------------------------------------------------
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}  % 3 pt trước + 3 pt sau
+\usepackage{indentfirst}                      % thụt đầu dòng cả đoạn đầu sau tiêu đề
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+
+% ---------------------------------------------------------------------
+% 4. Gói tiện ích
+% ---------------------------------------------------------------------
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{etoolbox}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{float}
+
+\graphicspath{{figures/}}
+\setlist{nosep, leftmargin=1.5cm}
+\setlist[itemize]{label=--}
+
+% ---------------------------------------------------------------------
+% 5. Đề mục
+%    Quy định: tên chương in hoa, in đậm, cỡ 13-15; đề mục trong chương in đậm, cỡ 13.
+%    Chương đánh số La Mã (CHƯƠNG I), mục đánh số theo chương (1.1, 1.1.1).
+%    Viết chương có số bằng \Chuong{Tên chương}, phần không số (Mở đầu,
+%    Kết luận...) bằng \ChuongKhongSo{Tên}; tên gõ chữ thường, macro tự in hoa.
+% ---------------------------------------------------------------------
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\renewcommand*{\thechapter}{\Roman{chapter}}
+\renewcommand*{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand*{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand*{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand*{\theequation}{\arabic{chapter}.\arabic{equation}}
+
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{14}{17}\selectfont}
+  {CHƯƠNG~\thechapter.}{0.4em}{\MakeUppercase}
+\titlespacing{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}
+  {\bfseries\fontsize{13}{16}\selectfont}{\thesection.}{0.5em}{}
+\titleformat{\subsection}
+  {\bfseries\fontsize{13}{16}\selectfont}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}
+  {\bfseries\itshape\fontsize{13}{16}\selectfont}{\thesubsubsection.}{0.5em}{}
+\titlespacing{\section}{0pt}{12pt plus 2pt}{6pt}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt}{4pt}
+\titlespacing{\subsubsection}{0pt}{8pt plus 2pt}{4pt}
+
+% Chương có số: tiêu đề và mục lục in hoa, header giữ chữ thường.
+\newcommand{\Chuong}[1]{%
+  \chapter[\texorpdfstring{\MakeUppercase{#1}}{#1}]{#1}%
+  \markboth{\chaptername~\thechapter. #1}{}}
+% Phần không đánh số, có trong mục lục (Mở đầu, Kết luận, Tài liệu tham khảo, Phụ lục).
+\newcommand{\ChuongKhongSo}[1]{%
+  \chapter*{#1}\phantomsection
+  \addcontentsline{toc}{chapter}{\texorpdfstring{\MakeUppercase{#1}}{#1}}%
+  \markboth{#1}{}}
+% Trang đầu mục không đánh số, không đưa vào mục lục (Lời cảm ơn, Kế hoạch...).
+\newcommand{\TrangDauMuc}[1]{\chapter*{#1}\markboth{#1}{}}
+
+% ---------------------------------------------------------------------
+% 6. Header và footer
+%    Header: trái "Báo cáo TTTN Đại học", phải "Chương và tên chương".
+%    Footer: trái "Nhóm_Tên nhóm", phải số trang. Cỡ chữ 10.
+% ---------------------------------------------------------------------
+\usepackage{fancyhdr}
+\newcommand{\CoChuHeader}{\fontsize{10}{12}\selectfont}
+\newcommand{\HeaderFooter}{%
+  \fancyhf{}%
+  \fancyhead[L]{\CoChuHeader Báo cáo TTTN Đại học}%
+  \fancyhead[R]{\CoChuHeader\leftmark}%
+  \fancyfoot[L]{\CoChuHeader Nhóm\_\TenNhom}%
+  \fancyfoot[R]{\CoChuHeader\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}}
+\fancypagestyle{tickeasy}{\HeaderFooter}
+\fancypagestyle{plain}{\HeaderFooter}  % trang mở đầu chương cũng có header/footer
+\renewcommand{\chaptermark}[1]{}               % header do \Chuong và \ChuongKhongSo đặt
+\pagestyle{tickeasy}
+
+% ---------------------------------------------------------------------
+% 7. Mục lục và danh mục bảng, hình
+%    Quy định: dòng chương in đậm, in hoa; mục cấp 1 in đậm; mục cấp 2 thường.
+% ---------------------------------------------------------------------
+\usepackage[titles]{tocloft}  % tiêu đề danh mục dùng chung định dạng tiêu đề chương
+\renewcommand{\cftchappresnum}{CHƯƠNG~}
+\renewcommand{\cftchapaftersnum}{.}
+\renewcommand{\cftchapaftersnumb}{\enskip}
+\AtBeginDocument{\settowidth{\cftchapnumwidth}{\bfseries CHƯƠNG~III.}}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\bfseries\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{6pt}
+
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsecpagefont}{\bfseries}
+\renewcommand{\cftsecaftersnum}{.}
+\setlength{\cftsecindent}{0pt}
+\setlength{\cftsecnumwidth}{1.1cm}
+\renewcommand{\cftsubsecaftersnum}{.}
+\setlength{\cftsubsecindent}{0pt}
+\setlength{\cftsubsecnumwidth}{1.4cm}
+
+\renewcommand{\cftfigpresnum}{Hình~}
+\renewcommand{\cftfigaftersnum}{.}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{2.2cm}
+\renewcommand{\cfttabpresnum}{Bảng~}
+\renewcommand{\cfttabaftersnum}{.}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{2.4cm}
+
+% Mục lục và danh mục: đặt header của trang theo tên danh mục.
+\makeatletter
+\newcommand{\DanhMuc}[2]{%
+  \begingroup
+    \renewcommand{\@mkboth}[2]{\markboth{#2}{}}%
+    #1%
+  \endgroup}
+\makeatother
+
+\addto\captionsvietnamese{%
+  \renewcommand*{\contentsname}{Mục lục}%
+  \renewcommand*{\listfigurename}{Danh mục các hình vẽ}%
+  \renewcommand*{\listtablename}{Danh mục các bảng}%
+  \renewcommand*{\figurename}{Hình}%
+  \renewcommand*{\tablename}{Bảng}%
+  \renewcommand*{\chaptername}{Chương}%
+  \renewcommand*{\appendixname}{Phụ lục}%
+}
+
+% ---------------------------------------------------------------------
+% 8. Chú thích bảng, hình
+%    Tên bảng đặt trên bảng, tên hình đặt dưới hình (quy định: số hình ghi phía dưới).
+%    Cuối mỗi bảng/hình cần ghi nguồn: dùng \nguon{...}.
+% ---------------------------------------------------------------------
+\usepackage{caption}
+\DeclareCaptionFont{cocaption}{\fontsize{12}{14}\selectfont}
+\captionsetup{font=cocaption, labelfont=bf, labelsep=period,
+  justification=centering, skip=6pt}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+
+\newcommand{\nguon}[1]{%
+  \par\vspace{2pt}{\centering\fontsize{11}{13}\selectfont\itshape Nguồn: #1\par}}
+
+% ---------------------------------------------------------------------
+% 9. Bảng kiểu Word (Table Grid): kẻ khung đầy đủ, nét liền.
+%    Bảng ngắn, nằm gọn một trang (đặt trong môi trường table):
+%      \begin{tabularx}{\linewidth}{|Q{1.6cm}|L|} ... \end{tabularx}
+%    Bảng dài, tự sang trang:
+%      \begin{longtable}{|Q{1.6cm}|Y{2}{1.6cm}|} ... \end{longtable}
+%      Y{n}{w}: cột lấp phần còn lại của dòng, n = tổng số cột,
+%      w = tổng độ rộng các cột cố định còn lại.
+%    Ô tiêu đề: \thead{...} (in đậm, căn giữa, xuống dòng bằng \\).
+% ---------------------------------------------------------------------
+\usepackage{array, tabularx, longtable, makecell, multirow}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\arrayrulewidth}{0.5pt}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{0pt}
+% Khi bảng dài sang trang, longtable chèn \vss (co giãn vô hạn) vào trang;
+% kernel LaTeX mới dùng \vsplit trên trang đó để đọc mark nên báo
+% "Infinite glue shrinkage found in box being split". Thay bằng khoảng
+% trống co tối đa một chiều cao trang (hữu hạn), kết quả dàn trang như cũ.
+\makeatletter
+\patchcmd{\LT@output}{\copy\LT@foot\vss}{\copy\LT@foot\vskip\z@\@plus1fil\@minus\textheight}{}%
+  {\PackageWarningNoLine{tickeasy}{Cannot patch longtable output (1)}}
+\patchcmd{\LT@output}{\copy\LT@foot\vss}{\copy\LT@foot\vskip\z@\@plus1fil\@minus\textheight}{}%
+  {\PackageWarningNoLine{tickeasy}{Cannot patch longtable output (2)}}
+\makeatother
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Q}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\phanconlai}[2]{%
+  \dimexpr\linewidth-(#2)-\tabcolsep*2*#1-\arrayrulewidth*\numexpr#1+1\relax\relax}
+\newcolumntype{Y}[2]{>{\raggedright\arraybackslash}p{\phanconlai{#1}{#2}}}
+\renewcommand{\theadfont}{\bfseries}
+\renewcommand{\theadalign}{cc}
+% \setstretch phải đứng trước \fontsize, nếu không cỡ chữ bị trả về 13.
+\newcommand{\BangChu}{\setstretch{1.0}\fontsize{12}{14}\selectfont}
+\AtBeginEnvironment{tabularx}{\BangChu}
+\AtBeginEnvironment{longtable}{\BangChu}
+\AtBeginEnvironment{tabular}{\BangChu}
+
+% ---------------------------------------------------------------------
+% 10. Macro hỗ trợ soạn thảo
+% ---------------------------------------------------------------------
+% Đánh dấu chỗ cần bổ sung. Trước khi nộp, tìm "\canbosung" để chắc chắn không còn sót.
+% Màu đặt trong lệnh robust để \MakeUppercase (trang bìa) không đổi tên màu.
+\DeclareRobustCommand{\maucanbosung}{\color{red}}
+\newcommand{\canbosung}[1]{{\maucanbosung\itshape[#1]}}
+
+% Chèn hình; nếu file chưa có thì vẽ khung giữ chỗ để vẫn build được.
+%   \chenhinh[độ rộng]{đường dẫn trong figures/, có đuôi file}{mô tả nội dung cần vẽ}
+\newcommand{\chenhinh}[3][0.9\linewidth]{%
+  \IfFileExists{figures/#2}%
+    {\includegraphics[width=#1]{#2}}%
+    {\fbox{\parbox[c][4cm][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{%
+      \centering\color{red}\itshape
+      Chèn hình: \texttt{figures/\detokenize{#2}}\\[2pt] #3}}}}
+
+% Danh sách sinh viên cho trang bìa, khai báo bằng \ThemSinhVien trong thong-tin.tex.
+\newcounter{sinhvien}
+\newcommand*{\DanhSachSinhVien}{}
+\newcommand{\ThemSinhVien}[3]{%
+  \stepcounter{sinhvien}%
+  \xappto\DanhSachSinhVien{%
+    \noexpand\DongSinhVien{\arabic{sinhvien}}%
+      {\unexpanded{#1}}{\unexpanded{#2}}{\unexpanded{#3}}}}
+\newcommand{\DongSinhVien}[4]{%
+  Sinh viên #1 & : & \MakeUppercase{#2} & {\color{blue!70!black}MSSV:} #3 \\
+  Lớp          & : & \MakeUppercase{#4} & \\}
+
+% ---------------------------------------------------------------------
+% 11. Danh mục tài liệu tham khảo theo nhóm (Tiếng Việt, Tiếng Anh, Website)
+%     Số thứ tự chạy liên tục qua các nhóm để \cite{...} không bị trùng số.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcounter{tltk}
+\newenvironment{nhomtailieu}[1]{%
+  \section*{#1}%
+  \begin{list}{\@biblabel{\the\value{tltk}}}{%
+    \settowidth\labelwidth{\@biblabel{99}}%
+    \setlength{\leftmargin}{\labelwidth}%
+    \addtolength{\leftmargin}{\labelsep}%
+    \setlength{\itemsep}{3pt}%
+    \setlength{\parsep}{0pt}%
+    \def\@listctr{tltk}\@nmbrlisttrue}%
+  \raggedright}%
+  {\end{list}}
+\makeatother
+
+% ---------------------------------------------------------------------
+% 12. Liên kết và PDF bookmark (nạp cuối cùng)
+%     linktoc=page: chỉ số trang trong mục lục là liên kết.
+%     Nếu bản TeX thiếu các gói phụ thuộc của hyperref (kvsetkeys, kvoptions...),
+%     báo cáo vẫn build được nhưng không có liên kết và bookmark. Cài thêm bằng
+%     MiKTeX Console (gói kvsetkeys, kvoptions, ltxcmds...) để bật lại.
+% ---------------------------------------------------------------------
+\usepackage{url}
+\urlstyle{same}
+\newif\ifcohyperref
+\IfFileExists{kvsetkeys.sty}{\cohyperreftrue}{\cohyperreffalse}
+\ifcohyperref
+  \usepackage[unicode, hidelinks, bookmarksnumbered, linktoc=page]{hyperref}
+\else
+  \PackageWarningNoLine{tickeasy}{hyperref dependencies missing, building without links}
+  \providecommand{\texorpdfstring}[2]{#1}
+  \providecommand{\phantomsection}{}
+  \providecommand{\hypersetup}[1]{}
+\fi
