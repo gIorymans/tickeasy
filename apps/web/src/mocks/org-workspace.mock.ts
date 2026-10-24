@@ -4,6 +4,8 @@ import type { OrgEventDto, OrgMembershipDto, OrgRoleCode } from "@/types/organiz
 import { CITIES } from "./catalog.mock";
 import { readMockSessionCookie } from "./mock-utils";
 import { readReviewRecords, writeReviewRecord } from "./org-event-review.mock";
+import { readProfileState } from "./org-profile-store";
+import { mockGetCurrentAccount } from "./session.mock";
 
 /**
  * Organization workspace mocks. Switch the role or organization state on the dev page `/dev/mock`,
@@ -289,15 +291,20 @@ export function mockGetCurrentMembership(): ApiResponse<OrgMembershipDto | null>
   if (role === "none") return { data: null, meta: {} };
 
   const suspended = readMockSuspended();
+  const profile = readProfileState();
+  const accountId = mockGetCurrentAccount().data.id;
+  const profileMember = profile?.data.managers.find((member) => member.account_id === accountId);
+  const membershipId = profileMember?.id ?? "4d2b7e10-8c3a-4f5e-9b1d-6a0c2e4f8b21";
+  const transferred = profile?.data.transfer?.status === "COMPLETED";
   return {
     data: {
-      membership_id: "4d2b7e10-8c3a-4f5e-9b1d-6a0c2e4f8b21",
+      membership_id: membershipId,
       role_code: ROLE_CODE[role],
-      is_representative: role === "representative",
+      is_representative: ROLE_CODE[role] === "ORG_MANAGER" && (transferred ? membershipId === profile.data.representative_membership_id : profileMember && accountId !== profile?.initial_account_id ? profileMember.is_representative : role === "representative"),
       organization: {
         id: ORGANIZATION_ID,
-        display_name: "Công ty TNHH Sự kiện Ánh Dương",
-        logo_url: null,
+        display_name: profile?.data.display.display_name ?? "Công ty TNHH Sự kiện Ánh Dương",
+        logo_url: profile?.data.display.logo_url ?? null,
         status: suspended ? "SUSPENDED" : "ACTIVE",
         suspension_reason: suspended
           ? "Công nợ phí cổng thanh toán của sự kiện Lễ hội ẩm thực phố cổ quá hạn 30 ngày."

@@ -6,6 +6,7 @@ import { mockGetCurrentAccount } from "./session.mock";
 import { mockGetCurrentMembership, mockGetOrgEvent, mockGetOrgEvents } from "./org-workspace.mock";
 import { readMockCookie } from "./mock-utils";
 import { readStaffState, writeStaffState } from "./org-staff-store";
+import { readProfileState } from "./org-profile-store";
 
 /** Scenarios: loading, empty, error, mutation-error. Fixture invitation IDs: pending, expired, revoked. */
 export const MOCK_STAFF_COOKIE = "tickeasy_mock_staff";
@@ -54,7 +55,9 @@ export function mockGetStaff(eventId?: string): ApiResponse<OrgStaffData> {
   if (eventId) mockGetOrgEvent(eventId);
   if (readMockCookie(MOCK_STAFF_COOKIE) === "error") fail("STAFF_UNAVAILABLE", 503);
   const data = structuredClone(state().data);
+  const profile = readProfileState();
   data.members = data.members.filter((member) => member.status === "ACTIVE").map((member) => member.id === membership.membership_id ? { ...member, role_code: membership.role_code, is_representative: membership.is_representative } : member);
+  if (profile?.data.transfer?.status === "COMPLETED") data.members = data.members.map((member) => ({ ...member, is_representative: member.id === profile.data.representative_membership_id }));
   data.events = mockGetOrgEvents().data.map(({ id, name }) => ({ id, name }));
   if (membership.role_code !== "ORG_MANAGER") data.invitations = [];
   if (readMockCookie(MOCK_STAFF_COOKIE) === "empty") { data.members = []; data.invitations = []; }
