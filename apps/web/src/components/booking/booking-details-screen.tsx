@@ -109,7 +109,7 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
               {summary("order-summary-heading")}
             </MobileSummaryAnchor>
           )}
-          <RefundPolicyBrief policy={checkout.event.refundPolicy} eventSlug={checkout.event.slug} />
+          <RefundPolicyBrief />
           <ButtonLink href={bookingTicketsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
             {t("back")}
           </ButtonLink>
