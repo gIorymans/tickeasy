@@ -408,14 +408,14 @@
 
 ## TASK 20 - SCREEN TỔNG QUAN (DASHBOARD)
 
-- [ ] **1. Chỉ số**
+- [X] **1. Chỉ số**
 
-  - [ ] Một hàng trong một panel: GMV, số ban tổ chức đang hoạt động, số sự kiện đang bán, số vé bán
-  - [ ] Bộ chọn kỳ (7 ngày, 30 ngày, tháng này, tùy chọn); dòng so sánh kỳ trước bằng chữ
-  - [ ] Số tiền lớn rút gọn ("12,4 tỷ ₫"), hover hiện số đầy đủ
-  - [ ] Doanh thu phí nền tảng, số vé hoàn (đề xuất)
-- [ ] **2. Biểu đồ và bảng**
+  - [X] Một hàng trong một panel: GMV, số ban tổ chức đang hoạt động, số sự kiện đang bán, số vé bán
+  - [X] Bộ chọn kỳ (7 ngày, 30 ngày, tháng này, tùy chọn); dòng so sánh kỳ trước bằng chữ
+  - [X] Số tiền lớn rút gọn ("12,4 tỷ ₫"), hover hiện số đầy đủ
+  - [X] Doanh thu phí nền tảng, số vé hoàn (đề xuất)
+- [X] **2. Biểu đồ và bảng**
 
-  - [ ] Biểu đồ đường GMV theo thời gian, chuỗi so sánh kỳ trước; nút "Xem dạng bảng"
-  - [ ] Bảng top sự kiện theo GMV
-  - [ ] Không biểu đồ tròn, không lưới thẻ, không sparkline
+  - [X] Biểu đồ đường GMV theo thời gian, chuỗi so sánh kỳ trước; nút "Xem dạng bảng"
+  - [X] Bảng top sự kiện theo GMV
+  - [X] Không biểu đồ tròn, không lưới thẻ, không sparkline

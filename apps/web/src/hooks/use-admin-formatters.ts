@@ -30,6 +30,19 @@ export function useAdminFormatters() {
     return amount < 0 ? `${ADMIN_MINUS_SIGN}${text}` : text;
   };
 
+  /**
+   * Large amounts shortened the Vietnamese way for dashboard figures: "12,4 tỷ ₫", "850 triệu ₫"
+   * ("₫12.4B" in English). Amounts under a million stay in full. Show `formatMoney` on hover.
+   */
+  const formatMoneyShort = (amount: number): string => {
+    const size = Math.abs(amount);
+    if (size < 1_000_000) return formatMoney(amount);
+    const sign = amount < 0 ? ADMIN_MINUS_SIGN : "";
+    if (locale === "en") return `${sign}₫${format.number(size, { notation: "compact", maximumFractionDigits: 1 })}`;
+    const [divisor, unit] = size >= 1_000_000_000 ? [1_000_000_000, "tỷ"] : [1_000_000, "triệu"];
+    return `${sign}${format.number(size / divisor, { maximumFractionDigits: 1 })} ${unit} ₫`;
+  };
+
   /** Signed change with one decimal when needed: "+30%", "−4,5%". */
   const formatPercentChange = (fraction: number): string => {
     const text = format.number(Math.abs(fraction), { style: "percent", maximumFractionDigits: 1 });
@@ -45,5 +58,5 @@ export function useAdminFormatters() {
   const formatDateTime = (isoUtc: string): string =>
     formatDate(new TZDate(isoUtc, EVENT_TIME_ZONE), pattern);
 
-  return { formatCount, formatMoney, formatPercentChange, formatFeeRate, formatDateTime };
+  return { formatCount, formatMoney, formatMoneyShort, formatPercentChange, formatFeeRate, formatDateTime };
 }

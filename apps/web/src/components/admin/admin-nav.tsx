@@ -62,8 +62,9 @@ interface AdminNavProps {
 }
 
 /**
- * Left navigation grouped by job (ADMIN_DESIGN.md Layout): review queues with their pending
- * counts, money, partners, content, configuration, then "Tổng quan" last. The queue group title
+ * Left navigation grouped by job (ADMIN_DESIGN.md Layout): "Tổng quan" first (moved to the top at
+ * the product owner's request), then review queues with their pending counts, money, partners,
+ * content and configuration. The queue group title
  * opens "Việc cần xử lý". A failed count request only replaces the counts with a notice.
  */
 export function AdminNav({ pathname, onNavigate }: AdminNavProps) {
@@ -88,6 +89,11 @@ export function AdminNav({ pathname, onNavigate }: AdminNavProps) {
           }
         />
       )}
+      <ul className="border-b border-admin-border pb-admin-sm">
+        <li>
+          <NavItem pageKey="dashboard" pathname={pathname} onNavigate={onNavigate} />
+        </li>
+      </ul>
       {ADMIN_NAV_GROUPS.map((group) => (
         <NavGroup
           key={group.key}
@@ -97,11 +103,6 @@ export function AdminNav({ pathname, onNavigate }: AdminNavProps) {
           onNavigate={onNavigate}
         />
       ))}
-      <ul className="mt-auto border-t border-admin-border pt-admin-sm">
-        <li>
-          <NavItem pageKey="dashboard" pathname={pathname} onNavigate={onNavigate} />
-        </li>
-      </ul>
     </nav>
   );
 }

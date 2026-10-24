@@ -1,6 +1,7 @@
 import type { AccountStatus } from "./account";
 import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
+import type { LocalizedTextDto } from "./catalog";
 
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
 export type PlatformRoleCode = "PLATFORM_ADMIN";
@@ -1042,4 +1043,50 @@ export interface FeeRateChangesInput {
   platform_bp: number | null;
   organizations: { id: string; rate_bp: number | null; note: string | null }[];
   events: { id: string; rate_bp: number | null }[];
+}
+
+/** Period picker of the dashboard (TASK 20). */
+export type DashboardPeriod = "7d" | "30d" | "month" | "custom";
+
+/** A figure for the chosen period and the same-length period just before it. */
+export interface DashboardMetricDto {
+  current: number;
+  previous: number;
+}
+
+/** One point of the GMV line: a day, or a week when the period is long. */
+export interface DashboardGmvPointDto {
+  /** First day of the bucket (yyyy-MM-dd, venue time zone). */
+  date: string;
+  /** Matching day of the previous period. */
+  previous_date: string;
+  gmv: number;
+  previous_gmv: number;
+}
+
+export interface DashboardTopEventDto {
+  id: string;
+  name: LocalizedTextDto;
+  organization_name: string;
+  gmv: number;
+  tickets_sold: number;
+  platform_fee: number;
+}
+
+export interface DashboardOverviewDto {
+  /** Inclusive days, yyyy-MM-dd. */
+  range: { from: string; to: string };
+  previous_range: { from: string; to: string };
+  bucket: "DAY" | "WEEK";
+  metrics: {
+    gmv: DashboardMetricDto;
+    /** Counted at the end of each period. */
+    active_organizations: DashboardMetricDto;
+    events_on_sale: DashboardMetricDto;
+    tickets_sold: DashboardMetricDto;
+    platform_fee_revenue: DashboardMetricDto;
+    tickets_refunded: DashboardMetricDto;
+  };
+  series: DashboardGmvPointDto[];
+  top_events: DashboardTopEventDto[];
 }

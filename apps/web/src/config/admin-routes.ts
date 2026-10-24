@@ -38,7 +38,7 @@ export interface AdminNavGroup {
 
 /**
  * Sidebar groups by job, not by data table (ADMIN_DESIGN.md Layout). "Tổng quan" is rendered
- * after every group.
+ * above every group.
  */
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   {
