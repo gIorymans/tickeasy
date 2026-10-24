@@ -3,5 +3,5 @@
 coauthor='Co-authored-by: Codex <codex@openai.com>'
 
 if ! grep -Fqx "$coauthor" "$1"; then
-    printf '\n\n%s\n' "$coauthor" >> "$1"
+    git interpret-trailers --in-place --trailer "$coauthor" "$1"
 fi
