@@ -3526,5 +3526,74 @@
       "button": "Chỉnh sửa",
       "label": "Chỉnh sửa nhóm {group}"
     }
+  },
+  "AdminDashboard": {
+    "intro": "Số liệu toàn nền tảng theo kỳ chọn, so với kỳ liền trước cùng độ dài.",
+    "period": {
+      "label": "Kỳ",
+      "options": {
+        "7d": "7 ngày",
+        "30d": "30 ngày",
+        "month": "Tháng này",
+        "custom": "Tùy chọn"
+      },
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "apply": "Áp dụng",
+      "range": "{from} – {to}",
+      "compare": "So với {from} – {to}",
+      "errors": {
+        "invalidDate": "Chọn đủ ngày bắt đầu và ngày kết thúc.",
+        "fromAfterTo": "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+        "future": "Ngày kết thúc không được sau hôm nay.",
+        "tooLong": "Chọn tối đa {max, number} ngày."
+      }
+    },
+    "metrics": {
+      "label": "Chỉ số của kỳ",
+      "gmv": "GMV",
+      "active_organizations": "Ban tổ chức đang hoạt động",
+      "events_on_sale": "Sự kiện đang bán",
+      "tickets_sold": "Vé bán",
+      "platform_fee_revenue": "Doanh thu phí nền tảng",
+      "tickets_refunded": "Vé hoàn",
+      "previous": "Kỳ trước: {value}",
+      "previousChange": "Kỳ trước: {value} ({change})",
+      "snapshot": "Tính tại cuối kỳ",
+      "full": "Số đầy đủ: {value}"
+    },
+    "chart": {
+      "title": "GMV theo thời gian",
+      "metaDay": "Theo ngày",
+      "metaWeek": "Theo tuần",
+      "current": "Kỳ này",
+      "previous": "Kỳ trước",
+      "showTable": "Xem dạng bảng",
+      "showChart": "Xem dạng biểu đồ",
+      "summary": "Biểu đồ đường GMV từ {from} đến {to}: tổng {total}, kỳ trước {previous}. Dùng phím mũi tên trái phải để xem từng điểm.",
+      "weekOf": "Tuần từ {date}",
+      "change": "Chênh lệch {change}",
+      "caption": "GMV theo thời gian, kỳ này và kỳ trước",
+      "date": "Thời gian",
+      "previousDate": "Ngày kỳ trước",
+      "empty": "Kỳ này chưa có giao dịch.",
+      "changeHeader": "Chênh lệch"
+    },
+    "top": {
+      "title": "Top sự kiện theo GMV",
+      "caption": "Top 10 sự kiện theo GMV trong kỳ",
+      "rank": "#",
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "gmv": "GMV",
+      "tickets": "Vé bán",
+      "fee": "Phí nền tảng",
+      "share": "Tỷ trọng GMV",
+      "empty": "Chưa có sự kiện nào bán vé trong kỳ."
+    },
+    "loading": "Đang tải số liệu tổng quan",
+    "updating": "Đang cập nhật số liệu",
+    "error": "Chưa tải được số liệu tổng quan.",
+    "retry": "Thử lại"
   }
 }

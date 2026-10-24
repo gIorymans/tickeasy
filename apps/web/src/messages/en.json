@@ -3477,5 +3477,74 @@
       "button": "Edit",
       "label": "Edit {group}"
     }
+  },
+  "AdminDashboard": {
+    "intro": "Platform-wide figures for the chosen period, compared with the period of the same length just before.",
+    "period": {
+      "label": "Period",
+      "options": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "month": "This month",
+        "custom": "Custom"
+      },
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "range": "{from} – {to}",
+      "compare": "Compared with {from} – {to}",
+      "errors": {
+        "invalidDate": "Choose both a start and an end date.",
+        "fromAfterTo": "The start date must be on or before the end date.",
+        "future": "The end date cannot be after today.",
+        "tooLong": "Choose at most {max, number} days."
+      }
+    },
+    "metrics": {
+      "label": "Period figures",
+      "gmv": "GMV",
+      "active_organizations": "Active organizations",
+      "events_on_sale": "Events on sale",
+      "tickets_sold": "Tickets sold",
+      "platform_fee_revenue": "Platform fee revenue",
+      "tickets_refunded": "Tickets refunded",
+      "previous": "Previous: {value}",
+      "previousChange": "Previous: {value} ({change})",
+      "snapshot": "Counted at the end of the period",
+      "full": "Full amount: {value}"
+    },
+    "chart": {
+      "title": "GMV over time",
+      "metaDay": "Daily",
+      "metaWeek": "Weekly",
+      "current": "This period",
+      "previous": "Previous period",
+      "showTable": "View as table",
+      "showChart": "View as chart",
+      "summary": "Line chart of GMV from {from} to {to}: total {total}, previous period {previous}. Use the left and right arrow keys to read each point.",
+      "weekOf": "Week of {date}",
+      "change": "Change {change}",
+      "caption": "GMV over time, this period and the previous one",
+      "date": "Date",
+      "previousDate": "Previous period date",
+      "empty": "No transactions in this period.",
+      "changeHeader": "Change"
+    },
+    "top": {
+      "title": "Top events by GMV",
+      "caption": "Top 10 events by GMV in the period",
+      "rank": "#",
+      "event": "Event",
+      "organization": "Organization",
+      "gmv": "GMV",
+      "tickets": "Tickets sold",
+      "fee": "Platform fee",
+      "share": "Share of GMV",
+      "empty": "No event sold tickets in this period."
+    },
+    "loading": "Loading dashboard figures",
+    "updating": "Updating figures",
+    "error": "Could not load the dashboard figures.",
+    "retry": "Retry"
   }
 }
