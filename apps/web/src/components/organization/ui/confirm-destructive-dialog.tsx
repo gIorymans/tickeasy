@@ -54,7 +54,7 @@ export function ConfirmDestructiveDialog({
     >
       <Modal className="flex max-h-[90dvh] w-full max-w-reading-max flex-col rounded-t-md bg-surface shadow-overlay outline-none md:rounded-md">
         <Dialog role="alertdialog" className="flex min-h-0 flex-1 flex-col outline-none">
-          <div className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto p-xl">
+          <div className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto p-lg sm:p-xl">
             <Heading slot="title" className="text-headline-sm text-ink">
               {title}
             </Heading>

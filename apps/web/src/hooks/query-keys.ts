@@ -4,6 +4,8 @@ export const QUERY_KEYS = {
   /** Prefix of every organization workspace query, invalidated together on a membership change. */
   org: ["org"] as const,
   orgMembership: ["org", "membership"] as const,
+  orgEventList: (locale: string, membershipId: string, role: string) =>
+    ["org", "event-list", locale, membershipId, role] as const,
   orgEvent: (eventId: string, locale: string) => ["org", "events", eventId, locale] as const,
   /** Prefix of every platform admin query. */
   admin: ["admin"] as const,
@@ -37,6 +39,8 @@ export const QUERY_KEYS = {
   banks: ["banks"] as const,
   organizerContract: (locale: string) => ["organizer", "contract", locale] as const,
   unreadNotificationCount: ["notifications", "unread-count"] as const,
+  notifications: ["notifications", "list"] as const,
+  notificationList: (locale: string) => ["notifications", "list", locale] as const,
   upcomingEvents: (locale: string, cityCode: string | null) =>
     ["events", "upcoming", locale, cityCode ?? "all"] as const,
   /** @param filtersKey output of `searchFiltersKey` */
@@ -61,6 +65,17 @@ export const QUERY_KEYS = {
   pastTickets: ["my-tickets", "past"] as const,
   /** Snapshot of the upcoming tickets saved on this device (offline wallet). */
   ticketWallet: ["my-tickets", "wallet"] as const,
+  /** Detail of one ticket, kept in its gateway shape so both UI languages render from it. */
+  ticketDetail: (ticketId: string) => ["my-tickets", "detail", ticketId] as const,
+  /** Copy of one ticket saved on this device (offline wallet). */
+  offlineTicket: (ticketId: string) => ["my-tickets", "offline-ticket", ticketId] as const,
+  /** QR state of one ticket and, while `ACTIVE`, its key. Never persisted outside the wallet. */
+  qrCredential: (ticketId: string) => ["my-tickets", "qr-credential", ticketId] as const,
+  /** QR key of one ticket saved on this device. */
+  offlineQrKey: (ticketId: string) => ["my-tickets", "offline-qr-key", ticketId] as const,
+  cancellationQuote: (orderId: string) => ["my-tickets", "cancellation-quote", orderId] as const,
+  /** Buyer cancellation of one order and its refund; null data when the order has none. */
+  orderCancellation: (orderId: string) => ["my-tickets", "cancellation", orderId] as const,
   keywordSuggestions: (locale: string, keyword: string) =>
     ["events", "suggestions", locale, keyword] as const,
 };
