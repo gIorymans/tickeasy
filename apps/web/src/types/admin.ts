@@ -1,6 +1,7 @@
 import type { AccountStatus } from "./account";
 import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
+import type { LocalizedTextDto } from "./catalog";
 
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
 export type PlatformRoleCode = "PLATFORM_ADMIN";
@@ -118,6 +119,62 @@ export interface SystemParametersDto {
   supplement_deadline_days: number;
   supplement_reminder_days: number;
   invitation_expiry_days: number;
+}
+
+/** Groups of the system parameters screen, each saved on its own (TASK 19). */
+export type SystemParameterGroup = "REVIEW" | "FINANCE";
+
+/** Every value the system parameters screen edits. */
+export interface SystemParameterValuesDto {
+  /** Working days to process an organizer application. */
+  organizer_application_sla_business_days: number;
+  /** Days an organizer has to complete a returned application. */
+  supplement_deadline_days: number;
+  /** Days before that deadline when the reminder is sent. */
+  supplement_reminder_days: number;
+  /** Days a staff invitation stays valid. */
+  invitation_expiry_days: number;
+  /** Highest refund an organizer's refund policy may offer, in percent of the ticket price. */
+  refund_max_percent: number;
+  /** Working days after D when the settlement report is created. */
+  settlement_report_business_days: number;
+  /** Working days after D by which the payout must be made. */
+  payout_deadline_business_days: number;
+  /** Sandbox gateway fee: percentage part, in basis points. */
+  sandbox_gateway_fee_bp: number;
+  /** Sandbox gateway fee: fixed part per transaction, in VND. */
+  sandbox_gateway_fixed_fee: number;
+}
+
+export type SystemParameterKey = keyof SystemParameterValuesDto;
+
+/** Who saved a group last, and when. */
+export interface SystemParameterGroupMetaDto {
+  updated_at: string;
+  updated_by: AdminActorDto;
+}
+
+export interface SystemParameterHistoryEntryDto {
+  id: string;
+  group: SystemParameterGroup;
+  key: SystemParameterKey;
+  previous: number;
+  next: number;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+export interface SystemParametersOverviewDto {
+  values: SystemParameterValuesDto;
+  groups: Record<SystemParameterGroup, SystemParameterGroupMetaDto>;
+  /** Newest first. */
+  history: SystemParameterHistoryEntryDto[];
+}
+
+/** Values of one group saved together. */
+export interface SystemParameterChangesInput {
+  group: SystemParameterGroup;
+  values: Partial<SystemParameterValuesDto>;
 }
 
 export interface SystemParameters {
@@ -922,4 +979,114 @@ export interface PromotionInput {
   max_usage: number | null;
   per_account_limit: number | null;
   min_order_value: number | null;
+}
+
+/** Level a platform fee rate comes from, highest priority first (business rule 2.2). */
+export type FeeRateScope = "EVENT" | "ORGANIZATION" | "PLATFORM";
+
+/** A rate set at one level, with when it took effect and who set it. */
+export interface FeeRateSettingDto {
+  rate_bp: number;
+  note: string | null;
+  effective_at: string;
+  updated_by: AdminActorDto | null;
+}
+
+/** Rate frozen at the event's first approval (catalog `feeRateBp`, `feeSource`, `feeLockedAt`). */
+export interface LockedFeeRateDto {
+  rate_bp: number;
+  source: FeeRateScope;
+  locked_at: string;
+}
+
+export interface FeeRateEventDto {
+  id: string;
+  name: string;
+  organization_id: string;
+  organization_name: string;
+  /** Own rate set before the first approval; null when none. */
+  override: FeeRateSettingDto | null;
+  /** Set once the event has been approved; its rate can no longer change. */
+  locked: LockedFeeRateDto | null;
+}
+
+export interface FeeRateOrganizationDto {
+  id: string;
+  legal_name: string;
+  display_name: string;
+  override: FeeRateSettingDto | null;
+}
+
+export interface FeeRateHistoryEntryDto {
+  id: string;
+  scope: FeeRateScope;
+  target_name: string | null;
+  /** Null when the level had no own rate before. */
+  previous_bp: number | null;
+  /** Null when an own rate was removed. */
+  new_bp: number | null;
+  note: string | null;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Everything the fee rate screen shows (TASK 18). */
+export interface FeeRateOverviewDto {
+  platform: FeeRateSettingDto;
+  organizations: FeeRateOrganizationDto[];
+  events: FeeRateEventDto[];
+  history: FeeRateHistoryEntryDto[];
+}
+
+/** Changes saved together from the fee rate screen. */
+export interface FeeRateChangesInput {
+  platform_bp: number | null;
+  organizations: { id: string; rate_bp: number | null; note: string | null }[];
+  events: { id: string; rate_bp: number | null }[];
+}
+
+/** Period picker of the dashboard (TASK 20). */
+export type DashboardPeriod = "7d" | "30d" | "month" | "custom";
+
+/** A figure for the chosen period and the same-length period just before it. */
+export interface DashboardMetricDto {
+  current: number;
+  previous: number;
+}
+
+/** One point of the GMV line: a day, or a week when the period is long. */
+export interface DashboardGmvPointDto {
+  /** First day of the bucket (yyyy-MM-dd, venue time zone). */
+  date: string;
+  /** Matching day of the previous period. */
+  previous_date: string;
+  gmv: number;
+  previous_gmv: number;
+}
+
+export interface DashboardTopEventDto {
+  id: string;
+  name: LocalizedTextDto;
+  organization_name: string;
+  gmv: number;
+  tickets_sold: number;
+  platform_fee: number;
+}
+
+export interface DashboardOverviewDto {
+  /** Inclusive days, yyyy-MM-dd. */
+  range: { from: string; to: string };
+  previous_range: { from: string; to: string };
+  bucket: "DAY" | "WEEK";
+  metrics: {
+    gmv: DashboardMetricDto;
+    /** Counted at the end of each period. */
+    active_organizations: DashboardMetricDto;
+    events_on_sale: DashboardMetricDto;
+    tickets_sold: DashboardMetricDto;
+    platform_fee_revenue: DashboardMetricDto;
+    tickets_refunded: DashboardMetricDto;
+  };
+  series: DashboardGmvPointDto[];
+  top_events: DashboardTopEventDto[];
 }
