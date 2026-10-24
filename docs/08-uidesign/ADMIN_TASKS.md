@@ -371,18 +371,18 @@
 
 ## TASK 18 - SCREEN TỶ LỆ PHÍ
 
-- [ ] **1. Ba vùng theo thứ tự ưu tiên áp dụng**
+- [X] **1. Ba vùng theo thứ tự ưu tiên áp dụng**
 
-  - [ ] Theo sự kiện: tìm sự kiện chưa duyệt lần đầu, đặt tỷ lệ riêng; sự kiện đã chốt phí chỉ hiển thị tỷ lệ đã chốt
-  - [ ] Theo ban tổ chức: tìm tổ chức, đặt tỷ lệ riêng và ghi chú thỏa thuận; xóa để quay về mức chung
-  - [ ] Mức chung toàn nền tảng
-  - [ ] Mỗi mức ghi thời điểm hiệu lực và người cập nhật
-- [ ] **2. Lưu**
+  - [X] Theo sự kiện: tìm sự kiện chưa duyệt lần đầu, đặt tỷ lệ riêng; sự kiện đã chốt phí chỉ hiển thị tỷ lệ đã chốt
+  - [X] Theo ban tổ chức: tìm tổ chức, đặt tỷ lệ riêng và ghi chú thỏa thuận; xóa để quay về mức chung
+  - [X] Mức chung toàn nền tảng
+  - [X] Mỗi mức ghi thời điểm hiệu lực và người cập nhật
+- [X] **2. Lưu**
 
-  - [ ] Trường tỷ lệ có hậu tố "%" và giới hạn hợp lệ dưới trường
-  - [ ] Câu cố định trên nút Lưu: "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt."
-  - [ ] Trạng thái "Có thay đổi chưa lưu" và cảnh báo khi rời trang
-  - [ ] Lịch sử thay đổi tỷ lệ phí
+  - [X] Trường tỷ lệ có hậu tố "%" và giới hạn hợp lệ dưới trường
+  - [X] Câu cố định trên nút Lưu: "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt."
+  - [X] Trạng thái "Có thay đổi chưa lưu" và cảnh báo khi rời trang
+  - [X] Lịch sử thay đổi tỷ lệ phí
 
 ---
 

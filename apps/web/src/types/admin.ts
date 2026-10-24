@@ -923,3 +923,67 @@ export interface PromotionInput {
   per_account_limit: number | null;
   min_order_value: number | null;
 }
+
+/** Level a platform fee rate comes from, highest priority first (business rule 2.2). */
+export type FeeRateScope = "EVENT" | "ORGANIZATION" | "PLATFORM";
+
+/** A rate set at one level, with when it took effect and who set it. */
+export interface FeeRateSettingDto {
+  rate_bp: number;
+  note: string | null;
+  effective_at: string;
+  updated_by: AdminActorDto | null;
+}
+
+/** Rate frozen at the event's first approval (catalog `feeRateBp`, `feeSource`, `feeLockedAt`). */
+export interface LockedFeeRateDto {
+  rate_bp: number;
+  source: FeeRateScope;
+  locked_at: string;
+}
+
+export interface FeeRateEventDto {
+  id: string;
+  name: string;
+  organization_id: string;
+  organization_name: string;
+  /** Own rate set before the first approval; null when none. */
+  override: FeeRateSettingDto | null;
+  /** Set once the event has been approved; its rate can no longer change. */
+  locked: LockedFeeRateDto | null;
+}
+
+export interface FeeRateOrganizationDto {
+  id: string;
+  legal_name: string;
+  display_name: string;
+  override: FeeRateSettingDto | null;
+}
+
+export interface FeeRateHistoryEntryDto {
+  id: string;
+  scope: FeeRateScope;
+  target_name: string | null;
+  /** Null when the level had no own rate before. */
+  previous_bp: number | null;
+  /** Null when an own rate was removed. */
+  new_bp: number | null;
+  note: string | null;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+/** Everything the fee rate screen shows (TASK 18). */
+export interface FeeRateOverviewDto {
+  platform: FeeRateSettingDto;
+  organizations: FeeRateOrganizationDto[];
+  events: FeeRateEventDto[];
+  history: FeeRateHistoryEntryDto[];
+}
+
+/** Changes saved together from the fee rate screen. */
+export interface FeeRateChangesInput {
+  platform_bp: number | null;
+  organizations: { id: string; rate_bp: number | null; note: string | null }[];
+  events: { id: string; rate_bp: number | null }[];
+}

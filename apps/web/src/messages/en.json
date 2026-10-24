@@ -3175,5 +3175,184 @@
       "dismiss": "Dismiss"
     },
     "actionFailed": "Not done. Try again."
+  },
+  "AdminFeeRates": {
+    "intro": "The platform fee rate is frozen when an event is first approved and never changes afterwards.",
+    "effective": "Effective since {date} · {name}",
+    "effectivePending": "Effective after saving",
+    "input": {
+      "suffix": "%",
+      "limits": "From {min} to {max}, up to 2 decimals."
+    },
+    "errors": {
+      "rateRequired": "Enter a rate.",
+      "rateInvalid": "Enter a number with up to 2 decimals, e.g. 4.5.",
+      "rateOutOfRange": "The rate must be from {min} to {max}.",
+      "noteRequired": "Enter the agreement note with the organization."
+    },
+    "events": {
+      "description": "Highest priority. Only for events not approved yet.",
+      "caption": "Events with their own rate",
+      "empty": "No event has its own rate.",
+      "event": "Event",
+      "organization": "Organization",
+      "rate": "Own rate",
+      "effective": "Effective",
+      "searchLabel": "Find an event to set its own rate",
+      "searchPlaceholder": "Event name",
+      "searchEmpty": "No matching event.",
+      "add": "Set own rate",
+      "addLabel": "Set own rate for {name}",
+      "hasOwn": "Has its own rate",
+      "locked": "Frozen at {rate} on approval, {date} ({source})",
+      "lockedSource": {
+        "EVENT": "event's own rate",
+        "ORGANIZATION": "organization rate",
+        "PLATFORM": "platform rate"
+      }
+    },
+    "organizations": {
+      "description": "Applies to the organization's events without an own rate. Remove it to fall back to the platform rate.",
+      "caption": "Organizations with their own rate",
+      "empty": "No organization has its own rate.",
+      "organization": "Organization",
+      "rate": "Own rate",
+      "note": "Agreement note",
+      "notePlaceholder": "e.g. framework contract number, term",
+      "effective": "Effective",
+      "searchLabel": "Find an organization to set its own rate",
+      "searchPlaceholder": "Legal name, display name or tax code",
+      "searchEmpty": "No matching organization.",
+      "add": "Set own rate",
+      "addLabel": "Set own rate for {name}",
+      "hasOwn": "Has its own rate"
+    },
+    "platform": {
+      "description": "Used when neither the event nor its organization has an own rate.",
+      "label": "Platform rate"
+    },
+    "rowActions": {
+      "remove": "Remove",
+      "removeLabel": "Remove the own rate of {name}",
+      "undo": "Undo",
+      "undoLabel": "Undo the change of {name}",
+      "willRemove": "Goes back to the platform rate when saved",
+      "willRemoveEvent": "Own rate removed when saved"
+    },
+    "save": {
+      "notice": "New rates only apply to events approved after saving. Approved events keep their frozen rate.",
+      "dirty": "Unsaved changes",
+      "dirtyCount": "{count, plural, one {# change} other {# changes}}",
+      "clean": "No changes",
+      "discard": "Discard changes",
+      "saved": "Fee rates saved. New rates apply to events approved from now on.",
+      "invalid": "{count, plural, one {# field needs fixing before saving.} other {# fields need fixing before saving.}}",
+      "dismiss": "Dismiss"
+    },
+    "leave": {
+      "title": "Leave with unsaved changes?",
+      "body": "Unsaved fee rate changes will be lost.",
+      "confirm": "Leave page",
+      "pending": "Leaving..."
+    },
+    "history": {
+      "title": "Fee rate history",
+      "caption": "Fee rate history",
+      "time": "Time",
+      "level": "Level",
+      "target": "Applies to",
+      "change": "Change",
+      "note": "Note",
+      "actor": "Updated by",
+      "levels": {
+        "EVENT": "Event",
+        "ORGANIZATION": "Organization",
+        "PLATFORM": "Platform"
+      },
+      "platformTarget": "Whole platform",
+      "none": "None",
+      "empty": "No changes yet."
+    },
+    "loading": "Loading fee rates",
+    "error": "Could not load the fee rates.",
+    "retry": "Try again",
+    "lookup": {
+      "title": "Check the rate of an event",
+      "label": "Event",
+      "placeholder": "Type an event name",
+      "empty": "No matching event.",
+      "clear": "Check another event",
+      "locked": "Frozen at {rate} on approval, {date}. It no longer changes.",
+      "wouldApply": "If approved now: {rate}",
+      "afterSave": "After saving the changes: {rate}",
+      "levelEvent": "Event's own rate",
+      "levelOrganization": "Own rate of {name}",
+      "levelPlatform": "Platform rate",
+      "none": "None",
+      "applied": "Applied",
+      "skipped": "Skipped"
+    },
+    "columns": {
+      "event": "Event",
+      "organization": "Organization",
+      "rate": "Own rate",
+      "note": "Agreement note",
+      "effective": "Effective",
+      "actions": "Actions",
+      "scope": "Applies to"
+    },
+    "compare": {
+      "lower": "{diff} points lower",
+      "higher": "{diff} points higher",
+      "equal": "Same as platform"
+    },
+    "add": {
+      "event": "Add event",
+      "organization": "Add organization",
+      "close": "Close search",
+      "current": "Currently {rate} ({source})",
+      "sources": {
+        "EVENT": "own rate",
+        "ORGANIZATION": "organization rate",
+        "PLATFORM": "platform rate"
+      }
+    },
+    "row": {
+      "edit": "Edit",
+      "editLabel": "Edit the rate of {name}",
+      "done": "Done",
+      "doneLabel": "Done editing {name}",
+      "changed": "Edited",
+      "new": "New"
+    },
+    "review": {
+      "open": "Review and save",
+      "title": "Save {count, plural, one {# fee rate change} other {# fee rate changes}}?",
+      "platform": "Platform rate: {before} → {after}",
+      "organization": "Organization {name}: {before} → {after}",
+      "event": "Event {name}: {before} → {after}",
+      "none": "no own rate",
+      "approved": "Approved events keep their frozen rate; new rates apply to events approved after saving.",
+      "confirm": "Save changes",
+      "pending": "Saving..."
+    },
+    "historyMore": {
+      "all": "Show all {count, number} changes",
+      "less": "Show the latest {count, number} only"
+    },
+    "tabs": {
+      "label": "Fee rate levels",
+      "order": "At approval the rate is taken in the order 1 → 2 → 3: a level left empty falls through to the next.",
+      "priority": "Priority {order, number}",
+      "levels": {
+        "EVENT": "By event",
+        "ORGANIZATION": "By organization",
+        "PLATFORM": "Platform rate"
+      },
+      "eventCount": "{count, plural, =0 {None} one {# event} other {# events}}",
+      "organizationCount": "{count, plural, =0 {None} one {# organization} other {# organizations}}",
+      "changed": "{count, plural, one {# change} other {# changes}}",
+      "error": "Needs fixing"
+    }
   }
 }

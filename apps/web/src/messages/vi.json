@@ -3224,5 +3224,184 @@
       "dismiss": "Đóng"
     },
     "actionFailed": "Chưa thực hiện được. Thử lại."
+  },
+  "AdminFeeRates": {
+    "intro": "Tỷ lệ phí nền tảng được chốt khi sự kiện được duyệt lần đầu và không đổi sau đó.",
+    "effective": "Hiệu lực từ {date} · {name}",
+    "effectivePending": "Hiệu lực sau khi lưu",
+    "input": {
+      "suffix": "%",
+      "limits": "Từ {min} đến {max}, tối đa 2 chữ số thập phân."
+    },
+    "errors": {
+      "rateRequired": "Nhập tỷ lệ phí.",
+      "rateInvalid": "Tỷ lệ là số, tối đa 2 chữ số thập phân, ví dụ 4,5.",
+      "rateOutOfRange": "Tỷ lệ phải từ {min} đến {max}.",
+      "noteRequired": "Nhập ghi chú thỏa thuận với ban tổ chức."
+    },
+    "events": {
+      "description": "Ưu tiên cao nhất. Chỉ đặt cho sự kiện chưa duyệt lần đầu.",
+      "caption": "Sự kiện có tỷ lệ phí riêng",
+      "empty": "Chưa có sự kiện nào có tỷ lệ riêng.",
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "effective": "Hiệu lực",
+      "searchLabel": "Tìm sự kiện để đặt tỷ lệ riêng",
+      "searchPlaceholder": "Tên sự kiện",
+      "searchEmpty": "Không có sự kiện khớp.",
+      "add": "Đặt tỷ lệ riêng",
+      "addLabel": "Đặt tỷ lệ riêng cho {name}",
+      "hasOwn": "Đã có tỷ lệ riêng",
+      "locked": "Đã chốt {rate} khi duyệt ngày {date} ({source})",
+      "lockedSource": {
+        "EVENT": "tỷ lệ riêng của sự kiện",
+        "ORGANIZATION": "tỷ lệ của ban tổ chức",
+        "PLATFORM": "mức chung"
+      }
+    },
+    "organizations": {
+      "description": "Áp dụng cho sự kiện của ban tổ chức chưa có tỷ lệ riêng. Xóa để quay về mức chung.",
+      "caption": "Ban tổ chức có tỷ lệ phí riêng",
+      "empty": "Chưa có ban tổ chức nào có tỷ lệ riêng.",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "note": "Ghi chú thỏa thuận",
+      "notePlaceholder": "Ví dụ: hợp đồng khung số, thời hạn",
+      "effective": "Hiệu lực",
+      "searchLabel": "Tìm ban tổ chức để đặt tỷ lệ riêng",
+      "searchPlaceholder": "Tên pháp lý, tên hiển thị hoặc mã số thuế",
+      "searchEmpty": "Không có ban tổ chức khớp.",
+      "add": "Đặt tỷ lệ riêng",
+      "addLabel": "Đặt tỷ lệ riêng cho {name}",
+      "hasOwn": "Đã có tỷ lệ riêng"
+    },
+    "platform": {
+      "description": "Dùng khi sự kiện và ban tổ chức đều không có tỷ lệ riêng.",
+      "label": "Mức chung"
+    },
+    "rowActions": {
+      "remove": "Xóa",
+      "removeLabel": "Xóa tỷ lệ riêng của {name}",
+      "undo": "Hoàn tác",
+      "undoLabel": "Hoàn tác thay đổi của {name}",
+      "willRemove": "Sẽ quay về mức chung khi lưu",
+      "willRemoveEvent": "Sẽ bỏ tỷ lệ riêng khi lưu"
+    },
+    "save": {
+      "notice": "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt.",
+      "dirty": "Có thay đổi chưa lưu",
+      "dirtyCount": "{count, plural, other {# thay đổi}}",
+      "clean": "Không có thay đổi",
+      "discard": "Bỏ thay đổi",
+      "saved": "Đã lưu tỷ lệ phí. Mức mới áp dụng cho sự kiện được duyệt từ bây giờ.",
+      "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
+      "dismiss": "Đóng"
+    },
+    "leave": {
+      "title": "Rời trang khi còn thay đổi chưa lưu?",
+      "body": "Các thay đổi tỷ lệ phí chưa lưu sẽ mất.",
+      "confirm": "Rời trang",
+      "pending": "Đang rời trang..."
+    },
+    "history": {
+      "title": "Lịch sử thay đổi tỷ lệ phí",
+      "caption": "Lịch sử thay đổi tỷ lệ phí",
+      "time": "Thời điểm",
+      "level": "Mức",
+      "target": "Áp dụng cho",
+      "change": "Thay đổi",
+      "note": "Ghi chú",
+      "actor": "Người cập nhật",
+      "levels": {
+        "EVENT": "Sự kiện",
+        "ORGANIZATION": "Ban tổ chức",
+        "PLATFORM": "Mức chung"
+      },
+      "platformTarget": "Toàn nền tảng",
+      "none": "Không có",
+      "empty": "Chưa có thay đổi nào."
+    },
+    "loading": "Đang tải tỷ lệ phí",
+    "error": "Chưa tải được tỷ lệ phí.",
+    "retry": "Thử lại",
+    "lookup": {
+      "title": "Tra cứu tỷ lệ của một sự kiện",
+      "label": "Sự kiện",
+      "placeholder": "Nhập tên sự kiện",
+      "empty": "Không có sự kiện khớp.",
+      "clear": "Tra cứu sự kiện khác",
+      "locked": "Đã chốt {rate} khi duyệt ngày {date}. Tỷ lệ này không đổi nữa.",
+      "wouldApply": "Nếu duyệt bây giờ: {rate}",
+      "afterSave": "Sau khi lưu thay đổi: {rate}",
+      "levelEvent": "Tỷ lệ riêng của sự kiện",
+      "levelOrganization": "Tỷ lệ riêng của {name}",
+      "levelPlatform": "Mức chung",
+      "none": "Không có",
+      "applied": "Được áp dụng",
+      "skipped": "Bỏ qua"
+    },
+    "columns": {
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "note": "Ghi chú thỏa thuận",
+      "effective": "Hiệu lực",
+      "actions": "Thao tác",
+      "scope": "Áp dụng cho"
+    },
+    "compare": {
+      "lower": "Thấp hơn {diff} điểm",
+      "higher": "Cao hơn {diff} điểm",
+      "equal": "Bằng mức chung"
+    },
+    "add": {
+      "event": "Thêm sự kiện",
+      "organization": "Thêm ban tổ chức",
+      "close": "Đóng tìm kiếm",
+      "current": "Đang áp dụng {rate} ({source})",
+      "sources": {
+        "EVENT": "tỷ lệ riêng",
+        "ORGANIZATION": "tỷ lệ ban tổ chức",
+        "PLATFORM": "mức chung"
+      }
+    },
+    "row": {
+      "edit": "Sửa",
+      "editLabel": "Sửa tỷ lệ của {name}",
+      "done": "Xong",
+      "doneLabel": "Xong sửa {name}",
+      "changed": "Đã sửa",
+      "new": "Mới"
+    },
+    "review": {
+      "open": "Xem lại và lưu",
+      "title": "Lưu {count, plural, other {# thay đổi tỷ lệ phí}}?",
+      "platform": "Mức chung: {before} → {after}",
+      "organization": "Ban tổ chức {name}: {before} → {after}",
+      "event": "Sự kiện {name}: {before} → {after}",
+      "none": "không có tỷ lệ riêng",
+      "approved": "Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt; mức mới áp dụng cho sự kiện được duyệt sau khi lưu.",
+      "confirm": "Lưu thay đổi",
+      "pending": "Đang lưu..."
+    },
+    "historyMore": {
+      "all": "Xem toàn bộ {count, number} thay đổi",
+      "less": "Chỉ xem {count, number} thay đổi gần nhất"
+    },
+    "tabs": {
+      "label": "Mức tỷ lệ phí",
+      "order": "Khi duyệt sự kiện, hệ thống lấy tỷ lệ theo thứ tự 1 → 2 → 3: mức nào chưa đặt thì dùng mức sau.",
+      "priority": "Ưu tiên {order, number}",
+      "levels": {
+        "EVENT": "Theo sự kiện",
+        "ORGANIZATION": "Theo ban tổ chức",
+        "PLATFORM": "Mức chung"
+      },
+      "eventCount": "{count, plural, =0 {Chưa có} other {# sự kiện}}",
+      "organizationCount": "{count, plural, =0 {Chưa có} other {# ban tổ chức}}",
+      "changed": "{count, plural, other {# thay đổi}}",
+      "error": "Cần sửa"
+    }
   }
 }
