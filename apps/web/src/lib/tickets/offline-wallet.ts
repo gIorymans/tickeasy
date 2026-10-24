@@ -1,5 +1,5 @@
 import { clear, createStore, del, entries, get, set, setMany, type UseStore } from "idb-keyval";
-import type { TicketDto } from "@/types/ticket";
+import type { TicketDetailDto, TicketDto } from "@/types/ticket";
 
 // Offline ticket wallet (dynamic-qr-flow.md 1.2): the upcoming tickets and the QR keys of the
 // tickets whose QR code is open, kept in IndexedDB so "Vé của tôi" and the QR code still open at a
@@ -9,6 +9,7 @@ const DATABASE_NAME = "tickeasy-ticket-wallet";
 const STORE_NAME = "wallet";
 const SNAPSHOT_KEY = "upcoming-tickets";
 const QR_KEY_PREFIX = "qr:";
+const DETAIL_KEY_PREFIX = "detail:";
 
 /** Caches of public/sw.js holding the ticket pages and their assets; dropped with the wallet. */
 export const TICKET_PAGE_CACHES = ["tickeasy-ticket-pages", "tickeasy-ticket-assets"] as const;
@@ -47,9 +48,15 @@ export async function readWalletSnapshot(): Promise<WalletSnapshot | null> {
   return (await get<WalletSnapshot>(SNAPSHOT_KEY, walletStore())) ?? null;
 }
 
+/** Ticket id of a saved entry with the given prefix, or null for other entries. */
+function ticketIdOf(key: string, prefix: string): string | null {
+  return key.startsWith(prefix) ? key.slice(prefix.length) : null;
+}
+
 /**
  * Replaces the saved upcoming tickets, and the QR keys with the given ones: keys of tickets that
- * left the list or whose QR state is no longer `ACTIVE` are removed.
+ * left the list or whose QR state is no longer `ACTIVE` are removed, and so are the saved details
+ * of tickets no longer in the list.
  * @param keepKeyIds tickets whose saved key stays as it is (the gateway could not be asked this time)
  * @throws DOMException when IndexedDB is not available
  */
@@ -61,13 +68,15 @@ export async function saveWallet(params: {
   const { snapshot, qrKeys, keepKeyIds } = params;
   const target = walletStore();
   const freshIds = new Set(qrKeys.map((key) => key.ticketId));
+  const listedIds = new Set(snapshot.tickets.map((ticket) => ticket.id));
   const saved = await entries<string, unknown>(target);
   const stale = saved
     .map(([key]) => key)
-    .filter((key) => key.startsWith(QR_KEY_PREFIX))
     .filter((key) => {
-      const ticketId = key.slice(QR_KEY_PREFIX.length);
-      return !freshIds.has(ticketId) && !keepKeyIds.has(ticketId);
+      const keyTicketId = ticketIdOf(key, QR_KEY_PREFIX);
+      if (keyTicketId !== null) return !freshIds.has(keyTicketId) && !keepKeyIds.has(keyTicketId);
+      const detailTicketId = ticketIdOf(key, DETAIL_KEY_PREFIX);
+      return detailTicketId !== null && !listedIds.has(detailTicketId);
     });
   await setMany(
     [[SNAPSHOT_KEY, snapshot], ...qrKeys.map((key): [string, WalletQrKey] => [`${QR_KEY_PREFIX}${key.ticketId}`, key])],
@@ -89,6 +98,27 @@ export async function saveWalletQrKey(key: WalletQrKey): Promise<void> {
 /** Removes the QR key of a ticket that is no longer `ACTIVE`. */
 export async function removeWalletQrKey(ticketId: string): Promise<void> {
   await del(`${QR_KEY_PREFIX}${ticketId}`, walletStore());
+}
+
+/**
+ * Detail of one ticket as last read from the gateway, so the ticket detail screen shows the gate,
+ * the recipient and the policy without network too.
+ */
+export interface WalletTicketDetail {
+  detail: TicketDetailDto;
+  clockOffsetMs: number;
+  /** Epoch milliseconds (browser clock) when the detail was saved. */
+  savedAt: number;
+}
+
+/** @throws DOMException when IndexedDB is not available */
+export async function saveWalletTicketDetail(entry: WalletTicketDetail): Promise<void> {
+  await set(`${DETAIL_KEY_PREFIX}${entry.detail.id}`, entry, walletStore());
+}
+
+/** Saved detail of a ticket, or null. */
+export async function readWalletTicketDetail(ticketId: string): Promise<WalletTicketDetail | null> {
+  return (await get<WalletTicketDetail>(`${DETAIL_KEY_PREFIX}${ticketId}`, walletStore())) ?? null;
 }
 
 /**

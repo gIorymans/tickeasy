@@ -9,6 +9,8 @@ import {
   paymentResultPath,
   RETURN_URL_PARAM,
   ROUTES,
+  ticketCancelPath,
+  ticketDetailPath,
   waitingRoomPath,
 } from "@/config/routes";
 import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
@@ -28,7 +30,19 @@ import {
 } from "@/mocks/booking.mock";
 import { MOCK_VOUCHER_CODES } from "@/mocks/checkout.mock";
 import { MOCK_MOMO_OUTCOMES, seedMockPaymentResult, type MockMomoOutcome } from "@/mocks/payment.mock";
-import { MOCK_TICKETS_COOKIE, MOCK_TICKETS_SCENARIOS, type MockTicketsScenario } from "@/mocks/tickets.mock";
+import {
+  MOCK_TICKETS_COOKIE,
+  MOCK_TICKETS_SCENARIOS,
+  mockCancelTicketLinks,
+  mockTicketDetailLinks,
+  type MockTicketsScenario,
+} from "@/mocks/tickets.mock";
+import {
+  MOCK_CANCELLATION_COOKIE,
+  MOCK_CANCELLATION_OUTCOMES,
+  resetMockCancellations,
+  type MockCancellationOutcome,
+} from "@/mocks/cancellation-state.mock";
 import { clearStoredBookingFlow } from "@/stores/booking-store";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import {
@@ -46,9 +60,13 @@ import {
   MOCK_VALID_OTP,
   type MockApplicationPreset,
 } from "@/mocks/organizer-application.mock";
-import { MOCK_SESSION_VALUES } from "@/mocks/session.mock";
+import { MOCK_SESSION_ACCOUNT_KEY, MOCK_SESSION_VALUES } from "@/mocks/session.mock";
+import { MOCK_GOOGLE_ACCOUNT } from "@/mocks/mock-accounts";
+import { MOCK_PROFILE_COOKIE, MOCK_PROFILE_SCENARIOS, type MockProfileScenario } from "@/mocks/profile.mock";
+import { MOCK_ORDERS_COOKIE, MOCK_ORDERS_SCENARIOS } from "@/mocks/orders.mock";
+import { orderDetailPath } from "@/config/orders";
 import { MOCK_EMAIL_OTP, MOCK_EXPIRED_EMAIL_OTP, MOCK_OTP_MAX_ATTEMPTS } from "@/mocks/auth.mock";
-import { MOCK_CAPTCHA_AFTER_FAILURES, MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS } from "@/mocks/sign-in.mock";
+import { MOCK_CAPTCHA_AFTER_FAILURES, MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS, startMockSession } from "@/mocks/sign-in.mock";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { resolvePostLoginPath } from "@/lib/auth/return-url";
 import {
@@ -197,6 +215,50 @@ function openMyTickets(scenario: MockTicketsScenario) {
   signIn();
   writeCookie(MOCK_TICKETS_COOKIE, scenario);
   window.location.assign(ROUTES.myTickets);
+}
+
+// Signs in with the full ticket list and opens one ticket detail.
+function openTicketDetail(ticketId: string) {
+  signIn();
+  writeCookie(MOCK_TICKETS_COOKIE, "normal");
+  window.location.assign(ticketDetailPath(ticketId));
+}
+
+// Signs in with the full ticket list and opens "Yêu cầu hủy vé" of one ticket.
+function openCancelTicket(ticketId: string) {
+  signIn();
+  writeCookie(MOCK_TICKETS_COOKIE, "normal");
+  window.location.assign(ticketCancelPath(ticketId));
+}
+
+function openOrders(scenario: string) {
+  signIn();
+  writeCookie(MOCK_TICKETS_COOKIE, "normal");
+  writeCookie(MOCK_ORDERS_COOKIE, scenario);
+  window.location.assign(ROUTES.orders);
+}
+
+function openPendingOrder() {
+  signIn();
+  writeCookie(MOCK_BOOKING_COOKIE, null);
+  writeCookie(MOCK_ORDERS_COOKIE, "normal");
+  const orderId = seedMockPaymentResult("no-result");
+  if (orderId) window.location.assign(orderDetailPath(orderId));
+}
+
+function pickCancellationOutcome(outcome: MockCancellationOutcome) {
+  writeCookie(MOCK_CANCELLATION_COOKIE, outcome);
+}
+
+// Opens "Hồ sơ và bảo mật" with a full page load, as the default buyer or the Google-only account.
+function openProfile(scenario: MockProfileScenario, asGoogle: boolean) {
+  if (asGoogle) startMockSession(MOCK_GOOGLE_ACCOUNT, false);
+  else {
+    sessionStorage.removeItem(MOCK_SESSION_ACCOUNT_KEY);
+    signIn();
+  }
+  writeCookie(MOCK_PROFILE_COOKIE, scenario);
+  window.location.assign(ROUTES.profile);
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
@@ -514,6 +576,139 @@ export function DevMockPanel() {
                 {(readCookie(cookies, MOCK_TICKETS_COOKIE) ?? "normal") === scenario && (
                   <span className="shrink-0 text-label-sm text-ink-subtle">Đang chọn</span>
                 )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Chi tiết vé và mã QR động</h2>
+        <p className="text-body-sm text-ink-muted">
+          Đăng nhập rồi mở chi tiết vé ở trạng thái đã chọn (kịch bản danh sách vé đặt về đủ loại vé). Thử offline:
+          mở vé có mã QR khi có mạng, bật chế độ Offline của DevTools rồi tải lại trang.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {mockTicketDetailLinks().map(({ ticketId, label }) => (
+            <li key={ticketId} className="border-b border-border last:border-b-0">
+              <a
+                href={ticketDetailPath(ticketId)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openTicketDetail(ticketId);
+                }}
+                className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Yêu cầu hủy vé</h2>
+        <p className="text-body-sm text-ink-muted">
+          Chọn kết quả máy chủ trả về khi gửi yêu cầu, rồi mở màn hình hủy vé của đơn đã chọn. Đơn đã hủy được lưu
+          trên trình duyệt (vé chuyển Đã hủy ở Vé của tôi và chi tiết vé); bấm Đặt lại để các vé hợp lệ trở lại.
+        </p>
+        <ul className="flex flex-col bg-surface">
+          {MOCK_CANCELLATION_OUTCOMES.map(({ outcome, label }) => (
+            <li key={outcome} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center justify-between gap-md p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() => pickCancellationOutcome(outcome)}
+              >
+                <span>{label}</span>
+                {(readCookie(cookies, MOCK_CANCELLATION_COOKIE) ?? "refund-later") === outcome && (
+                  <span className="shrink-0 text-label-sm text-ink-subtle">Đang chọn</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ul className="flex flex-col bg-surface">
+          {mockCancelTicketLinks().map(({ ticketId, label }) => (
+            <li key={ticketId} className="border-b border-border last:border-b-0">
+              <a
+                href={ticketCancelPath(ticketId)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openCancelTicket(ticketId);
+                }}
+                className="flex min-h-tap-min items-center p-lg text-body-md text-ink underline underline-offset-4 hover:bg-neutral"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          className={buttonVariants({ variant: "secondary", className: "self-start" })}
+          onClick={resetMockCancellations}
+        >
+          Đặt lại các đơn đã hủy
+        </button>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Lịch sử và chi tiết đơn hàng</h2>
+        <ul className="divide-y divide-border bg-surface">
+          {MOCK_ORDERS_SCENARIOS.map(({ value, label }) => <li key={value}>
+            <button type="button" className="min-h-tap-min w-full p-lg text-left text-body-md text-ink hover:bg-neutral" onClick={() => openOrders(value)}>{label}</button>
+          </li>)}
+        </ul>
+        <button type="button" className={buttonVariants({ variant: "secondary", className: "self-start" })} onClick={openPendingOrder}>Mở đơn chờ thanh toán còn hạn</button>
+      </section>
+
+      <section className="flex flex-col gap-md">
+        <h2 className="text-headline-sm text-ink">Hồ sơ và bảo mật</h2>
+        <p className="text-body-sm text-ink-muted">
+          Chọn kịch bản điều kiện xóa tài khoản rồi mở trang Hồ sơ. Mã OTP SMS và email đúng:{" "}
+          <span className="font-mono">{MOCK_EMAIL_OTP}</span>, mã hết hạn:{" "}
+          <span className="font-mono">{MOCK_EXPIRED_EMAIL_OTP}</span>, sai {MOCK_OTP_MAX_ATTEMPTS} lần thì mã bị hủy.
+          Mật khẩu hiện tại của tài khoản email: <span className="font-mono">{MOCK_PASSWORD}</span>. Thay đổi hồ sơ
+          được lưu theo tab; mở tab mới để bắt đầu lại.
+        </p>
+        <fieldset className="flex flex-col bg-surface">
+          <legend className="sr-only">Kịch bản hồ sơ</legend>
+          {MOCK_PROFILE_SCENARIOS.map(({ scenario, label }) => (
+            <label
+              key={scenario}
+              className="flex min-h-tap-min cursor-pointer items-center gap-md border-b border-border p-lg text-body-md text-ink last:border-b-0"
+            >
+              <input
+                type="radio"
+                name="profile-scenario"
+                className="size-lg accent-ink"
+                checked={(readCookie(cookies, MOCK_PROFILE_COOKIE) ?? "tickets") === scenario}
+                onChange={() => writeCookie(MOCK_PROFILE_COOKIE, scenario)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <ul className="flex flex-col bg-surface">
+          {[
+            { label: "Mở Hồ sơ bằng tài khoản email (Nguyễn Văn An)", asGoogle: false },
+            { label: "Mở Hồ sơ bằng tài khoản Google chưa có mật khẩu (Phạm Quang Minh)", asGoogle: true },
+          ].map(({ label, asGoogle }) => (
+            <li key={label} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="flex min-h-tap-min w-full items-center p-lg text-left text-body-md text-ink hover:bg-neutral"
+                onClick={() =>
+                  openProfile(
+                    MOCK_PROFILE_SCENARIOS.find(
+                      ({ scenario }) => scenario === readCookie(document.cookie, MOCK_PROFILE_COOKIE),
+                    )?.scenario ?? "tickets",
+                    asGoogle,
+                  )
+                }
+              >
+                {label}
               </button>
             </li>
           ))}

@@ -117,3 +117,34 @@ export interface OrgEvent {
   } | null;
   hasSettlement: boolean;
 }
+
+/** Analytics settlement lifecycle, omitted for members without finance access. */
+export type OrgSettlementStatus =
+  | "CALCULATED" | "ON_HOLD" | "APPROVED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+
+/** Gateway list projection combining catalog details and the analytics sales read model. */
+export interface OrgEventListItemDto extends OrgEventDto {
+  banner_url: string | null;
+  category_name: LocalizedTextDto;
+  tickets_sold: number;
+  tickets_issued: number;
+  gross_amount: number | null;
+  currency: "VND";
+  settlement_status: OrgSettlementStatus | null;
+  next_action: { code: OrgEventNextAction; count: number | null } | null;
+}
+
+export type OrgEventNextAction =
+  | "REVIEW_REQUIRED" | "CHANGE_REJECTED" | "REFUND_POLICY_MISSING"
+  | "SETTLEMENT_READY" | "SETTLEMENT_HELD";
+
+export interface OrgEventListItem extends OrgEvent {
+  bannerUrl: string | null;
+  categoryName: string;
+  ticketsSold: number;
+  ticketsIssued: number;
+  grossAmount: number | null;
+  currency: "VND";
+  settlementStatus: OrgSettlementStatus | null;
+  nextAction: { code: OrgEventNextAction; count: number | null } | null;
+}
