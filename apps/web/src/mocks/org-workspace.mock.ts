@@ -218,7 +218,7 @@ const EVENTS: OrgEventDto[] = [
     fee_locked_at: "2026-09-01T02:00:00Z",
     rejection_note: null,
     change_request: null,
-    has_settlement: false,
+    has_settlement: true,
   },
   {
     id: "6711b2e0d3c2b4e5f6070108",
