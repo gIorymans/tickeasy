@@ -86,12 +86,14 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
   const settlement = query.data;
 
   // Sync accountant notes when data loaded
-  useEffect(() => {
+  const [syncedNotes, setSyncedNotes] = useState<string | null | undefined>(undefined);
+  if (settlement?.accountant_notes !== syncedNotes) {
+    setSyncedNotes(settlement?.accountant_notes);
     if (settlement?.accountant_notes !== undefined) {
       setNotesInput(settlement.accountant_notes || "");
       setIsNotesModified(false);
     }
-  }, [settlement?.accountant_notes]);
+  }
 
   // Auto clear toast
   useEffect(() => {
@@ -1045,6 +1047,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
 
       {/* Dialog 4: Confirm Payout Modal */}
       <PayoutConfirmModal
+        key={`${isPayoutOpen}-${remainingAmount}`}
         isOpen={isPayoutOpen}
         onClose={() => setIsPayoutOpen(false)}
         settlement={settlement}
@@ -1103,17 +1106,6 @@ function PayoutConfirmModal({
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setAmountInput(String(remainingAmount));
-      setRefCode("");
-      setDocUrl("");
-      setNoteText("");
-      setErrorMessage(null);
-      setIsPending(false);
-    }
-  }, [isOpen, remainingAmount]);
 
   if (!isOpen) return null;
 
