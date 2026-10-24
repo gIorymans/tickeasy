@@ -1,0 +1,28 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import type { DraftOffer, DraftTicketClass, TicketingIssue } from "@/lib/organization/event-ticketing";
+import { CREATOR_INPUT } from "./creator-fields";
+import { TicketDateField, TicketField, TicketNumberField } from "./ticketing-fields";
+import { useTicketingCopy } from "./ticketing-copy";
+
+/** Automatic prices belong to their ticket class and preserve either time or quantity conditions. */
+export function TicketOffersEditor({ item, index, issues, onChange }: { item: DraftTicketClass; index: number; issues: TicketingIssue[]; onChange: (offers: DraftOffer[]) => void }) {
+  const t = useTicketingCopy();
+  const update = (offerIndex: number, patch: Partial<DraftOffer>) => onChange(item.offers.map((offer, i) => i === offerIndex ? { ...offer, ...patch } : offer));
+  return <section className="flex min-w-0 flex-col gap-lg border-t border-border pt-lg" aria-label={t.offers}>
+    <h4 className="text-label-lg">{t.offers}</h4>
+    {item.offers.map((offer, offerIndex) => {
+      const path = `ticketClasses.${index}.offers.${offerIndex}`;
+      const error = (field: string) => { const issue = issues.find((issue) => issue.field === `${path}.${field}`); return issue ? t[issue.key] : undefined; };
+      return <div key={offer.id} className="flex min-w-0 flex-col gap-lg border-b border-border pb-lg pl-lg">
+        <TicketField id={`draft-${path}.type`} label={t.offerType}><select id={`draft-${path}.type`} value={offer.type} onChange={(event) => update(offerIndex, { type: event.target.value as DraftOffer["type"] })} className={CREATOR_INPUT}><option value="TIME">{t.time}</option><option value="QUANTITY">{t.count}</option></select></TicketField>
+        <TicketNumberField id={`draft-${path}.price`} label={t.offerPrice} value={offer.price} money error={error("price")} onChange={(price) => update(offerIndex, { price })} />
+        {offer.type === "TIME" ? <div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketDateField id={`draft-${path}.startsAt`} label={t.offerStart} value={offer.startsAt} onChange={(startsAt) => update(offerIndex, { startsAt })} /><TicketDateField id={`draft-${path}.endsAt`} label={t.offerEnd} value={offer.endsAt} error={error("endsAt")} onChange={(endsAt) => update(offerIndex, { endsAt })} /></div>
+          : <TicketNumberField id={`draft-${path}.quantity`} label={t.firstTickets} value={offer.quantity} error={error("quantity")} onChange={(quantity) => update(offerIndex, { quantity })} />}
+        <Button variant="tertiary" size="compact" className="self-start text-danger" onClick={() => onChange(item.offers.filter((entry) => entry.id !== offer.id))}>{t.removeOffer}</Button>
+      </div>;
+    })}
+    <Button variant="secondary" size="compact" className="self-start" onClick={() => onChange([...item.offers, { id: crypto.randomUUID(), type: "TIME", price: null, startsAt: item.saleStartAt, endsAt: null, quantity: null }])}>{t.addOffer}</Button>
+  </section>;
+}

@@ -71,6 +71,15 @@ export const API_ERROR_CODES = {
   eventCancelled: "BOOKING_EVENT_CANCELLED",
   /** Order: no order with this id belongs to the account. */
   orderNotFound: "BOOKING_ORDER_NOT_FOUND",
+  /** Cancellation: the order has no buyer cancellation yet. */
+  cancellationNotFound: "BOOKING_CANCELLATION_NOT_FOUND",
+  /**
+   * Cancellation: the gateway judged the order not cancellable when the request arrived (policy,
+   * time, a ticket scanned). `details[0].blocked_reason` when known.
+   */
+  cancellationRejected: "BOOKING_CANCELLATION_REJECTED",
+  /** Cancellation: the order already has one, created with another idempotency key. */
+  cancellationExists: "BOOKING_CANCELLATION_EXISTS",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
   alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */
@@ -87,6 +96,10 @@ export const API_ERROR_CODES = {
   otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
+  /** Ticket detail or QR credential: no ticket has this id (dynamic-qr-flow.md 1.1). */
+  ticketNotFound: "TICKET_NOT_FOUND",
+  /** Ticket detail or QR credential: the ticket belongs to another account (dynamic-qr-flow.md 1.1). */
+  ticketAccessDenied: "TICKET_ACCESS_DENIED",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
 } as const;

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // 75 is the default for posters; 90 keeps the text on partner banners sharp.
+    qualities: [75, 90],
     // Event banners are served from object storage (MinIO on the dev host).
     remotePatterns: [{ protocol: "http", hostname: "tickeasy-dev", port: "9000", pathname: "/**" }],
     // The dev host resolves to a Tailscale (private) IP, which Next blocks by default against SSRF.

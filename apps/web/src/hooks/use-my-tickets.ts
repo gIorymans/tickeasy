@@ -9,7 +9,7 @@ import { getPathname } from "@/i18n/navigation";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { readWalletSnapshot } from "@/lib/tickets/offline-wallet";
-import { groupTickets, nextQrOpening } from "@/lib/tickets/ticket-groups";
+import { groupTickets, nextQrOpening, splitIntoTicketCards } from "@/lib/tickets/ticket-groups";
 import { keepTicketPagesOffline } from "@/lib/tickets/ticket-service-worker";
 import { fetchPastTickets, fetchUpcomingTickets } from "@/services/ticket-service";
 import { syncOfflineWallet } from "@/services/ticket-wallet-service";
@@ -36,7 +36,8 @@ export type UpcomingTicketsView =
   | { kind: "error"; isOffline: boolean; retry: () => void }
   | {
       kind: "ready";
-      groups: TicketGroup[];
+      /** One card per ticket, nearest session first. */
+      cards: TicketGroup[];
       /** Gateway time, epoch milliseconds. */
       now: number;
       /** `wallet`: the gateway could not be reached, the list is the copy saved on this device. */
@@ -53,7 +54,7 @@ export interface UpcomingTickets {
 }
 
 /** Locale-prefixed paths of the pages the offline wallet keeps: the list and the open QR codes. */
-function walletPagePaths(ticketIds: string[]): string[] {
+export function walletPagePaths(ticketIds: string[]): string[] {
   const hrefs = [ROUTES.myTickets, ...ticketIds.map(ticketDetailPath)];
   return routing.locales.flatMap((locale) => hrefs.map((href) => getPathname({ href, locale })));
 }
@@ -100,10 +101,13 @@ export function useUpcomingTickets(): UpcomingTickets {
 
   const batch = live.data ?? wallet.data ?? null;
   const now = useServerNow(batch?.clockOffsetMs ?? 0);
-  const groups = useMemo(() => (batch ? groupTickets(batch.tickets, locale, "asc") : []), [batch, locale]);
+  const cards = useMemo(
+    () => (batch ? splitIntoTicketCards(groupTickets(batch.tickets, locale, "asc")) : []),
+    [batch, locale],
+  );
 
   // Read the list again when the next QR code opens, which also saves its key for offline use.
-  const nextOpening = now === null ? null : nextQrOpening(groups, now);
+  const nextOpening = now === null ? null : nextQrOpening(cards, now);
   const { refetch } = live;
   useEffect(() => {
     if (nextOpening === null || now === null) return;
@@ -118,7 +122,7 @@ export function useUpcomingTickets(): UpcomingTickets {
   if (batch && now !== null) {
     view = {
       kind: "ready",
-      groups,
+      cards,
       now,
       source: live.data ? "live" : "wallet",
       savedAt: live.data ? null : (wallet.data?.savedAt ?? null),
@@ -141,7 +145,8 @@ export type PastTicketsView =
   | { kind: "error"; isOffline: boolean; retry: () => void }
   | {
       kind: "ready";
-      groups: TicketGroup[];
+      /** One card per ticket, newest session first. */
+      cards: TicketGroup[];
       now: number;
       hasNext: boolean;
       isFetchingNext: boolean;
@@ -173,15 +178,15 @@ export function usePastTickets(enabled: boolean): PastTicketsView {
   const pages = query.data?.pages;
   const clockOffsetMs = pages?.[0]?.clockOffsetMs ?? 0;
   const now = useServerNow(clockOffsetMs);
-  const groups = useMemo(
-    () => (pages ? groupTickets(pages.flatMap((page) => page.tickets), locale, "desc") : []),
+  const cards = useMemo(
+    () => (pages ? splitIntoTicketCards(groupTickets(pages.flatMap((page) => page.tickets), locale, "desc")) : []),
     [pages, locale],
   );
 
   if (pages && now !== null) {
     return {
       kind: "ready",
-      groups,
+      cards,
       now,
       hasNext: query.hasNextPage,
       isFetchingNext: query.isFetchingNextPage,

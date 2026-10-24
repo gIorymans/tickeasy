@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { splitSoonGroups } from "@/lib/tickets/ticket-groups";
 import type { TicketGroup } from "@/types/ticket";
-import { TicketGroupCard } from "./ticket-group-card";
+import { TicketCard } from "./ticket-card";
 
 interface TicketSectionProps {
   title: string;
@@ -23,29 +23,29 @@ function TicketSection({ title, isTitleHidden = false, children }: TicketSection
 }
 
 /**
- * Upcoming tickets in session order. Sessions within the next 24 hours with a QR code to open come
+ * Upcoming tickets in session order, one card each. Sessions within the next 24 hours with a QR code to open come
  * first, under their own heading and with the "Mở mã QR" shortcut.
  */
-export function UpcomingTicketSections({ groups, now }: { groups: TicketGroup[]; now: number }) {
+export function UpcomingTicketSections({ cards, now }: { cards: TicketGroup[]; now: number }) {
   const t = useTranslations("MyTickets.sections");
-  const { soon, later } = splitSoonGroups(groups, now);
+  const { soon, later } = splitSoonGroups(cards, now);
 
   return (
     <div className="flex flex-col gap-2xl">
       {soon.length > 0 && (
         <TicketSection title={t("soon")}>
-          {soon.map((group, index) => (
-            <li key={group.key}>
-              <TicketGroupCard group={group} now={now} qrShortcut={index === 0 ? "primary" : "secondary"} />
+          {soon.map((card) => (
+            <li key={card.key}>
+              <TicketCard card={card} now={now} hasQrShortcut />
             </li>
           ))}
         </TicketSection>
       )}
       {later.length > 0 && (
         <TicketSection title={t("later")} isTitleHidden={soon.length === 0}>
-          {later.map((group) => (
-            <li key={group.key}>
-              <TicketGroupCard group={group} now={now} />
+          {later.map((card) => (
+            <li key={card.key}>
+              <TicketCard card={card} now={now} />
             </li>
           ))}
         </TicketSection>
@@ -55,14 +55,14 @@ export function UpcomingTicketSections({ groups, now }: { groups: TicketGroup[];
 }
 
 /** Tickets of sessions already over, newest first. */
-export function PastTicketSection({ groups, now }: { groups: TicketGroup[]; now: number }) {
+export function PastTicketSection({ cards, now }: { cards: TicketGroup[]; now: number }) {
   const t = useTranslations("MyTickets.sections");
 
   return (
     <TicketSection title={t("past")} isTitleHidden>
-      {groups.map((group) => (
-        <li key={group.key}>
-          <TicketGroupCard group={group} now={now} />
+      {cards.map((card) => (
+        <li key={card.key}>
+          <TicketCard card={card} now={now} />
         </li>
       ))}
     </TicketSection>
