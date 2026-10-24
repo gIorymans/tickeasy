@@ -1,18 +1,15 @@
-import { getTranslations } from "next-intl/server";
-import { OrgCapabilityGate, OrgPageContainer, OrgPendingPanel } from "@/components/organization/org-page";
+import { OrgCapabilityGate, OrgPageContainer } from "@/components/organization/org-page";
+import { SettlementsScreen } from "@/components/organization/settlements/settlements-screen";
 import { buildOrgPageMetadata } from "@/components/organization/org-page-metadata";
-import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildOrgPageMetadata("settlements");
 
-/** Settlements are built in TASK 17. Hidden from event managers (permission matrix 6.2). */
+/** Organization settlement periods. Hidden from event managers by the capability gate. */
 export default async function Page() {
-  const locale = await resolvePageLocale();
-  const t = await getTranslations({ locale, namespace: "OrgPages" });
   return (
     <OrgCapabilityGate capability="viewFinance">
       <OrgPageContainer>
-        <OrgPendingPanel title={t("settlements")} />
+        <SettlementsScreen />
       </OrgPageContainer>
     </OrgCapabilityGate>
   );
