@@ -11,6 +11,3 @@ build/
 *.xdv
 *.synctex.gz
 *.synctex(busy)
-
-# Built report (rebuild locally)
-/Bao cao_Tot nghiep dot 1_2026.pdf
