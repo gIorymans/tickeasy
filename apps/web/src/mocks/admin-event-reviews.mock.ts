@@ -16,6 +16,7 @@ import {
   type ApplicationDecision,
   type AssigneeFilter,
 } from "./admin-review.mock";
+import { lockFeeRate, resolveFeeRate } from "./fee-rates-store.mock";
 import { assertMockSession } from "./session.mock";
 
 const OTHER_ADMIN = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
@@ -880,6 +881,40 @@ export function mockListEventReviews(
   };
 }
 
+/** True once the event has passed its first approval: approved, or an important change of a live event. */
+export function wasEventApproved(row: EventReviewRowDto): boolean {
+  return row.status === "APPROVED" || row.review_type === "IMPORTANT_CHANGE";
+}
+
+/**
+ * When an approved event passed its first approval, for the frozen fee rate. Rows carry no
+ * approval time: a new event is taken as approved a day after submission, a live event with an
+ * important change as approved a month before that change was sent.
+ */
+export function firstApprovalAt(row: EventReviewRowDto): string {
+  const submittedMs = Date.parse(row.submitted_at);
+  const approvedMs = row.review_type === "IMPORTANT_CHANGE" ? submittedMs - 30 * DAY_MS : submittedMs + DAY_MS;
+  return iso(Math.min(approvedMs, Date.now()));
+}
+
+const FEE_SOURCE = { EVENT: "EVENT", ORGANIZATION: "ORGANIZER", PLATFORM: "DEFAULT" } as const;
+
+/**
+ * Rate shown on the review: the frozen rate of an approved event, otherwise the rate it would
+ * get if approved now (fee rate screen, TASK 18).
+ */
+function feeRateOf(row: EventReviewRowDto): EventReviewDetailDto["fee_rate"] {
+  const rate = wasEventApproved(row)
+    ? lockFeeRate(row.id, row.organizer_id, firstApprovalAt(row))
+    : resolveFeeRate(row.id, row.organizer_id);
+  return { rate_percent: rate.rate_bp / 100, source: FEE_SOURCE[rate.source] };
+}
+
+/** Every review row, for the fee rate screen's event search (TASK 18). */
+export function listMockEventReviewRows(): EventReviewRowDto[] {
+  return eventReviewsStore.map((row) => ({ ...row }));
+}
+
 export function buildEventReviewDetail(row: EventReviewRowDto): EventReviewDetailDto {
   const isLockedOrg = row.organizer_id === "org-007" && row.id === "6712a107b2c3d4e5f6000007";
   const startMs = new Date(row.nearest_performance_at).getTime();
@@ -1001,13 +1036,7 @@ export function buildEventReviewDetail(row: EventReviewRowDto): EventReviewDetai
     },
   ];
 
-  const fee_rate = {
-    rate_percent: 5,
-    source: (row.organizer_id === "org-001" ? "ORGANIZER" : "DEFAULT") as
-      | "EVENT"
-      | "ORGANIZER"
-      | "DEFAULT",
-  };
+  const fee_rate = feeRateOf(row);
 
   const violations = EVENT_VIOLATIONS.get(row.id);
 
@@ -1171,6 +1200,8 @@ export function mockDecideEventReview(id: string, decision: ApplicationDecision)
     appendMockAuditEntry(id, "RELEASE", "Admin trả sự kiện về hàng đợi");
   } else if (decision.kind === "approve") {
     target.status = "APPROVED";
+    // The platform fee is frozen at the first approval (business rule 2.2).
+    lockFeeRate(target.id, target.organizer_id, new Date().toISOString());
     target.assignee = MOCK_CURRENT_ADMIN;
     if (isChange) {
       appendMockAuditEntry(

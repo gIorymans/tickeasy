@@ -64,6 +64,8 @@
   /* Record drawers slide in from the right edge. */
   --animate-admin-drawer-end-in: admin-drawer-end-in 180ms ease-out;
   --animate-admin-drawer-end-out: admin-drawer-end-in 140ms ease-in reverse;
+  /* Bar under a notice that closes by itself; the duration comes from the component. */
+  --animate-admin-countdown: admin-countdown linear forwards;
 
   @keyframes admin-fade-in {
     from {
@@ -80,6 +82,15 @@
     }
     to {
       transform: translateX(0);
+    }
+  }
+
+  @keyframes admin-countdown {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
     }
   }
 

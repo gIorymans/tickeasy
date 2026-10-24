@@ -371,51 +371,51 @@
 
 ## TASK 18 - SCREEN TỶ LỆ PHÍ
 
-- [ ] **1. Ba vùng theo thứ tự ưu tiên áp dụng**
+- [X] **1. Ba vùng theo thứ tự ưu tiên áp dụng**
 
-  - [ ] Theo sự kiện: tìm sự kiện chưa duyệt lần đầu, đặt tỷ lệ riêng; sự kiện đã chốt phí chỉ hiển thị tỷ lệ đã chốt
-  - [ ] Theo ban tổ chức: tìm tổ chức, đặt tỷ lệ riêng và ghi chú thỏa thuận; xóa để quay về mức chung
-  - [ ] Mức chung toàn nền tảng
-  - [ ] Mỗi mức ghi thời điểm hiệu lực và người cập nhật
-- [ ] **2. Lưu**
+  - [X] Theo sự kiện: tìm sự kiện chưa duyệt lần đầu, đặt tỷ lệ riêng; sự kiện đã chốt phí chỉ hiển thị tỷ lệ đã chốt
+  - [X] Theo ban tổ chức: tìm tổ chức, đặt tỷ lệ riêng và ghi chú thỏa thuận; xóa để quay về mức chung
+  - [X] Mức chung toàn nền tảng
+  - [X] Mỗi mức ghi thời điểm hiệu lực và người cập nhật
+- [X] **2. Lưu**
 
-  - [ ] Trường tỷ lệ có hậu tố "%" và giới hạn hợp lệ dưới trường
-  - [ ] Câu cố định trên nút Lưu: "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt."
-  - [ ] Trạng thái "Có thay đổi chưa lưu" và cảnh báo khi rời trang
-  - [ ] Lịch sử thay đổi tỷ lệ phí
+  - [X] Trường tỷ lệ có hậu tố "%" và giới hạn hợp lệ dưới trường
+  - [X] Câu cố định trên nút Lưu: "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt."
+  - [X] Trạng thái "Có thay đổi chưa lưu" và cảnh báo khi rời trang
+  - [X] Lịch sử thay đổi tỷ lệ phí
 
 ---
 
 ## TASK 19 - SCREEN THAM SỐ HỆ THỐNG
 
-- [ ] **1. Duyệt hồ sơ và nhân sự**
+- [X] **1. Duyệt hồ sơ và nhân sự**
 
-  - [ ] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
-  - [ ] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
-  - [ ] Thời hạn lời mời nhân sự (7 ngày)
-- [ ] **2. Tài chính**
+  - [X] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
+  - [X] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
+  - [X] Thời hạn lời mời nhân sự (7 ngày)
+- [X] **2. Tài chính**
 
-  - [ ] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
-  - [ ] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
-  - [ ] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
-- [ ] **3. Lưu**
+  - [X] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
+  - [X] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
+  - [X] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
+- [X] **3. Lưu**
 
-  - [ ] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
-  - [ ] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
-  - [ ] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
+  - [X] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
+  - [X] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
+  - [X] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
 
 ---
 
 ## TASK 20 - SCREEN TỔNG QUAN (DASHBOARD)
 
-- [ ] **1. Chỉ số**
+- [X] **1. Chỉ số**
 
-  - [ ] Một hàng trong một panel: GMV, số ban tổ chức đang hoạt động, số sự kiện đang bán, số vé bán
-  - [ ] Bộ chọn kỳ (7 ngày, 30 ngày, tháng này, tùy chọn); dòng so sánh kỳ trước bằng chữ
-  - [ ] Số tiền lớn rút gọn ("12,4 tỷ ₫"), hover hiện số đầy đủ
-  - [ ] Doanh thu phí nền tảng, số vé hoàn (đề xuất)
-- [ ] **2. Biểu đồ và bảng**
+  - [X] Một hàng trong một panel: GMV, số ban tổ chức đang hoạt động, số sự kiện đang bán, số vé bán
+  - [X] Bộ chọn kỳ (7 ngày, 30 ngày, tháng này, tùy chọn); dòng so sánh kỳ trước bằng chữ
+  - [X] Số tiền lớn rút gọn ("12,4 tỷ ₫"), hover hiện số đầy đủ
+  - [X] Doanh thu phí nền tảng, số vé hoàn (đề xuất)
+- [X] **2. Biểu đồ và bảng**
 
-  - [ ] Biểu đồ đường GMV theo thời gian, chuỗi so sánh kỳ trước; nút "Xem dạng bảng"
-  - [ ] Bảng top sự kiện theo GMV
-  - [ ] Không biểu đồ tròn, không lưới thẻ, không sparkline
+  - [X] Biểu đồ đường GMV theo thời gian, chuỗi so sánh kỳ trước; nút "Xem dạng bảng"
+  - [X] Bảng top sự kiện theo GMV
+  - [X] Không biểu đồ tròn, không lưới thẻ, không sparkline
