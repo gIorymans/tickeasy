@@ -157,6 +157,15 @@ export function ticketDetailPath(ticketId: string): string {
   return `${ROUTES.myTickets}/${encodeURIComponent(ticketId)}`;
 }
 
+/**
+ * "Yêu cầu hủy vé" for one ticket (TASK 13). Outside the offline wallet pages: cancelling needs the
+ * network.
+ * @param ticketId `tickets.id`
+ */
+export function ticketCancelPath(ticketId: string): string {
+  return `${ticketDetailPath(ticketId)}/cancel`;
+}
+
 /** Query parameter of the "Vé của tôi" tab: `past`, or absent for upcoming tickets. */
 export const MY_TICKETS_TAB_PARAM = "tab";
 

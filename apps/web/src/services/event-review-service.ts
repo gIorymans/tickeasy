@@ -1,0 +1,57 @@
+import { IS_MOCK_API } from "@/config/api";
+import { ApiError } from "@/lib/api/api-error";
+import type { ApiResponse } from "@/lib/api/types";
+import { getEventDraftIssues, type EventDraftValues } from "@/lib/organization/event-draft";
+import { getSessionIssues } from "@/lib/organization/event-sessions";
+import { getTicketingIssues } from "@/lib/organization/event-ticketing";
+import { getPolicyIssues } from "@/lib/organization/event-policy";
+import { mockGetCurrentMembership, mockGetOrgEvent, mockGetOrgEvents } from "@/mocks/org-workspace.mock";
+import { draftFromOrgEvent, pendingEvent, writeReviewRecord } from "@/mocks/org-event-review.mock";
+import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
+
+function assertMockAdapter() {
+  if (!IS_MOCK_API) throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review API is not available", 503);
+}
+
+/** Loads authorized draft/rejection metadata without fabricating fields missing from list fixtures. */
+export async function loadEventEditor(eventId: string) {
+  assertMockAdapter();
+  return withMockLatency(() => {
+    const event = mockGetOrgEvent(eventId).data;
+    return { data: { event, values: draftFromOrgEvent(event) }, meta: {} };
+  });
+}
+
+function requireEditable(eventId: string) {
+  // Check the previous session role before the membership read acknowledges any change.
+  if (eventId === "new") mockGetOrgEvents();
+  const event = eventId === "new" ? null : mockGetOrgEvent(eventId).data;
+  const membership = mockGetCurrentMembership().data;
+  if (!membership || !["ORG_MANAGER", "EVENT_MANAGER"].includes(membership.role_code)) throw new ApiError("ORG_EVENT_FORBIDDEN", "No permission", 403);
+  if (event && event.status !== "DRAFT" && event.status !== "REJECTED") throw new ApiError("CATALOG_EVENT_NOT_EDITABLE", "Event is no longer a draft", 409);
+  return { membership, event };
+}
+
+/** Mock approval submission; authorization and all step validation are checked again at mutation time. */
+export async function submitEventReview(eventId: string, id: string, values: EventDraftValues, cap: number): Promise<ApiResponse<{ id: string }>> {
+  assertMockAdapter();
+  return withMockLatency(() => {
+    const { membership } = requireEditable(eventId);
+    if (membership.organization.status === "SUSPENDED") throw new ApiError("ORG_SUSPENDED", "Organization is suspended", 403);
+    if (getEventDraftIssues(values).length || !values.sessions.length || values.sessions.some((session) => getSessionIssues(session).length) || getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).length || getPolicyIssues(values, cap).length) throw new ApiError("CATALOG_EVENT_INCOMPLETE", "Complete the event before submitting", 422);
+    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review unavailable", 503);
+    writeReviewRecord(pendingEvent(id, values), values, false, eventId === "new");
+    return { data: { id }, meta: {} };
+  });
+}
+
+/** Remove only an unapproved draft/rejection; published event lifecycle is outside this task. */
+export async function removeEventReviewDraft(eventId: string): Promise<void> {
+  assertMockAdapter();
+  await withMockLatency(() => {
+    const { event } = requireEditable(eventId);
+    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Deletion unavailable", 503);
+    if (event) writeReviewRecord(event, null, true);
+    return { data: null, meta: {} };
+  });
+}

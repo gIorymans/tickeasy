@@ -84,10 +84,10 @@ export const MOCK_GOOGLE_ACCOUNT: AccountDto = {
 const STORAGE_KEY = "tickeasy_mock_accounts";
 
 interface StoredAccount extends MockSignInAccount {
-  password: string;
+  password: string | null;
 }
 
-type AccountStore = Record<string, StoredAccount>;
+type AccountStore = Record<string, StoredAccount | null>;
 
 function readStore(): AccountStore {
   if (typeof sessionStorage === "undefined") return {};
@@ -112,13 +112,28 @@ const normalize = (email: string) => email.trim().toLowerCase();
  */
 export function findMockAccount(email: string): StoredAccount | null {
   const key = normalize(email);
-  const stored = readStore()[key];
-  if (stored) return stored;
+  const store = readStore();
+  const stored = store[key];
+  if (key in store) return stored ?? null;
+  if (key === MOCK_GOOGLE_ACCOUNT.email) return { account: MOCK_GOOGLE_ACCOUNT, isPlatformAdmin: false, emailVerified: true, password: null };
   const seeded = MOCK_SIGN_IN_ACCOUNTS[key];
   return seeded ? { ...seeded, password: MOCK_PASSWORD } : null;
+}
+
+/** Resolves Google by its immutable account ID, including an email changed from the profile. */
+export function findMockGoogleAccount(): AccountDto | null {
+  const store = readStore();
+  const current = Object.values(store).find((entry) => entry?.account.id === MOCK_GOOGLE_ACCOUNT.id);
+  if (current) return current.account;
+  return MOCK_GOOGLE_ACCOUNT.email in store ? null : MOCK_GOOGLE_ACCOUNT;
 }
 
 /** Writes an account (new sign-up, verified email, new password) into the session store. */
 export function saveMockAccount(entry: StoredAccount): void {
   writeStore({ ...readStore(), [normalize(entry.account.email)]: entry });
+}
+
+/** Releases an email after an email change or anonymization, including seeded mock accounts. */
+export function removeMockAccount(email: string): void {
+  writeStore({ ...readStore(), [normalize(email)]: null });
 }

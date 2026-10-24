@@ -45,6 +45,8 @@ interface SelectFieldProps {
   onBlur?: () => void;
   /** `regular` 48px (buyer pages), `compact` 44px (organization workspace). */
   size?: "regular" | "compact";
+  /** Name of the hidden native select, so browsers can autofill and identify the field. */
+  name?: string;
   className?: string;
 }
 
@@ -67,6 +69,7 @@ export function SelectField({
   isDisabled,
   onBlur,
   size = "regular",
+  name,
   className,
 }: SelectFieldProps) {
   const handleChange = (key: Key | null) => {
@@ -75,6 +78,7 @@ export function SelectField({
 
   return (
     <Select
+      name={name}
       value={value || null}
       placeholder={placeholder}
       isInvalid={Boolean(errorMessage)}
