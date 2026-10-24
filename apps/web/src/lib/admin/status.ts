@@ -1,4 +1,5 @@
 import type {
+  DebtStatus,
   EventReviewStatus,
   EventReviewType,
   LegalChangeStatus,
@@ -61,3 +62,12 @@ export const EVENT_REVIEW_TYPE_TONE: Record<EventReviewType, AdminStatusTone> = 
   NEW_EVENT: "info",
   IMPORTANT_CHANGE: "warning",
 };
+
+/** Tone per debt status (TASK 12). */
+export const DEBT_TONE: Record<DebtStatus, AdminStatusTone> = {
+  UNPAID: "warning",
+  PARTIALLY_PAID: "warning",
+  PAID: "success",
+  CANCELLED: "neutral",
+};
+
