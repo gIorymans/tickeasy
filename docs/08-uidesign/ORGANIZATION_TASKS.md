@@ -70,274 +70,274 @@
 
 ## TASK 03 - SCREEN DANH SÁCH SỰ KIỆN
 
-- [ ] **1. Tiêu đề và bộ lọc**
-  - [ ] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
-  - [ ] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
-  - [ ] Tìm theo tên sự kiện (đề xuất)
+- [x] **1. Tiêu đề và bộ lọc**
+  - [x] Tiêu đề "Sự kiện" và nút vàng "Tạo sự kiện" cùng một hàng
+  - [x] Chip lọc trạng thái kèm số lượng ("Đang bán 3", "Nháp 2")
+  - [x] Tìm theo tên sự kiện (đề xuất)
 
-- [ ] **2. Danh sách theo việc cần làm**
-  - [ ] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
-  - [ ] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
-  - [ ] Nhóm "Nháp và chờ duyệt"
-  - [ ] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
+- [x] **2. Danh sách theo việc cần làm**
+  - [x] Nhóm "Cần xử lý" (bị từ chối, thay đổi bị từ chối, quyết toán tạm giữ) luôn trên cùng khi có
+  - [x] Nhóm "Đang bán và sắp diễn" xếp theo suất diễn gần nhất
+  - [x] Nhóm "Nháp và chờ duyệt"
+  - [x] Nhóm "Đã kết thúc" và "Đã hủy" thu gọn
 
-- [ ] **3. Dòng sự kiện**
-  - [ ] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
-  - [ ] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
-  - [ ] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
-  - [ ] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
-  - [ ] Điện thoại: cột số xuống dưới tên sự kiện
+- [x] **3. Dòng sự kiện**
+  - [x] Khối ngày, banner 16:9, tên sự kiện tối đa 2 dòng, thẻ trạng thái
+  - [x] Cột số: vé đã bán / tổng phát hành kèm thanh tiến độ, doanh thu gộp (chỉ vai trò có quyền)
+  - [x] Dòng việc tiếp theo bằng chữ: "Admin yêu cầu sửa 2 mục", "Còn thiếu chính sách hoàn vé", "Quyết toán sẵn sàng"
+  - [x] Cả dòng là liên kết sang tab Tổng quan, không có menu ba chấm
+  - [x] Điện thoại: cột số xuống dưới tên sự kiện
 
-- [ ] **4. Trạng thái rỗng**
-  - [ ] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
-  - [ ] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
+- [x] **4. Trạng thái rỗng**
+  - [x] Chưa có sự kiện: "Chưa có sự kiện nào" và nút "Tạo sự kiện"
+  - [x] Nhân viên quản lý sự kiện chưa được gán sự kiện nào: giải thích và hướng dẫn liên hệ Quản lý tổ chức
 
 ---
 
 ## TASK 04 - SCREEN TẠO SỰ KIỆN BƯỚC 1 - THÔNG TIN
 
-- [ ] **1. Khung trình tạo sự kiện (dùng chung bước 1 đến 5)**
-  - [ ] Hàng bước: 1 Thông tin, 2 Suất diễn, 3 Sơ đồ và hạng vé, 4 Chính sách bán và hoàn vé, 5 Xem lại và gửi duyệt; điện thoại hiện "Bước 3/5 · Sơ đồ và hạng vé" và thanh tiến độ mảnh
-  - [ ] Biểu mẫu 720px bên trái; cột phải 4/12 "Xem trước trên trang người mua" dùng component phía người mua; điện thoại mở xem trước toàn màn hình
-  - [ ] Tự lưu nháp khi rời trường, dòng "Đã lưu nháp lúc 14:02"
-  - [ ] Quay lại bước trước không mất dữ liệu; nút "Tiếp tục" vô hiệu kèm danh sách lỗi khi bước hiện tại còn lỗi
+- [x] **1. Khung trình tạo sự kiện (dùng chung bước 1 đến 5)**
+  - [x] Hàng bước: 1 Thông tin, 2 Suất diễn, 3 Sơ đồ và hạng vé, 4 Chính sách bán và hoàn vé, 5 Xem lại và gửi duyệt; điện thoại hiện "Bước 3/5 · Sơ đồ và hạng vé" và thanh tiến độ mảnh
+  - [x] Biểu mẫu 720px bên trái; cột phải 4/12 "Xem trước trên trang người mua" dùng component phía người mua; điện thoại mở xem trước toàn màn hình
+  - [x] Tự lưu nháp khi rời trường, dòng "Đã lưu nháp lúc 14:02"
+  - [x] Quay lại bước trước không mất dữ liệu; nút "Tiếp tục" vô hiệu kèm danh sách lỗi khi bước hiện tại còn lỗi
 
-- [ ] **2. Thông tin sự kiện**
-  - [ ] Tên sự kiện (vi, en), danh mục
-  - [ ] Banner tải lên, khung cắt 16:9 đúng như phía người mua
-  - [ ] Mô tả chi tiết (vi, en) bằng trình soạn văn bản có định dạng
-  - [ ] Quy định sự kiện (vi, en)
-  - [ ] FAQ: thêm, sửa, xóa, sắp xếp câu hỏi và câu trả lời (vi, en)
+- [x] **2. Thông tin sự kiện**
+  - [x] Tên sự kiện (vi, en), danh mục
+  - [x] Banner tải lên, khung cắt 16:9 đúng như phía người mua
+  - [x] Mô tả chi tiết (vi, en) bằng trình soạn văn bản có định dạng
+  - [x] Quy định sự kiện (vi, en)
+  - [x] FAQ: thêm, sửa, xóa, sắp xếp câu hỏi và câu trả lời (vi, en)
 
-- [ ] **3. Địa điểm**
-  - [ ] Tên địa điểm, thành phố, địa chỉ (vi, en)
-  - [ ] Chọn vị trí trên bản đồ để lấy tọa độ
-  - [ ] Sức chứa tối đa của địa điểm, dùng làm ràng buộc cho tổng vé và sơ đồ ghế
+- [x] **3. Địa điểm**
+  - [x] Tên địa điểm, thành phố, địa chỉ (vi, en)
+  - [x] Chọn vị trí trên bản đồ để lấy tọa độ
+  - [x] Sức chứa tối đa của địa điểm, dùng làm ràng buộc cho tổng vé và sơ đồ ghế
 
 ---
 
 ## TASK 05 - SCREEN TẠO SỰ KIỆN BƯỚC 2 - SUẤT DIỄN
 
-- [ ] **1. Danh sách suất diễn**
-  - [ ] Thêm, sửa, xóa suất diễn: giờ bắt đầu, giờ kết thúc
-  - [ ] Giờ mở và đóng soát vé của từng suất, có giá trị mặc định theo giờ bắt đầu
-  - [ ] Trường ngày giờ ghi rõ múi giờ địa điểm ("Giờ Việt Nam, GMT+7")
-  - [ ] Validate: kết thúc sau bắt đầu, khung soát vé hợp lệ, cảnh báo suất trùng giờ
-  - [ ] Nhân bản suất diễn để tạo nhanh nhiều suất (đề xuất)
-  - [ ] Nhiều hơn 6 suất thì nhóm theo tháng
+- [x] **1. Danh sách suất diễn**
+  - [x] Thêm, sửa, xóa suất diễn: giờ bắt đầu, giờ kết thúc
+  - [x] Giờ mở và đóng soát vé của từng suất, có giá trị mặc định theo giờ bắt đầu
+  - [x] Trường ngày giờ ghi rõ múi giờ địa điểm ("Giờ Việt Nam, GMT+7")
+  - [x] Validate: kết thúc sau bắt đầu, khung soát vé hợp lệ, cảnh báo suất trùng giờ
+  - [x] Nhân bản suất diễn để tạo nhanh nhiều suất (đề xuất)
+  - [x] Nhiều hơn 6 suất thì nhóm theo tháng
 
 ---
 
 ## TASK 06 - SCREEN TẠO SỰ KIỆN BƯỚC 3 - SƠ ĐỒ VÀ HẠNG VÉ
 
-- [ ] **1. Chọn sơ đồ ghế**
-  - [ ] Chọn mẫu sơ đồ ghế có sẵn của tổ chức, xem trước sơ đồ và danh sách phân khu
-  - [ ] Lối tạo mẫu mới mở trình dựng sơ đồ ghế (TASK 09), quay lại đúng bước này
-  - [ ] Sự kiện chỉ có vé không đánh số: cho phép tạo phân khu không đánh số không cần sơ đồ ghế
-  - [ ] Ghi chú: hệ thống nhân bản sơ đồ cho từng suất diễn, tồn kho mỗi suất độc lập
+- [x] **1. Chọn sơ đồ ghế**
+  - [x] Chọn mẫu sơ đồ ghế có sẵn của tổ chức, xem trước sơ đồ và danh sách phân khu
+  - [x] Lối tạo mẫu mới mở trình dựng sơ đồ ghế (TASK 09), quay lại đúng bước này
+  - [x] Sự kiện chỉ có vé không đánh số: cho phép tạo phân khu không đánh số không cần sơ đồ ghế
+  - [x] Ghi chú: hệ thống nhân bản sơ đồ cho từng suất diễn, tồn kho mỗi suất độc lập
 
-- [ ] **2. Bảng hạng vé**
-  - [ ] Cột: tên (vi, en), loại (Có ghế / Không đánh số), phân khu áp dụng (ô màu kèm tên), giá, tổng số vé, tối đa mỗi đơn, thời gian bán
-  - [ ] Thêm, sửa, xóa hạng vé; kết hợp hạng có ghế và không đánh số trong cùng sự kiện
-  - [ ] Hạng không đánh số không gán ghế cụ thể, chỉ quản lý theo số lượng ở phân khu riêng
-  - [ ] Ràng buộc cạnh trường: tổng sức chứa không vượt sức chứa địa điểm, thời gian bán nằm trong thời gian mở bán sự kiện
-  - [ ] Trường tiền có hậu tố "₫", tự định dạng hàng nghìn khi rời trường
+- [x] **2. Bảng hạng vé**
+  - [x] Cột: tên (vi, en), loại (Có ghế / Không đánh số), phân khu áp dụng (ô màu kèm tên), giá, tổng số vé, tối đa mỗi đơn, thời gian bán
+  - [x] Thêm, sửa, xóa hạng vé; kết hợp hạng có ghế và không đánh số trong cùng sự kiện
+  - [x] Hạng không đánh số không gán ghế cụ thể, chỉ quản lý theo số lượng ở phân khu riêng
+  - [x] Ràng buộc cạnh trường: tổng sức chứa không vượt sức chứa địa điểm, thời gian bán nằm trong thời gian mở bán sự kiện
+  - [x] Trường tiền có hậu tố "₫", tự định dạng hàng nghìn khi rời trường
 
-- [ ] **3. Giá ưu đãi theo giai đoạn hoặc số lượng**
-  - [ ] Dòng con thụt vào dưới hạng vé: giá ưu đãi kèm điều kiện thời gian ("đến 20/10/2026") hoặc số lượng ("cho 100 vé đầu")
-  - [ ] Validate giá ưu đãi thấp hơn giá chuẩn, số lượng không vượt tổng vé của hạng
+- [x] **3. Giá ưu đãi theo giai đoạn hoặc số lượng**
+  - [x] Dòng con thụt vào dưới hạng vé: giá ưu đãi kèm điều kiện thời gian ("đến 20/10/2026") hoặc số lượng ("cho 100 vé đầu")
+  - [x] Validate giá ưu đãi thấp hơn giá chuẩn, số lượng không vượt tổng vé của hạng
 
-- [ ] **4. Tóm tắt**
-  - [ ] Số phân khu, tổng ghế, sức chứa không đánh số, tổng vé phát hành
-  - [ ] Cảnh báo khi tổng sức chứa vượt sức chứa địa điểm
+- [x] **4. Tóm tắt**
+  - [x] Số phân khu, tổng ghế, sức chứa không đánh số, tổng vé phát hành
+  - [x] Cảnh báo khi tổng sức chứa vượt sức chứa địa điểm
 
 ---
 
 ## TASK 07 - SCREEN TẠO SỰ KIỆN BƯỚC 4 - CHÍNH SÁCH BÁN VÀ HOÀN VÉ
 
-- [ ] **1. Chính sách bán**
-  - [ ] Thời điểm mở bán và kết thúc bán của sự kiện
-  - [ ] Giới hạn số vé mỗi tài khoản cho sự kiện (đề xuất)
-  - [ ] Bật phòng chờ ảo cho sự kiện đông người (đề xuất)
-  - [ ] Yêu cầu CCCD người nhận vé để kiểm soát danh tính (đề xuất)
+- [x] **1. Chính sách bán**
+  - [x] Thời điểm mở bán và kết thúc bán của sự kiện
+  - [x] Giới hạn số vé mỗi tài khoản cho sự kiện (đề xuất)
+  - [x] Bật phòng chờ ảo cho sự kiện đông người (đề xuất)
+  - [x] Yêu cầu CCCD người nhận vé để kiểm soát danh tính (đề xuất)
 
-- [ ] **2. Chính sách hoàn vé**
-  - [ ] Chọn mẫu: Không hoàn hoặc Hoàn có điều kiện thời gian
-  - [ ] Hoàn có điều kiện: bảng mốc (trước N ngày so với giờ diễn) và tỷ lệ hoàn; thêm, xóa mốc
-  - [ ] Ràng buộc tỷ lệ không vượt mức trần do admin cấu hình ("Tối đa 80% giá vé"), các mốc giảm dần theo thời gian
-  - [ ] Ghi chú cố định: sự kiện hoặc suất bị hủy luôn hoàn 100% cho người mua, bất kể chính sách
-  - [ ] Xem trước câu chữ chính sách như người mua thấy
+- [x] **2. Chính sách hoàn vé**
+  - [x] Chọn mẫu: Không hoàn hoặc Hoàn có điều kiện thời gian
+  - [x] Hoàn có điều kiện: bảng mốc (trước N ngày so với giờ diễn) và tỷ lệ hoàn; thêm, xóa mốc
+  - [x] Ràng buộc tỷ lệ không vượt mức trần do admin cấu hình ("Tối đa 80% giá vé"), các mốc giảm dần theo thời gian
+  - [x] Ghi chú cố định: sự kiện hoặc suất bị hủy luôn hoàn 100% cho người mua, bất kể chính sách
+  - [x] Xem trước câu chữ chính sách như người mua thấy
 
-- [ ] **3. Phí**
-  - [ ] Hiển thị tỷ lệ phí nền tảng dự kiến và ghi chú tỷ lệ sẽ chốt khi sự kiện được duyệt lần đầu (chỉ Quản lý tổ chức)
-  - [ ] Ví dụ trên một vé: giá vé, phí nền tảng, phí cổng thanh toán ước tính, doanh thu ròng (đề xuất)
+- [x] **3. Phí**
+  - [x] Hiển thị tỷ lệ phí nền tảng dự kiến và ghi chú tỷ lệ sẽ chốt khi sự kiện được duyệt lần đầu (chỉ Quản lý tổ chức)
+  - [x] Ví dụ trên một vé: giá vé, phí nền tảng, phí cổng thanh toán ước tính, doanh thu ròng (đề xuất)
 
 ---
 
 ## TASK 08 - SCREEN TẠO SỰ KIỆN BƯỚC 5 - XEM LẠI VÀ GỬI DUYỆT
 
-- [ ] **1. Xem lại**
-  - [ ] Liệt kê từng vùng (Thông tin, Suất diễn, Sơ đồ và hạng vé, Chính sách) kèm liên kết "Sửa" về đúng bước
-  - [ ] Mục còn thiếu hoặc lỗi ghi thành danh sách chữ đỏ ở đầu trang, mỗi mục có liên kết tới trường
+- [x] **1. Xem lại**
+  - [x] Liệt kê từng vùng (Thông tin, Suất diễn, Sơ đồ và hạng vé, Chính sách) kèm liên kết "Sửa" về đúng bước
+  - [x] Mục còn thiếu hoặc lỗi ghi thành danh sách chữ đỏ ở đầu trang, mỗi mục có liên kết tới trường
 
-- [ ] **2. Gửi duyệt**
-  - [ ] Nút vàng "Gửi duyệt", trạng thái "Đang gửi duyệt...", chống bấm lặp
-  - [ ] Thành công: sự kiện chuyển Chờ duyệt, về hồ sơ sự kiện kèm thông báo đang chờ admin
-  - [ ] Tổ chức bị tạm khóa: vô hiệu nút kèm lý do
+- [x] **2. Gửi duyệt**
+  - [x] Nút vàng "Gửi duyệt", trạng thái "Đang gửi duyệt...", chống bấm lặp
+  - [x] Thành công: sự kiện chuyển Chờ duyệt, về hồ sơ sự kiện kèm thông báo đang chờ admin
+  - [x] Tổ chức bị tạm khóa: vô hiệu nút kèm lý do
 
-- [ ] **3. Nháp và bị từ chối**
-  - [ ] Xóa nháp chưa từng được duyệt: lối "Xóa nháp" ở vùng "Thao tác khác", hộp thoại xác nhận
-  - [ ] Bị từ chối: hiển thị ghi chú admin nguyên văn, "Sửa và gửi lại" mở lại trình tạo
+- [x] **3. Nháp và bị từ chối**
+  - [x] Xóa nháp chưa từng được duyệt: lối "Xóa nháp" ở vùng "Thao tác khác", hộp thoại xác nhận
+  - [x] Bị từ chối: hiển thị ghi chú admin nguyên văn, "Sửa và gửi lại" mở lại trình tạo
 
 ---
 
 ## TASK 09 - SCREEN MẪU SƠ ĐỒ GHẾ
 
-- [ ] **1. Danh sách mẫu**
-  - [ ] Bảng mẫu: tên, số phân khu, tổng ghế, sức chứa không đánh số, số sự kiện đang dùng, trạng thái khóa
-  - [ ] Nút vàng "Tạo mẫu sơ đồ"; nhân bản mẫu có sẵn (đề xuất)
-  - [ ] Empty: "Chưa có mẫu sơ đồ ghế nào" và nút tạo mẫu
+- [x] **1. Danh sách mẫu**
+  - [x] Bảng mẫu: tên, số phân khu, tổng ghế, sức chứa không đánh số, số sự kiện đang dùng, trạng thái khóa
+  - [x] Nút vàng "Tạo mẫu sơ đồ"; nhân bản mẫu có sẵn (đề xuất)
+  - [x] Empty: "Chưa có mẫu sơ đồ ghế nào" và nút tạo mẫu
 
-- [ ] **2. Trình dựng sơ đồ (desktop từ 1024px)**
-  - [ ] Thanh công cụ trên, khung dựng giữa (phóng to, kéo, không quán tính), `inspector-panel` 320px bên phải
-  - [ ] Công cụ: tạo phân khu, thêm dãy ghế (số hàng, số ghế mỗi hàng, cách đánh số), chọn nhiều ghế, xóa ghế, đổi nhãn; nút luôn có nhãn chữ
-  - [ ] Inspector: tên, loại (Có ghế / Không đánh số), màu (7 màu gợi ý và ô nhập hex), sức chứa hoặc số ghế
-  - [ ] Cảnh báo bằng chữ khi màu tự chọn tương phản thấp, vẫn cho lưu
-  - [ ] Phần tử đang chọn có viền 2px `info`; ghế tối thiểu 20px, nhãn ghế hiện từ mức phóng 100%
-  - [ ] Chế độ "Xem như người mua" tô thử ghế không chọn được cạnh màu phân khu
-  - [ ] Thao tác bàn phím: chọn, di chuyển bằng phím mũi tên, xóa
-  - [ ] Bảng tóm tắt dưới khung: số phân khu, tổng ghế, sức chứa không đánh số
-  - [ ] Hoàn tác / làm lại (đề xuất)
+- [x] **2. Trình dựng sơ đồ (desktop từ 1024px)**
+  - [x] Thanh công cụ trên, khung dựng giữa (phóng to, kéo, không quán tính), `inspector-panel` 320px bên phải
+  - [x] Công cụ: tạo phân khu, thêm dãy ghế (số hàng, số ghế mỗi hàng, cách đánh số), chọn nhiều ghế, xóa ghế, đổi nhãn; nút luôn có nhãn chữ
+  - [x] Inspector: tên, loại (Có ghế / Không đánh số), màu (7 màu gợi ý và ô nhập hex), sức chứa hoặc số ghế
+  - [x] Cảnh báo bằng chữ khi màu tự chọn tương phản thấp, vẫn cho lưu
+  - [x] Phần tử đang chọn có viền 2px `info`; ghế tối thiểu 20px, nhãn ghế hiện từ mức phóng 100%
+  - [x] Chế độ "Xem như người mua" tô thử ghế không chọn được cạnh màu phân khu
+  - [x] Thao tác bàn phím: chọn, di chuyển bằng phím mũi tên, xóa
+  - [x] Bảng tóm tắt dưới khung: số phân khu, tổng ghế, sức chứa không đánh số
+  - [x] Hoàn tác / làm lại (đề xuất)
 
-- [ ] **3. Trạng thái khóa và màn hình nhỏ**
-  - [ ] Sơ đồ gắn với suất đang bán: ẩn công cụ, hiện "Sơ đồ đã khóa vì suất diễn đã mở bán. Tạo mẫu mới để dùng cho sự kiện khác."
-  - [ ] Dưới 1024px: chỉ xem sơ đồ và danh sách phân khu, kèm câu "Mở trên máy tính để dựng hoặc sửa sơ đồ ghế"
+- [x] **3. Trạng thái khóa và màn hình nhỏ**
+  - [x] Sơ đồ gắn với suất đang bán: ẩn công cụ, hiện "Sơ đồ đã khóa vì suất diễn đã mở bán. Tạo mẫu mới để dùng cho sự kiện khác."
+  - [x] Dưới 1024px: chỉ xem sơ đồ và danh sách phân khu, kèm câu "Mở trên máy tính để dựng hoặc sửa sơ đồ ghế"
 
 ---
 
 ## TASK 10 - SCREEN TỔNG QUAN SỰ KIỆN
 
-- [ ] **1. Dải chỉ số**
-  - [ ] Tối đa 4 ô trong một khối: vé đã bán / tổng phát hành, doanh thu gộp, vé đã hoàn, tỷ lệ vào cổng (chỉ hiện từ khi mở soát vé suất đầu)
-  - [ ] Không mũi tên tăng giảm, không sparkline; điện thoại lưới 2 x 2
-  - [ ] Dòng "Số liệu cập nhật lúc 14:05" theo read-model
+- [x] **1. Dải chỉ số**
+  - [x] Tối đa 4 ô trong một khối: vé đã bán / tổng phát hành, doanh thu gộp, vé đã hoàn, tỷ lệ vào cổng (chỉ hiện từ khi mở soát vé suất đầu)
+  - [x] Không mũi tên tăng giảm, không sparkline; điện thoại lưới 2 x 2
+  - [x] Dòng "Số liệu cập nhật lúc 14:05" theo read-model
 
-- [ ] **2. Bảng hạng vé**
-  - [ ] Mỗi hạng: đã bán / tổng kèm thanh tiến độ, doanh thu gộp; thẻ "Sắp hết" khi dưới 10% còn lại, "Hết vé" khi hết
-  - [ ] Lọc theo suất diễn
-  - [ ] Dòng tổng
+- [x] **2. Bảng hạng vé**
+  - [x] Mỗi hạng: đã bán / tổng kèm thanh tiến độ, doanh thu gộp; thẻ "Sắp hết" khi dưới 10% còn lại, "Hết vé" khi hết
+  - [x] Lọc theo suất diễn
+  - [x] Dòng tổng
 
-- [ ] **3. Biểu đồ vé bán theo ngày**
-  - [ ] Cột theo ngày (vé bán, doanh thu gộp), nhiều hạng dùng thang 4 sắc mực theo giá giảm dần, quá 4 hạng gộp "Hạng khác"
-  - [ ] Ngày chưa có dữ liệu hiển thị giá trị 0; popover ngày, số vé, doanh thu khi rê chuột hoặc focus
-  - [ ] Nút "Xem dạng bảng"
-  - [ ] Chưa bán được vé: "Chưa có vé nào được bán. Biểu đồ sẽ hiển thị từ ngày mở bán ..."
+- [x] **3. Biểu đồ vé bán theo ngày**
+  - [x] Cột theo ngày (vé bán, doanh thu gộp), nhiều hạng dùng thang 4 sắc mực theo giá giảm dần, quá 4 hạng gộp "Hạng khác"
+  - [x] Ngày chưa có dữ liệu hiển thị giá trị 0; popover ngày, số vé, doanh thu khi rê chuột hoặc focus
+  - [x] Nút "Xem dạng bảng"
+  - [x] Chưa bán được vé: "Chưa có vé nào được bán. Biểu đồ sẽ hiển thị từ ngày mở bán ..."
 
-- [ ] **4. Bảng suất diễn**
-  - [ ] Ngày giờ, trạng thái, vé đã bán / tổng, tỷ lệ vào cổng theo suất
+- [x] **4. Bảng suất diễn**
+  - [x] Ngày giờ, trạng thái, vé đã bán / tổng, tỷ lệ vào cổng theo suất
 
-- [ ] **5. Cột phải "Việc cần làm" và phí**
-  - [ ] Các mục đang chờ xử lý kèm liên kết đến chỗ sửa; điện thoại đưa lên đầu trang
-  - [ ] Phí nền tảng đã chốt kèm ngày chốt (chỉ Quản lý tổ chức)
+- [x] **5. Cột phải "Việc cần làm" và phí**
+  - [x] Các mục đang chờ xử lý kèm liên kết đến chỗ sửa; điện thoại đưa lên đầu trang
+  - [x] Phí nền tảng đã chốt kèm ngày chốt (chỉ Quản lý tổ chức)
 
-- [ ] **6. Ngày diễn**
-  - [ ] Suất đang trong khung soát vé: khối vào cổng thời gian thực lên đầu, số đã vào trên tổng vé, thanh tiến độ, "Cập nhật lúc 19:42:10"
-  - [ ] Lối tắt "Gửi thông báo cho người có vé"
-  - [ ] Số đổi ngay không chạy số; `aria-live` ở các mốc 25%, 50%, 75%, 90%
-  - [ ] Thiết kế cho điện thoại trước
+- [x] **6. Ngày diễn**
+  - [x] Suất đang trong khung soát vé: khối vào cổng thời gian thực lên đầu, số đã vào trên tổng vé, thanh tiến độ, "Cập nhật lúc 19:42:10"
+  - [x] Lối tắt "Gửi thông báo cho người có vé"
+  - [x] Số đổi ngay không chạy số; `aria-live` ở các mốc 25%, 50%, 75%, 90%
+  - [x] Thiết kế cho điện thoại trước
 
 ---
 
 ## TASK 11 - SCREEN SỬA SỰ KIỆN ĐÃ DUYỆT (THÔNG TIN, SUẤT DIỄN, HẠNG VÉ VÀ SƠ ĐỒ)
 
-- [ ] **1. Biểu mẫu theo vùng**
-  - [ ] Tab Thông tin, Suất diễn, Hạng vé và sơ đồ là biểu mẫu từng vùng, không đánh số bước
-  - [ ] Nhãn "Cần duyệt lại" ngay sau nhãn trường thuộc nhóm thay đổi quan trọng: tên sự kiện, địa điểm, ngày giờ suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
-  - [ ] Thay đổi không cần duyệt (mô tả, banner, FAQ, tăng số vé trong sức chứa) lưu và có hiệu lực ngay
-  - [ ] Ràng buộc cạnh trường: "Không nhỏ hơn 1.284 vé đã bán", "Sức chứa địa điểm: 15.000"
-  - [ ] Sơ đồ đã khóa khi suất đang bán: vô hiệu kèm lý do
+- [x] **1. Biểu mẫu theo vùng**
+  - [x] Tab Thông tin, Suất diễn, Hạng vé và sơ đồ là biểu mẫu từng vùng, không đánh số bước
+  - [x] Nhãn "Cần duyệt lại" ngay sau nhãn trường thuộc nhóm thay đổi quan trọng: tên sự kiện, địa điểm, ngày giờ suất diễn, tăng giá, giảm tổng số vé, thêm hạng vé, chính sách hoàn vé
+  - [x] Thay đổi không cần duyệt (mô tả, banner, FAQ, tăng số vé trong sức chứa) lưu và có hiệu lực ngay
+  - [x] Ràng buộc cạnh trường: "Không nhỏ hơn 1.284 vé đã bán", "Sức chứa địa điểm: 15.000"
+  - [x] Sơ đồ đã khóa khi suất đang bán: vô hiệu kèm lý do
 
-- [ ] **2. Gửi duyệt thay đổi**
-  - [ ] Hộp thoại `change-diff`: tên trường, giá trị cũ gạch ngang, giá trị mới đậm
-  - [ ] Ô "Lý do thay đổi" bắt buộc, câu "Trang bán vé tiếp tục hiển thị thông tin cũ đến khi admin duyệt"
-  - [ ] Nút vàng "Gửi duyệt thay đổi"
-  - [ ] Thay đổi đang chờ duyệt: thông báo trên hồ sơ sự kiện; bị từ chối: ghi chú admin nguyên văn
+- [x] **2. Gửi duyệt thay đổi**
+  - [x] Hộp thoại `change-diff`: tên trường, giá trị cũ gạch ngang, giá trị mới đậm
+  - [x] Ô "Lý do thay đổi" bắt buộc, câu "Trang bán vé tiếp tục hiển thị thông tin cũ đến khi admin duyệt"
+  - [x] Nút vàng "Gửi duyệt thay đổi"
+  - [x] Thay đổi đang chờ duyệt: thông báo trên hồ sơ sự kiện; bị từ chối: ghi chú admin nguyên văn
 
-- [ ] **3. Thông tin ảnh hưởng người mua**
-  - [ ] Đổi giờ hoặc địa điểm của suất đã bán: nói trước số vé bị ảnh hưởng và gợi ý gửi thông báo sau khi được duyệt (đề xuất)
+- [x] **3. Thông tin ảnh hưởng người mua**
+  - [x] Đổi giờ hoặc địa điểm của suất đã bán: nói trước số vé bị ảnh hưởng và gợi ý gửi thông báo sau khi được duyệt (đề xuất)
 
 ---
 
 ## TASK 12 - SCREEN TẠM DỪNG BÁN, HỦY SỰ KIỆN, HỦY SUẤT DIỄN
 
-- [ ] **1. Tạm dừng bán và mở bán lại**
-  - [ ] Hộp thoại nền cảnh báo: chặn giữ chỗ mới, người đang giữ chỗ vẫn thanh toán được trong 10 phút, mã giảm giá gắn sự kiện tạm dừng theo
-  - [ ] Sau khi tạm dừng: thông báo "Đã tạm dừng bán lúc 10:15 bởi Nguyễn An..." trên hồ sơ sự kiện
-  - [ ] Nút vàng "Mở bán lại", xác nhận trước khi mở
+- [x] **1. Tạm dừng bán và mở bán lại**
+  - [x] Hộp thoại nền cảnh báo: chặn giữ chỗ mới, người đang giữ chỗ vẫn thanh toán được trong 10 phút, mã giảm giá gắn sự kiện tạm dừng theo
+  - [x] Sau khi tạm dừng: thông báo "Đã tạm dừng bán lúc 10:15 bởi Nguyễn An..." trên hồ sơ sự kiện
+  - [x] Nút vàng "Mở bán lại", xác nhận trước khi mở
 
-- [ ] **2. Hủy suất diễn (chỉ Quản lý tổ chức)**
-  - [ ] Lối vào là nút chữ đỏ ở vùng "Thao tác khác" của tab Suất diễn
-  - [ ] Tiêu đề nói đúng việc: "Hủy suất diễn 19:30, T7 18/10/2026?"
-  - [ ] `impact-summary`: số vé bị ảnh hưởng, tổng tiền hoàn 100%, phí cổng thanh toán ước tính thành công nợ, "Không thể khôi phục sau khi hủy"
-  - [ ] Ô nội dung thông báo gửi người mua (bắt buộc, có mẫu sẵn)
-  - [ ] Bước OTP email hoặc SMS
-  - [ ] Nút "Hủy suất diễn và hoàn tiền", nút phụ "Giữ suất diễn"
-  - [ ] Hủy suất cuối cùng: ghi chú mốc quyết toán tính lại theo suất cuối không bị hủy
+- [x] **2. Hủy suất diễn (chỉ Quản lý tổ chức)**
+  - [x] Lối vào là nút chữ đỏ ở vùng "Thao tác khác" của tab Suất diễn
+  - [x] Tiêu đề nói đúng việc: "Hủy suất diễn 19:30, T7 18/10/2026?"
+  - [x] `impact-summary`: số vé bị ảnh hưởng, tổng tiền hoàn 100%, phí cổng thanh toán ước tính thành công nợ, "Không thể khôi phục sau khi hủy"
+  - [x] Ô nội dung thông báo gửi người mua (bắt buộc, có mẫu sẵn)
+  - [x] Bước OTP email hoặc SMS
+  - [x] Nút "Hủy suất diễn và hoàn tiền", nút phụ "Giữ suất diễn"
+  - [x] Hủy suất cuối cùng: ghi chú mốc quyết toán tính lại theo suất cuối không bị hủy
 
-- [ ] **3. Hủy sự kiện (chỉ Quản lý tổ chức)**
-  - [ ] Cùng cấu trúc hộp thoại hủy suất, áp dụng toàn bộ suất diễn
-  - [ ] Sau khi hủy: sự kiện chuyển Đã hủy, theo dõi tiến độ hoàn tiền (đề xuất)
+- [x] **3. Hủy sự kiện (chỉ Quản lý tổ chức)**
+  - [x] Cùng cấu trúc hộp thoại hủy suất, áp dụng toàn bộ suất diễn
+  - [x] Sau khi hủy: sự kiện chuyển Đã hủy, theo dõi tiến độ hoàn tiền (đề xuất)
 
 ---
 
 ## TASK 13 - SCREEN KHUYẾN MÃI
 
-- [ ] **1. Bảng mã giảm giá**
-  - [ ] Cột: mã, loại giảm (phần trăm kèm mức tối đa hoặc số tiền cố định), phạm vi (toàn sự kiện hoặc hạng vé), đã dùng / tối đa kèm thanh tiến độ, hiệu lực, trạng thái
-  - [ ] Trạng thái: Bản nháp, Hoạt động, Tạm dừng, Hết lượt, Hết hạn
-  - [ ] Tạm dừng, kích hoạt lại mã trong dòng
+- [x] **1. Bảng mã giảm giá**
+  - [x] Cột: mã, loại giảm (phần trăm kèm mức tối đa hoặc số tiền cố định), phạm vi (toàn sự kiện hoặc hạng vé), đã dùng / tối đa kèm thanh tiến độ, hiệu lực, trạng thái
+  - [x] Trạng thái: Bản nháp, Hoạt động, Tạm dừng, Hết lượt, Hết hạn
+  - [x] Tạm dừng, kích hoạt lại mã trong dòng
 
-- [ ] **2. Tạo và sửa mã (trang riêng)**
-  - [ ] Mã, loại giảm, giá trị, mức giảm tối đa (bắt buộc với phần trăm)
-  - [ ] Hiệu lực từ đến, tổng lượt dùng tối đa, lượt mỗi tài khoản (mặc định 1), giá trị đơn tối thiểu
-  - [ ] Phạm vi: toàn sự kiện hoặc chọn hạng vé
-  - [ ] Tùy chọn "Không áp dụng đồng thời với chương trình ưu đãi thời gian/số lượng"
-  - [ ] Vùng "Ví dụ trên một đơn" tự tính: giá vé gốc, số tiền giảm, người mua trả, phí nền tảng trên số thực thu
-  - [ ] Báo lỗi mã trùng
+- [x] **2. Tạo và sửa mã (trang riêng)**
+  - [x] Mã, loại giảm, giá trị, mức giảm tối đa (bắt buộc với phần trăm)
+  - [x] Hiệu lực từ đến, tổng lượt dùng tối đa, lượt mỗi tài khoản (mặc định 1), giá trị đơn tối thiểu
+  - [x] Phạm vi: toàn sự kiện hoặc chọn hạng vé
+  - [x] Tùy chọn "Không áp dụng đồng thời với chương trình ưu đãi thời gian/số lượng"
+  - [x] Vùng "Ví dụ trên một đơn" tự tính: giá vé gốc, số tiền giảm, người mua trả, phí nền tảng trên số thực thu
+  - [x] Báo lỗi mã trùng
 
-- [ ] **3. Giá ưu đãi và ưu đãi nhóm**
-  - [ ] Danh sách chương trình giá ưu đãi theo giai đoạn hoặc số lượng của các hạng vé, liên kết sang chỗ sửa trong Hạng vé và sơ đồ
-  - [ ] Ưu đãi mua theo nhóm: số vé tối thiểu cùng hạng, mức giảm phần trăm hoặc số tiền
+- [x] **3. Giá ưu đãi và ưu đãi nhóm**
+  - [x] Danh sách chương trình giá ưu đãi theo giai đoạn hoặc số lượng của các hạng vé, liên kết sang chỗ sửa trong Hạng vé và sơ đồ
+  - [x] Ưu đãi mua theo nhóm: số vé tối thiểu cùng hạng, mức giảm phần trăm hoặc số tiền
 
 ---
 
 ## TASK 14 - SCREEN NGƯỜI THAM DỰ
 
-- [ ] **1. Bảng vé**
-  - [ ] Chọn suất diễn; lọc theo hạng vé và trạng thái vé; tìm theo mã đơn
-  - [ ] Cột: mã vé, mã đơn, tên người nhận, số điện thoại và email đã che, hạng, phân khu, ghế, trạng thái, thời điểm vào cổng
-  - [ ] Không có nút hiện đầy đủ thông tin liên hệ
-  - [ ] Phân trang 50 dòng
+- [x] **1. Bảng vé**
+  - [x] Chọn suất diễn; lọc theo hạng vé và trạng thái vé; tìm theo mã đơn
+  - [x] Cột: mã vé, mã đơn, tên người nhận, số điện thoại và email đã che, hạng, phân khu, ghế, trạng thái, thời điểm vào cổng
+  - [x] Không có nút hiện đầy đủ thông tin liên hệ
+  - [x] Phân trang 50 dòng
 
-- [ ] **2. Xuất danh sách**
-  - [ ] Nút "Xuất danh sách" kèm dòng nói rõ số điện thoại và email đã được che
-  - [ ] Xuất theo bộ lọc đang chọn (CSV), trạng thái đang xuất với danh sách lớn
+- [x] **2. Xuất danh sách**
+  - [x] Nút "Xuất danh sách" kèm dòng nói rõ số điện thoại và email đã được che
+  - [x] Xuất theo bộ lọc đang chọn (CSV), trạng thái đang xuất với danh sách lớn
 
 ---
 
 ## TASK 15 - SCREEN THÔNG BÁO CHO NGƯỜI CÓ VÉ
 
-- [ ] **1. Lịch sử gửi**
-  - [ ] Bảng: tiêu đề, phạm vi, kênh, thời điểm gửi hoặc hẹn giờ, đã gửi / thất bại trên tổng, trạng thái
-  - [ ] Hủy thông báo đã hẹn giờ chưa gửi (đề xuất)
-  - [ ] Empty kèm nút "Soạn thông báo"
+- [x] **1. Lịch sử gửi**
+  - [x] Bảng: tiêu đề, phạm vi, kênh, thời điểm gửi hoặc hẹn giờ, đã gửi / thất bại trên tổng, trạng thái
+  - [x] Hủy thông báo đã hẹn giờ chưa gửi (đề xuất)
+  - [x] Empty kèm nút "Soạn thông báo"
 
-- [ ] **2. Soạn thông báo**
-  - [ ] Phạm vi: toàn sự kiện hoặc một suất diễn; kênh Email, SMS
-  - [ ] Tiêu đề, nội dung; SMS hiển thị số ký tự và số tin
-  - [ ] Gửi ngay hoặc hẹn giờ
-  - [ ] Bên phải: bản xem trước email và số người nhận dự kiến theo phạm vi
-  - [ ] Nút vàng "Gửi thông báo" mở hộp thoại xác nhận nhắc lại số người nhận
+- [x] **2. Soạn thông báo**
+  - [x] Phạm vi: toàn sự kiện hoặc một suất diễn; kênh Email, SMS
+  - [x] Tiêu đề, nội dung; SMS hiển thị số ký tự và số tin
+  - [x] Gửi ngay hoặc hẹn giờ
+  - [x] Bên phải: bản xem trước email và số người nhận dự kiến theo phạm vi
+  - [x] Nút vàng "Gửi thông báo" mở hộp thoại xác nhận nhắc lại số người nhận
 
 ---
 

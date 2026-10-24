@@ -35,11 +35,7 @@ export async function FeaturedEvents({ locale }: { locale: AppLocale }) {
   if (events.length === 0) return null;
 
   return (
-    <FeaturedCarousel
-      heading={t("featuredHeading")}
-      previousLabel={t("featuredPrevious")}
-      nextLabel={t("featuredNext")}
-    >
+    <FeaturedCarousel>
       {events.map((event, index) => (
         <li
           key={event.id}
