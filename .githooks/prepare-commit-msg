@@ -1,7 +1,0 @@
-#!/bin/sh
-
-coauthor='Co-authored-by: Codex <codex@openai.com>'
-
-if ! grep -Fqx "$coauthor" "$1"; then
-    git interpret-trailers --in-place --trailer "$coauthor" "$1"
-fi
