@@ -14,6 +14,7 @@ import type {
   SystemParametersDto,
 } from "@/types/admin";
 import { assertMockSession } from "./session.mock";
+import { getSystemParameterValues } from "./system-parameters-store.mock";
 
 /**
  * Mocks behind the shared admin components (ADMIN_TASKS.md TASK 02), shown on the dev page
@@ -25,18 +26,23 @@ import { assertMockSession } from "./session.mock";
 export const MOCK_CURRENT_ADMIN = { account_id: "2c8e4b17-9f3a-4d6e-b1c5-7a0d3e9f6b42", name: "Lê Hoàng Phương Thảo" };
 const OTHER_ADMIN = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
 
-const SYSTEM_PARAMETERS: SystemParametersDto = {
-  organizer_application_sla_business_days: 2,
-  sla_due_soon_hours: 24,
-  supplement_deadline_days: 14,
-  supplement_reminder_days: 3,
-  invitation_expiry_days: 7,
-};
+/** Below this much working time left, an SLA shows as "due soon" (not edited on screen yet). */
+const SLA_DUE_SOON_HOURS = 24;
 
-/** Mock of `GET /api/v1/admin/system-parameters`. */
+/** Mock of `GET /api/v1/admin/system-parameters`; values come from the screen of TASK 19. */
 export function mockGetSystemParameters(): ApiResponse<SystemParametersDto> {
   assertMockSession();
-  return { data: SYSTEM_PARAMETERS, meta: {} };
+  const values = getSystemParameterValues();
+  return {
+    data: {
+      organizer_application_sla_business_days: values.organizer_application_sla_business_days,
+      sla_due_soon_hours: SLA_DUE_SOON_HOURS,
+      supplement_deadline_days: values.supplement_deadline_days,
+      supplement_reminder_days: values.supplement_reminder_days,
+      invitation_expiry_days: values.invitation_expiry_days,
+    },
+    meta: {},
+  };
 }
 
 const LEGAL_NAMES: { name: string; type: OrganizationType }[] = [
@@ -103,7 +109,7 @@ const APPLICATIONS: OrganizerApplicationRowDto[] = Array.from({ length: 87 }, (_
     tax_code: taxCodeFor(index, source.type),
     submitted_at: new Date(submittedMs).toISOString(),
     sla_due_at: isOpen
-      ? new Date(addWorkingDays(submittedMs, SYSTEM_PARAMETERS.organizer_application_sla_business_days)).toISOString()
+      ? new Date(addWorkingDays(submittedMs, getSystemParameterValues().organizer_application_sla_business_days)).toISOString()
       : null,
     status,
     assignee,
