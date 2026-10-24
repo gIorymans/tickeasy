@@ -1,5 +1,6 @@
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import { addWorkingDays } from "@/lib/admin/sla";
+import { getSystemParameterValues } from "./system-parameters-store.mock";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
   DocumentPageDto,
@@ -23,7 +24,6 @@ const THIRD_ADMIN = { account_id: "f83b2a19-4e6c-4b72-9d3a-5f1e8c0b2d71", name: 
 
 const HOUR_MS = 3_600_000;
 const LOAD_TIME = Date.now();
-const SLA_BUSINESS_DAYS = 2;
 
 export type LegalChangeSortKey = "slaDueAt" | "submittedAt" | "legalName";
 
@@ -353,7 +353,7 @@ export const LEGAL_CHANGES: LegalChangeDetailDto[] = Array.from({ length: 42 }, 
     change_type: tpl.change_type,
     submitted_at: new Date(submittedMs).toISOString(),
     sla_due_at: isOpen
-      ? new Date(addWorkingDays(submittedMs, SLA_BUSINESS_DAYS)).toISOString()
+      ? new Date(addWorkingDays(submittedMs, getSystemParameterValues().organizer_application_sla_business_days)).toISOString()
       : null,
     status,
     assignee,

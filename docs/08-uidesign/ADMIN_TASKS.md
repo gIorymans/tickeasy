@@ -388,21 +388,21 @@
 
 ## TASK 19 - SCREEN THAM SỐ HỆ THỐNG
 
-- [ ] **1. Duyệt hồ sơ và nhân sự**
+- [X] **1. Duyệt hồ sơ và nhân sự**
 
-  - [ ] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
-  - [ ] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
-  - [ ] Thời hạn lời mời nhân sự (7 ngày)
-- [ ] **2. Tài chính**
+  - [X] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
+  - [X] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
+  - [X] Thời hạn lời mời nhân sự (7 ngày)
+- [X] **2. Tài chính**
 
-  - [ ] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
-  - [ ] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
-  - [ ] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
-- [ ] **3. Lưu**
+  - [X] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
+  - [X] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
+  - [X] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
+- [X] **3. Lưu**
 
-  - [ ] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
-  - [ ] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
-  - [ ] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
+  - [X] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
+  - [X] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
+  - [X] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
 
 ---
 

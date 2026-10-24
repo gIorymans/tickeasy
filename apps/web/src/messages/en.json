@@ -3354,5 +3354,128 @@
       "changed": "{count, plural, one {# change} other {# changes}}",
       "error": "Needs fixing"
     }
+  },
+  "AdminSystemParameters": {
+    "intro": "Deadlines and limits shared by reviews, settlements and refunds. Each group is saved on its own.",
+    "groups": {
+      "REVIEW": {
+        "title": "Reviews and staff",
+        "consequence": "Sets the processing deadline in the review queues, how long organizers have to complete an application and how long staff invitations stay valid.",
+        "applies": "Applies from the moment you save. Applications and invitations already created keep their deadlines.",
+        "saved": "Reviews and staff saved. New applications and invitations use the new values from now on."
+      },
+      "FINANCE": {
+        "title": "Finance",
+        "consequence": "Sets the highest refund an organizer's refund policy may offer, the settlement and payout schedule, and the gateway fee in sandbox.",
+        "applies": "Applies from the moment you save. Refund policies and settlements already created stay as they are.",
+        "saved": "Finance saved. New refund policies and settlements use the new values from now on."
+      }
+    },
+    "fields": {
+      "organizer_application_sla_business_days": {
+        "label": "Application SLA",
+        "help": "Longest time to process an organizer application or legal change, from submission. Queues flag due soon and overdue against it."
+      },
+      "supplement_deadline_days": {
+        "label": "Supplement deadline",
+        "help": "Days an organizer has to resubmit after being asked for more information."
+      },
+      "supplement_reminder_days": {
+        "label": "Reminder before the deadline",
+        "help": "The reminder email goes out on day {day, number} of the {deadline, number}-day supplement period.",
+        "helpInvalid": "Days before the supplement deadline when the reminder email goes out."
+      },
+      "invitation_expiry_days": {
+        "label": "Staff invitation validity",
+        "help": "An invitation to join an organization expires after this many days if not accepted."
+      },
+      "refund_max_percent": {
+        "label": "Maximum refund",
+        "help": "Highest refund a refund policy may offer. At most 80% so the penalty always covers the gateway and platform fees."
+      },
+      "settlement_report_business_days": {
+        "label": "Settlement report",
+        "help": "The settlement report is created on this working day after D (end of the last session)."
+      },
+      "payout_deadline_business_days": {
+        "label": "Payout deadline",
+        "help": "The payout to the organizer must be made by this working day after D."
+      },
+      "sandbox_gateway_fee_bp": {
+        "label": "Fee rate",
+        "help": "Percent of the transaction amount."
+      },
+      "sandbox_gateway_fixed_fee": {
+        "label": "Fixed fee",
+        "help": "Added to every transaction."
+      }
+    },
+    "sandbox": {
+      "title": "Simulated gateway fee (sandbox)",
+      "help": "Only used with the MoMo sandbox to produce a simulated fee. Production records the fee MoMo actually charged.",
+      "example": "Example transaction of {amount}: gateway fee {fee}.",
+      "short": "Sandbox gateway fee"
+    },
+    "units": {
+      "businessDays": "working days",
+      "days": "days",
+      "percent": "%",
+      "basisPoints": "%",
+      "money": "₫",
+      "afterD": "D+"
+    },
+    "values": {
+      "businessDays": "{count, plural, one {# working day} other {# working days}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "afterD": "D+{count, number}"
+    },
+    "limits": "From {min} to {max}",
+    "errors": {
+      "required": "Enter a value.",
+      "invalid": "Enter a whole number, e.g. 7.",
+      "invalidBasisPoints": "Enter a number with at most 2 decimals, e.g. 2.2.",
+      "invalidMoney": "Enter an amount, e.g. 1,000.",
+      "outOfRange": "The value must be from {min} to {max}.",
+      "reminderNotBeforeDeadline": "The reminder must come before the supplement deadline ({deadline}).",
+      "payoutNotAfterReport": "The payout deadline must come after the settlement report ({report})."
+    },
+    "save": {
+      "lastUpdated": "Last updated {date} · {name}",
+      "dirty": "Unsaved changes",
+      "clean": "No changes",
+      "save": "Save",
+      "saving": "Saving...",
+      "discard": "Cancel",
+      "invalid": "{count, plural, one {# field needs} other {# fields need}} fixing before saving.",
+      "failed": "Could not save. Check your connection and try again.",
+      "dismiss": "Dismiss"
+    },
+    "leave": {
+      "title": "Leave with unsaved changes?",
+      "body": "Unsaved parameter changes will be lost.",
+      "confirm": "Leave page",
+      "pending": "Leaving..."
+    },
+    "history": {
+      "title": "Change log",
+      "caption": "System parameter change log",
+      "time": "Time",
+      "group": "Group",
+      "parameter": "Parameter",
+      "change": "Change",
+      "actor": "Updated by",
+      "empty": "No changes yet.",
+      "all": "Show all {count, number} changes",
+      "less": "Show the latest {count, number} only"
+    },
+    "loading": "Loading system parameters",
+    "error": "Could not load system parameters.",
+    "retry": "Retry",
+    "changed": "Edited",
+    "limitsWithUnit": "From {min} to {max} {unit}",
+    "edit": {
+      "button": "Edit",
+      "label": "Edit {group}"
+    }
   }
 }

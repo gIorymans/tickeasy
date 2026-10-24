@@ -3403,5 +3403,128 @@
       "changed": "{count, plural, other {# thay đổi}}",
       "error": "Cần sửa"
     }
+  },
+  "AdminSystemParameters": {
+    "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, quyết toán và hoàn vé. Mỗi nhóm lưu riêng.",
+    "groups": {
+      "REVIEW": {
+        "title": "Duyệt hồ sơ và nhân sự",
+        "consequence": "Quyết định hạn xử lý trong hàng đợi duyệt, thời gian ban tổ chức được bổ sung hồ sơ và thời hạn của lời mời nhân sự.",
+        "applies": "Áp dụng từ thời điểm lưu. Hồ sơ và lời mời đã tạo giữ nguyên hạn cũ.",
+        "saved": "Đã lưu nhóm Duyệt hồ sơ và nhân sự. Hồ sơ và lời mời mới dùng mốc mới từ bây giờ."
+      },
+      "FINANCE": {
+        "title": "Tài chính",
+        "consequence": "Quyết định mức hoàn cao nhất ban tổ chức được đặt trong chính sách hoàn vé, lịch lập quyết toán và giải ngân, và phí cổng khi chạy sandbox.",
+        "applies": "Áp dụng từ thời điểm lưu. Chính sách hoàn vé và quyết toán đã tạo giữ nguyên.",
+        "saved": "Đã lưu nhóm Tài chính. Chính sách hoàn vé và quyết toán mới dùng mốc mới từ bây giờ."
+      }
+    },
+    "fields": {
+      "organizer_application_sla_business_days": {
+        "label": "SLA xử lý hồ sơ",
+        "help": "Thời gian tối đa để xử lý hồ sơ ban tổ chức và thay đổi pháp lý, tính từ lúc nộp. Hàng đợi báo sắp hết hạn và quá hạn theo mốc này."
+      },
+      "supplement_deadline_days": {
+        "label": "Thời hạn bổ sung hồ sơ",
+        "help": "Ban tổ chức có ngần này ngày để gửi lại hồ sơ sau khi nhận yêu cầu bổ sung."
+      },
+      "supplement_reminder_days": {
+        "label": "Nhắc trước hạn bổ sung",
+        "help": "Email nhắc gửi vào ngày thứ {day, number} của {deadline, number} ngày bổ sung.",
+        "helpInvalid": "Email nhắc gửi trước hạn bổ sung ngần này ngày."
+      },
+      "invitation_expiry_days": {
+        "label": "Thời hạn lời mời nhân sự",
+        "help": "Lời mời tham gia tổ chức hết hạn sau ngần này ngày nếu người được mời chưa chấp nhận."
+      },
+      "refund_max_percent": {
+        "label": "Tỷ lệ hoàn tối đa",
+        "help": "Mức hoàn cao nhất được đặt trong chính sách hoàn vé. Không quá 80% để tiền phạt luôn đủ trả phí cổng thanh toán và phí nền tảng."
+      },
+      "settlement_report_business_days": {
+        "label": "Lập quyết toán",
+        "help": "Hệ thống tự tạo báo cáo quyết toán vào ngày làm việc này sau mốc D (suất diễn cuối kết thúc)."
+      },
+      "payout_deadline_business_days": {
+        "label": "Hạn giải ngân",
+        "help": "Admin phải giải ngân cho ban tổ chức chậm nhất vào ngày làm việc này sau mốc D."
+      },
+      "sandbox_gateway_fee_bp": {
+        "label": "Tỷ lệ phí",
+        "help": "Phần trăm trên số tiền giao dịch."
+      },
+      "sandbox_gateway_fixed_fee": {
+        "label": "Phí cố định",
+        "help": "Cộng thêm cho mỗi giao dịch."
+      }
+    },
+    "sandbox": {
+      "title": "Phí cổng thanh toán giả lập (sandbox)",
+      "help": "Chỉ dùng khi chạy MoMo sandbox để có số phí giả lập. Môi trường thật ghi nhận đúng phí MoMo đã thu.",
+      "example": "Ví dụ giao dịch {amount}: phí cổng {fee}.",
+      "short": "Phí cổng sandbox"
+    },
+    "units": {
+      "businessDays": "ngày làm việc",
+      "days": "ngày",
+      "percent": "%",
+      "basisPoints": "%",
+      "money": "₫",
+      "afterD": "D+"
+    },
+    "values": {
+      "businessDays": "{count, number} ngày làm việc",
+      "days": "{count, number} ngày",
+      "afterD": "D+{count, number}"
+    },
+    "limits": "Từ {min} đến {max}",
+    "errors": {
+      "required": "Nhập giá trị.",
+      "invalid": "Nhập số nguyên, ví dụ 7.",
+      "invalidBasisPoints": "Nhập số, tối đa 2 chữ số thập phân, ví dụ 2,2.",
+      "invalidMoney": "Nhập số tiền, ví dụ 1.000.",
+      "outOfRange": "Giá trị phải từ {min} đến {max}.",
+      "reminderNotBeforeDeadline": "Số ngày nhắc phải nhỏ hơn thời hạn bổ sung ({deadline}).",
+      "payoutNotAfterReport": "Hạn giải ngân phải sau ngày lập quyết toán ({report})."
+    },
+    "save": {
+      "lastUpdated": "Cập nhật gần nhất {date} · {name}",
+      "dirty": "Có thay đổi chưa lưu",
+      "clean": "Không có thay đổi",
+      "save": "Lưu",
+      "saving": "Đang lưu...",
+      "discard": "Hủy",
+      "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
+      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
+      "dismiss": "Đóng"
+    },
+    "leave": {
+      "title": "Rời trang khi còn thay đổi chưa lưu?",
+      "body": "Các thay đổi tham số chưa lưu sẽ mất.",
+      "confirm": "Rời trang",
+      "pending": "Đang rời trang..."
+    },
+    "history": {
+      "title": "Nhật ký thay đổi",
+      "caption": "Nhật ký thay đổi tham số hệ thống",
+      "time": "Thời điểm",
+      "group": "Nhóm",
+      "parameter": "Tham số",
+      "change": "Thay đổi",
+      "actor": "Người cập nhật",
+      "empty": "Chưa có thay đổi nào.",
+      "all": "Xem toàn bộ {count, number} thay đổi",
+      "less": "Chỉ xem {count, number} thay đổi gần nhất"
+    },
+    "loading": "Đang tải tham số hệ thống",
+    "error": "Chưa tải được tham số hệ thống.",
+    "retry": "Thử lại",
+    "changed": "Đã sửa",
+    "limitsWithUnit": "Từ {min} đến {max} {unit}",
+    "edit": {
+      "button": "Chỉnh sửa",
+      "label": "Chỉnh sửa nhóm {group}"
+    }
   }
 }

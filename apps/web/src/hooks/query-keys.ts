@@ -33,6 +33,7 @@ export const QUERY_KEYS = {
   adminPromotion: (id: string) => ["admin", "promotion", id] as const,
   adminPromotionScopeOptions: ["admin", "promotion-scope-options"] as const,
   adminFeeRates: ["admin", "fee-rates"] as const,
+  adminSystemParameterOverview: ["admin", "system-parameters", "overview"] as const,
   adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
   organizerApplication: ["organizer", "application"] as const,
   banks: ["banks"] as const,

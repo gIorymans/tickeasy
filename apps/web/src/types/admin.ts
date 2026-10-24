@@ -120,6 +120,62 @@ export interface SystemParametersDto {
   invitation_expiry_days: number;
 }
 
+/** Groups of the system parameters screen, each saved on its own (TASK 19). */
+export type SystemParameterGroup = "REVIEW" | "FINANCE";
+
+/** Every value the system parameters screen edits. */
+export interface SystemParameterValuesDto {
+  /** Working days to process an organizer application. */
+  organizer_application_sla_business_days: number;
+  /** Days an organizer has to complete a returned application. */
+  supplement_deadline_days: number;
+  /** Days before that deadline when the reminder is sent. */
+  supplement_reminder_days: number;
+  /** Days a staff invitation stays valid. */
+  invitation_expiry_days: number;
+  /** Highest refund an organizer's refund policy may offer, in percent of the ticket price. */
+  refund_max_percent: number;
+  /** Working days after D when the settlement report is created. */
+  settlement_report_business_days: number;
+  /** Working days after D by which the payout must be made. */
+  payout_deadline_business_days: number;
+  /** Sandbox gateway fee: percentage part, in basis points. */
+  sandbox_gateway_fee_bp: number;
+  /** Sandbox gateway fee: fixed part per transaction, in VND. */
+  sandbox_gateway_fixed_fee: number;
+}
+
+export type SystemParameterKey = keyof SystemParameterValuesDto;
+
+/** Who saved a group last, and when. */
+export interface SystemParameterGroupMetaDto {
+  updated_at: string;
+  updated_by: AdminActorDto;
+}
+
+export interface SystemParameterHistoryEntryDto {
+  id: string;
+  group: SystemParameterGroup;
+  key: SystemParameterKey;
+  previous: number;
+  next: number;
+  occurred_at: string;
+  actor: AdminActorDto;
+}
+
+export interface SystemParametersOverviewDto {
+  values: SystemParameterValuesDto;
+  groups: Record<SystemParameterGroup, SystemParameterGroupMetaDto>;
+  /** Newest first. */
+  history: SystemParameterHistoryEntryDto[];
+}
+
+/** Values of one group saved together. */
+export interface SystemParameterChangesInput {
+  group: SystemParameterGroup;
+  values: Partial<SystemParameterValuesDto>;
+}
+
 export interface SystemParameters {
   applicationSlaBusinessDays: number;
   slaDueSoonHours: number;
