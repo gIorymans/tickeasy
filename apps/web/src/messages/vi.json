@@ -729,6 +729,55 @@
     "retry": "Thử lại",
     "retrying": "Đang thử lại..."
   },
+  "AdminInbox": {
+    "viewAll": "Xem tất cả {count, number}",
+    "organizerPanel": {
+      "title": "Hồ sơ ban tổ chức & thay đổi pháp lý chờ duyệt",
+      "empty": "Không còn hồ sơ chờ duyệt."
+    },
+    "organizerTable": {
+      "caption": "Hồ sơ ban tổ chức và thay đổi pháp lý chờ duyệt",
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "individual": "Cá nhân",
+      "business": "Doanh nghiệp",
+      "requestType": "Yêu cầu",
+      "requestNew": "Hồ sơ mới",
+      "requestLegal": "Thay đổi pháp lý",
+      "requestBank": "Đổi tài khoản nhận tiền",
+      "submittedAt": "Ngày nộp",
+      "sla": "Hạn SLA",
+      "status": "Trạng thái"
+    },
+    "eventPanel": {
+      "title": "Sự kiện mới & thay đổi quan trọng chờ duyệt",
+      "empty": "Không còn sự kiện chờ duyệt."
+    },
+    "eventTable": {
+      "caption": "Sự kiện mới và thay đổi quan trọng chờ duyệt",
+      "eventName": "Tên sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "newEvent": "Sự kiện mới",
+      "importantChange": "Thay đổi quan trọng",
+      "nearestShow": "Suất diễn gần nhất",
+      "status": "Trạng thái",
+      "statusSubmitted": "Chờ duyệt",
+      "statusReviewing": "Đang xem xét"
+    },
+    "settlementPanel": {
+      "title": "Quyết toán cần xử lý",
+      "empty": "Không có quyết toán nào cần xử lý."
+    },
+    "settlementTable": {
+      "caption": "Quyết toán cần xử lý",
+      "eventName": "Sự kiện",
+      "organizer": "Ban tổ chức",
+      "netRevenue": "Doanh thu ròng",
+      "payoutDue": "Hạn giải ngân",
+      "status": "Trạng thái"
+    }
+  },
   "AdminPages": {
     "inbox": "Việc cần xử lý",
     "organizerApplications": "Hồ sơ ban tổ chức",
@@ -745,7 +794,8 @@
     "systemParameters": "Tham số hệ thống",
     "dashboard": "Tổng quan",
     "userDetail": "Chi tiết người dùng",
-    "organizationDetail": "Chi tiết tổ chức"
+    "organizationDetail": "Chi tiết tổ chức",
+    "legalChangeReview": "Duyệt thay đổi pháp lý"
   },
   "AdminPending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
@@ -882,7 +932,8 @@
       "failed": "Chưa ghi nhận được quyết định. Kiểm tra kết nối mạng rồi thử lại.",
       "openDecision": "Quyết định ({done, number}/{total, number} tiêu chí)",
       "openDetails": "Xem trạng thái",
-      "closeSheet": "Đóng"
+      "closeSheet": "Đóng",
+      "supplementDeadline": "Thời hạn bổ sung là 14 ngày kể từ khi gửi yêu cầu. Quá 14 ngày hồ sơ sẽ chuyển sang Hết hạn."
     },
     "diff": {
       "summary": "{changed, number} trên {total, number} trường đã đổi",
@@ -917,6 +968,69 @@
       "system": "Hệ thống"
     }
   },
+  "AdminOrganizerApplications": {
+    "summary": "{pending, number} hồ sơ chờ, {overdue, number} quá hạn",
+    "statusTabsLabel": "Trạng thái hồ sơ",
+    "filters": {
+      "keywordLabel": "Tên pháp lý hoặc mã số thuế",
+      "keywordPlaceholder": "Tìm tên pháp lý, mã số thuế...",
+      "typeLabel": "Loại hình",
+      "typeAll": "Tất cả loại hình",
+      "typeIndividual": "Cá nhân",
+      "typeBusiness": "Doanh nghiệp",
+      "dateFrom": "Từ ngày nộp",
+      "dateTo": "Đến ngày nộp",
+      "assigneeLabel": "Người xử lý",
+      "assigneeAll": "Tất cả",
+      "assigneeMine": "Bạn đang xử lý",
+      "assigneeOthers": "Người khác",
+      "assigneeUnassigned": "Chưa phân công",
+      "submitSearch": "Tìm",
+      "clearFilters": "Xóa bộ lọc"
+    },
+    "columns": {
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "claim": "Nhận xử lý",
+    "claiming": "Đang nhận...",
+    "claimSuccess": "Đã nhận xử lý hồ sơ {name}.",
+    "claimFailed": "Chưa nhận xử lý được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "resubmissionBadge": "Lần {count}",
+    "previousAssignee": "Trước: {name}",
+    "drawer": {
+      "title": "Chi tiết hồ sơ",
+      "status": "Trạng thái",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa phân công",
+      "previousAssignee": "Admin xử lý trước",
+      "submissionCount": "Lần nộp",
+      "contactEmail": "Email liên hệ"
+    },
+    "emptyMessage": "Không còn hồ sơ ở trạng thái này.",
+    "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
+    "errorMessage": "Chưa tải được danh sách hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "csvFileName": "ho-so-ban-to-chuc.csv",
+    "csvHeaders": {
+      "legalName": "Tên pháp lý",
+      "type": "Loại",
+      "taxCode": "Mã số thuế",
+      "submittedAt": "Ngày nộp",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái"
+    }
+  },
   "AdminStatus": {
     "organizerApplication": {
       "DRAFT": "Nháp",
@@ -934,6 +1048,19 @@
       "PARTIALLY_PAID": "Đã chi một phần",
       "PAID": "Đã chi",
       "CANCELLED": "Đã hủy"
+    },
+    "legalChange": {
+      "SUBMITTED": "Chờ duyệt",
+      "REVIEWING": "Đang xem xét",
+      "NEEDS_INFO": "Cần bổ sung",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Từ chối"
+    },
+    "eventReview": {
+      "NEW_SUBMITTED": "Sự kiện mới chờ duyệt",
+      "CHANGE_SUBMITTED": "Thay đổi quan trọng chờ duyệt",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Từ chối"
     }
   },
   "Register": {
@@ -1655,6 +1782,483 @@
       "resultCount": "{count} vé khớp",
       "noMatch": "Không có vé nào khớp với “{term}”"
     }
+  },
+  "AdminOrganizerApplicationReview": {
+    "backToQueue": "Về hàng đợi hồ sơ",
+    "submissionRound": "Lần nộp {count}",
+    "submittedAtPrefix": "Nộp lúc",
+    "slaDuePrefix": "Hạn SLA",
+    "successApproved": "Hồ sơ đã được duyệt. Tổ chức được kích hoạt.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức. Thời hạn bổ sung là 14 ngày.",
+    "successRejected": "Hồ sơ đã được từ chối.",
+    "successReleased": "Đã trả hồ sơ về hàng đợi.",
+    "successClaimed": "Đã nhận xử lý hồ sơ.",
+    "sections": {
+      "legal": "Thông tin pháp lý",
+      "contact": "Thông tin liên hệ",
+      "payout": "Tài khoản nhận tiền",
+      "display": "Thông tin hiển thị",
+      "documents": "Giấy tờ pháp lý",
+      "contract": "Hợp đồng dịch vụ BTC",
+      "history": "Lịch sử các lần nộp",
+      "auditLog": "Nhật ký thao tác"
+    },
+    "fields": {
+      "legalName": "Tên pháp lý",
+      "orgType": "Loại hình",
+      "orgTypeIndividual": "Cá nhân / Hộ kinh doanh",
+      "orgTypeBusiness": "Doanh nghiệp / Tổ chức",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "representativeId": "Số CCCD người đại diện",
+      "address": "Địa chỉ liên hệ",
+      "email": "Email liên hệ",
+      "phone": "Số điện thoại liên hệ",
+      "phoneVerified": "Đã xác minh qua OTP SMS",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Tên chủ tài khoản",
+      "payoutRuleNote": "Tên chủ tài khoản phải khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.",
+      "displayName": "Tên hiển thị",
+      "logo": "Logo ban tổ chức",
+      "noLogo": "Chưa tải lên logo",
+      "description": "Mô tả ban tổ chức",
+      "contractVersion": "Phiên bản hợp đồng",
+      "contractAcceptedAt": "Thời điểm chấp thuận",
+      "contractAcceptedBy": "Tài khoản chấp thuận",
+      "contractNote": "Đã chấp thuận điện tử về giữ tiền, phí nền tảng, phí cổng thanh toán và nghĩa vụ đền bù công nợ khi hủy sự kiện."
+    },
+    "history": {
+      "roundTitle": "Lần nộp {round}",
+      "firstSubmission": "Nộp hồ sơ lần đầu",
+      "resubmitted": "Nộp lại sau bổ sung",
+      "requestedFields": "Trường yêu cầu sửa",
+      "adminNote": "Ghi chú của admin",
+      "reviewedBy": "Admin yêu cầu"
+    },
+    "criteria": {
+      "complete": "Đủ thông tin và giấy tờ; ảnh rõ nét, giấy tờ còn hạn.",
+      "matches": "Tên pháp lý, mã số thuế và người đại diện khớp giấy tờ và dữ liệu cơ quan thuế; mã số thuế đang hoạt động.",
+      "bank": "Tên chủ tài khoản ngân hàng khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.",
+      "risk": "Kiểm tra thủ công không phát hiện liên quan tới tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi, đồng thời không có dấu hiệu mạo danh."
+    },
+    "rejection": {
+      "title": "Từ chối hồ sơ {name}?",
+      "consequence1": "Hồ sơ chuyển sang trạng thái Từ chối và người nộp nhận thông báo kèm lý do.",
+      "consequence2": "Người nộp có thể đăng ký lại bằng hồ sơ mới sau khi khắc phục nguyên nhân."
+    },
+    "errorNotFound": "Không tìm thấy hồ sơ ban tổ chức.",
+    "errorLoading": "Chưa tải được thông tin hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "loading": "Đang tải hồ sơ ban tổ chức..."
+  },
+  "AdminLegalChanges": {
+    "summary": "{pending, number} yêu cầu chờ, {overdue, number} quá hạn",
+    "statusTabsLabel": "Trạng thái yêu cầu thay đổi",
+    "filters": {
+      "keywordLabel": "Tên tổ chức hoặc mã số thuế",
+      "keywordPlaceholder": "Tìm tên tổ chức, mã số thuế...",
+      "changeTypeLabel": "Loại thay đổi",
+      "changeTypeAll": "Tất cả loại thay đổi",
+      "changeTypeLegal": "Thông tin pháp lý",
+      "changeTypePayout": "Tài khoản nhận tiền",
+      "changeTypeRepresentative": "Người đại diện pháp luật",
+      "changeTypeCombined": "Thay đổi kết hợp",
+      "dateFrom": "Từ ngày gửi",
+      "dateTo": "Đến ngày gửi",
+      "assigneeLabel": "Người xử lý",
+      "assigneeAll": "Tất cả",
+      "assigneeMine": "Bạn đang xử lý",
+      "assigneeOthers": "Người khác",
+      "assigneeUnassigned": "Chưa phân công",
+      "submitSearch": "Tìm",
+      "clearFilters": "Xóa bộ lọc"
+    },
+    "columns": {
+      "organization": "Tổ chức",
+      "changeType": "Loại thay đổi",
+      "submittedAt": "Ngày gửi",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "types": {
+      "LEGAL_INFO": "Thông tin pháp lý",
+      "PAYOUT_ACCOUNT": "Tài khoản nhận tiền",
+      "REPRESENTATIVE": "Người đại diện",
+      "COMBINED": "Thay đổi kết hợp"
+    },
+    "claim": "Nhận xử lý",
+    "claiming": "Đang nhận...",
+    "claimSuccess": "Đã nhận xử lý yêu cầu của {name}.",
+    "claimFailed": "Chưa nhận xử lý được yêu cầu. Kiểm tra kết nối mạng rồi thử lại.",
+    "resubmissionBadge": "Lần {count}",
+    "previousAssignee": "Trước: {name}",
+    "pendingSettlementBadge": "Có kỳ chờ chi",
+    "pendingSettlementTooltip": "Tổ chức đang có kỳ quyết toán chờ chi. Không thể ghi nhận đã chi cho tới khi yêu cầu này được duyệt hoặc từ chối.",
+    "drawer": {
+      "title": "Chi tiết yêu cầu thay đổi",
+      "openReview": "Vào trang duyệt",
+      "status": "Trạng thái",
+      "organization": "Tổ chức",
+      "taxCode": "Mã số thuế",
+      "changeType": "Loại thay đổi",
+      "submittedAt": "Ngày gửi",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa phân công",
+      "previousAssignee": "Admin xử lý trước",
+      "submissionCount": "Lần gửi",
+      "contactEmail": "Email liên hệ",
+      "reason": "Lý do thay đổi",
+      "pendingSettlementWarning": "Tổ chức này đang có {count, plural, other {# kỳ}} quyết toán chờ chi bị tạm giữ giải ngân."
+    },
+    "emptyMessage": "Không còn yêu cầu ở trạng thái này.",
+    "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
+    "errorMessage": "Chưa tải được danh sách yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "csvFileName": "yeu-cau-thay-doi-phap-ly.csv",
+    "csvHeaders": {
+      "organization": "Tổ chức",
+      "taxCode": "Mã số thuế",
+      "changeType": "Loại thay đổi",
+      "submittedAt": "Ngày gửi",
+      "slaDueAt": "Hạn SLA",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "pendingSettlement": "Kỳ chờ chi"
+    }
+  },
+  "AdminLegalChangeReview": {
+    "backToQueue": "Về hàng đợi thay đổi pháp lý",
+    "submissionRound": "Lần gửi {count}",
+    "submittedAtPrefix": "Gửi lúc",
+    "slaDuePrefix": "Hạn SLA",
+    "noticeCurrentStillActive": "Thông tin cũ vẫn tiếp tục có hiệu lực trong thời gian chờ duyệt. Khi yêu cầu được duyệt, thông tin mới sẽ có hiệu lực ngay lập tức.",
+    "warningPendingSettlement": "Tổ chức này đang có kỳ quyết toán chờ chi. Không thể ghi nhận đã chi cho tới khi yêu cầu thay đổi này được duyệt hoặc từ chối.",
+    "taxCodeReadOnly": "Mã số thuế (chỉ đọc)",
+    "taxCodeReadOnlyBadge": "Không được đổi mã số thuế",
+    "taxCodeReadOnlyNote": "Không được đổi mã số thuế theo quy định nền tảng. Pháp nhân mới bắt buộc phải đăng ký tổ chức mới.",
+    "diffCaption": "So sánh thông tin đang hiệu lực và đề xuất thay đổi",
+    "diffSectionTitle": "So sánh thông tin thay đổi",
+    "documentsSectionTitle": "Giấy tờ pháp lý mới",
+    "historySectionTitle": "Lịch sử các lần gửi và yêu cầu bổ sung",
+    "auditLogSectionTitle": "Nhật ký thao tác",
+    "reasonTitle": "Lý do thay đổi do Người đại diện cung cấp",
+    "otpVerified": "Đã xác thực OTP qua {channel} lúc {time}",
+    "otpChannelSms": "SMS",
+    "otpChannelEmail": "Email",
+    "changeTypeBadge": "Yêu cầu: {type}",
+    "fields": {
+      "legalName": "Tên pháp lý",
+      "taxCode": "Mã số thuế",
+      "representativeName": "Người đại diện pháp luật",
+      "representativeId": "Số CCCD người đại diện",
+      "contactAddress": "Địa chỉ trụ sở / liên hệ",
+      "bankName": "Ngân hàng nhận tiền",
+      "bankAccountNumber": "Số tài khoản nhận tiền",
+      "bankAccountHolder": "Tên chủ tài khoản nhận tiền"
+    },
+    "criteria": {
+      "complete": "Đủ thông tin và giấy tờ hợp lệ (ảnh rõ nét, còn hiệu lực pháp lý).",
+      "matches": "Tên pháp lý, mã số thuế và người đại diện khớp giấy tờ và dữ liệu cơ quan thuế; mã số thuế đang hoạt động.",
+      "bank": "Tên chủ tài khoản ngân hàng khớp tên pháp lý (đối với cá nhân: tài khoản chính chủ; đối với doanh nghiệp: tài khoản doanh nghiệp).",
+      "risk": "Kiểm tra thủ công không phát hiện liên quan tới tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi, đồng thời không có dấu hiệu mạo danh."
+    },
+    "supplement": {
+      "groups": {
+        "legal": "Thông tin pháp lý và người đại diện",
+        "payout": "Tài khoản nhận tiền",
+        "documents": "Giấy tờ chứng minh"
+      },
+      "fields": {
+        "legalName": "Tên pháp lý",
+        "representative": "Thông tin người đại diện",
+        "address": "Địa chỉ trụ sở",
+        "bankAccount": "Số tài khoản / Ngân hàng",
+        "accountHolder": "Tên chủ tài khoản",
+        "documentLicense": "Giấy phép ĐKDN / Đăng ký HKD",
+        "documentId": "CCCD người đại diện",
+        "documentBank": "Giấy xác nhận tài khoản ngân hàng"
+      }
+    },
+    "rejection": {
+      "title": "Từ chối yêu cầu thay đổi của {name}?",
+      "consequence1": "Thông tin pháp lý và tài khoản nhận tiền đang hiệu lực sẽ được giữ nguyên không đổi.",
+      "consequence2": "Các kỳ quyết toán chờ chi (nếu có) sẽ được mở lại để tiếp tục chi trả vào tài khoản hiện tại.",
+      "reasons": {
+        "holderMismatch": "Tên chủ tài khoản không khớp tên pháp lý hoặc sai loại tài khoản",
+        "invalidDocuments": "Giấy tờ có dấu hiệu làm giả, mờ rách hoặc không hợp lệ",
+        "taxMismatch": "Thông tin không khớp dữ liệu cơ quan thuế hoặc MST đã đóng",
+        "riskImpersonation": "Phát hiện rủi ro mạo danh hoặc liên quan tổ chức bị khóa",
+        "other": "Lý do khác (không thể khắc phục)"
+      }
+    },
+    "successApproved": "Yêu cầu thay đổi đã được duyệt. Thông tin mới chính thức có hiệu lực.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức. Thời hạn bổ sung là 14 ngày.",
+    "successRejected": "Yêu cầu thay đổi đã bị từ chối. Thông tin cũ tiếp tục có hiệu lực.",
+    "successReleased": "Đã trả yêu cầu về hàng đợi.",
+    "successClaimed": "Đã nhận xử lý yêu cầu thay đổi.",
+    "errorNotFound": "Không tìm thấy yêu cầu thay đổi pháp lý.",
+    "errorLoading": "Chưa tải được thông tin yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "loading": "Đang tải yêu cầu thay đổi..."
+  },
+  "AdminEventReviews": {
+    "summary": "{pending, number} sự kiện chờ duyệt",
+    "statusTabsLabel": "Trạng thái hàng đợi duyệt sự kiện",
+    "filters": {
+      "keywordLabel": "Tên hoặc mã sự kiện",
+      "keywordPlaceholder": "Tìm tên hoặc mã sự kiện...",
+      "organizerLabel": "Ban tổ chức",
+      "organizerPlaceholder": "Tìm ban tổ chức...",
+      "categoryLabel": "Danh mục",
+      "categoryAll": "Tất cả danh mục",
+      "cityLabel": "Thành phố",
+      "cityAll": "Tất cả thành phố",
+      "dateFrom": "Từ ngày gửi",
+      "dateTo": "Đến ngày gửi",
+      "assigneeLabel": "Người xử lý",
+      "assigneeAll": "Tất cả",
+      "assigneeMine": "Bạn đang xử lý",
+      "assigneeOthers": "Người khác",
+      "assigneeUnassigned": "Chưa phân công",
+      "submitSearch": "Tìm",
+      "clearFilters": "Xóa bộ lọc"
+    },
+    "columns": {
+      "eventName": "Tên sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformanceAt": "Suất diễn gần nhất",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "types": {
+      "NEW_EVENT": "Sự kiện mới",
+      "IMPORTANT_CHANGE": "Thay đổi quan trọng"
+    },
+    "claim": "Nhận xử lý",
+    "claiming": "Đang nhận...",
+    "claimSuccess": "Đã nhận xử lý sự kiện \"{name}\".",
+    "claimFailed": "Chưa nhận xử lý được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "saleStartPrefix": "Mở bán: {date}",
+    "drawer": {
+      "title": "Thông tin sự kiện",
+      "openReview": "Vào trang duyệt",
+      "status": "Trạng thái",
+      "reviewType": "Loại yêu cầu",
+      "eventCode": "Mã sự kiện",
+      "organizer": "Ban tổ chức",
+      "category": "Danh mục",
+      "city": "Thành phố",
+      "venue": "Địa điểm",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformance": "Suất diễn gần nhất",
+      "saleStart": "Thời gian mở bán",
+      "sessionCount": "Số suất diễn",
+      "totalCapacity": "Tổng số vé / sức chứa",
+      "priceRange": "Khoảng giá vé",
+      "assignee": "Người xử lý",
+      "unassigned": "Chưa phân công",
+      "changeSummary": "Nội dung thay đổi đề xuất"
+    },
+    "emptyMessage": "Không còn sự kiện ở trạng thái này.",
+    "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
+    "errorMessage": "Chưa tải được danh sách sự kiện chờ duyệt. Kiểm tra kết nối mạng rồi thử lại.",
+    "csvFileName": "hang-doi-duyet-su-kien.csv",
+    "csvHeaders": {
+      "eventName": "Tên sự kiện",
+      "eventCode": "Mã sự kiện",
+      "organizer": "Ban tổ chức",
+      "reviewType": "Loại yêu cầu",
+      "category": "Danh mục",
+      "city": "Thành phố",
+      "submittedAt": "Ngày gửi",
+      "nearestPerformanceAt": "Suất diễn gần nhất",
+      "assignee": "Người xử lý",
+      "status": "Trạng thái"
+    }
+  },
+  "AdminEventReviewDetail": {
+    "backToQueue": "Về hàng đợi duyệt sự kiện",
+    "loading": "Đang tải chi tiết sự kiện...",
+    "errorLoading": "Chưa tải được thông tin sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorNotFound": "Không tìm thấy sự kiện cần duyệt.",
+    "submittedAtPrefix": "Gửi lúc",
+    "nearestPerformancePrefix": "Suất gần nhất",
+    "salePeriodPrefix": "Thời gian bán vé",
+    "organizerLabel": "Ban tổ chức",
+    "lockedOrganizerWarning": "Cảnh báo: Tổ chức này hiện đang bị tạm khóa. Bạn không thể duyệt sự kiện mới của tổ chức này.",
+    "lockedOrganizerDisabledReason": "Tổ chức đang bị tạm khóa",
+    "sections": {
+      "general": "Thông tin sự kiện",
+      "sessions": "Lịch suất diễn",
+      "ticketClasses": "Hạng vé và bảng giá",
+      "seatMap": "Sơ đồ ghế (chỉ xem)",
+      "refundPolicy": "Chính sách hoàn vé",
+      "promotions": "Ưu đãi do BTC cấu hình",
+      "feeRate": "Tỷ lệ phí nền tảng",
+      "auditLog": "Nhật ký thao tác"
+    },
+    "general": {
+      "category": "Danh mục",
+      "venue": "Địa điểm",
+      "city": "Thành phố",
+      "address": "Địa chỉ chi tiết",
+      "totalCapacity": "Tổng sức chứa",
+      "saleStartsAt": "Bắt đầu bán vé",
+      "saleEndsAt": "Kết thúc bán vé",
+      "description": "Mô tả sự kiện",
+      "rules": "Quy định tham gia",
+      "faqs": "Câu hỏi thường gặp (FAQ)"
+    },
+    "sessions": {
+      "sessionNo": "Suất {no}",
+      "startsAt": "Bắt đầu",
+      "endsAt": "Kết thúc",
+      "checkIn": "Giờ soát vé",
+      "status": "Trạng thái"
+    },
+    "ticketClasses": {
+      "name": "Tên hạng vé",
+      "seatType": "Loại chỗ",
+      "seatTypeNumbered": "Có số ghế",
+      "seatTypeGa": "Tự do (GA)",
+      "zone": "Phân khu",
+      "price": "Giá niêm yết",
+      "quantity": "Số lượng vé",
+      "maxPerOrder": "Tối đa / đơn",
+      "salePeriod": "Thời gian bán",
+      "earlyBird": "Giá Early Bird: {price} (còn {remaining} vé)",
+      "groupDiscount": "Giảm {value}% khi mua từ {min} vé"
+    },
+    "seatMap": {
+      "title": "Sơ đồ phân khu chỗ ngồi",
+      "noMap": "Sự kiện sử dụng vé tự do (GA), không cấu hình sơ đồ ghế.",
+      "zoneName": "Phân khu",
+      "capacity": "Sức chứa"
+    },
+    "refundPolicy": {
+      "noRefund": "Sự kiện này không áp dụng chính sách hoàn trả vé.",
+      "timeBased": "Hoàn tiền theo mốc thời gian trước sự kiện:",
+      "daysBefore": "Trước ít nhất {days} ngày",
+      "refundPercent": "Hoàn {percent}% giá vé",
+      "warningExceeded": "Cảnh báo: Tỷ lệ hoàn vé {percent}% vượt mức hoàn tối đa của hệ thống ({maxPercent}%)."
+    },
+    "promotions": {
+      "noPromotions": "Ban tổ chức không cấu hình ưu đãi hay mã giảm giá cho sự kiện này.",
+      "earlyBirdTitle": "Ưu đãi mua sớm (Early Bird)",
+      "groupTitle": "Ưu đãi mua nhóm (Group Discount)",
+      "vouchersTitle": "Mã giảm giá do BTC tài trợ",
+      "voucherCode": "Mã {code}",
+      "discountPercent": "Giảm {value}%",
+      "discountAmount": "Giảm {value} ₫",
+      "minOrder": "Đơn từ {value} ₫",
+      "usageLimit": "Giới hạn {limit} lượt"
+    },
+    "feeRate": {
+      "title": "Tỷ lệ phí sàn áp dụng",
+      "rate": "{rate}%",
+      "source": "Nguồn áp dụng: {source}",
+      "sourceEvent": "Tỷ lệ riêng theo sự kiện",
+      "sourceOrganizer": "Tỷ lệ riêng theo ban tổ chức",
+      "sourceDefault": "Mức chuẩn toàn nền tảng",
+      "note": "Tỷ lệ phí này sẽ được chốt cố định cho toàn bộ vé bán ra của sự kiện ngay khi bạn bấm Duyệt."
+    },
+    "criteria": {
+      "content": "Thông tin sự kiện, nội dung mô tả và hình ảnh banner rõ ràng, hợp pháp, không vi phạm tiêu chuẩn cộng đồng.",
+      "sessions": "Lịch suất diễn, thời gian mở/kết thúc bán vé và các hạng vé, giá vé, số lượng ghế được cấu hình hợp lệ.",
+      "refund": "Chính sách hoàn vé tuân thủ đúng quy định sàn (tỷ lệ hoàn không vượt mức trần {maxRefundPercent}%).",
+      "organizer": "Ban tổ chức có tư cách hợp lệ, tài khoản nhận tiền đã xác minh, không trong tình trạng vi phạm hoặc mạo danh."
+    },
+    "supplement": {
+      "title": "Yêu cầu ban tổ chức bổ sung thông tin",
+      "groups": {
+        "content": "Thông tin & Nội dung sự kiện",
+        "schedule": "Lịch suất diễn & Soát vé",
+        "ticket": "Hạng vé & Cấu hình giá",
+        "refund": "Chính sách hoàn vé & Điều khoản"
+      },
+      "fields": {
+        "banner": "Hình ảnh banner sự kiện",
+        "description": "Nội dung mô tả sự kiện",
+        "rules": "Quy định tham gia",
+        "venue": "Địa điểm & Sức chứa",
+        "sessionTime": "Thời gian suất diễn",
+        "checkInTime": "Thời gian mở/đóng soát vé",
+        "ticketPrice": "Mức giá niêm yết vé",
+        "ticketQuota": "Giới hạn vé mỗi đơn hàng",
+        "refundTiers": "Tỷ lệ và mốc thời gian hoàn vé"
+      }
+    },
+    "rejection": {
+      "title": "Từ chối sự kiện \"{name}\"?",
+      "consequence1": "Sự kiện sẽ chuyển sang trạng thái Từ chối và không thể mở bán vé trên sàn.",
+      "consequence2": "Ban tổ chức sẽ nhận được thông báo qua email kèm lý do từ chối chính thức.",
+      "reasons": {
+        "violateContent": "Nội dung, tiêu đề hoặc hình ảnh vi phạm pháp luật / thuần phong mỹ tục",
+        "invalidLicense": "Địa điểm hoặc sự kiện chưa có giấy phép biểu diễn / PCCC hợp lệ",
+        "pricingMismatch": "Cấu hình giá vé hoặc sức chứa không hợp lý / vượt quá quy định",
+        "policyViolation": "Chính sách hoàn vé hoặc điều khoản mua vé vi phạm quy định sàn",
+        "organizerRisk": "Ban tổ chức có dấu hiệu gian lận hoặc đang bị xử lý vi phạm",
+        "other": "Lý do khác (không thể khắc phục)"
+      }
+    },
+    "importantChange": {
+      "noticeActiveVersion": "Phiên bản đang hiển thị vẫn bán bình thường trong lúc chờ duyệt.",
+      "feeRateLockedNotice": "Tỷ lệ phí đã chốt không đổi: {rate}% (áp dụng từ lần duyệt đầu tiên).",
+      "diffTitle": "So sánh thay đổi",
+      "diffDescription": "Chỉ đánh dấu dạ quang các trường thuộc nhóm phải duyệt lại: tên, địa điểm, lịch suất diễn, hủy suất, tăng giá, giảm số lượng vé, thêm hạng vé mới, chính sách hoàn vé.",
+      "reasonTitle": "Lý do thay đổi do Ban tổ chức cung cấp",
+      "impactTitle": "Số liệu ảnh hưởng tới người mua vé",
+      "impactSummary": "Có tổng cộng {count} vé đã phát hành chịu ảnh hưởng bởi đề xuất thay đổi này.",
+      "affectedSessions": "Suất diễn bị ảnh hưởng",
+      "affectedTicketClasses": "Hạng vé bị ảnh hưởng",
+      "ticketsSoldBadge": "{count} vé đã bán",
+      "approveTitle": "Duyệt thay đổi quan trọng cho sự kiện \"{name}\"?",
+      "approveConsequence1": "Phiên bản mới sẽ lập tức thay thế phiên bản cũ trên hệ thống.",
+      "approveConsequence2": "{count} người có vé sẽ nhận thông báo thay đổi qua email và thông báo trong ứng dụng.",
+      "approveConsequence3": "Tỷ lệ phí nền tảng giữ nguyên {rate}% theo tỷ lệ đã chốt ban đầu.",
+      "rejectTitle": "Từ chối thay đổi sự kiện \"{name}\"?",
+      "rejectConsequence1": "Phiên bản đang hiển thị giữ nguyên và tiếp tục bán bình thường.",
+      "rejectConsequence2": "Yêu cầu thay đổi này sẽ bị hủy bỏ và gửi lý do thông báo tới Ban tổ chức.",
+      "rejectReasons": {
+        "tightSchedule": "Thay đổi lịch trình quá cận ngày diễn gây ảnh hưởng lớn đến người mua vé",
+        "unjustifiedPriceHike": "Tăng giá hoặc giảm số lượng vé không phù hợp với cam kết ban đầu",
+        "cancelWithoutRemedy": "Hủy suất diễn khi đã có vé phát hành nhưng chưa có phương án đền bù thỏa đáng",
+        "unsuitableVenue": "Thay đổi địa điểm không đảm bảo điều kiện tổ chức / PCCC",
+        "insufficientReason": "Lý do thay đổi của BTC chưa hợp lý hoặc chưa cung cấp đủ bằng chứng",
+        "other": "Lý do khác"
+      }
+    },
+    "riskControl": {
+      "salesPausedWarning": "Sự kiện đang tạm dừng bán vé. Lưu ý: Người mua đang trong phiên thanh toán vẫn được hoàn tất đơn hàng.",
+      "feeRateLocked": "Tỷ lệ phí đã chốt: {rate}%",
+      "readOnlyNotice": "Chế độ xem chỉ đọc sự kiện đã duyệt. Quản trị viên chỉ có quyền kiểm soát rủi ro gỡ bỏ nội dung vi phạm, tuyệt đối không chỉnh sửa, tạm dừng hay hủy sự kiện thay Ban tổ chức.",
+      "removeBannerButton": "Gỡ banner vi phạm",
+      "removeDescriptionButton": "Gỡ mô tả vi phạm",
+      "removeBannerTitle": "Gỡ hình ảnh banner vi phạm?",
+      "removeBannerConsequence1": "Banner sự kiện sẽ bị gỡ bỏ ngay lập tức và thay bằng thông báo vi phạm.",
+      "removeBannerConsequence2": "Ban tổ chức sẽ nhận thông báo yêu cầu tải lên hình ảnh hợp lệ.",
+      "removeBannerConsequence3": "Thao tác này được ghi nhận vĩnh viễn vào nhật ký kiểm toán (Audit Log).",
+      "removeDescriptionTitle": "Gỡ nội dung mô tả vi phạm?",
+      "removeDescriptionConsequence1": "Nội dung mô tả sẽ bị gỡ bỏ ngay lập tức và thay bằng thông báo vi phạm.",
+      "removeDescriptionConsequence2": "Ban tổ chức sẽ nhận thông báo yêu cầu cập nhật mô tả đúng chuẩn.",
+      "removeDescriptionConsequence3": "Thao tác này được ghi nhận vĩnh viễn vào nhật ký kiểm toán (Audit Log).",
+      "bannerRemovedBadge": "Banner đã bị gỡ bỏ do vi phạm quy chuẩn",
+      "bannerRemovedNotice": "Banner sự kiện đã bị Quản lý nền tảng gỡ bỏ do vi phạm tiêu chuẩn cộng đồng ({reason}). Gỡ lúc {time} bởi {admin}.",
+      "descriptionRemovedNotice": "Nội dung mô tả sự kiện đã bị Quản lý nền tảng gỡ bỏ do vi phạm quy định ({reason}). Gỡ lúc {time} bởi {admin}."
+    },
+    "successApproved": "Sự kiện đã được duyệt thành công. Tỷ lệ phí {rate}% đã được chốt cho toàn bộ vé của sự kiện.",
+    "successApprovedChange": "Đã duyệt thay đổi quan trọng thành công. Phiên bản mới đã thay thế phiên bản cũ. {count} người có vé đã được gửi thông báo.",
+    "successRejectedChange": "Đề xuất thay đổi đã bị từ chối. Phiên bản đang hiển thị tiếp tục giữ nguyên.",
+    "successBannerRemoved": "Đã gỡ banner sự kiện vi phạm thành công và ghi nhật ký.",
+    "successDescriptionRemoved": "Đã gỡ mô tả sự kiện vi phạm thành công và ghi nhật ký.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức.",
+    "successRejected": "Sự kiện đã bị từ chối.",
+    "successReleased": "Đã trả sự kiện về hàng đợi.",
+    "successClaimed": "Đã nhận xử lý sự kiện."
   },
   "TicketDetail": {
     "back": "Vé của tôi",

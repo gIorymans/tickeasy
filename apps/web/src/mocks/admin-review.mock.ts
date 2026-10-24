@@ -6,8 +6,10 @@ import type {
   DocumentPageDto,
   OrganizationType,
   OrganizerApplicationListMeta,
+  OrganizerApplicationDetailDto,
   OrganizerApplicationRowDto,
   OrganizerApplicationStatus,
+  OrganizerApplicationSubmissionDto,
   SettlementStatus,
   SystemParametersDto,
 } from "@/types/admin";
@@ -106,9 +108,12 @@ const APPLICATIONS: OrganizerApplicationRowDto[] = Array.from({ length: 87 }, (_
     status,
     assignee,
     submission_count: index % 7 === 3 ? 2 : 1,
+    previous_assignee: index % 7 === 3 ? OTHER_ADMIN : null,
     contact_email: `lienhe.${index + 1}@example.vn`,
   };
 });
+
+export type AssigneeFilter = "all" | "mine" | "others" | "unassigned";
 
 export type ApplicationSortKey = "slaDueAt" | "submittedAt" | "legalName";
 
@@ -116,6 +121,9 @@ export interface ApplicationListQuery {
   status: Exclude<OrganizerApplicationStatus, "DRAFT">;
   keyword: string;
   type: OrganizationType | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  assignee?: AssigneeFilter | null;
   sort: ApplicationSortKey;
   direction: "asc" | "desc";
   page: number;
@@ -140,7 +148,14 @@ export function mockListOrganizerApplications(
   const filtered = APPLICATIONS.filter(
     (row) =>
       (!query.keyword || matchesSearchTerm(row.legal_name, query.keyword) || matchesSearchTerm(row.tax_code, query.keyword)) &&
-      (!query.type || row.org_type === query.type),
+      (!query.type || row.org_type === query.type) &&
+      (!query.fromDate || row.submitted_at.slice(0, 10) >= query.fromDate) &&
+      (!query.toDate || row.submitted_at.slice(0, 10) <= query.toDate) &&
+      (!query.assignee ||
+        query.assignee === "all" ||
+        (query.assignee === "mine" && row.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id) ||
+        (query.assignee === "others" && !!row.assignee && row.assignee.account_id !== MOCK_CURRENT_ADMIN.account_id) ||
+        (query.assignee === "unassigned" && row.assignee === null)),
   );
   const counts = { SUBMITTED: 0, REVIEWING: 0, NEEDS_INFO: 0, APPROVED: 0, REJECTED: 0, EXPIRED: 0 };
   filtered.forEach((row) => {
@@ -222,10 +237,64 @@ export const MOCK_SETTLEMENTS: SettlementRowDto[] = [
   },
 ];
 
-/** Applications by id, for the quick-look drawer. */
-export function mockGetOrganizerApplication(id: string): ApiResponse<OrganizerApplicationRowDto | null> {
+/** Helper to enrich row into full detail for review page (TASK 05). */
+export function buildApplicationDetail(row: OrganizerApplicationRowDto): OrganizerApplicationDetailDto {
+  const isBusiness = row.org_type === "BUSINESS";
+  const representativeName = isBusiness
+    ? "Lê Văn Thành"
+    : row.legal_name.replace(/^(Hộ kinh doanh|Công ty|Trần|Nguyễn|Phan|Lý)\s*/i, "") || row.legal_name;
+  const submissions: OrganizerApplicationSubmissionDto[] = [];
+
+  if (row.submission_count > 1) {
+    submissions.push({
+      round: row.submission_count,
+      submitted_at: row.submitted_at,
+    });
+    submissions.push({
+      round: 1,
+      submitted_at: new Date(new Date(row.submitted_at).getTime() - 5 * 24 * HOUR_MS).toISOString(),
+      reviewed_at: new Date(new Date(row.submitted_at).getTime() - 3 * 24 * HOUR_MS).toISOString(),
+      reviewed_by: row.previous_assignee ?? OTHER_ADMIN,
+      requested_fields: ["CCCD mặt sau", "Số tài khoản"],
+      note: "Ảnh mặt sau CCCD bị lóa, không đọc được ngày cấp. Đề nghị chụp lại rõ nét và kiểm tra lại thông tin tài khoản.",
+    });
+  } else {
+    submissions.push({
+      round: 1,
+      submitted_at: row.submitted_at,
+    });
+  }
+
+  return {
+    ...row,
+    representative_name: representativeName,
+    representative_id_number: "079 094 012 345",
+    contact_address: isBusiness
+      ? "Tầng 5, Tòa nhà Văn phòng Bitexco, 2 Hải Triều, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
+      : "128/4 Bàn Cờ, Phường 3, Quận 3, TP. Hồ Chí Minh",
+    contact_phone: "0901 234 567",
+    contact_phone_verified: true,
+    bank_name: "Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank) - Chi nhánh TP. Hồ Chí Minh",
+    bank_account_number: "0071001234567",
+    bank_account_holder: row.legal_name.toUpperCase(),
+    display_name:
+      row.legal_name
+        .replace(/^(Công ty TNHH|Công ty Cổ phần|Công ty Trách nhiệm Hữu hạn Một Thành viên|Hộ kinh doanh)\s*/i, "")
+        .trim() || row.legal_name,
+    description: "Đơn vị chuyên tổ chức các chương trình biểu diễn nghệ thuật, âm nhạc và sự kiện văn hóa chất lượng cao.",
+    logo_url: null,
+    contract_terms_version: "v1.2 (2026)",
+    contract_accepted_at: row.submitted_at,
+    contract_accepted_by: row.contact_email,
+    submissions,
+  };
+}
+
+/** Applications by id, returning full detail (TASK 05). */
+export function mockGetOrganizerApplication(id: string): ApiResponse<OrganizerApplicationDetailDto | null> {
   assertMockSession();
-  return { data: APPLICATIONS.find((row) => row.id === id) ?? null, meta: {} };
+  const row = APPLICATIONS.find((r) => r.id === id);
+  return { data: row ? buildApplicationDetail(row) : null, meta: {} };
 }
 
 /** In-memory audit logs per record, newest first, so actions taken on the dev page show up. */
@@ -261,7 +330,7 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
   ];
 }
 
-function auditLogOf(recordId: string): AuditEntryDto[] {
+export function auditLogOf(recordId: string): AuditEntryDto[] {
   const existing = AUDIT_LOGS.get(recordId);
   if (existing) return existing;
   const seeded = seedAuditLog(recordId);
@@ -301,23 +370,41 @@ function documentSvg(title: string, lines: string[], rotate: boolean): string {
  */
 export function mockOpenDocuments(recordId: string): ApiResponse<DocumentPageDto[]> {
   assertMockSession();
-  appendMockAuditEntry(recordId, "Mở xem giấy tờ (CCCD hai mặt, giấy chứng nhận đăng ký)", null);
+  const row = APPLICATIONS.find((r) => r.id === recordId);
+  const isBusiness = row?.org_type === "BUSINESS";
+  appendMockAuditEntry(
+    recordId,
+    `Mở xem giấy tờ (${isBusiness ? "CCCD hai mặt người đại diện, Giấy chứng nhận đăng ký doanh nghiệp" : "CCCD hai mặt, Giấy chứng nhận đăng ký hộ kinh doanh"})`,
+    null,
+  );
   return {
     data: [
       {
         id: "id-front",
-        label: "CCCD mặt trước",
-        url: documentSvg("CĂN CƯỚC CÔNG DÂN", ["Số: 079 094 012 345", "Họ và tên: LÊ VĂN THÀNH", "Ngày sinh: 14/03/1994"], false),
+        label: isBusiness ? "CCCD người đại diện (mặt trước)" : "CCCD mặt trước",
+        url: documentSvg(
+          "CĂN CƯỚC CÔNG DÂN",
+          ["Số: 079 094 012 345", `Họ và tên: ${isBusiness ? "LÊ VĂN THÀNH" : row?.legal_name.toUpperCase() ?? "LÊ VĂN THÀNH"}`, "Ngày sinh: 14/03/1994"],
+          false,
+        ),
       },
       {
         id: "id-back",
-        label: "CCCD mặt sau",
+        label: isBusiness ? "CCCD người đại diện (mặt sau)" : "CCCD mặt sau",
         url: documentSvg("Mặt sau", ["Ngày cấp: 02/06/2021", "Nơi cấp: Cục Cảnh sát QLHC về TTXH"], false),
       },
       {
         id: "registration",
-        label: "Giấy chứng nhận đăng ký hộ kinh doanh",
-        url: documentSvg("GIẤY CHỨNG NHẬN", ["Đăng ký hộ kinh doanh", "Tên: Phòng trà Bến Thành", "Mã số: 41H8034567"], true),
+        label: isBusiness ? "Giấy chứng nhận đăng ký doanh nghiệp" : "Giấy chứng nhận đăng ký hộ kinh doanh",
+        url: documentSvg(
+          isBusiness ? "ĐĂNG KÝ DOANH NGHIỆP" : "ĐĂNG KÝ HỘ KINH DOANH",
+          [
+            isBusiness ? "Giấy chứng nhận ĐKDN" : "Đăng ký hộ kinh doanh",
+            `Tên: ${row?.legal_name ?? "Đơn vị"}`,
+            `Mã số: ${row?.tax_code ?? "0314567890"}`,
+          ],
+          true,
+        ),
       },
     ],
     meta: {},
@@ -344,6 +431,28 @@ const DECISION_LOG: Record<ApplicationDecision["kind"], string> = {
  * `POST /api/v1/admin/organizer-applications/{id}/claim|release|approve|supplement-requests|rejections`.
  */
 export function mockDecideApplication(recordId: string, decision: ApplicationDecision): ApiResponse<null> {
+  const row = APPLICATIONS.find((r) => r.id === recordId);
+  if (row) {
+    if (decision.kind === "claim") {
+      row.assignee = MOCK_CURRENT_ADMIN;
+      row.status = "REVIEWING";
+    } else if (decision.kind === "release") {
+      row.assignee = null;
+      row.status = "SUBMITTED";
+    } else if (decision.kind === "approve") {
+      if (recordId === "0a84c3e1-7b2d-4f5a-9e8c-1d6b3f0a4084" || recordId === "0a85c3e1-7b2d-4f5a-9e8c-1d6b3f0a4085") {
+        throw new Error("Người nộp đã gia nhập tổ chức khác.");
+      }
+      if (recordId === "0a86c3e1-7b2d-4f5a-9e8c-1d6b3f0a4086") {
+        throw new Error("Mã số thuế trùng tổ chức đang hoạt động.");
+      }
+      row.status = "APPROVED";
+    } else if (decision.kind === "requestInfo") {
+      row.status = "NEEDS_INFO";
+    } else if (decision.kind === "reject") {
+      row.status = "REJECTED";
+    }
+  }
   assertMockSession();
   const note =
     decision.kind === "requestInfo"

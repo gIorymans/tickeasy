@@ -1,4 +1,11 @@
-import type { OrganizerApplicationStatus, SettlementStatus } from "@/types/admin";
+import type {
+  EventReviewStatus,
+  EventReviewType,
+  LegalChangeStatus,
+  LegalChangeType,
+  OrganizerApplicationStatus,
+  SettlementStatus,
+} from "@/types/admin";
 
 /** The five fixed tones of `status-tag-*` (ADMIN_DESIGN.md Components, status tags). */
 export type AdminStatusTone = "info" | "warning" | "success" | "danger" | "neutral";
@@ -14,6 +21,23 @@ export const ORGANIZER_APPLICATION_TONE: Record<OrganizerApplicationStatus, Admi
   EXPIRED: "neutral",
 };
 
+/** Tone per legal change status (business rule 3.5). */
+export const LEGAL_CHANGE_TONE: Record<LegalChangeStatus, AdminStatusTone> = {
+  SUBMITTED: "info",
+  REVIEWING: "info",
+  NEEDS_INFO: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+};
+
+/** Tone per legal change type tag. */
+export const LEGAL_CHANGE_TYPE_TONE: Record<LegalChangeType, AdminStatusTone> = {
+  LEGAL_INFO: "info",
+  PAYOUT_ACCOUNT: "warning",
+  REPRESENTATIVE: "neutral",
+  COMBINED: "info",
+};
+
 /** Tone per settlement status (analytics `settlements.status`). */
 export const SETTLEMENT_TONE: Record<SettlementStatus, AdminStatusTone> = {
   CALCULATED: "info",
@@ -22,4 +46,18 @@ export const SETTLEMENT_TONE: Record<SettlementStatus, AdminStatusTone> = {
   PARTIALLY_PAID: "warning",
   PAID: "success",
   CANCELLED: "neutral",
+};
+
+/** Tone per event review status (TASK 07). */
+export const EVENT_REVIEW_TONE: Record<EventReviewStatus, AdminStatusTone> = {
+  NEW_SUBMITTED: "info",
+  CHANGE_SUBMITTED: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+};
+
+/** Tone per event review request type. */
+export const EVENT_REVIEW_TYPE_TONE: Record<EventReviewType, AdminStatusTone> = {
+  NEW_EVENT: "info",
+  IMPORTANT_CHANGE: "warning",
 };
