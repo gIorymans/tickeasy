@@ -1,0 +1,75 @@
+import { useTranslations } from "next-intl";
+import { StubPerforation } from "@/components/ui/stub-perforation";
+import { useEventFormatters } from "@/hooks/use-event-formatters";
+import type { BuyerOrderDto } from "@/types/order";
+
+/** Server-priced totals on an order stub; no fees are added to the buyer's payment. */
+export function OrderPaymentSummary({ order }: { order: BuyerOrderDto }) {
+  const t = useTranslations("Orders");
+  const { formatPrice } = useEventFormatters();
+  return (
+    <section
+      aria-labelledby="order-total-heading"
+      className="overflow-hidden rounded-md bg-surface"
+    >
+      <div className="flex flex-col gap-lg p-xl">
+        <h2 id="order-total-heading" className="text-headline-sm text-ink">
+          {t("paymentSummary")}
+        </h2>
+        <dl className="flex flex-col gap-md text-body-sm">
+          <Amount
+            label={t("subtotal")}
+            value={formatPrice(order.pricing.subtotal_amount)}
+          />
+          <Amount
+            label={t("discount")}
+            value={formatPrice(order.pricing.discount_amount)}
+          />
+        </dl>
+        {order.pricing.voucher && (
+          <p className="text-body-sm text-ink-muted">
+            {t("voucher")}{" "}
+            <span className="font-mono text-code-md break-all">
+              {order.pricing.voucher.code}
+            </span>
+          </p>
+        )}
+      </div>
+      <StubPerforation />
+      <dl className="p-xl">
+        <Amount
+          label={t("totalPaid")}
+          value={formatPrice(order.pricing.payable_amount)}
+          strong
+        />
+      </dl>
+    </section>
+  );
+}
+
+function Amount({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-sm">
+      <dt className={strong ? "text-label-md text-ink" : "text-ink-muted"}>
+        {label}
+      </dt>
+      <dd
+        className={
+          strong
+            ? "text-price-lg text-ink tabular-nums"
+            : "text-ink tabular-nums"
+        }
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}

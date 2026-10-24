@@ -310,94 +310,94 @@
 ## TASK 12 - SCREEN TICKET DETAIL (CHI TIẾT VÉ VÀ QR ĐỘNG)
 
 
-- [ ] **1. Khung QR động**
-  - [ ] Nằm trên cùng, thấy ngay không cần cuộn; QR đen trên trắng, cạnh tối thiểu 280px trên điện thoại
-  - [ ] Sinh mã tại client từ qrKey theo chu kỳ 30 giây, đồng bộ theo serverTime; viền khung đổi màu theo bước
-  - [ ] "Mã đổi sau 12 giây" và mã vé; đổi mã tức thì, không hiệu ứng mờ
-  - [ ] Offline: "Bạn đang offline. Mã vẫn dùng được."
-  - [ ] Tăng độ sáng / giữ màn hình sáng khi đang hiển thị QR (Wake Lock API) (đề xuất)
-  - [ ] Không ghi log qrKey
+- [x] **1. Khung QR động**
+  - [x] Nằm trên cùng, thấy ngay không cần cuộn; QR đen trên trắng, cạnh tối thiểu 280px trên điện thoại
+  - [x] Sinh mã tại client từ qrKey theo chu kỳ 30 giây, đồng bộ theo serverTime; viền khung đổi màu theo bước
+  - [x] "Mã đổi sau 12 giây" và mã vé; đổi mã tức thì, không hiệu ứng mờ
+  - [x] Offline: "Bạn đang offline. Mã vẫn dùng được."
+  - [x] Tăng độ sáng / giữ màn hình sáng khi đang hiển thị QR (Wake Lock API) (đề xuất)
+  - [x] Không ghi log qrKey
 
-- [ ] **2. Trạng thái thay cho QR**
-  - [ ] LOCKED: "Mã QR mở lúc 19:30, 17/10"
-  - [ ] USED: Đã sử dụng kèm thời điểm soát vé
-  - [ ] EXPIRED: Hết hạn
-  - [ ] VOIDED: Đã hủy hoặc Đã hoàn tiền
-  - [ ] Lỗi không tìm thấy vé, không có quyền xem vé
+- [x] **2. Trạng thái thay cho QR**
+  - [x] LOCKED: "Mã QR mở lúc 19:30, 17/10"
+  - [x] USED: Đã sử dụng kèm thời điểm soát vé
+  - [x] EXPIRED: Hết hạn
+  - [x] VOIDED: Đã hủy hoặc Đã hoàn tiền
+  - [x] Lỗi không tìm thấy vé, không có quyền xem vé
 
-- [ ] **3. Thông tin vé**
-  - [ ] Suất diễn, địa điểm, hạng vé, khu, hàng, ghế, cổng vào, mã vé, mã đơn hàng (sao chép được)
-  - [ ] Tên người nhận vé, số điện thoại đã che một phần
-  - [ ] Hướng dẫn vào cổng, giờ mở soát vé
-  - [ ] Nút chỉ đường đến địa điểm (đề xuất)
+- [x] **3. Thông tin vé**
+  - [x] Suất diễn, địa điểm, hạng vé, khu, hàng, ghế, cổng vào, mã vé, mã đơn hàng (sao chép được)
+  - [x] Tên người nhận vé, số điện thoại đã che một phần
+  - [x] Hướng dẫn vào cổng, giờ mở soát vé
+  - [x] Nút chỉ đường đến địa điểm (đề xuất)
 
-- [ ] **4. Hủy vé**
-  - [ ] Chính sách hủy vé của sự kiện
-  - [ ] Nút "Yêu cầu hủy vé" chỉ hiện khi vé còn hợp lệ và chính sách cho phép; ẩn hoặc kèm lý do khi không được hủy
+- [x] **4. Hủy vé**
+  - [x] Chính sách hủy vé của sự kiện
+  - [x] Nút "Yêu cầu hủy vé" chỉ hiện khi vé còn hợp lệ và chính sách cho phép; ẩn hoặc kèm lý do khi không được hủy
 
 ---
 
 ## TASK 13 - SCREEN CANCEL TICKET (YÊU CẦU HỦY VÉ)
 
-- [ ] **1. Xem trước số tiền hoàn**
-  - [ ] Chọn vé cần hủy trong đơn (khi đơn có nhiều vé)
-  - [ ] Số tiền đã trả, tỷ lệ hoàn theo mốc thời gian hiện tại, số tiền được hoàn (tính trên số tiền thực trả, do máy chủ trả về)
-  - [ ] Mốc tiếp theo tỷ lệ hoàn sẽ giảm (đề xuất)
-  - [ ] Lưu ý: mã giảm giá đã dùng không được hoàn lượt
-  - [ ] Chính sách Không hoàn hoặc đã qua mốc cuối: không cho gửi yêu cầu, giải thích lý do
+- [x] **1. Xem trước số tiền hoàn**
+  - [x] Hủy theo cả đơn: liệt kê mọi vé trong đơn sẽ bị hủy, không hủy riêng từng vé
+  - [x] Số tiền đã trả, tỷ lệ hoàn theo mốc thời gian hiện tại, số tiền được hoàn (tính trên số tiền thực trả, do máy chủ trả về)
+  - [x] Mốc tiếp theo tỷ lệ hoàn sẽ giảm (đề xuất)
+  - [x] Lưu ý: mã giảm giá đã dùng không được hoàn lượt
+  - [x] Chính sách Không hoàn hoặc đã qua mốc cuối: không cho gửi yêu cầu, giải thích lý do
 
-- [ ] **2. Xác nhận**
-  - [ ] Hộp xác nhận nêu rõ vé sẽ mất hiệu lực ngay và không khôi phục được
-  - [ ] Trạng thái đang xử lý, chống gửi lặp
-  - [ ] Kết quả: vé chuyển Đã hủy, tiền hoàn về MoMo; hiển thị trạng thái hoàn tiền (Đang hoàn, Đã hoàn, Thất bại)
+- [x] **2. Xác nhận**
+  - [x] Hộp xác nhận nêu rõ vé sẽ mất hiệu lực ngay và không khôi phục được
+  - [x] Trạng thái đang xử lý, chống gửi lặp
+  - [x] Kết quả: vé chuyển Đã hủy, tiền hoàn về MoMo; hiển thị trạng thái hoàn tiền (Đang hoàn, Đã hoàn, Thất bại)
 
 ---
 
 ## TASK 14 - SCREEN ORDERS (LỊCH SỬ VÀ CHI TIẾT ĐƠN HÀNG)
 
-- [ ] **1. Lịch sử đơn hàng**
-  - [ ] Danh sách: mã đơn, sự kiện, suất diễn, ngày đặt, tổng tiền, trạng thái (Chờ thanh toán, Đã thanh toán, Đã hủy, Đã hoàn tiền)
-  - [ ] Lọc theo trạng thái (đề xuất)
-  - [ ] Phân trang; empty kèm nút "Tìm sự kiện"
+- [x] **1. Lịch sử đơn hàng**
+  - [x] Danh sách: mã đơn, sự kiện, suất diễn, ngày đặt, tổng tiền, trạng thái (Chờ thanh toán, Đã thanh toán, Đã hủy, Đã hoàn tiền)
+  - [x] Lọc theo trạng thái (đề xuất)
+  - [x] Phân trang; empty kèm nút "Tìm sự kiện"
 
-- [ ] **2. Chi tiết đơn hàng**
-  - [ ] Mã đơn (sao chép được), thời điểm đặt và thanh toán, phương thức thanh toán, mã giao dịch
-  - [ ] Danh sách vé: hạng, ghế, giá niêm yết, giá bán, giảm giá phân bổ, giá thực trả, trạng thái từng vé; link sang chi tiết vé
-  - [ ] Tạm tính, giảm giá, tổng thanh toán
-  - [ ] Thông tin người nhận vé
-  - [ ] Lịch sử hoàn tiền: số tiền, lý do (hủy vé, sự kiện bị hủy, thanh toán về trễ), trạng thái, thời điểm
-  - [ ] Đơn Chờ thanh toán còn hạn: nút tiếp tục thanh toán (đề xuất)
-  - [ ] Gửi lại email vé (đề xuất)
+- [x] **2. Chi tiết đơn hàng**
+  - [x] Mã đơn (sao chép được), thời điểm đặt và thanh toán, phương thức thanh toán, mã giao dịch
+  - [x] Danh sách vé: hạng, ghế, giá niêm yết, giá bán, giảm giá phân bổ, giá thực trả, trạng thái từng vé; link sang chi tiết vé
+  - [x] Tạm tính, giảm giá, tổng thanh toán
+  - [x] Thông tin người nhận vé
+  - [x] Lịch sử hoàn tiền: số tiền, lý do (hủy vé, sự kiện bị hủy, thanh toán về trễ), trạng thái, thời điểm
+  - [x] Đơn Chờ thanh toán còn hạn: nút tiếp tục thanh toán (đề xuất)
+  - [x] Gửi lại email vé (đề xuất)
 
 ---
 
 ## TASK 15 - SCREEN PROFILE (HỒ SƠ VÀ BẢO MẬT TÀI KHOẢN)
 
 
-- [ ] **1. Hồ sơ cá nhân**
-  - [ ] Ảnh đại diện (tải lên, đổi, xóa), tên hiển thị, họ tên
-  - [ ] Số điện thoại: thêm, đổi, xác minh bằng OTP SMS
-  - [ ] Ngôn ngữ ưa thích (đề xuất)
+- [x] **1. Hồ sơ cá nhân**
+  - [x] Ảnh đại diện (tải lên, đổi, xóa), tên hiển thị, họ tên
+  - [x] Số điện thoại: thêm, đổi, xác minh bằng OTP SMS
+  - [x] Ngôn ngữ ưa thích (đề xuất)
 
-- [ ] **2. Bảo mật**
-  - [ ] Đổi mật khẩu; tài khoản Google đặt thêm mật khẩu
-  - [ ] Đổi email: xác thực OTP email mới
-  - [ ] Thông báo các phiên khác bị đăng xuất sau khi đổi mật khẩu
-  - [ ] Hiển thị phương thức đăng nhập đã liên kết (Email, Google)
+- [x] **2. Bảo mật**
+  - [x] Đổi mật khẩu; tài khoản Google đặt thêm mật khẩu
+  - [x] Đổi email: xác thực OTP email mới
+  - [x] Thông báo các phiên khác bị đăng xuất sau khi đổi mật khẩu
+  - [x] Hiển thị phương thức đăng nhập đã liên kết (Email, Google)
 
-- [ ] **3. Xóa tài khoản**
-  - [ ] Hiển thị hậu quả: dữ liệu ẩn danh hóa, không đăng nhập được nữa
-  - [ ] Kiểm tra ràng buộc và liệt kê việc cần xử lý trước: vé hợp lệ của suất chưa diễn ra, yêu cầu hoàn tiền đang xử lý, là Người đại diện tổ chức
-  - [ ] Xác thực lại bằng OTP email trước khi xóa
+- [x] **3. Xóa tài khoản**
+  - [x] Hiển thị hậu quả: dữ liệu ẩn danh hóa, không đăng nhập được nữa
+  - [x] Kiểm tra ràng buộc và liệt kê việc cần xử lý trước: vé hợp lệ của suất chưa diễn ra, yêu cầu hoàn tiền đang xử lý, là Người đại diện tổ chức
+  - [x] Xác thực lại bằng OTP email trước khi xóa
 
 ---
 
 ## TASK 16 - SCREEN NOTIFICATIONS (THÔNG BÁO)
 
 
-- [ ] **1. Danh sách thông báo**
-  - [ ] Popover từ chuông trên desktop, trang riêng trên điện thoại
-  - [ ] Loại: đơn hàng, thay đổi sự kiện, nhắc lịch 24 giờ, hoàn tiền, thông báo từ ban tổ chức
-  - [ ] Chưa đọc / đã đọc; đánh dấu một hoặc tất cả là đã đọc
-  - [ ] Chạm thông báo đi tới trang liên quan (vé, đơn hàng, sự kiện)
-  - [ ] Phân trang; empty "Chưa có thông báo"
+- [x] **1. Danh sách thông báo**
+  - [x] Popover từ chuông trên desktop, trang riêng trên điện thoại
+  - [x] Loại: đơn hàng, thay đổi sự kiện, nhắc lịch 24 giờ, hoàn tiền, thông báo từ ban tổ chức
+  - [x] Chưa đọc / đã đọc; đánh dấu một hoặc tất cả là đã đọc
+  - [x] Chạm thông báo đi tới trang liên quan (vé, đơn hàng, sự kiện)
+  - [x] Phân trang; empty "Chưa có thông báo"
