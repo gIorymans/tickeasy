@@ -1,0 +1,60 @@
+---
+config:
+  theme: neutral
+  look: classic
+  sequence:
+    mirrorActors: false
+---
+sequenceDiagram
+    %% Hình 4.7. Người mua hủy đơn và nhận hoàn tiền (Chương IV, mục 4.1.6)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-7-huy-don-nguoi-mua.png
+    %% Nguồn nội dung: docs/03-architecture/buyer-order-cancellation-flow.md (mục 1, 3, 4, 8).
+    autonumber
+    actor Buyer as Người mua
+    participant GW as API Gateway
+    participant BK as Booking Service
+    participant TK as Ticketing Service
+    participant PM as Payment Service
+    participant MoMo as MoMo
+    participant KF as Kafka
+    participant AN as Analytics Service
+    participant NT as Notification Service
+
+    Buyer->>GW: POST /api/v1/orders/{orderId}/cancellations<br/>(Idempotency-Key)
+    GW->>BK: Chuyển tiếp kèm mã tài khoản
+    BK->>BK: Khóa đơn, kiểm tra chủ đơn và trạng thái PAID,<br/>tính tỷ lệ hoàn theo chính sách đã chụp trên đơn
+    BK->>BK: Tạo yêu cầu hủy PENDING
+    BK->>TK: Chuẩn bị hủy toàn bộ vé của đơn
+    alt Có vé đã được soát
+        TK-->>BK: Từ chối
+        BK-->>Buyer: 422, đơn giữ nguyên PAID
+    else Chưa vé nào được soát
+        TK-->>BK: Vé chuyển CANCELLATION_PENDING
+        BK->>BK: Đơn chuyển CANCELLATION_PENDING
+        alt Tỷ lệ hoàn bằng 0
+            BK->>BK: Hủy hoàn tất, ghi outbox ORDER_CANCELLED
+            BK-->>Buyer: 200 hoàn tất
+        else Có tiền phải hoàn
+            BK->>PM: Tạo lệnh hoàn theo mã yêu cầu hủy
+            PM->>MoMo: Hoàn một phần trên giao dịch gốc
+            alt MoMo xác nhận ngay
+                PM-)KF: REFUND_SUCCEEDED
+                KF-)BK: REFUND_SUCCEEDED
+                BK->>BK: Đơn CANCELLED, tính lại trạng thái hoàn tiền,<br/>ghi outbox ORDER_CANCELLED
+                BK-->>Buyer: 200 hoàn tất
+            else Quá thời gian chờ hoặc đang xử lý
+                BK-->>Buyer: 202 đang xử lý
+                Note over PM,MoMo: Payment hỏi lại và thử lại trên chính lệnh hoàn đó
+            end
+        end
+    end
+
+    BK-)KF: ORDER_CANCELLED
+    par
+        KF-)TK: ORDER_CANCELLED, vé chuyển VOIDED
+    and
+        KF-)AN: ORDER_CANCELLED, ghi dữ kiện tài chính
+    and
+        KF-)NT: ORDER_CANCELLED, báo số tiền đã hoàn
+    end

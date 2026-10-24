@@ -1,0 +1,542 @@
+% =====================================================================
+% CHƯƠNG IV. THIẾT KẾ HỆ THỐNG
+% Nguồn: docs/03-architecture/system-architecture.md (mục 2, 3),
+%        docs/03-architecture/*-flow.md (luồng xử lý từng phân hệ),
+%        docs/07-databases/*.md (thiết kế dữ liệu từng service),
+%        docs/02-business/{account-authorization,event-management,checkin}-business.md,
+%        docs/09-apis/apis.md (quy ước đường dẫn REST),
+%        docs/00-standard/software-development-standard.md (mục 4),
+%        docs/08-uidesign/{DESIGN,ORGANIZATION_DESIGN,ADMIN_DESIGN,CHECKER_DESIGN}.md,
+%        mã nguồn apps/web/src/app, apps/mobile/lib/features (danh sách màn hình).
+% Nguyên tắc: Chương III đã giải thích vì sao dùng outbox, Lua script trên
+% Redis, phòng chờ ảo, offline-first và QR động; chương này chỉ nêu các
+% cơ chế đó được đặt vào đâu, theo thứ tự nào, và tham chiếu lại mục
+% tương ứng thay vì giải thích lại.
+% Sơ đồ: mã Mermaid ở diagrams/chuong-4/, ảnh PNG xuất ra lưu ở
+% figures/chuong-4/ cùng tên file. Ảnh chụp giao diện (mục 4.3) chụp từ
+% bản chạy thật rồi lưu đúng đường dẫn ghi trong khung giữ chỗ.
+% =====================================================================
+\Chuong{Thiết kế hệ thống}
+\label{chap:thiet-ke}
+
+% Mã định danh (tên bảng, sự kiện, khóa, API): chữ đơn cách, cho phép xuống
+% dòng sau dấu gạch dưới, dấu hai chấm và dấu gạch chéo. Gõ nguyên văn, không thoát _ { }.
+\DeclareUrlCommand\ma{\urlstyle{tt}\def\UrlBreaks{\do\_\do\:\do\/}}
+
+\section{Thiết kế kiến trúc}
+\label{sec:thiet-ke-kien-truc}
+
+\subsection{Kiến trúc tổng thể}
+\label{subsec:kien-truc-tong-the}
+
+Hệ thống gồm bốn lớp. Web App và Scanner App chỉ gọi API Gateway bằng REST. Gateway là điểm vào duy nhất: kiểm tra JWT, giới hạn tần suất, điều tiết lượt vào bằng phòng chờ ảo, nhận thông báo kết quả thanh toán (IPN) từ MoMo và định tuyến tới bảy service nghiệp vụ. Mỗi service sở hữu dữ liệu riêng, gọi nhau bằng gRPC khi cần kết quả ngay và nối các bước chạy sau bằng sự kiện qua Kafka (mục~\ref{subsec:giao-tiep}). Lớp ngoài cùng gồm MoMo, dịch vụ email, SMS và SigNoz; SigNoz nhận dữ liệu giám sát và gửi tín hiệu bật phòng chờ về gateway khi phát hiện quá tải.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-1-kien-truc-tong-the.png}{Bốn lớp của hệ thống, bảy service, Kafka, các hệ lưu trữ và hệ thống bên ngoài (mã Mermaid: diagrams/chuong-4/hinh-4-1-kien-truc-tong-the.mmd)}
+  \caption{Kiến trúc tổng thể của hệ thống Tickeasy}
+  \label{fig:kien-truc-tong-the}
+  \nguon{Nhóm thực hiện, theo tài liệu kiến trúc hệ thống}
+\end{figure}
+
+Ranh giới service bám theo nhóm chức năng của hệ thống, nên mỗi yêu cầu chức năng có một service chịu trách nhiệm chính.
+
+\begin{longtable}{|P{2.4cm}|Y{4}{8.4cm}|P{3.9cm}|P{2.1cm}|}
+  \caption{Trách nhiệm và dữ liệu của các thành phần phía máy chủ}
+  \label{tab:trach-nhiem-service} \\
+  \hline
+  \thead{Thành phần} & \thead{Trách nhiệm chính} & \thead{Dữ liệu sở hữu} & \thead{Yêu cầu} \\
+  \hline
+  \endfirsthead
+  \multicolumn{4}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo)} \\
+  \hline
+  \thead{Thành phần} & \thead{Trách nhiệm chính} & \thead{Dữ liệu sở hữu} & \thead{Yêu cầu} \\
+  \hline
+  \endhead
+  API Gateway & Xác thực JWT, định tuyến, giới hạn tần suất, phòng chờ ảo và thẻ thông hành, nhận IPN từ MoMo & Redis & --- \\ \hline
+  Identity & Đăng ký, đăng nhập, hồ sơ cá nhân; tổ chức, hồ sơ pháp lý và duyệt hồ sơ; vai trò, quyền, phân công nhân sự theo sự kiện & PostgreSQL; MinIO (giấy tờ đã mã hóa) & M1, FR07, FR09 \\ \hline
+  Catalog & Sự kiện, suất diễn, hạng vé, sơ đồ ghế; duyệt và duyệt lại; tạm dừng bán; yêu cầu hoàn tiền của ban tổ chức; cấu hình nền tảng; trang đọc và tìm kiếm & MongoDB; Elasticsearch; Redis (cache); MinIO (ảnh) & M3, M4, FR08, FR10, FR11 \\ \hline
+  Booking & Giữ chỗ và tồn kho; tạo và quản lý đơn hàng; mã giảm giá; hủy đơn của người mua; điều phối hoàn tiền hàng loạt & Redis; PostgreSQL & M5, FR13, FR18, FR27, FR29 \\ \hline
+  Payment & Tạo phiên thanh toán, xử lý IPN idempotent, thực hiện và thử lại lệnh hoàn tiền & PostgreSQL & FR25 \\ \hline
+  Ticketing & Phát vé, cấp khóa QR; soát vé, tìm vé thủ công, đồng bộ lượt quét offline; danh sách người tham dự & PostgreSQL; Redis (bộ đếm) & FR17, FR26, FR28, M7 \\ \hline
+  Analytics & Ghi sổ dòng tiền, quyết toán, giải ngân, công nợ; số liệu cho dashboard & PostgreSQL & FR06, FR12, M9 \\ \hline
+  Notification & Gửi email, SMS theo sự kiện nghiệp vụ, gửi lại khi lỗi; thông báo hàng loạt; thông báo trong ứng dụng & PostgreSQL & FR16, M8 \\ \hline
+\end{longtable}
+\nguon{Nhóm thực hiện, theo tài liệu kiến trúc hệ thống và tài liệu yêu cầu}
+
+Mọi endpoint REST có tiền tố \ma{/api/v1}. Nhóm \ma{organizations/current} thao tác trên tổ chức của người đang đăng nhập và xét quyền theo vai trò của người đó; nhóm \ma{admin} dành cho quản lý nền tảng; nhóm \ma{internal} chỉ dùng giữa hạ tầng và gateway (ví dụ webhook bật phòng chờ từ SigNoz), không mở cho client.
+
+gRPC chỉ được dùng khi bên gọi không thể đi tiếp nếu chưa có câu trả lời. Phần lớn là lời gọi đọc; hai lời gọi có ghi là chuẩn bị hủy vé và tạo lệnh hoàn trong luồng người mua hủy đơn, vì người mua cần biết ngay yêu cầu có được chấp nhận không.
+
+\begin{table}[H]
+  \caption{Các lời gọi đồng bộ giữa các service}
+  \label{tab:grpc}
+  \begin{tabularx}{\linewidth}{|P{2.4cm}|P{2.4cm}|L|L|}
+    \hline
+    \thead{Bên gọi} & \thead{Bên phục vụ} & \thead{Nội dung} & \thead{Dùng trong luồng} \\
+    \hline
+    Booking & Catalog & \ma{GetEventPolicy}: số vé tối đa mỗi tài khoản & Giữ chỗ \\ \hline
+    Booking & Payment & \ma{CheckPaymentStatus}: đơn đã có giao dịch thành công chưa & Hủy đơn quá hạn \\ \hline
+    Booking & Ticketing & Chuẩn bị hủy toàn bộ vé của một đơn & Người mua hủy đơn \\ \hline
+    Booking & Payment & Tạo lệnh hoàn theo mã yêu cầu hủy & Người mua hủy đơn \\ \hline
+    Ticketing & Identity & \ma{CheckEventPermission}: quyền soát vé với sự kiện & Soát vé, tải dữ liệu vé \\ \hline
+    Ticketing & Catalog & \ma{GetSession}: giờ diễn và khung giờ soát vé & Cấp khóa QR, soát vé \\ \hline
+    Ticketing & Booking & \ma{GetOrder}: chủ của đơn & Cấp khóa QR \\ \hline
+    Catalog & Analytics & Kiểm tra quyết toán chưa giải ngân, tạo khoản giữ & Ban tổ chức yêu cầu hoàn tiền \\ \hline
+    Analytics & Catalog & Kiểm tra còn yêu cầu hoàn tiền chưa kết thúc & Lập quyết toán, ghi nhận giải ngân \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện, tổng hợp từ các tài liệu luồng xử lý}
+\end{table}
+
+Mọi sự kiện Kafka dùng chung một phong bì gồm mã sự kiện (\ma{event_id}), loại, phiên bản, thời điểm, service phát, mã tương quan và nội dung nghiệp vụ; bên nhận dựa vào \ma{event_id} để bỏ qua sự kiện trùng. Khóa phân vùng là mã đơn hàng hoặc mã yêu cầu hoàn tiền, để sự kiện của cùng một đối tượng đến đúng thứ tự. Sự kiện sai cấu trúc hoặc liên tục gây lỗi được chuyển qua topic thử lại rồi topic lỗi; còn lỗi nghiệp vụ như hoàn tiền thất bại được ghi thành trạng thái trong cơ sở dữ liệu để người vận hành xử lý. Các sự kiện chính được liệt kê dưới đây.
+
+\begin{longtable}{|P{6.3cm}|P{2.4cm}|Y{3}{8.7cm}|}
+  \caption{Các sự kiện nghiệp vụ chính trên Kafka}
+  \label{tab:su-kien-kafka} \\
+  \hline
+  \thead{Sự kiện} & \thead{Service phát} & \thead{Service nhận và việc thực hiện} \\
+  \hline
+  \endfirsthead
+  \multicolumn{3}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo)} \\
+  \hline
+  \thead{Sự kiện} & \thead{Service phát} & \thead{Service nhận và việc thực hiện} \\
+  \hline
+  \endhead
+  \ma{PAYMENT_SUCCEEDED}, \ma{PAYMENT_FAILED} & Payment & Booking: chốt đơn, hoặc hủy đơn và nhả chỗ \\ \hline
+  \ma{ORDER_PAID} & Booking & Ticketing: phát vé; Analytics: ghi doanh thu \\ \hline
+  \ma{TICKETS_ISSUED} & Ticketing & Notification: gửi email kèm vé và SMS \\ \hline
+  \ma{ORDER_AUTO_REFUND_REQUESTED} & Booking & Payment: hoàn 100\% khi tiền về trễ \\ \hline
+  \ma{PAYMENT_REFUNDED} & Payment & Notification: báo người mua đã được hoàn \\ \hline
+  \ma{REFUND_SUCCEEDED}, \ma{REFUND_FAILED} và các sự kiện thử lại & Payment & Chỉ Booking nhận: cập nhật yêu cầu hủy hoặc mục hoàn tiền \\ \hline
+  \ma{ORDER_CANCELLED} & Booking & Ticketing: vô hiệu vé; Analytics: ghi dữ kiện tài chính; Notification: báo kết quả \\ \hline
+  \ma{ORGANIZER_REFUND_APPROVED} & Catalog & Booking: lập đợt hoàn; Ticketing: vô hiệu vé nếu suất bị hủy; Analytics: duy trì khoản giữ \\ \hline
+  \ma{ORDER_REFUND_REQUESTED} & Booking & Payment: hoàn phần tiền còn thiếu của một đơn \\ \hline
+  \ma{ORGANIZER_ORDER_REFUND_COMPLETED} & Booking & Analytics: ghi dữ kiện tài chính; Notification: báo người mua \\ \hline
+  \ma{REFUND_BATCH_PREPARED}, \ma{REFUND_BATCH_COMPLETED} và các sự kiện tiến độ đợt hoàn & Booking & Analytics: xác nhận nguồn tiền, gỡ hoặc giữ khoản giữ; Catalog: cập nhật trạng thái yêu cầu \\ \hline
+  \ma{SETTLEMENT_CALCULATED}, \ma{ORGANIZER_DEBT_CREATED} & Analytics & Notification: tạo thông báo về quyết toán và công nợ \\ \hline
+\end{longtable}
+\nguon{Nhóm thực hiện, tổng hợp từ các tài liệu luồng xử lý}
+
+\subsection{Phân hệ tài khoản và phân quyền}
+\label{subsec:phan-he-identity}
+
+Identity Service tách người dùng khỏi ban tổ chức. Mỗi tài khoản là một người và luôn có quyền của người mua vé; ban tổ chức là một tổ chức riêng, sở hữu hồ sơ pháp lý, tài khoản nhận tiền, sự kiện và các kỳ quyết toán. Một tài khoản tham gia tối đa một tổ chức với đúng một vai trò; người đại diện là thuộc tính của một quản lý tổ chức chứ không phải vai trò riêng. Nhờ vậy, thay đổi nhân sự không ảnh hưởng tới sự kiện và tiền của tổ chức.
+
+Mỗi vai trò gồm một tập quyền cố định do nền tảng định nghĩa và có một trong ba phạm vi: toàn nền tảng, toàn tổ chức hoặc từng sự kiện. Service khác không tự suy ra quyền mà hỏi Identity qua \ma{CheckEventPermission}; Ticketing hỏi ở mỗi lượt quét để nhân viên bị gỡ quyền mất quyền ngay ở thao tác kế tiếp. Người dùng đăng nhập bằng email và mật khẩu hoặc Google, sau đó gateway tự kiểm tra JWT. OTP chỉ dùng khi đăng ký, đặt lại mật khẩu, đổi email và xác nhận thao tác nhạy cảm như hủy sự kiện; đổi hoặc đặt lại mật khẩu thu hồi các phiên đăng nhập khác.
+
+Hồ sơ ban tổ chức có ba trạng thái: chờ duyệt, đã duyệt, bị từ chối (được sửa và nộp lại). Mỗi hồ sơ do một quản lý nền tảng nhận xử lý để tránh hai người cùng duyệt. Trạng thái vận hành (hoạt động hoặc tạm khóa) lưu riêng với trạng thái duyệt, vì tổ chức đã duyệt vẫn có thể bị tạm khóa do tranh chấp hoặc công nợ. Số CCCD và số tài khoản ngân hàng được mã hóa ở tầng ứng dụng; ảnh giấy tờ nằm trên MinIO, chỉ quản lý nền tảng và người đại diện được xem.
+
+\subsection{Phân hệ quản lý sự kiện}
+\label{subsec:phan-he-catalog}
+
+Catalog Service quản lý vòng đời sự kiện. Lần duyệt đầu khóa tỷ lệ phí nền tảng cùng nguồn của nó (riêng sự kiện, riêng tổ chức hoặc mặc định), nên đổi cấu hình phí về sau không ảnh hưởng sự kiện đã duyệt. Sau duyệt, thay đổi quan trọng (tên, địa điểm, lịch diễn, tăng giá, giảm số vé, thêm hạng vé, đổi chính sách hoàn vé) tạo một yêu cầu thay đổi thay vì ghi đè; phiên bản đang hiển thị vẫn bán bình thường đến khi yêu cầu được duyệt. Mô tả, ảnh hay câu hỏi thường gặp có hiệu lực ngay.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-2-vong-doi-su-kien.png}{Các trạng thái của sự kiện từ nháp đến kết thúc hoặc bị hủy (mã Mermaid: diagrams/chuong-4/hinh-4-2-vong-doi-su-kien.mmd)}
+  \caption{Vòng đời của sự kiện}
+  \label{fig:vong-doi-su-kien}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Catalog Service}
+\end{figure}
+
+Tạm dừng bán là một cờ riêng chứ không phải trạng thái vòng đời, vì sự kiện tạm dừng vẫn đang bán: Booking không tạo giữ chỗ mới, nhưng người đã giữ chỗ vẫn thanh toán được trong thời hạn còn lại. Hủy sự kiện hoặc suất diễn chỉ do quản lý tổ chức thực hiện, phải xác thực lại bằng OTP và dẫn tới hoàn tiền 100\%.
+
+Sơ đồ ghế được dựng một lần dưới dạng mẫu rồi nhân bản cho từng suất diễn, nên mỗi suất có tồn kho riêng. Vé không đánh số luôn nằm ở khu riêng và quản lý theo số lượng. Chính sách hoàn vé có phiên bản không đổi sau duyệt và được chụp vào đơn lúc mua, để yêu cầu hủy được xét đúng điều kiện người mua đã chấp nhận. Với đường đọc chịu tải lớn nhất là trang chủ, tìm kiếm và chi tiết sự kiện, dữ liệu gốc nằm trên MongoDB, trang đọc nhiều được đệm trên Redis, còn tìm kiếm chạy trên bản sao trong Elasticsearch.
+
+\subsection{Phân hệ đặt vé và thanh toán}
+\label{subsec:phan-he-dat-ve}
+
+Một lượt mua vé gồm ba đoạn: phòng chờ (nếu đang bật), giữ chỗ và tạo đơn, thanh toán. Phòng chờ ảo (mục~\ref{subsec:tranh-chap}) đặt tại gateway: hàng chờ nằm trên Redis, mỗi chu kỳ vài giây một nhóm đầu hàng được cho vào với số lượng co giãn theo độ trễ p95 của Booking, và phòng chờ tự bật khi SigNoz cảnh báo quá tải. Người được vào nhận thẻ thông hành 5 phút, dùng được nhiều lần cho tới khi giữ chỗ thành công, nên người chọn trùng ghế có thể chọn lại ngay mà không xếp hàng lại.
+
+Giữ chỗ và tạo đơn tách thành hai pha. Ở pha 1, Booking kiểm tra giới hạn vé của tài khoản (vé đã mua, vé trong đơn chờ thanh toán và vé đang giữ), trong đó lời gọi Catalog và việc đếm vé chạy song song. Tiếp theo là quy tắc không để lại ghế trống đơn lẻ, rồi giữ chỗ bằng Lua script trên Redis: đặt khóa ghế 10 phút, hoặc trừ số vé còn lại với vé không đánh số. Pha 1 không ghi PostgreSQL; chỉ ở pha 2, khi người mua xác nhận thông tin, đơn mới được ghi ở trạng thái chờ thanh toán kèm bản chụp giá, phí nền tảng và chính sách hoàn vé.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-3-giu-cho-tao-don.png}{Pha 1 giữ chỗ trên Redis và pha 2 tạo đơn trên PostgreSQL (mã Mermaid: diagrams/chuong-4/hinh-4-3-giu-cho-tao-don.mmd)}
+  \caption{Luồng giữ chỗ và tạo đơn}
+  \label{fig:giu-cho-tao-don}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng đặt vé và thanh toán}
+\end{figure}
+
+Với luồng thanh toán thành công, căn cứ duy nhất là IPN từ MoMo; trang chuyển hướng về sau thanh toán chỉ để giao diện hỏi lại trạng thái đơn. Payment lưu nguyên IPN, kiểm tra chữ ký rồi chuyển giao dịch sang thành công bằng câu lệnh cập nhật có điều kiện trạng thái còn đang chờ, nên IPN lặp lại không phát thêm sự kiện; Booking làm tương tự khi chốt đơn. Phát vé và gửi email chạy sau qua Kafka, nên sự cố email không ảnh hưởng đơn đã thanh toán.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-4-thanh-toan-phat-ve.png}{Tạo phiên thanh toán, xử lý IPN, chốt đơn, phát vé và gửi thông báo (mã Mermaid: diagrams/chuong-4/hinh-4-4-thanh-toan-phat-ve.mmd)}
+  \caption{Luồng thanh toán thành công và phát hành vé}
+  \label{fig:thanh-toan-phat-ve}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng đặt vé và thanh toán}
+\end{figure}
+
+Saga đặt vé có hai tình huống đền bù. Khi thanh toán thất bại, Booking hủy đơn và nhả chỗ ngay. Khi hết 10 phút giữ chỗ, đơn được ân hạn thêm 2 đến 3 phút; trước khi hủy, tiến trình định kỳ hỏi Payment để không hủy nhầm đơn vừa thanh toán ở những giây cuối. Nếu IPN thành công vẫn đến sau khi đơn đã hủy, Booking yêu cầu hoàn 100\% tự động; khoản này không ghi doanh thu, không thu phí nền tảng, không tạo công nợ cho ban tổ chức, và nền tảng chịu phí cổng thanh toán.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-5-het-han-thanh-toan-tre.png}{Hủy đơn quá hạn có kiểm tra giao dịch, sau đó hoàn tiền tự động khi IPN về trễ (mã Mermaid: diagrams/chuong-4/hinh-4-5-het-han-thanh-toan-tre.mmd)}
+  \caption{Luồng hủy đơn quá hạn và hoàn tiền khi kết quả thanh toán về trễ}
+  \label{fig:het-han-thanh-toan-tre}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng đặt vé và thanh toán}
+\end{figure}
+
+\subsection{Phân hệ phát hành vé và soát vé}
+\label{subsec:phan-he-ticketing}
+
+Khi nhận \ma{ORDER_PAID}, Ticketing Service tạo từng vé kèm một khóa QR riêng. Khóa chỉ được cấp cho đúng chủ vé, khi vé còn hiệu lực và trong khoảng từ 24 giờ trước giờ diễn đến lúc đóng soát vé; ngoài khoảng đó, giao diện chỉ hiển thị trạng thái vé (chưa mở, đã sử dụng, đã hủy, hết hạn). Web App lưu khóa vào IndexedDB, tự sinh mã mới mỗi 30 giây và khi có mạng hỏi lại trạng thái mỗi 60 giây để ngừng hiển thị mã khi vé đã soát hoặc bị hủy. Khóa QR không được ghi log và bị xóa khỏi trình duyệt khi đăng xuất.
+
+Với lượt quét có mạng, Ticketing kiểm tra chữ ký QR trước mọi điều kiện khác để mã giả không làm lộ thông tin vé. Kết quả hợp lệ do câu lệnh chuyển vé sang đã soát với điều kiện vé còn hợp lệ quyết định, nên hai thiết bị cùng quét một vé thì chỉ một bên hợp lệ. Mã lượt quét do thiết bị sinh là khóa chính, nên yêu cầu gửi lại sau khi quá thời gian chờ nhận đúng kết quả cũ. Bộ đếm người đã vào trên Redis chỉ tăng sau khi giao dịch đã lưu và dựng lại được từ các lượt quét hợp lệ.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-6-quet-ve-online.png}{Kiểm tra quyền và khung giờ, xác thực QR, ghi nhận soát vé đúng một lần (mã Mermaid: diagrams/chuong-4/hinh-4-6-quet-ve-online.mmd)}
+  \caption{Luồng xử lý một lượt quét vé khi có mạng}
+  \label{fig:quet-ve-online}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng soát vé online}
+\end{figure}
+
+Để soát vé khi mất mạng, Scanner App phải tải trước toàn bộ vé của suất diễn về SQLite lúc còn mạng: khóa QR, tên và số điện thoại đã che, cùng giá trị băm số điện thoại để tìm vé thủ công mà không lưu số gốc. Khi mất mạng hoặc máy chủ không phản hồi trong 1 giây, ứng dụng kiểm tra bằng dữ liệu trên máy, đưa lượt quét vào hàng đợi và gửi lại theo lô tối đa 200 lượt khi có mạng.
+
+Ticketing xử lý lô theo thời điểm quét tăng dần (đã quy về giờ máy chủ theo độ lệch đồng hồ đo ở lần tải gần nhất), mỗi lượt một giao dịch có khóa dòng vé, theo quy tắc lượt quét sớm nhất được công nhận (first-scan wins, mục~\ref{subsec:offline}). Chữ ký QR được kiểm tra theo thời điểm quét nên thiết bị không thể gửi thời điểm tùy ý. Nếu nhân viên bị gỡ quyền lúc offline, lô vẫn được ghi nhận nhưng ứng dụng nhận báo thu hồi quyền và xóa dữ liệu vé trên máy.
+
+\subsection{Phân hệ dòng tiền và quyết toán}
+\label{subsec:phan-he-dong-tien}
+
+Phân hệ gồm ba luồng: người mua hủy đơn, ban tổ chức yêu cầu hoàn tiền và quyết toán, cùng dựa trên hai quyết định. Thứ nhất, mỗi đơn có hai trục trạng thái độc lập: nghiệp vụ (đã thanh toán, đang hủy, đã hủy) và hoàn tiền (chưa hoàn, đang hoàn, hoàn một phần, hoàn đủ), vì một đơn có thể được hoàn đủ mà không bị hủy, như khi ban tổ chức bồi hoàn cho suất vẫn diễn ra. Thứ hai, Payment là lớp bảo vệ cuối về tiền: mỗi lần tạo hay thử lại lệnh hoàn, Payment khóa giao dịch gốc và bảo đảm tổng lệnh hoàn đang chờ hoặc thành công không vượt số tiền đã thu, kể cả khi số liệu từ Booking đã cũ.
+
+Người mua chỉ hủy được toàn bộ đơn; tỷ lệ hoàn tính từ chính sách đã chụp trên đơn và thời gian còn lại tới giờ diễn, không qua bước duyệt của quản lý nền tảng. Trong lúc hoàn tiền, vé ở trạng thái chờ hủy nên không dùng được tại cổng. Booking không giữ giao dịch cơ sở dữ liệu khi chờ Ticketing, Payment hay MoMo; mỗi bước dùng mã yêu cầu hủy và khóa chống trùng nên tiếp tục an toàn sau khi quá thời gian chờ. Nếu MoMo chưa trả kết quả, người mua nhận trạng thái đang xử lý và Payment tiếp tục thử lại trên chính lệnh hoàn đó.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-7-huy-don-nguoi-mua.png}{Kiểm tra điều kiện, khóa vé, hoàn tiền theo chính sách đã chụp và hậu xử lý (mã Mermaid: diagrams/chuong-4/hinh-4-7-huy-don-nguoi-mua.mmd)}
+  \caption{Luồng người mua hủy đơn}
+  \label{fig:huy-don-nguoi-mua}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng người mua hủy đơn}
+\end{figure}
+
+Khi ban tổ chức hủy sự kiện, hủy suất diễn hoặc bồi hoàn cho người mua, việc hoàn tiền qua hai giai đoạn. Ở giai đoạn tiếp nhận, Catalog sở hữu yêu cầu: khai triển sự kiện thành danh sách suất, từ chối nếu phạm vi trùng một yêu cầu chưa kết thúc, hỏi Analytics để chắc tiền chưa giải ngân lần nào, rồi tạm dừng bán các suất liên quan. Yêu cầu chỉ có hiệu lực khi quản lý nền tảng duyệt.
+
+Ở giai đoạn xử lý, Booking điều phối saga: lập một đợt hoàn với một mục cho mỗi đơn, chờ Analytics xác nhận tiền vẫn đang tạm giữ, rồi xử lý theo nhóm nhỏ. Mỗi mục hoàn phần còn thiếu, tức số đã trả trừ số đã hoàn thành công, vì người mua có thể đã tự hủy trước đó; khóa chống trùng sinh từ mã yêu cầu và mã đơn nên một đơn không bị hoàn hai lần trong cùng yêu cầu. Mục không tự xử lý được chuyển sang trạng thái cần can thiệp, và quyết toán của sự kiện bị giữ đến khi mọi mục hoàn tất.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-8-hoan-tien-btc.png}{Tiếp nhận và duyệt yêu cầu tại Catalog, saga hoàn tiền theo đợt do Booking điều phối (mã Mermaid: diagrams/chuong-4/hinh-4-8-hoan-tien-btc.mmd)}
+  \caption{Luồng hoàn tiền theo yêu cầu của ban tổ chức}
+  \label{fig:hoan-tien-btc}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng yêu cầu hoàn tiền và xử lý hoàn tiền hàng loạt}
+\end{figure}
+
+Analytics lập quyết toán theo sự kiện chỉ từ dữ kiện tài chính nhận qua Kafka, không gọi lại Booking hay Payment. Phần ban tổ chức nhận của mỗi đơn phụ thuộc kết quả cuối: đơn bình thường tính theo số tiền người mua trả cộng phần giảm giá nền tảng tài trợ; đơn bị người mua hủy chỉ tính phần giữ lại; đơn hoàn theo yêu cầu ban tổ chức tính bằng 0, còn phí cổng của đơn đó trở thành nghĩa vụ của ban tổ chức. Gọi $A$ là tổng tiền được nhận và $L$ là tổng nghĩa vụ phí của sự kiện, hai khoản được bù trừ trong cùng kỳ:
+\[
+  S = A - L, \qquad \text{số tiền giải ngân} = \max(S, 0), \qquad \text{công nợ} = \max(-S, 0).
+\]
+Công nợ chỉ phát sinh khi $S$ âm và không tự cấn trừ sang sự kiện khác; ban tổ chức chuyển khoản, tải chứng từ lên, và công nợ chỉ đóng sau khi kế toán đối chiếu sao kê.
+
+Trong các trạng thái của kỳ quyết toán, tạm giữ được suy ra từ các khoản giữ còn hiệu lực; mỗi yêu cầu hoàn tiền có khoản giữ riêng nên gỡ khoản này không ảnh hưởng khoản khác. Nếu quyết toán đã duyệt nhưng chưa chi mà phát sinh yêu cầu hoàn tiền mới, lần duyệt cũ bị thu hồi (vẫn lưu để đối chiếu) và phải duyệt lại. Tiền được chuyển ngoài hệ thống; mỗi lần chi ghi kèm mã giao dịch ngân hàng duy nhất, một kỳ có thể chi nhiều lần. Mốc D+3 nhắc kiểm tra báo cáo, mốc D+15 cảnh báo chưa giải ngân.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-9-trang-thai-quyet-toan.png}{Các trạng thái của kỳ quyết toán: đã tính, tạm giữ, đã duyệt, đã chi một phần, đã chi đủ (mã Mermaid: diagrams/chuong-4/hinh-4-9-trang-thai-quyet-toan.mmd)}
+  \caption{Trạng thái của một kỳ quyết toán}
+  \label{fig:trang-thai-quyet-toan}
+  \nguon{Nhóm thực hiện, theo tài liệu luồng quyết toán và công nợ}
+\end{figure}
+
+\subsection{Phân hệ thông báo}
+\label{subsec:phan-he-thong-bao}
+
+Notification Service không bị gọi trực tiếp mà chỉ nhận sự kiện từ Kafka. Với mỗi sự kiện, service chọn mẫu theo mã thông báo, kênh (email hoặc SMS) và ngôn ngữ người nhận, rồi ghi một bản ghi gửi trước khi gọi nhà cung cấp. Bản ghi này vừa là hàng đợi vừa là lịch sử, lưu số lần thử, thời điểm thử lại và lỗi gần nhất; khi lỗi, hệ thống gửi lại sau 30 giây, 1 phút, 5 phút. Vé luôn có trong mục ``Vé của tôi'' nên email chậm không làm người mua mất vé.
+
+Thông báo hàng loạt của ban tổ chức tới người có vé (FR16) được tổ chức thành chiến dịch, sinh bản ghi gửi cho từng người nhận và đếm số gửi thành công, thất bại. Ngoài email và SMS, hệ thống lưu thông báo trong ứng dụng để hiển thị ở biểu tượng chuông trên Web App.
+
+\section{Thiết kế dữ liệu}
+\label{sec:thiet-ke-du-lieu}
+
+\subsection{Nguyên tắc tổ chức dữ liệu}
+\label{subsec:nguyen-tac-du-lieu}
+
+Mỗi service có database riêng, không có khóa ngoại sang database của service khác; bảng chỉ lưu mã của đối tượng bên ngoài. Các giá trị cần dùng về sau như giá vé, tỷ lệ phí, tên hạng vé, giờ diễn hay chính sách hoàn vé được chụp lại lúc phát sinh, nên kết quả nghiệp vụ không đổi khi dữ liệu nguồn thay đổi và service không phải gọi service khác lúc tính toán.
+
+Tiền lưu bằng số nguyên theo đồng, tỷ lệ lưu theo basis point (0,01\%) để tránh sai số số thực; giao dịch thanh toán và lệnh hoàn ghi kèm phiên bản cấu hình phí đã áp dụng. Tên bảng, tên cột viết thường, nối bằng dấu gạch dưới, tên bảng ở dạng số nhiều. CCCD, số tài khoản ngân hàng và địa chỉ nhận thông báo được mã hóa ở tầng ứng dụng; ảnh và giấy tờ nằm trên MinIO, cơ sở dữ liệu chỉ lưu khóa của tệp.
+
+Chống xử lý trùng dựa chủ yếu vào ràng buộc duy nhất: khóa chống trùng của yêu cầu hủy và lệnh hoàn, mã giao dịch MoMo, mã giao dịch ngân hàng khi giải ngân và trả công nợ, mã sự kiện nguồn của dữ kiện tài chính. Bên nhận sự kiện ghi lại các \ma{event_id} đã xử lý, ví dụ bảng \ma{inbox_events} của Analytics. Redis chỉ giữ dữ liệu tạm hoặc dựng lại được.
+
+\begin{table}[H]
+  \caption{Các nhóm khóa trên Redis}
+  \label{tab:khoa-redis}
+  \begin{tabularx}{\linewidth}{|P{6.2cm}|P{2.3cm}|P{1.8cm}|L|}
+    \hline
+    \thead{Khóa} & \thead{Service} & \thead{Thời hạn} & \thead{Mục đích} \\
+    \hline
+    \ma{waiting_room:enabled:{sessionId}} & API Gateway & Không & Cờ bật phòng chờ của suất diễn \\ \hline
+    \ma{waiting_room:queue:{sessionId}} & API Gateway & Không & Hàng chờ, sắp theo thời điểm vào \\ \hline
+    \ma{waiting_room:pass:{passId}} & API Gateway & 5 phút & Thẻ thông hành vào bước chọn vé \\ \hline
+    \ma{seat_lock:{sessionId}:{seatId}} & Booking & 10 phút & Khóa giữ một ghế \\ \hline
+    \ma{inventory_ga:{sessionId}:{ticketClassId}} & Booking & Không & Số vé không đánh số còn lại \\ \hline
+    \ma{reservation:{reservationId}} & Booking & Có & Phiên giữ chỗ của người mua \\ \hline
+    \ma{checkin_count:{sessionId}} & Ticketing & Không & Số người đã vào của suất diễn \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu và luồng đặt vé}
+\end{table}
+
+Các bảng dữ liệu trên cơ sở dữ liệu của từng service được tổng hợp theo phân hệ dưới đây.
+
+\begin{longtable}{|Q{1.2cm}|P{5.2cm}|Y{3}{1.2cm+5.2cm}|}
+  \caption{Tổng hợp các bảng dữ liệu}
+  \label{tab:tong-hop-bang} \\
+  \hline
+  \thead{STT} & \thead{Bảng} & \thead{Mô tả} \\
+  \hline
+  \endfirsthead
+  \multicolumn{3}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo)} \\
+  \hline
+  \thead{STT} & \thead{Bảng} & \thead{Mô tả} \\
+  \hline
+  \endhead
+  \multicolumn{3}{|l|}{\textbf{Identity Service}} \\ \hline
+  1 & \ma{accounts} & Định danh và xác thực đăng nhập của người dùng \\ \hline
+  2 & \ma{organizations} & Hồ sơ pháp lý và tài khoản nhận tiền của ban tổ chức \\ \hline
+  3 & \ma{roles} & Vai trò của hệ thống hoặc của riêng tổ chức \\ \hline
+  4 & \ma{permissions} & Danh mục quyền hạn chức năng \\ \hline
+  5 & \ma{role_permissions} & Liên kết quyền với vai trò \\ \hline
+  6 & \ma{organization_memberships} & Tư cách thành viên của nhân sự trong tổ chức \\ \hline
+  7 & \ma{platform_staff_roles} & Phân quyền cho nhân sự quản trị nền tảng \\ \hline
+  8 & \ma{event_staff_assignments} & Phân công nhân viên phụ trách hoặc soát vé theo sự kiện \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Catalog Service}} \\ \hline
+  9 & \ma{categories} & Danh mục thể loại sự kiện \\ \hline
+  10 & \ma{platform_configs} & Tham số vận hành mặc định của nền tảng \\ \hline
+  11 & \ma{seat_maps} & Mặt bằng và các phân khu của sự kiện \\ \hline
+  12 & \ma{seats} & Từng ghế trong các phân khu có số ghế \\ \hline
+  13 & \ma{events} & Thông tin, chính sách, hạng vé và quy trình duyệt sự kiện \\ \hline
+  14 & \ma{event_sessions} & Suất diễn và khung giờ soát vé \\ \hline
+  15 & \ma{event_change_requests} & Yêu cầu sửa đổi sự kiện chờ duyệt \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Booking Service}} \\ \hline
+  16 & \ma{orders} & Đơn hàng kèm bản chụp thông tin sự kiện và tổng tiền \\ \hline
+  17 & \ma{order_items} & Từng vé trong đơn kèm giá, ghế và phí nền tảng \\ \hline
+  18 & \ma{order_cancellations} & Yêu cầu hủy đơn của người mua và kết quả hoàn \\ \hline
+  19 & \ma{refund_batches} & Đợt hoàn tiền hàng loạt theo yêu cầu ban tổ chức \\ \hline
+  20 & \ma{refund_batch_items} & Trạng thái hoàn tiền của từng đơn trong đợt \\ \hline
+  21 & \ma{vouchers} & Cấu hình mã giảm giá \\ \hline
+  22 & \ma{voucher_usages} & Lịch sử đơn hàng dùng mã giảm giá \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Payment Service}} \\ \hline
+  23 & \ma{payment_methods} & Phương thức thanh toán đang kích hoạt \\ \hline
+  24 & \ma{payment_transactions} & Phiên thanh toán và phí cổng \\ \hline
+  25 & \ma{payment_webhooks} & Nhật ký IPN thô và kết quả kiểm tra chữ ký \\ \hline
+  26 & \ma{refunds} & Lệnh hoàn tiền qua nhà cung cấp thanh toán \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Ticketing Service}} \\ \hline
+  27 & \ma{tickets} & Vé đã phát hành, khóa QR và thông tin tra cứu thủ công \\ \hline
+  28 & \ma{checkin_scans} & Nhật ký mọi lượt quét và soát vé thủ công \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Analytics Service}} \\ \hline
+  29 & \ma{settlement_financial_facts} & Dữ kiện tài chính đã xác nhận từ sự kiện nguồn \\ \hline
+  30 & \ma{settlements} & Kỳ quyết toán của từng sự kiện \\ \hline
+  31 & \ma{settlement_lines} & Bảng kê các khoản mục cấu thành quyết toán \\ \hline
+  32 & \ma{settlement_payouts} & Lịch sử chuyển khoản giải ngân cho ban tổ chức \\ \hline
+  33 & \ma{organizer_debts} & Công nợ của ban tổ chức sau bù trừ \\ \hline
+  34 & \ma{organizer_debt_payments} & Các lần ban tổ chức trả công nợ \\ \hline
+  35 & \ma{inbox_events} & Sự kiện Kafka đã xử lý, chống xử lý trùng \\ \hline
+  36 & \ma{event_sales_daily} & Doanh thu và vé bán theo ngày, theo hạng vé \\ \hline
+  37 & \ma{session_checkin_stats} & Tỷ lệ soát vé theo suất diễn \\ \hline
+  38 & \ma{platform_daily_stats} & Chỉ số kinh doanh toàn nền tảng theo ngày \\ \hline
+  \multicolumn{3}{|l|}{\textbf{Notification Service}} \\ \hline
+  39 & \ma{notification_templates} & Mẫu email, SMS đa ngôn ngữ \\ \hline
+  40 & \ma{broadcast_campaigns} & Chiến dịch thông báo hàng loạt của ban tổ chức \\ \hline
+  41 & \ma{notifications} & Hàng đợi và lịch sử gửi email, SMS \\ \hline
+  42 & \ma{in_app_notifications} & Thông báo hiển thị trong ứng dụng \\ \hline
+\end{longtable}
+\nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu của từng service}
+
+\subsection{Dữ liệu tài khoản và tổ chức}
+\label{subsec:du-lieu-identity}
+
+Trong lược đồ Identity Service, \ma{organization_memberships} nối tài khoản với tổ chức (mỗi cặp là duy nhất) kèm vai trò và cờ người đại diện. Bảng \ma{roles} chứa cả vai trò mẫu của hệ thống lẫn vai trò riêng của tổ chức, gán quyền qua \ma{role_permissions}; nhân sự nền tảng được cấp vai trò qua bảng riêng \ma{platform_staff_roles}. Bảng \ma{event_staff_assignments} ghi việc gán nhân viên vào sự kiện. Bảng \ma{organizations} giữ hồ sơ pháp lý, tài khoản nhận tiền đã mã hóa, tỷ lệ phí riêng nếu có và hai trạng thái duyệt hồ sơ, vận hành.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-10-erd-identity.png}{Lược đồ quan hệ tài khoản, tổ chức, vai trò, quyền và phân công nhân sự (mã Mermaid: diagrams/chuong-4/hinh-4-10-erd-identity.mmd)}
+  \caption{Lược đồ quan hệ dữ liệu Identity Service}
+  \label{fig:erd-identity}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Identity Service}
+\end{figure}
+
+\subsection{Dữ liệu sự kiện}
+\label{subsec:du-lieu-catalog}
+
+Catalog Service lưu trên MongoDB. Tài liệu \ma{events} nhúng các phần luôn đọc cùng nhau (địa điểm, hạng vé, chính sách hoàn vé có phiên bản, câu hỏi thường gặp, thông tin duyệt và hủy), nên trang chi tiết chỉ cần một lần đọc; các trường hiển thị lưu song ngữ Việt, Anh. Phần có vòng đời hoặc số lượng riêng được tách thành collection: suất diễn, sơ đồ ghế, từng ghế (một sơ đồ có thể tới hàng chục nghìn ghế) và yêu cầu thay đổi chờ duyệt. Collection \ma{platform_configs} giữ tham số mặc định như tỷ lệ phí, tỷ lệ hoàn tối đa khi người mua tự hủy và phiên bản cấu hình phí.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-11-catalog-collections.png}{Các collection của Catalog Service và tài liệu con nhúng trong events (mã Mermaid: diagrams/chuong-4/hinh-4-11-catalog-collections.mmd)}
+  \caption{Tổ chức dữ liệu sự kiện trên MongoDB}
+  \label{fig:catalog-collections}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Catalog Service}
+\end{figure}
+
+\subsection{Dữ liệu đơn hàng và thanh toán}
+\label{subsec:du-lieu-booking-payment}
+
+Trong lược đồ Booking Service, \ma{orders} chứa thông tin liên hệ, các khoản tiền, phần giảm giá theo bên tài trợ và bản chụp chính sách hoàn vé; \ma{order_items} có một dòng mỗi vé với giá niêm yết, giá thực trả và phí nền tảng. Mã ghế trong \ma{order_items} là duy nhất theo suất diễn khi vé còn hiệu lực, là lớp chặn bán trùng thứ hai sau khóa trên Redis. Mỗi đơn có tối đa một yêu cầu hủy trong \ma{order_cancellations}; \ma{refund_batches} và \ma{refund_batch_items} theo dõi đợt hoàn của ban tổ chức tới từng đơn; \ma{voucher_usages} bảo đảm mỗi tài khoản dùng một mã một lần.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-12-erd-booking.png}{Lược đồ quan hệ đơn hàng, dòng vé, yêu cầu hủy, đợt hoàn tiền và mã giảm giá (mã Mermaid: diagrams/chuong-4/hinh-4-12-erd-booking.mmd)}
+  \caption{Lược đồ quan hệ dữ liệu Booking Service}
+  \label{fig:erd-booking}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Booking Service}
+\end{figure}
+
+Payment Service có bốn bảng. Giao dịch thanh toán chụp tỷ lệ phí cổng lúc tạo; \ma{payment_webhooks} lưu nguyên văn mọi IPN cùng kết quả kiểm tra chữ ký để truy vết khi có khiếu nại; \ma{refunds} ghi mọi lệnh hoàn với nguồn phát sinh (người mua hủy, ban tổ chức hoàn tiền, thanh toán về trễ), số lần thử, thời điểm thử lại và lệnh thay thế khi lệnh hoàn thất bại được lệnh hoàn của ban tổ chức tiếp quản.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.8\linewidth]{chuong-4/hinh-4-13-erd-payment.png}{Lược đồ quan hệ phương thức thanh toán, giao dịch, IPN và lệnh hoàn (mã Mermaid: diagrams/chuong-4/hinh-4-13-erd-payment.mmd)}
+  \caption{Lược đồ quan hệ dữ liệu Payment Service}
+  \label{fig:erd-payment}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Payment Service}
+\end{figure}
+
+Bảng dưới đây tóm tắt trạng thái của các đối tượng mà nhiều luồng cùng tác động; mọi chuyển trạng thái đều dùng câu lệnh cập nhật có điều kiện trạng thái hiện tại để hai luồng đồng thời không ghi đè nhau.
+
+\begin{table}[H]
+  \caption{Trạng thái của các đối tượng chính}
+  \label{tab:trang-thai-chinh}
+  \begin{tabularx}{\linewidth}{|P{3.4cm}|P{5.6cm}|L|}
+    \hline
+    \thead{Đối tượng} & \thead{Trạng thái} & \thead{Ghi chú} \\
+    \hline
+    Đơn hàng & \ma{PENDING_PAYMENT}, \ma{PAID}, \ma{CANCELLATION_PENDING}, \ma{CANCELLED} & Trạng thái hoàn tiền là trục riêng: \ma{NONE}, \ma{PENDING}, \ma{PARTIALLY_REFUNDED}, \ma{FULLY_REFUNDED} \\ \hline
+    Giao dịch thanh toán & \ma{PENDING}, \ma{SUCCESS}, \ma{FAILED}, \ma{CANCELLED}, \ma{EXPIRED} & Chỉ IPN hợp lệ mới chuyển sang \ma{SUCCESS} \\ \hline
+    Lệnh hoàn & \ma{PENDING}, \ma{SUCCESS}, \ma{FAILED}, \ma{SUPERSEDED} & Thử lại giữ nguyên \ma{PENDING}, không tạo lệnh mới \\ \hline
+    Vé & \ma{VALID}, \ma{CANCELLATION_PENDING}, \ma{CHECKED_IN}, \ma{VOIDED} & Vé đang chờ hủy không được soát \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu}
+\end{table}
+
+\subsection{Dữ liệu vé, quyết toán và thông báo}
+\label{subsec:du-lieu-con-lai}
+
+Ticketing Service có hai bảng. Bảng \ma{tickets} lưu mã đơn, suất diễn, hạng vé, ghế, thông tin người nhận đã chụp lúc phát vé, khóa QR, trạng thái và thời điểm soát thành công đầu tiên. Bảng \ma{checkin_scans} ghi mọi lượt quét, cả hợp lệ lẫn bị từ chối, với khóa chính là mã lượt quét do thiết bị sinh, kèm nhân viên quét, phương thức (QR hoặc tìm thủ công), thời điểm quét, kết quả và mã lô đồng bộ nếu quét lúc mất mạng.
+
+Analytics Service chia dữ liệu thành ba nhóm. Dữ kiện tài chính (\ma{settlement_financial_facts}) chỉ được thêm, không sửa hay xóa, mỗi bản ghi gắn với đúng một sự kiện nguồn trên Kafka. Nhóm quyết toán gồm kỳ quyết toán (một kỳ mỗi sự kiện), bảng kê, các lần giải ngân, công nợ (tối đa một khoản mỗi kỳ) và các lần trả công nợ chờ xác minh. Nhóm thống kê gồm bảng tổng hợp theo ngày, hạng vé và suất diễn cho dashboard (FR06, FR37); vì dựng lại được từ sự kiện nên không vẽ trong hình.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-14-erd-analytics.png}{Lược đồ quan hệ dữ kiện tài chính, quyết toán, giải ngân và công nợ (mã Mermaid: diagrams/chuong-4/hinh-4-14-erd-analytics.mmd)}
+  \caption{Lược đồ quan hệ dữ liệu quyết toán của Analytics Service}
+  \label{fig:erd-analytics}
+  \nguon{Nhóm thực hiện, theo tài liệu thiết kế dữ liệu Analytics Service}
+\end{figure}
+
+Notification Service có bốn bảng tương ứng với các khái niệm đã nêu: mẫu nội dung, chiến dịch thông báo hàng loạt, bản ghi gửi email và SMS, và thông báo trong ứng dụng kèm thời điểm đã đọc.
+
+\section{Thiết kế giao diện}
+\label{sec:thiet-ke-giao-dien}
+
+Giao diện dùng tiếng Việt mặc định và tiếng Anh, chọn qua tiền tố ngôn ngữ trên đường dẫn. Mỗi khu vực chuẩn theo thiết bị người dùng chính: khu người mua từ màn hình điện thoại 375 px, kiểm tra thêm ở 1280 px; khu ban tổ chức 1280 px vì chủ yếu là biểu mẫu dài và bảng số liệu; khu quản lý nền tảng 1440 px; Scanner App 360 $\times$ 800 dp, chỉ hướng dọc. Bảng dưới đây đối chiếu các màn hình chính với yêu cầu chức năng.
+
+\begin{longtable}{|P{3.2cm}|Y{3}{2.6cm+3.2cm}|P{2.6cm}|}
+  \caption{Các màn hình chính và yêu cầu chức năng tương ứng}
+  \label{tab:man-hinh} \\
+  \hline
+  \thead{Khu vực} & \thead{Màn hình} & \thead{Yêu cầu} \\
+  \hline
+  \endfirsthead
+  \multicolumn{3}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo)} \\
+  \hline
+  \thead{Khu vực} & \thead{Màn hình} & \thead{Yêu cầu} \\
+  \hline
+  \endhead
+  \multirow{6}{=}{Người mua (Web App)} & Đăng ký, đăng nhập, quên mật khẩu, hồ sơ cá nhân & FR01, FR02 \\ \cline{2-3}
+   & Trang chủ, tìm kiếm, chi tiết sự kiện & FR19--FR21 \\ \cline{2-3}
+   & Phòng chờ ảo; đặt vé ba bước: chọn vé, thông tin, thanh toán; kết quả thanh toán & FR22--FR25 \\ \cline{2-3}
+   & Vé của tôi, chi tiết vé có mã QR động & FR26, FR28 \\ \cline{2-3}
+   & Lịch sử đơn hàng, hủy vé & FR27, FR29 \\ \cline{2-3}
+   & Đăng ký làm ban tổ chức & FR03 \\ \hline
+  \multirow{5}{=}{Ban tổ chức (Web App)} & Trình soạn sự kiện: thông tin, suất diễn, hạng vé, sơ đồ ghế, chính sách, gửi duyệt; mẫu sơ đồ ghế & FR14 \\ \cline{2-3}
+   & Quản lý sự kiện: tạm dừng bán, sửa, hủy sự kiện hoặc suất diễn & FR15 \\ \cline{2-3}
+   & Thông báo tới người có vé, danh sách người tham dự, khuyến mãi & FR16--FR18 \\ \cline{2-3}
+   & Thành viên, nhân sự sự kiện, hồ sơ tổ chức & FR04, FR05 \\ \cline{2-3}
+   & Tổng quan sự kiện, quyết toán & FR37, FR38 \\ \hline
+  \multirow{5}{=}{Quản lý nền tảng (Web App)} & Dashboard toàn nền tảng & FR06 \\ \cline{2-3}
+   & Người dùng, tổ chức & FR07 \\ \cline{2-3}
+   & Danh mục, sự kiện nổi bật, tỷ lệ phí, tham số hệ thống, mã giảm giá & FR08, FR11, FR13 \\ \cline{2-3}
+   & Duyệt hồ sơ ban tổ chức, thay đổi pháp lý, duyệt sự kiện & FR09, FR10 \\ \cline{2-3}
+   & Quyết toán, công nợ & FR12 \\ \hline
+  \multirow{4}{=}{Scanner App} & Đăng nhập, chọn sự kiện và suất diễn, tải dữ liệu vé & FR30 \\ \cline{2-3}
+   & Quét vé và màn hình kết quả & FR31 \\ \cline{2-3}
+   & Tìm vé thủ công & FR32 \\ \cline{2-3}
+   & Bộ đếm người đã vào, trạng thái đồng bộ & FR33 \\ \hline
+\end{longtable}
+\nguon{Nhóm thực hiện, đối chiếu mã nguồn Web App, Scanner App và tài liệu yêu cầu}
+
+\subsection{Giao diện cho người mua vé}
+\label{subsec:giao-dien-nguoi-mua}
+
+Giao diện người mua ưu tiên ba việc: tìm đúng suất diễn, đặt vé xong trong thời gian giữ chỗ và xuất trình vé tại cổng trong vài giây. Trang chi tiết sự kiện đặt danh sách suất diễn trước phần mô tả, hiện tên ban tổ chức cạnh tên sự kiện, và giá ở đây bằng đúng số tiền thanh toán nếu không dùng mã giảm giá.
+
+Luồng đặt vé gồm ba bước đánh số, thanh đếm ngược giữ chỗ nằm dưới thanh tiêu đề cho đến lúc chuyển sang MoMo. Ở chi tiết vé, mã QR nằm ngay màn hình đầu, viền đổi màu mỗi chu kỳ 30 giây để nhân viên soát vé phân biệt mã động với ảnh chụp màn hình.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-15-chi-tiet-su-kien.png}{Ảnh chụp trang chi tiết sự kiện trên Web App, bản desktop 1280 px}
+  \caption{Giao diện trang chi tiết sự kiện}
+  \label{fig:ui-chi-tiet-su-kien}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-16-chon-ve.png}{Ảnh chụp bước 1 Chọn vé: sơ đồ ghế, thanh đếm ngược giữ chỗ, tóm tắt đơn hàng}
+  \caption{Giao diện chọn vé và giữ chỗ}
+  \label{fig:ui-chon-ve}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.8\linewidth]{chuong-4/hinh-4-17-ve-cua-toi-qr.png}{Ghép hai ảnh chụp bản điện thoại 375 px đặt cạnh nhau: danh sách Vé của tôi và chi tiết vé có mã QR động}
+  \caption{Giao diện Vé của tôi và chi tiết vé có mã QR động}
+  \label{fig:ui-ve-qr}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\subsection{Giao diện cho ban tổ chức và quản lý nền tảng}
+\label{subsec:giao-dien-btc-admin}
+
+Với ban tổ chức, mục tiêu là đưa sự kiện từ nháp tới được duyệt ngay lần gửi đầu. Trình soạn sự kiện chia phần theo thứ tự dựng sự kiện và đánh dấu trường nào sửa sau duyệt sẽ phải chờ duyệt lại. Màn hình quyết toán tách từng khoản trừ kèm công thức để ban tổ chức tự kiểm tra số tiền được nhận; nhân viên quản lý sự kiện không thấy quyết toán, phí và doanh thu ròng.
+
+Khu quản lý nền tảng mở đầu bằng danh sách việc cần xử lý thay vì biểu đồ. Mỗi hàng đợi duyệt (hồ sơ ban tổ chức, thay đổi pháp lý, sự kiện mới, thay đổi quan trọng) cho phép một quản lý nhận xử lý hoặc trả lại hồ sơ và đánh dấu hồ sơ quá hạn 2 ngày làm việc; trong yêu cầu duyệt lại, các trường đã thay đổi được tô nổi để người duyệt không phải tự so hai phiên bản.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-18-trinh-soan-su-kien.png}{Ảnh chụp trình soạn sự kiện của ban tổ chức}
+  \caption{Giao diện trình soạn sự kiện}
+  \label{fig:ui-trinh-soan}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-19-quyet-toan-btc.png}{Ảnh chụp báo cáo quyết toán của một sự kiện, phía ban tổ chức}
+  \caption{Giao diện báo cáo quyết toán của ban tổ chức}
+  \label{fig:ui-quyet-toan}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[0.85\linewidth]{chuong-4/hinh-4-20-duyet-su-kien.png}{Ảnh chụp hàng đợi hoặc màn hình duyệt sự kiện của quản lý nền tảng}
+  \caption{Giao diện duyệt sự kiện của quản lý nền tảng}
+  \label{fig:ui-duyet-su-kien}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\subsection{Giao diện Scanner App}
+\label{subsec:giao-dien-scanner}
+
+Nhân viên soát vé cầm máy một tay, đứng ngoài nắng hoặc trong sảnh tối, xung quanh ồn và hàng người đang chờ. Vì vậy kết quả quét phủ kín vùng camera bằng khối màu đặc, chữ lớn đọc được ở một sải tay, kèm âm thanh và rung (FR31); vé hợp lệ không cần bấm xác nhận. Kết quả kiểm tra trên máy lúc mất mạng được ghi rõ; vé đã sử dụng hiện thời điểm vào lần đầu để phân biệt khách quét lại với mã bị chia sẻ. Thao tác thường dùng nằm ở nửa dưới màn hình, trong tầm ngón cái.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-4/hinh-4-21-scanner-app.png}{Ghép ba ảnh chụp màn hình Scanner App đặt cạnh nhau: chọn suất diễn và tải dữ liệu vé, kết quả quét vé, tìm vé thủ công}
+  \caption{Giao diện Scanner App: chọn suất diễn, kết quả quét và tìm vé thủ công}
+  \label{fig:ui-scanner}
+  \nguon{Nhóm thực hiện}
+\end{figure}

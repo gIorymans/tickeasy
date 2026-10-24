@@ -1,0 +1,60 @@
+---
+config:
+  theme: neutral
+  look: classic
+  sequence:
+    mirrorActors: false
+---
+sequenceDiagram
+    %% Hình 4.8. Hoàn tiền theo yêu cầu của ban tổ chức (Chương IV, mục 4.1.6)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-8-hoan-tien-btc.png
+    %% Nguồn nội dung: docs/03-architecture/organizer-refund-request-flow.md (mục 1-3),
+    %%   docs/03-architecture/refund-batch-processing-flow.md (mục 1-5).
+    autonumber
+    actor Org as Ban tổ chức
+    actor Admin as Quản lý nền tảng
+    participant CT as Catalog Service
+    participant AN as Analytics Service
+    participant KF as Kafka
+    participant BK as Booking Service
+    participant TK as Ticketing Service
+    participant PM as Payment Service
+
+    Org->>CT: Gửi yêu cầu hoàn tiền (sự kiện hoặc các suất, lý do)
+    CT->>CT: Khai triển thành danh sách suất, khóa các suất,<br/>từ chối nếu trùng phạm vi một yêu cầu chưa kết thúc
+    CT->>AN: gRPC kiểm tra quyết toán chưa giải ngân, tạo khoản giữ
+    AN-->>CT: Đồng ý hoặc từ chối
+    CT->>CT: Yêu cầu PENDING_APPROVAL, tạm dừng bán các suất
+    Admin->>CT: Duyệt yêu cầu
+    CT-)KF: ORGANIZER_REFUND_APPROVED (qua outbox)
+
+    par
+        KF-)TK: Vô hiệu vé chưa dùng nếu suất bị hủy
+    and
+        KF-)BK: Tạo đợt hoàn tiền và một mục cho mỗi đơn
+    end
+    BK-)KF: REFUND_BATCH_PREPARED
+    KF-)AN: REFUND_BATCH_PREPARED
+    AN-)KF: REFUND_FUNDING_AVAILABLE (tiền vẫn đang tạm giữ)
+    KF-)BK: Bắt đầu xử lý đợt
+
+    loop Mỗi mục, theo từng nhóm nhỏ
+        BK->>BK: Khóa đơn, tính phần tiền còn thiếu<br/>= số tiền người mua đã trả - số đã hoàn thành công
+        BK-)KF: ORDER_REFUND_REQUESTED (khóa chống trùng từ mã yêu cầu và mã đơn)
+        KF-)PM: ORDER_REFUND_REQUESTED
+        PM->>PM: Khóa giao dịch gốc, kiểm tra tổng hoàn<br/>không vượt số tiền đã thu, gọi MoMo
+        PM-)KF: REFUND_SUCCEEDED hoặc kết quả thử lại, chưa xác định
+        KF-)BK: Cập nhật trạng thái mục
+        BK-)KF: ORGANIZER_ORDER_REFUND_COMPLETED khi đơn đã được hoàn đủ
+        KF-)AN: Ghi dữ kiện tài chính của đơn
+    end
+
+    alt Mọi mục thành công
+        BK-)KF: REFUND_BATCH_COMPLETED
+        KF-)CT: Yêu cầu COMPLETED
+        KF-)AN: Gỡ khoản giữ của yêu cầu này
+    else Còn mục cần can thiệp
+        BK-)KF: REFUND_BATCH_ACTION_REQUIRED
+        Note over AN: Khoản giữ vẫn hiệu lực,<br/>quyết toán chưa được giải ngân
+    end

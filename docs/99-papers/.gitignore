@@ -1,0 +1,16 @@
+# LaTeX build output
+build/
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.xdv
+*.synctex.gz
+*.synctex(busy)
+
+# Built report (rebuild locally)
+/Bao cao_Tot nghiep dot 1_2026.pdf

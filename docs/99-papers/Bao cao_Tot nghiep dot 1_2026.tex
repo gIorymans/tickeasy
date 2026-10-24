@@ -1,0 +1,72 @@
+% !TEX program = xelatex
+% !TEX encoding = UTF-8
+% =====================================================================
+% BÁO CÁO THỰC TẬP TỐT NGHIỆP ĐẠI HỌC - ĐỢT 1/2026
+% Đề tài: nền tảng bán vé sự kiện Tickeasy
+%
+% Build (cần XeLaTeX vì dùng font Times New Roman qua fontspec):
+%   latexmk "Bao cao_Tot nghiep dot 1_2026.tex"
+% hoặc chạy xelatex hai đến ba lần cho mục lục và tham chiếu chéo.
+%
+% Bố cục theo "Hình thức, quy cách và cấu trúc quyển TTTN" (mục I):
+%   bìa, bìa đệm, phiếu giao đề cương, mục lục, lời cảm ơn, danh mục ký
+%   hiệu và chữ viết tắt, danh mục bảng, danh mục hình, kế hoạch nhóm
+%   (trang số La Mã); mở đầu, các chương, kết luận, tài liệu tham khảo,
+%   phụ lục (trang số Ả Rập).
+%
+% Quy ước soạn thảo:
+%   - Chương có số: \Chuong{Tên chương}; phần không số: \ChuongKhongSo{Tên}.
+%   - Bảng: tên đặt trên, kẻ khung đầy đủ (xem config/preamble.tex, mục 9).
+%   - Hình: \chenhinh{chuong-x/ten-file.png}{mô tả}, tên đặt dưới hình.
+%   - Cuối mỗi bảng, hình ghi nguồn bằng \nguon{...}.
+%   - Chỗ cần bổ sung: \canbosung{...} (hiện chữ đỏ trong PDF).
+%   - Chữ viết tắt: giải nghĩa trong ngoặc ở lần dùng đầu tiên và thêm vào
+%     front/viet-tat.tex.
+% =====================================================================
+\RequirePackage{fix-cm}  % cho phép font toán co giãn theo cỡ chữ 13
+\documentclass[12pt, a4paper, oneside]{report}
+
+\input{config/preamble}
+\input{config/thong-tin}
+
+\hypersetup{
+  pdftitle={\TenDeTai},
+  pdfsubject={Báo cáo thực tập tốt nghiệp đại học},
+}
+
+\begin{document}
+
+% ---------------- Bìa và phiếu giao đề cương (không đánh số) ----------
+\pagenumbering{Alph}  % số trang ẩn (trang bìa không in số), tránh trùng tên trang trong PDF
+\input{front/bia}
+\input{front/phieu-giao-de-cuong}
+
+% ---------------- Phần đầu (số trang i, ii, iii...) -------------------
+\clearpage
+\pagenumbering{roman}
+\DanhMuc{\tableofcontents}{Mục lục}
+\input{front/loi-cam-on}
+\input{front/viet-tat}
+\DanhMuc{\listoftables}{Danh mục các bảng}
+\DanhMuc{\listoffigures}{Danh mục các hình vẽ}
+\input{front/ke-hoach}
+
+% ---------------- Phần chính (số trang 1, 2, 3...) --------------------
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/mo-dau}
+\input{chapters/chuong-1-gioi-thieu}
+\input{chapters/chuong-2-khao-sat-yeu-cau}
+\input{chapters/chuong-3-co-so-ly-thuyet}
+\input{chapters/chuong-4-thiet-ke}
+\input{chapters/chuong-5-trien-khai-kiem-thu}
+\input{chapters/chuong-6-ket-qua-danh-gia}
+\input{chapters/ket-luan}
+
+% Thứ tự theo mục I của hướng dẫn: tài liệu tham khảo trước phụ lục.
+% Mẫu "Danh mục tài liệu tham khảo" lại ghi xếp sau phụ lục; nếu giảng
+% viên yêu cầu theo mẫu đó thì đổi chỗ hai dòng dưới.
+\input{back/tai-lieu-tham-khao}
+\input{back/phu-luc}
+
+\end{document}

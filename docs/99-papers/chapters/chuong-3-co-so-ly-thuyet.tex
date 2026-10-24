@@ -1,0 +1,121 @@
+% =====================================================================
+% CHƯƠNG III. CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ
+% Nguyên tắc: chương thuần lý thuyết. Mỗi tiểu mục 1-2 đoạn, giải thích
+% khái niệm hoặc công nghệ ở mức tổng quát, cùng lắm một câu nói vì sao
+% hệ thống bán vé cần. Không nhắc mã V/FR/NFR, tên service, luồng, tham
+% số hay quy ước cụ thể của Tickeasy: các nội dung đó thuộc Chương IV.
+% Chỉ trích dẫn cho định nghĩa gốc hoặc chuẩn; không trích lặp một nguồn.
+% Phiên bản trong Bảng 3.1 lấy theo docs/03-architecture/system-architecture.md;
+% apps/mobile/pubspec.yaml khai báo flutter >= 3.47.7, khác 3.38.x: cần thống nhất.
+% =====================================================================
+\Chuong{Cơ sở lý thuyết và công nghệ}
+\label{chap:co-so-ly-thuyet}
+
+\section{Cơ sở lý thuyết}
+\label{sec:ly-thuyet}
+
+\subsection{Kiến trúc microservices và API Gateway}
+\label{subsec:microservices}
+
+Kiến trúc microservices chia một hệ thống thành nhiều service nhỏ theo phạm vi nghiệp vụ. Mỗi service chạy như một tiến trình riêng, có thể triển khai và mở rộng độc lập, và sở hữu dữ liệu của mình; service khác chỉ truy cập dữ liệu đó qua giao diện mà nó cung cấp~\cite{newman2021}. So với kiến trúc nguyên khối (monolith), cách chia này cho phép tăng tài nguyên riêng cho phần chịu tải và giữ sự cố ở một service không lan ra cả hệ thống. Cái giá là các service phải giao tiếp qua mạng, và một nghiệp vụ đi qua nhiều service không còn nằm gọn trong một giao dịch cơ sở dữ liệu. Với hệ thống bán vé, tải dồn gần hết vào chức năng đặt vé lúc mở bán, nên khả năng mở rộng riêng phần này là lý do chính để chọn kiến trúc microservices.
+
+API Gateway là điểm vào duy nhất của hệ thống: client chỉ gọi gateway, gateway định tuyến yêu cầu tới service phù hợp. Đây là nơi xử lý những việc chung của mọi yêu cầu như xác thực, giới hạn tần suất và điều tiết lưu lượng, để các service phía sau không phải lặp lại và không lộ trực tiếp ra ngoài. Việc xác thực thường dựa trên JSON Web Token (JWT), một chuỗi chứa thông tin người dùng kèm chữ ký số~\cite{rfc7519}; gateway chỉ cần kiểm tra chữ ký là biết token hợp lệ, không phải hỏi dịch vụ quản lý tài khoản ở mỗi yêu cầu. Vì mọi yêu cầu đều đi qua gateway, thành phần này chỉ nên chứa logic về lưu lượng và bảo mật, còn quy tắc nghiệp vụ nằm ở các service.
+
+\subsection{Giao tiếp đồng bộ và bất đồng bộ giữa các service}
+\label{subsec:giao-tiep}
+
+Trong giao tiếp đồng bộ, bên gọi gửi yêu cầu và chờ kết quả rồi mới làm tiếp. Kiểu phổ biến nhất là REST (Representational State Transfer): mỗi đối tượng được biểu diễn bằng một địa chỉ và được thao tác bằng các phương thức của HTTP (HyperText Transfer Protocol) như GET, POST, DELETE. Vì trình duyệt và ứng dụng di động đều hỗ trợ sẵn, REST thường dùng cho giao tiếp giữa client và hệ thống. Giữa các service, gRPC là lựa chọn thay thế: hai bên thống nhất trước một hợp đồng viết bằng Protocol Buffers, mã nguồn phía gọi và phía phục vụ được sinh từ hợp đồng đó, dữ liệu được mã hóa nhị phân và truyền trên HTTP/2~\cite{web-grpc}. So với REST, gRPC truyền gọn hơn và chặt chẽ hơn về kiểu dữ liệu, nên sai lệch giữa hai bên lộ ra lúc biên dịch thay vì lúc chạy. Nhược điểm chung của giao tiếp đồng bộ là bên gọi phụ thuộc vào bên được gọi: bên được gọi chậm hay lỗi thì bên gọi cũng chậm hay lỗi theo.
+
+Trong giao tiếp bất đồng bộ, bên phát gửi một thông điệp vào kênh trung gian (message broker) rồi tiếp tục công việc, bên nhận đọc và xử lý khi sẵn sàng. Một thông điệp có thể có nhiều bên nhận, và nếu bên nhận tạm ngừng thì thông điệp vẫn được giữ lại để xử lý sau. Đổi lại, dữ liệu giữa các service chỉ đạt tính nhất quán sau cùng (eventual consistency): trong một khoảng thời gian ngắn, các service có thể chưa khớp nhau. Nguyên tắc chọn thường là dùng giao tiếp đồng bộ khi bước sau cần ngay kết quả của bước trước, và dùng giao tiếp bất đồng bộ khi bước sau chỉ cần biết một việc đã xảy ra. Trong bán vé, các bước sau thanh toán như phát vé và gửi thông báo thuộc loại thứ hai, nên không cần bắt người mua phải chờ.
+
+\subsection{Saga, transactional outbox và xử lý idempotent}
+\label{subsec:saga}
+
+Khi dữ liệu của một nghiệp vụ nằm ở nhiều cơ sở dữ liệu, không thể gói cả nghiệp vụ trong một giao dịch. Cơ chế cam kết hai pha (two-phase commit) giải được bài toán này nhưng giữ khóa trong suốt quá trình và đòi hỏi mọi bên cùng sẵn sàng, nên ít được dùng trong hệ thống chịu tải cao. Saga là cách thay thế: nghiệp vụ được tách thành một chuỗi giao dịch cục bộ, mỗi giao dịch cam kết trong một service rồi phát thông điệp kích hoạt bước sau; khi một bước thất bại, các bước đã cam kết được bù lại bằng giao dịch đền bù (compensating transaction)~\cite{garcia-molina1987, richardson2018}. Đền bù là một thao tác nghiệp vụ mới chứ không phải xóa dấu vết, chẳng hạn tiền đã thu thì chỉ có thể trả lại bằng lệnh hoàn tiền. Saga có thể tổ chức theo kiểu biên đạo (choreography), trong đó mỗi service tự phản ứng với thông điệp, hoặc kiểu điều phối (orchestration), trong đó một thành phần trung tâm quyết định bước tiếp theo.
+
+Mỗi bước của saga vừa ghi dữ liệu vừa phát thông điệp, nhưng cơ sở dữ liệu và message broker không chung một giao dịch: ghi xong mà gửi lỗi thì thông điệp bị mất. Mẫu transactional outbox giải quyết bằng cách ghi thông điệp vào một bảng outbox cùng giao dịch với thay đổi nghiệp vụ, rồi để một tiến trình riêng đọc bảng này và gửi đi (Hình~\ref{fig:outbox}). Cách này không làm mất thông điệp nhưng có thể gửi trùng, nên bên nhận phải xử lý idempotent, tức nhận một thông điệp nhiều lần cũng chỉ tạo ra kết quả như nhận một lần. Các kỹ thuật thường dùng là cập nhật có điều kiện theo trạng thái hiện tại, ghi lại mã của các thông điệp đã xử lý, và gắn cho mỗi thao tác một khóa chống trùng (idempotency key) có ràng buộc duy nhất. Trong bán vé, cổng thanh toán có thể gửi lại cùng một kết quả nhiều lần, và nếu không xử lý idempotent thì một giao dịch có thể được phát vé hai lần.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-3/hinh-3-1-outbox-idempotent.png}{Mẫu transactional outbox ở bên phát và kiểm tra mã thông điệp ở bên nhận (mã Mermaid: diagrams/chuong-3/hinh-3-1-outbox-idempotent.mmd)}
+  \caption{Mẫu transactional outbox và xử lý idempotent ở bên nhận}
+  \label{fig:outbox}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\subsection{Kiểm soát tranh chấp khi giữ chỗ}
+\label{subsec:tranh-chap}
+
+Tranh chấp dữ liệu (race condition) xảy ra khi hai yêu cầu cùng kiểm tra một điều kiện rồi cùng ghi dựa trên kết quả đó: cả hai đều thấy ghế còn trống, cả hai đều giữ được, và ghế bị bán hai lần. Để tránh, bước kiểm tra và bước ghi phải là một thao tác nguyên tử. Cơ sở dữ liệu quan hệ có hai cách: khóa bi quan khóa dòng dữ liệu để các yêu cầu sau phải chờ, còn khóa lạc quan gắn số phiên bản và buộc yêu cầu thử lại khi phát hiện xung đột~\cite{kleppmann2017}. Cả hai đều cho kết quả đúng, nhưng khi rất nhiều yêu cầu cùng nhắm vào một số ít dòng, khóa bi quan khiến yêu cầu xếp hàng dài, còn khóa lạc quan khiến phần lớn yêu cầu thất bại và thử lại. Một cách khác là dùng kho dữ liệu trong bộ nhớ như Redis: Redis xử lý lệnh lần lượt, và một đoạn Lua script được chạy trọn vẹn mà không lệnh nào chen vào giữa. Kết hợp lệnh ``chỉ ghi khi khóa chưa tồn tại'' với thời hạn tự hết, ta có một khóa giữ chỗ tạm thời vừa nguyên tử vừa tự giải phóng khi người dùng bỏ ngang.
+
+Thao tác nguyên tử bảo đảm tính đúng, nhưng không ngăn được lượng yêu cầu vượt quá khả năng xử lý. Hai kỹ thuật thường đi kèm là giới hạn tần suất (rate limiting), tức chặn số yêu cầu của mỗi người dùng trong một khoảng thời gian để hạn chế công cụ tự động, và phòng chờ ảo (virtual waiting room). Phòng chờ ảo xếp người dùng vào hàng theo thứ tự đến, rồi cho vào theo từng đợt với số lượng mà hệ thống xử lý kịp; người đến lượt nhận một thẻ thông hành có thời hạn để vào bước đặt chỗ. Kỹ thuật này biến tình trạng quá tải thành thời gian chờ có thứ tự, thay vì để toàn bộ hệ thống chậm đi đúng lúc mở bán.
+
+\subsection{Mô hình offline-first và đồng bộ dữ liệu}
+\label{subsec:offline}
+
+Mô hình offline-first để ứng dụng thao tác trên dữ liệu lưu sẵn trên thiết bị, còn kết nối mạng chỉ dùng để đồng bộ khi có thể. Mô hình gồm ba phần: tải trước dữ liệu cần thiết khi còn mạng, ghi các thao tác vào hàng đợi cục bộ khi mất mạng, và gửi hàng đợi lên máy chủ khi có mạng trở lại. Mỗi thao tác mang một mã định danh riêng để máy chủ xử lý idempotent khi bị gửi lại. Để kiểm tra dữ liệu mà không cần hỏi máy chủ, dữ liệu phải tự chứng minh được tính hợp lệ, thường bằng HMAC (Hash-based Message Authentication Code): chữ ký tạo từ hàm băm và một khóa bí mật, chỉ bên giữ khóa mới tạo được chữ ký đúng~\cite{rfc2104}. Nếu nội dung được ký kèm số thứ tự của khoảng thời gian hiện tại, mã sẽ tự đổi theo chu kỳ, nên bản chụp lại chỉ dùng được trong thời gian ngắn. Soát vé cần mô hình này vì mạng tại nơi đông người thường không ổn định, trong khi hàng người ở cổng không thể dừng lại.
+
+Khi nhiều thiết bị cùng làm việc không có mạng, các bản sao dữ liệu có thể mâu thuẫn nhau và tạo ra xung đột lúc đồng bộ. Cách giải quyết thường gặp là giữ bản ghi sau cùng, gộp các thay đổi, hoặc chọn theo một quy tắc của nghiệp vụ. Với soát vé, quy tắc tự nhiên là lượt quét sớm nhất được công nhận, vì người qua cổng trước là người đã dùng vé. Quy tắc dựa trên thời gian chỉ đúng khi các thiết bị so trên cùng một mốc, nên thời điểm ghi nhận thường được hiệu chỉnh theo độ lệch giữa đồng hồ thiết bị và đồng hồ máy chủ. Đánh đổi của mô hình là xung đột chỉ được phát hiện sau khi đồng bộ, không ngăn được ngay tại thời điểm xảy ra.
+
+\section{Công nghệ}
+\label{sec:cong-nghe}
+
+Bảng~\ref{tab:cong-nghe} tổng hợp các công nghệ được sử dụng; các mục sau giới thiệu đặc điểm chính và lý do chúng phù hợp với bài toán.
+
+\begin{longtable}{|P{2.6cm}|P{3.0cm}|P{3.1cm}|Y{4}{8.7cm}|}
+  \caption{Công nghệ sử dụng trong hệ thống}
+  \label{tab:cong-nghe} \\
+  \hline
+  \thead{Nhóm} & \thead{Công nghệ} & \thead{Phiên bản} & \thead{Vai trò} \\
+  \hline
+  \endfirsthead
+  \multicolumn{4}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo Bảng~\ref{tab:cong-nghe})} \\
+  \hline
+  \thead{Nhóm} & \thead{Công nghệ} & \thead{Phiên bản} & \thead{Vai trò} \\
+  \hline
+  \endhead
+  Giao diện web   & Next.js & 16.x & Ứng dụng web \\ \hline
+  Di động         & Flutter & 3.38.x & Ứng dụng di động soát vé \\ \hline
+  Backend         & Spring Boot, Java & 3.5.x, Java 21 & Nền tảng xây dựng các service \\ \hline
+  Backend         & Spring gRPC & 0.12.x & Giao tiếp đồng bộ giữa các service \\ \hline
+  Cơ sở dữ liệu   & PostgreSQL & 17.x & Dữ liệu giao dịch \\ \hline
+  Cơ sở dữ liệu   & MongoDB & 8.0.x & Dữ liệu dạng tài liệu \\ \hline
+  Cơ sở dữ liệu   & SQLite (sqflite) & 2.4.x & Lưu trữ cục bộ trên thiết bị di động \\ \hline
+  Bộ nhớ đệm      & Redis & 7.4.x & Bộ nhớ đệm và thao tác nguyên tử trên bộ nhớ \\ \hline
+  Hàng đợi sự kiện & Kafka (KRaft) & 3.9.x & Giao tiếp bất đồng bộ giữa các service \\ \hline
+  Tìm kiếm        & Elasticsearch & 8.18.x & Tìm kiếm toàn văn \\ \hline
+  Lưu trữ tệp     & MinIO & RELEASE.2025-09-07 & Lưu trữ đối tượng (ảnh, tài liệu) \\ \hline
+  Giám sát        & SigNoz, OpenTelemetry Java agent & agent 2.x & Thu thập và hiển thị traces, metrics, logs \\ \hline
+\end{longtable}
+\nguon{Tài liệu kiến trúc hệ thống của nhóm}
+
+\subsection{Next.js và Flutter}
+\label{subsec:nextjs-flutter}
+
+Next.js là framework xây dựng trên thư viện React. Trong cùng một ứng dụng, mỗi phần của trang có thể được dựng sẵn trên máy chủ (Server Components) hoặc chạy trên trình duyệt; phần dựng trên máy chủ giúp trình duyệt nhận ngay nội dung hoàn chỉnh, phần chạy trên trình duyệt phục vụ các thao tác cần tương tác liên tục. Next.js phù hợp với một ứng dụng web vừa có các trang công khai được đọc nhiều, vừa có các trang quản trị nhiều biểu mẫu và bảng số liệu.
+
+Flutter là bộ công cụ giao diện của Google, viết bằng ngôn ngữ Dart. Từ một mã nguồn, Flutter dựng được ứng dụng cho cả Android và iOS; giao diện do chính Flutter vẽ nên hiển thị giống nhau trên hai nền tảng. Hệ sinh thái thư viện của Flutter hỗ trợ sẵn camera, âm thanh, rung và cơ sở dữ liệu cục bộ có mã hóa, đúng những gì một ứng dụng quét mã làm việc được khi mất mạng cần.
+
+\subsection{Spring Boot, Java 21 và gRPC}
+\label{subsec:spring}
+
+Spring Boot là framework xây dựng ứng dụng Java, tự cấu hình phần lớn thành phần dựa trên thư viện có trong dự án và kèm sẵn máy chủ web, nên mỗi service có thể chạy độc lập như một tiến trình. Spring Boot có sẵn mô-đun kết nối với các cơ sở dữ liệu và hệ thống truyền thông điệp phổ biến, và khi mọi service dùng chung một nền tảng thì cấu trúc mã, cách xử lý lỗi và cách ghi log dễ thống nhất. Java 21 là phiên bản Java được hỗ trợ dài hạn. Spring gRPC tích hợp gRPC vào cơ chế cấu hình của Spring Boot, giúp khai báo phía phục vụ và phía gọi gRPC theo cùng cách với các thành phần khác của Spring.
+
+\subsection{Các hệ lưu trữ dữ liệu}
+\label{subsec:luu-tru}
+
+Mỗi loại dữ liệu có cách truy cập riêng, nên hệ thống dùng nhiều hệ lưu trữ thay vì một. PostgreSQL là cơ sở dữ liệu quan hệ, hỗ trợ giao dịch, ràng buộc duy nhất và khóa dòng, phù hợp với dữ liệu giao dịch như đơn hàng và thanh toán. MongoDB lưu dữ liệu dưới dạng tài liệu (document) có thể lồng nhiều cấp, nên một đối tượng có cấu trúc phức tạp được lưu và đọc ra trong một lần truy vấn thay vì ghép từ nhiều bảng. Elasticsearch xây dựng chỉ mục ngược (inverted index), tức bảng ánh xạ từng từ tới các tài liệu chứa từ đó, nên tìm được theo từ khóa trên nhiều trường và sắp xếp kết quả theo mức độ liên quan.
+
+Ba hệ còn lại phục vụ các nhu cầu đặc thù. Redis là kho dữ liệu trong bộ nhớ, có độ trễ thấp, hỗ trợ thao tác nguyên tử, thời hạn tự hết cho từng khóa và các cấu trúc như tập có thứ tự, phù hợp với dữ liệu tạm thời cần truy cập nhanh. MinIO là hệ lưu trữ đối tượng (object storage) có thể tự cài đặt, dùng cho các tệp dung lượng lớn như ảnh và tài liệu mà cơ sở dữ liệu không nên chứa. SQLite là cơ sở dữ liệu nhúng, chạy ngay trong ứng dụng và không cần máy chủ, phù hợp để lưu dữ liệu trên thiết bị di động.
+
+\subsection{Kafka}
+\label{subsec:kafka}
+
+Apache Kafka là nền tảng truyền thông điệp phân tán, lưu thông điệp theo chủ đề (topic). Mỗi topic chia thành nhiều phân vùng (partition), trong một phân vùng các thông điệp giữ đúng thứ tự ghi, và các thông điệp cùng khóa luôn vào cùng một phân vùng. Khác với hàng đợi thông thường, thông điệp không bị xóa sau khi đọc mà được giữ trong một khoảng thời gian cấu hình; mỗi nhóm bên nhận (consumer group) tự ghi nhớ vị trí đã đọc, nên nhiều service cùng nhận một thông điệp mà không ảnh hưởng nhau và service tạm ngừng có thể đọc tiếp từ chỗ dừng. Các tính chất này đáp ứng đúng nhu cầu của giao tiếp bất đồng bộ và saga ở mục~\ref{subsec:saga}. Từ các phiên bản gần đây, Kafka chạy được ở chế độ KRaft, tự quản lý thông tin cụm mà không cần thêm ZooKeeper.
+
+\subsection{SigNoz và OpenTelemetry}
+\label{subsec:signoz}
+
+Trong kiến trúc microservices, một yêu cầu đi qua nhiều service, nên cần ba loại dữ liệu giám sát bổ sung cho nhau: trace ghi lại đường đi và thời gian của yêu cầu qua từng service, metrics là các chỉ số đo theo thời gian như số yêu cầu mỗi giây hay độ trễ, còn logs là các dòng sự kiện chi tiết do ứng dụng ghi ra. OpenTelemetry là bộ tiêu chuẩn mở để thu thập cả ba loại dữ liệu này, với giao thức truyền chung là OTLP (OpenTelemetry Protocol)~\cite{web-otel}. Với ứng dụng Java, OpenTelemetry Java agent được gắn vào lúc khởi động và tự ghi nhận các yêu cầu HTTP, lời gọi giữa service, truy vấn cơ sở dữ liệu mà không phải sửa mã.
+
+SigNoz là nền tảng giám sát mã nguồn mở, nhận dữ liệu qua OTLP, lưu trên ClickHouse và hiển thị cả trace, metrics, logs trên một giao diện. Vì ba loại dữ liệu nằm cùng một nơi, từ một dòng log có thể mở ngay trace của yêu cầu tương ứng qua mã trace. So với việc dùng một bộ công cụ cho log và một bộ khác cho metrics, SigNoz cần ít thành phần phải vận hành hơn; đổi lại, ClickHouse tốn nhiều bộ nhớ và ổ đĩa. SigNoz cũng hỗ trợ quy tắc cảnh báo theo ngưỡng chỉ số, dùng được để phát hiện quá tải.

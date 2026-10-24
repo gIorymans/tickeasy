@@ -1,0 +1,107 @@
+---
+config:
+  layout: dagre
+  theme: neutral
+  look: classic
+  flowchart:
+    curve: basis
+    nodeSpacing: 30
+    rankSpacing: 60
+    diagramPadding: 10
+    wrappingWidth: 160
+---
+flowchart LR
+    %% Hình 4.1. Kiến trúc tổng thể của hệ thống Tickeasy (Chương IV, mục 4.1.1)
+    %% Xuất ảnh PNG từ mã này (Mermaid Live Editor hoặc mermaid-cli), rồi lưu tại:
+    %%   docs/99-papers/figures/chuong-4/hinh-4-1-kien-truc-tong-the.png
+    %% Nguồn nội dung: docs/03-architecture/system-architecture.md (mục 2, 3).
+    subgraph Client["Client"]
+        direction TB
+        Web("Web App<br/>Next.js")
+        Scanner("Scanner App<br/>Flutter")
+        Sqlite[("SQLite<br/>mã hóa")]
+    end
+
+    subgraph Bien["Lớp biên"]
+        GW("API Gateway<br/>JWT, giới hạn tần suất,<br/>phòng chờ ảo")
+    end
+
+    subgraph DV["Service nghiệp vụ"]
+        direction TB
+        ID("Identity")
+        CT("Catalog")
+        BK("Booking")
+        PM("Payment")
+        TK("Ticketing")
+        AN("Analytics")
+        NT("Notification")
+    end
+
+    Kafka[("Kafka<br/>sự kiện nghiệp vụ, saga")]
+
+    subgraph DL["Lưu trữ"]
+        direction TB
+        Redis[("Redis")]
+        Pg[("PostgreSQL<br/>mỗi service một database")]
+        Mongo[("MongoDB")]
+        ES[("Elasticsearch")]
+        Minio[("MinIO")]
+    end
+
+    subgraph Ngoai["Hệ thống bên ngoài"]
+        direction TB
+        MoMo("MoMo")
+        Mail("Mail, SMS")
+    end
+
+    Signoz("SigNoz<br/>traces, metrics, logs")
+
+    Web -->|REST| GW
+    Scanner -->|REST| GW
+    Scanner --- Sqlite
+    GW -->|Định tuyến| DV
+    GW -->|Phòng chờ, rate limit| Redis
+
+    BK -->|gRPC| CT
+    BK -->|gRPC| PM
+    TK -->|gRPC| ID
+
+    DV <-.->|Phát và nhận sự kiện| Kafka
+
+    ID --> Pg
+    ID -->|Giấy tờ mã hóa| Minio
+    CT -->|Dữ liệu sự kiện| Mongo
+    CT -->|Chỉ mục tìm kiếm| ES
+    CT -->|Ảnh sự kiện| Minio
+    CT -->|Cache đường đọc| Redis
+    BK -->|Giữ chỗ, tồn kho| Redis
+    BK --> Pg
+    PM --> Pg
+    TK --> Pg
+    TK -->|Bộ đếm check-in| Redis
+    AN --> Pg
+    NT --> Pg
+
+    PM -->|Tạo thanh toán, hoàn tiền| MoMo
+    MoMo -.->|IPN kết quả| GW
+    NT -->|Email, SMS| Mail
+
+    DV -.->|OTLP| Signoz
+    GW -.->|OTLP| Signoz
+    Signoz -.->|Webhook bật phòng chờ| GW
+
+    classDef client fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#01579b;
+    classDef gateway fill:#fff3e0,stroke:#fb8c00,stroke-width:1.5px,color:#e65100;
+    classDef service fill:#e8f5e9,stroke:#43a047,stroke-width:1.5px,color:#1b5e20;
+    classDef data fill:#f3e5f5,stroke:#8e24aa,stroke-width:1.5px,color:#4a148c;
+    classDef bus fill:#fff8e1,stroke:#f9a825,stroke-width:1.5px,color:#5d4037;
+    classDef external fill:#eceff1,stroke:#607d8b,stroke-width:1.5px,color:#263238;
+    classDef group fill:#fafafa,stroke:#bdbdbd,stroke-width:1px,color:#424242;
+
+    class Web,Scanner client;
+    class GW gateway;
+    class ID,CT,BK,PM,TK,AN,NT service;
+    class Redis,Pg,Mongo,ES,Minio,Sqlite data;
+    class Kafka bus;
+    class MoMo,Mail,Signoz external;
+    class Client,Bien,DV,DL,Ngoai group;
