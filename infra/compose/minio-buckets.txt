@@ -1,1 +1,5 @@
 # One bucket name per line.
+tickeasy-identity-private
+tickeasy-catalog-assets
+tickeasy-analytics-private
+tickeasy-ticketing-exports

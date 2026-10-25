@@ -7,6 +7,7 @@ public enum ErrorCode {
   VALIDATION_ERROR("ERR_VALIDATION", 400, "Validation error"),
   BUSINESS_ERROR("ERR_BUSINESS", 400, "Business error"),
   INTERNAL_ERROR("ERR_INTERNAL", 500, "Internal server error"),
+  STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
 
   // Validation Error Codes

@@ -50,6 +50,7 @@
 
         <!-- Database & messaging drivers -->
         <mongodb-driver.version>5.4.0</mongodb-driver.version>
+        <minio.version>9.0.3</minio.version>
 
         <!-- gRPC -->
         <grpc.version>1.72.0</grpc.version>
@@ -153,6 +154,18 @@
                 <groupId>com.tickeasy</groupId>
                 <artifactId>common-observability</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tickeasy</groupId>
+                <artifactId>common-storage</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- ── Object storage ── -->
+            <dependency>
+                <groupId>io.minio</groupId>
+                <artifactId>minio</artifactId>
+                <version>${minio.version}</version>
             </dependency>
 
             <!-- ── JJWT ── -->
