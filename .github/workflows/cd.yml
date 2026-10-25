@@ -1,100 +1,140 @@
 name: CD
 
 on:
-  # Tạm tắt tự deploy khi chưa có hạ tầng; chạy tay qua nút "Run workflow"
+  # Deliberately manual until application deployment is implemented.
   workflow_dispatch:
+    inputs:
+      base_sha:
+        description: "Optional base commit used to calculate affected components"
+        required: false
+        type: string
+
+concurrency:
+  group: cd-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
-  # IMAGE_PREFIX tự động lấy theo dạng: ghcr.io/username/repo
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
 
+permissions:
+  contents: read
+  actions: read
+  packages: write
+
 jobs:
-  build-and-push-images:
+  detect-and-gate:
+    name: Detect images and verify CI
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
-    strategy:
-      matrix:
-        include:
-          - image: api-gateway
-            dockerfile: services/api-gateway/Dockerfile
-            context: .
-          - image: identity-service
-            dockerfile: services/identity/Dockerfile
-            context: .
-          - image: catalog-service
-            dockerfile: services/catalog/Dockerfile
-            context: .
-          - image: booking-service
-            dockerfile: services/booking/Dockerfile
-            context: .
-          - image: payment-service
-            dockerfile: services/payment/Dockerfile
-            context: .
-          - image: ticketing-service
-            dockerfile: services/ticketing/Dockerfile
-            context: .
-          - image: analytics-service
-            dockerfile: services/analytics/Dockerfile
-            context: .
-          - image: notification-service
-            dockerfile: services/notification/Dockerfile
-            context: .
-          - image: frontend
-            dockerfile: apps/web/Dockerfile
-            context: ./apps/web
-
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      backend_changed: ${{ steps.detect.outputs.backend_changed }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      any_changed: ${{ steps.detect.outputs.any_changed }}
     steps:
-      - name: Checkout repository
+      - name: Checkout selected commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test detector
+        run: python -m unittest discover -s .github/scripts -p "test_*.py"
+
+      - name: Validate Maven graph
+        run: python .github/scripts/detect-affected.py --self-check
+
+      - name: Detect affected components
+        id: detect
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA=$(git rev-parse "$GITHUB_SHA^")
+          fi
+          echo "Comparing $BASE_SHA..$GITHUB_SHA"
+          python .github/scripts/detect-affected.py --base "$BASE_SHA" --head "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT"
+
+      - name: Verify CI passed for selected commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status completed --limit 1 --json conclusion --jq '.[0].conclusion // empty')
+          if [ "$conclusion" != "success" ]; then
+            echo "CI for $GITHUB_SHA has not passed (conclusion: ${conclusion:-not found})."
+            exit 1
+          fi
+          echo "CI passed for $GITHUB_SHA."
+
+  backend:
+    name: Build / ${{ matrix.image }}
+    needs: detect-and-gate
+    if: needs.detect-and-gate.outputs.backend_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-and-gate.outputs.backend) }}
+    steps:
+      - name: Checkout selected commit
         uses: actions/checkout@v4
 
-      - name: Log in to the Container registry
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ github.token }}
 
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=short
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-  deploy:
-    needs: build-and-push-images
+  frontend:
+    name: Build / frontend
+    needs: detect-and-gate
+    if: needs.detect-and-gate.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Checkout selected commit
+        uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          script: |
-            # Di chuyển tới thư mục chứa file docker-compose.prod.yml trên Server của bạn
-            cd /path/to/tickeasy/deployment
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
-            # Đăng nhập GHCR trên server (để có quyền pull private image nếu repo của bạn private)
-            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            # Kéo image mới nhất về (có chứa tag latest)
-            docker compose pull
-
-            # Khởi động lại hệ thống ở chế độ background
-            docker compose up -d
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          file: apps/web/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/frontend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend

@@ -285,6 +285,8 @@ def detect_affected(
             "module": service_modules[service].path,
             "artifact": service_modules[service].artifact,
             "image": service_modules[service].artifact,
+            "dockerfile": f"services/{service}/Dockerfile",
+            "context": ".",
         }
         for service in sorted(affected_services)
     ]
