@@ -287,8 +287,8 @@
 <table>
 <tr>
 <th width="33%">Đạt: Identity</th>
-<th width="33%">Nguyên: Catalog</th>
-<th width="33%">Sang: Booking, Payment, Ticketing</th>
+<th width="33%">Sang: Catalog</th>
+<th width="33%">Nguyên: Booking, Payment, Ticketing</th>
 </tr>
 <tr>
 <td valign="top">
@@ -551,8 +551,8 @@
 <table>
 <tr>
 <th width="33%">Nguyên: Identity, Notification</th>
-<th width="33%">Sang: Catalog, Analytics BTC</th>
-<th width="33%">Đạt: Ticketing, Booking, Analytics</th>
+<th width="33%">Đạt: Catalog, Analytics BTC</th>
+<th width="33%">Sang: Ticketing, Booking, Analytics</th>
 </tr>
 <tr>
 <td valign="top">
