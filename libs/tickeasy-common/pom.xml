@@ -26,6 +26,7 @@
         <module>common-grpc</module>
         <module>common-observability</module>
         <module>common-redis</module>
+        <module>common-storage</module>
     </modules>
 
 

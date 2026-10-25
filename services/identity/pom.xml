@@ -36,6 +36,10 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-observability</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-storage</artifactId>
+        </dependency>
 
         <!-- Security & JWT -->
         <dependency>
