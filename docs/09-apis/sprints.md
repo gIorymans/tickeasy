@@ -1,0 +1,792 @@
+# Kế hoạch sprint triển khai API
+
+> Kế hoạch triển khai API, tích hợp UI và kiểm thử trong 3 sprint cho 3 người. Phạm vi công việc giữ nguyên theo [sprint-plan.md](sprint-plan.md), API lấy từ [apis.md](apis.md), báo cáo kiểm thử theo [report-template.md](../04-testing/reports/report-template.md).
+
+---
+
+## Sprint 1: Nền tảng, tổ chức, sự kiện
+
+<table>
+<tr>
+<th width="33%">Sang: Identity</th>
+<th width="33%">Nguyên: Catalog</th>
+<th width="33%">Đạt: Gateway, Booking, Payment</th>
+</tr>
+<tr>
+<td valign="top">
+
+**0. Phạm vi:** Xác thực, tài khoản và hồ sơ tổ chức
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (2)</summary>
+
+- [ ] Chốt schema event Kafka theo envelope chuẩn và proto trong `libs/tickeasy-contracts`
+- [ ] Migration database `identity`
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (43)</summary>
+
+- [ ] POST api/v1/registrations
+- [ ] POST api/v1/email-verifications
+- [ ] POST api/v1/email-verifications/confirm
+- [ ] **POST api/v1/sessions** (!Important: rate limit, Redis)
+- [ ] POST api/v1/sessions/current/refresh
+- [ ] DELETE api/v1/sessions/current
+- [ ] GET api/v1/oauth/google/authorization
+- [ ] GET api/v1/oauth/google/callback
+- [ ] POST api/v1/password-resets
+- [ ] POST api/v1/password-resets/confirm
+- [ ] GET api/v1/accounts/me
+- [ ] PATCH api/v1/accounts/me
+- [ ] **DELETE api/v1/accounts/me** (!Important: transaction, outbox, Kafka)
+- [ ] GET api/v1/accounts/me/profile
+- [ ] PATCH api/v1/accounts/me/profile
+- [ ] PUT api/v1/accounts/me/avatar
+- [ ] DELETE api/v1/accounts/me/avatar
+- [ ] PUT api/v1/accounts/me/password
+- [ ] POST api/v1/accounts/me/phone/verification
+- [ ] POST api/v1/accounts/me/phone/verification/confirm
+- [ ] POST api/v1/accounts/me/verifications
+- [ ] POST api/v1/accounts/me/verifications/{verificationId}/confirmation
+- [ ] GET api/v1/accounts/me/deletion-eligibility
+- [ ] GET api/v1/cities
+- [ ] GET api/v1/banks
+- [ ] GET api/v1/organizer-contracts/current
+- [ ] POST api/v1/organizer-applications
+- [ ] GET api/v1/organizer-applications/current
+- [ ] PUT api/v1/organizer-applications/current
+- [ ] POST api/v1/organizer-applications/current/submit
+- [ ] POST api/v1/organizer-applications/documents
+- [ ] GET api/v1/memberships/current
+- [ ] DELETE api/v1/memberships/current
+- [ ] GET api/v1/organizations/current
+- [ ] PATCH api/v1/organizations/current
+- [ ] GET api/v1/organizations/current/legal-profile
+- [ ] GET api/v1/organizations/current/documents/{documentId}
+- [ ] GET api/v1/organizations/current/change-requests
+- [ ] POST api/v1/organizations/current/change-requests
+- [ ] POST api/v1/organizations/current/representative-transfers
+- [ ] POST api/v1/organizations/current/representative-transfers/{transferId}/acceptance
+- [ ] GET api/v1/organizations/current/closure-eligibility
+- [ ] POST api/v1/organizations/current/closure-requests
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Đăng nhập: đếm lần sai, chặn theo rate limit, mở lại khi hết thời gian chặn
+- [ ] Refresh token: cấp token mới, từ chối token cũ hoặc đã thu hồi
+- [ ] Điều kiện xóa tài khoản: còn vé hợp lệ chưa diễn ra, còn hoàn tiền đang xử lý, đang là người đại diện
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Đăng nhập qua Gateway, gọi API cần quyền, refresh, đăng xuất rồi dùng lại token cũ bị chặn
+- [ ] `POST sessions` vượt rate limit trên Redis thật trả lỗi đúng format
+- [ ] `DELETE accounts/me`: trạng thái tài khoản và outbox ghi cùng transaction, lỗi giữa chừng thì rollback cả hai
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s1-identity.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Tạo sự kiện và khám phá sự kiện
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (3)</summary>
+
+- [ ] Thêm dependency và kết nối Elasticsearch
+- [ ] Đồng bộ sự kiện MongoDB sang Elasticsearch
+- [ ] Seed phí mặc định
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (37)</summary>
+
+- [ ] GET api/v1/categories
+- [ ] GET api/v1/organizations/current/seat-maps
+- [ ] POST api/v1/organizations/current/seat-maps
+- [ ] GET api/v1/organizations/current/seat-maps/{seatMapId}
+- [ ] PUT api/v1/organizations/current/seat-maps/{seatMapId}
+- [ ] DELETE api/v1/organizations/current/seat-maps/{seatMapId}
+- [ ] POST api/v1/organizations/current/seat-maps/{seatMapId}/duplicates
+- [ ] GET api/v1/organizations/current/events
+- [ ] POST api/v1/organizations/current/events
+- [ ] GET api/v1/organizations/current/events/{eventId}
+- [ ] PATCH api/v1/organizations/current/events/{eventId}
+- [ ] DELETE api/v1/organizations/current/events/{eventId}
+- [ ] PUT api/v1/organizations/current/events/{eventId}/banner
+- [ ] GET api/v1/organizations/current/events/{eventId}/sessions
+- [ ] POST api/v1/organizations/current/events/{eventId}/sessions
+- [ ] PATCH api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
+- [ ] PUT api/v1/organizations/current/events/{eventId}/seat-map
+- [ ] GET api/v1/organizations/current/events/{eventId}/ticket-types
+- [ ] POST api/v1/organizations/current/events/{eventId}/ticket-types
+- [ ] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
+- [ ] POST api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers
+- [ ] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
+- [ ] GET api/v1/organizations/current/events/{eventId}/group-discounts
+- [ ] POST api/v1/organizations/current/events/{eventId}/group-discounts
+- [ ] PATCH api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
+- [ ] GET api/v1/organizations/current/events/{eventId}/sales-policy
+- [ ] PUT api/v1/organizations/current/events/{eventId}/sales-policy
+- [ ] GET api/v1/organizations/current/events/{eventId}/refund-policy
+- [ ] PUT api/v1/organizations/current/events/{eventId}/refund-policy
+- [ ] GET api/v1/organizations/current/events/{eventId}/fee-preview
+- [ ] **GET api/v1/events** (!Important: tải cao, Elasticsearch, Redis cache)
+- [ ] **GET api/v1/events/suggestions** (!Important: tải cao, Elasticsearch)
+- [ ] **GET api/v1/events/{slug}** (!Important: tải cao, Redis cache)
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] `fee-preview`: phí nền tảng, phí cổng thanh toán, số tiền BTC nhận, giá trị biên
+- [ ] Giá ưu đãi và giảm nhóm: chọn đúng mức giá theo thời điểm và số lượng, từ chối khoảng thời gian chồng nhau
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Tạo, sửa sự kiện trên MongoDB rồi tìm thấy qua `GET events` theo từ khóa, thành phố, ngày, danh mục
+- [ ] `GET events/{slug}`: lần sau đọc từ Redis, sửa sự kiện thì cache bị xóa
+
+</details>
+
+<details>
+<summary>Load test</summary>
+
+- [ ] `GET events`, `events/suggestions`, `events/{slug}` với dữ liệu seed, mục tiêu NFR01: p95 < 200ms ở 1000 RPS
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s1-catalog.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Gateway, phòng chờ ảo và mã giảm giá
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (5)</summary>
+
+- [ ] Thư viện outbox và idempotency trong `libs/tickeasy-common`
+- [ ] Gateway: định tuyến cho các service, rate limit
+- [ ] Booking: migration, tồn kho trên Redis
+- [ ] Spike MoMo sandbox
+- [ ] Chốt schema event `ORDER_*`, `PAYMENT_*`
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (19)</summary>
+
+- [ ] **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
+- [ ] **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
+- [ ] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
+- [ ] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
+- [ ] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
+- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers
+- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers
+- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [ ] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
+- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
+- [ ] GET api/v1/admin/vouchers
+- [ ] POST api/v1/admin/vouchers
+- [ ] GET api/v1/admin/vouchers/{voucherId}
+- [ ] PATCH api/v1/admin/vouchers/{voucherId}
+- [ ] POST api/v1/admin/vouchers/{voucherId}/pause
+- [ ] POST api/v1/admin/vouchers/{voucherId}/activate
+- [ ] GET api/v1/admin/vouchers/{voucherId}/usages
+- [ ] GET api/v1/payment-methods
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Phòng chờ: xếp hàng, cấp `passId` theo đợt, hết TTL, đóng hàng khi tồn kho về 0, chế độ xả dần, lệnh thủ công ghi đè chế độ tự động
+- [ ] Quy tắc voucher: thời gian hiệu lực, giới hạn lượt, tạm dừng và kích hoạt, ngân sách sàn tài trợ
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Gateway: thiếu hoặc sai JWT bị chặn, định tuyến đúng service, vượt rate limit trả lỗi đúng format
+- [ ] Phòng chờ trên Redis thật: vào hàng, SSE nhận vị trí, `ADMITTED` kèm `passId`, `SOLD_OUT`; `trigger` sai secret bị từ chối
+- [ ] Voucher của BTC và sàn qua Gateway: tạo, sửa, tạm dừng, kích hoạt, xem lượt dùng
+
+</details>
+
+<details>
+<summary>Load test</summary>
+
+- [ ] `POST waiting-room-entries` và SSE `waiting-room-entries/{entryId}/events` khi đông người vào cùng lúc: p95, tỷ lệ lỗi, số kết nối SSE giữ được; ngưỡng tham chiếu NFR02 và mục 2.1 [ticket-reservation-flow.md](../03-architecture/ticket-reservation-flow.md)
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s1-gateway-booking.md`
+
+</td>
+</tr>
+</table>
+
+**1.1. Cuối sprint**
+- Cả nhóm demo luồng đăng nhập, tạo sự kiện nháp, tìm sự kiện, vào phòng chờ, rồi retro.
+
+---
+
+## Sprint 2: Duyệt và luồng mua vé lõi
+
+<table>
+<tr>
+<th width="33%">Đạt: Identity</th>
+<th width="33%">Nguyên: Catalog</th>
+<th width="33%">Sang: Booking, Payment, Ticketing</th>
+</tr>
+<tr>
+<td valign="top">
+
+**0. Phạm vi:** Nhân sự tổ chức, khung admin và duyệt hồ sơ ban tổ chức
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (3)</summary>
+
+- [ ] Review contract Kafka cùng cả nhóm
+- [ ] Notification: consumer `ORDER_*`, `PAYMENT_*`
+- [ ] Mẫu email xác nhận đơn và vé
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (30)</summary>
+
+- [ ] GET api/v1/organizations/current/members
+- [ ] PATCH api/v1/organizations/current/members/{memberId}
+- [ ] DELETE api/v1/organizations/current/members/{memberId}
+- [ ] GET api/v1/organizations/current/invitations
+- [ ] POST api/v1/organizations/current/invitations
+- [ ] POST api/v1/organizations/current/invitations/{invitationId}/resend
+- [ ] DELETE api/v1/organizations/current/invitations/{invitationId}
+- [ ] POST api/v1/organizations/current/invitations/revocations
+- [ ] GET api/v1/invitations/{invitationToken}
+- [ ] POST api/v1/invitations/{invitationToken}/acceptance
+- [ ] POST api/v1/invitations/{invitationToken}/rejection
+- [ ] GET api/v1/platform-staff/me
+- [ ] GET api/v1/admin/queue-counts
+- [ ] GET api/v1/admin/search
+- [ ] GET api/v1/admin/audit-logs
+- [ ] POST api/v1/admin/document-views
+- [ ] GET api/v1/admin/organizer-applications
+- [ ] GET api/v1/admin/organizer-applications/{applicationId}
+- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
+- [ ] POST api/v1/admin/organizer-applications/{applicationId}/release
+- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
+- [ ] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
+- [ ] POST api/v1/admin/organizer-applications/{applicationId}/rejections
+- [ ] GET api/v1/admin/organization-change-requests
+- [ ] GET api/v1/admin/organization-change-requests/{changeRequestId}
+- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
+- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/release
+- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
+- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
+- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Ma trận phân quyền theo vai trò trong tổ chức và vai trò nhân sự nền tảng (NFR06)
+- [ ] Lời mời: hết hạn, đã thu hồi, người được mời đang thuộc tổ chức khác
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] `claim` hồ sơ BTC và thay đổi pháp lý: hai admin claim cùng lúc, chỉ một người thành công
+- [ ] `approve` hồ sơ BTC và thay đổi pháp lý: trạng thái và outbox cùng transaction, event lên Kafka đúng schema
+- [ ] Phân quyền Gateway và Identity: mỗi vai trò chỉ gọi được API của mình
+- [ ] Notification nhận trùng `event_id` của `ORDER_*`, `PAYMENT_*` chỉ gửi một email
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s2-identity.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Gửi duyệt, duyệt sự kiện, tạm dừng bán và cấu hình phí
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (2)</summary>
+
+- [ ] Phát `EVENT_APPROVED` qua outbox ngay đầu sprint
+- [ ] Đồng bộ Elasticsearch sau khi sự kiện được duyệt
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (30)</summary>
+
+- [ ] GET api/v1/organizations/current/events/{eventId}/review
+- [ ] POST api/v1/organizations/current/events/{eventId}/submissions
+- [ ] GET api/v1/organizations/current/events/{eventId}/change-requests
+- [ ] POST api/v1/organizations/current/events/{eventId}/change-requests
+- [ ] **POST api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
+- [ ] **DELETE api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
+- [ ] GET api/v1/admin/event-submissions
+- [ ] GET api/v1/admin/event-submissions/{submissionId}
+- [ ] **POST api/v1/admin/event-submissions/{submissionId}/claim** (!Important: optimistic lock, concurrency)
+- [ ] POST api/v1/admin/event-submissions/{submissionId}/release
+- [ ] **POST api/v1/admin/event-submissions/{submissionId}/approve** (!Important: transaction, outbox, Kafka)
+- [ ] POST api/v1/admin/event-submissions/{submissionId}/rejections
+- [ ] GET api/v1/admin/event-change-requests
+- [ ] GET api/v1/admin/event-change-requests/{changeRequestId}
+- [ ] **POST api/v1/admin/event-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
+- [ ] POST api/v1/admin/event-change-requests/{changeRequestId}/release
+- [ ] **POST api/v1/admin/event-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
+- [ ] POST api/v1/admin/event-change-requests/{changeRequestId}/rejections
+- [ ] GET api/v1/admin/events/{eventId}
+- [ ] POST api/v1/admin/events/{eventId}/content-removals
+- [ ] GET api/v1/admin/fee-rates
+- [ ] PUT api/v1/admin/fee-rates/default
+- [ ] PUT api/v1/admin/fee-rates/organizations/{organizationId}
+- [ ] DELETE api/v1/admin/fee-rates/organizations/{organizationId}
+- [ ] PUT api/v1/admin/fee-rates/events/{eventId}
+- [ ] DELETE api/v1/admin/fee-rates/events/{eventId}
+- [ ] GET api/v1/admin/fee-rates/history
+- [ ] GET api/v1/admin/system-parameters
+- [ ] PATCH api/v1/admin/system-parameters
+- [ ] GET api/v1/admin/system-parameters/history
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Điều kiện gửi duyệt: thiếu suất diễn, hạng vé hoặc chính sách thì từ chối; phân loại thay đổi nào phải duyệt lại
+- [ ] Chọn tỷ lệ phí theo thứ tự sự kiện, tổ chức, mặc định và chốt tỷ lệ khi duyệt
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] `claim` sự kiện mới và thay đổi quan trọng: hai admin claim cùng lúc, chỉ một người thành công
+- [ ] `approve` sự kiện: trạng thái và outbox cùng transaction, `EVENT_APPROVED` lên Kafka, Elasticsearch có sự kiện
+- [ ] `sales-pause` bật và tắt: cờ Redis và event qua outbox khớp với trạng thái sự kiện
+
+</details>
+
+<details>
+<summary>Load test</summary>
+
+- [ ] Chạy lại load test `GET events` theo NFR01 với sự kiện đi qua luồng duyệt thật, so sánh với sprint 1
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s2-catalog.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Giữ chỗ, đơn hàng, thanh toán và phát vé
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (4)</summary>
+
+- [ ] Consumer `EVENT_APPROVED` dựng read model và tồn kho Redis
+- [ ] Worker hết hạn giữ chỗ, thời gian ân hạn và đền bù khi thanh toán thất bại
+- [ ] Ticketing: phát vé sau thanh toán
+- [ ] Consumer ghi sổ cho Analytics
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (17)</summary>
+
+- [ ] **GET api/v1/event-sessions/{sessionId}/booking-context** (!Important: tải cao, Redis cache)
+- [ ] **GET api/v1/event-sessions/{sessionId}/seats** (!Important: tải cao, Redis, realtime)
+- [ ] **POST api/v1/reservations** (!Important: Lua script, Redis, concurrency)
+- [ ] GET api/v1/reservations/{reservationId}
+- [ ] **DELETE api/v1/reservations/{reservationId}** (!Important: Lua script, Redis, idempotent)
+- [ ] GET api/v1/reservations/{reservationId}/checkout
+- [ ] PUT api/v1/reservations/{reservationId}/recipient
+- [ ] **PUT api/v1/reservations/{reservationId}/voucher** (!Important: concurrency, Redis)
+- [ ] DELETE api/v1/reservations/{reservationId}/voucher
+- [ ] **POST api/v1/orders** (!Important: idempotency key, transaction, outbox)
+- [ ] GET api/v1/orders
+- [ ] GET api/v1/orders/{orderId}
+- [ ] **POST api/v1/orders/{orderId}/payment-sessions** (!Important: idempotency key, gRPC, MoMo)
+- [ ] **POST api/v1/payments/webhook/momo** (!Important: idempotent, saga, Kafka)
+- [ ] GET api/v1/accounts/me/tickets
+- [ ] GET api/v1/tickets/{ticketId}
+- [ ] GET api/v1/tickets/{ticketId}/qr-credential
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Lua script giữ chỗ: ghế đã giữ bị từ chối, tồn kho vé đứng không âm, nhả chỗ gọi lặp không lỗi
+- [ ] Hạn mức vé mỗi tài khoản tính cả vé `PAID`, `PENDING_PAYMENT` và `HELD`
+- [ ] Tính tiền checkout: giá ưu đãi, giảm nhóm, voucher, phí, giá trị biên
+- [ ] Webhook MoMo: sai chữ ký bị từ chối, chỉ chuyển trạng thái từ `PENDING`
+- [ ] QR động: HMAC theo `ticketId` và `step`, chấp nhận lệch ±1 bước
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Nhiều request giữ cùng ghế hoặc tranh vé cuối cùng lúc trên Redis thật: không bán vượt (NFR03)
+- [ ] Áp cùng voucher đồng thời khi mã còn ít lượt: không dùng vượt giới hạn
+- [ ] `POST orders` gửi lặp cùng idempotency key chỉ tạo một đơn; đơn và outbox cùng transaction
+- [ ] Webhook MoMo gửi trùng chỉ phát một event và một lần phát vé (NFR05)
+- [ ] Hết hạn giữ chỗ và hết ân hạn: nhả chỗ, hủy đơn sau khi Payment xác nhận không còn phiên thanh toán chờ
+
+</details>
+
+<details>
+<summary>End to End test</summary>
+
+- [ ] Chủ trì cùng cả nhóm, chạy cuối sprint: BTC đăng ký, admin duyệt hồ sơ, BTC tạo và gửi duyệt sự kiện, admin duyệt, người mua tìm sự kiện, giữ chỗ, áp mã, thanh toán MoMo sandbox, nhận vé QR
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s2-booking-payment.md`
+
+</td>
+</tr>
+</table>
+
+**2.1. Mốc đồng bộ**
+- Sang dùng producer giả `EVENT_APPROVED` ở đầu sprint. Nguyên phát bản thật ngay đầu sprint, Sang chuyển sang bản thật ngay sau đó.
+
+**2.2. Cuối sprint**
+- Cả nhóm chạy E2E từ BTC, sự kiện, duyệt, mua vé đến vé QR, demo, retro.
+
+---
+
+## Sprint 3: Check-in, hoàn tiền, thông báo, báo cáo
+
+<table>
+<tr>
+<th width="33%">Nguyên: Identity, Notification</th>
+<th width="33%">Sang: Catalog, Analytics BTC</th>
+<th width="33%">Đạt: Ticketing, Booking, Analytics</th>
+</tr>
+<tr>
+<td valign="top">
+
+**0. Phạm vi:** Nhân sự sự kiện, quản trị tổ chức và người dùng, thông báo
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (1)</summary>
+
+- [ ] Mẫu email hoàn tiền và hủy đơn
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (22)</summary>
+
+- [ ] GET api/v1/organizations/current/events/{eventId}/staff
+- [ ] POST api/v1/organizations/current/events/{eventId}/staff
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/staff/{memberId}
+- [ ] GET api/v1/admin/organizations
+- [ ] GET api/v1/admin/organizations/{organizationId}
+- [ ] GET api/v1/admin/organizations/{organizationId}/members
+- [ ] **POST api/v1/admin/organizations/{organizationId}/suspend** (!Important: saga, Kafka, outbox)
+- [ ] POST api/v1/admin/organizations/{organizationId}/reactivate
+- [ ] PUT api/v1/admin/organizations/{organizationId}/representative
+- [ ] POST api/v1/admin/organizations/{organizationId}/content-removals
+- [ ] GET api/v1/admin/accounts
+- [ ] GET api/v1/admin/accounts/{accountId}
+- [ ] **POST api/v1/admin/accounts/{accountId}/lock** (!Important: Kafka, outbox, Redis)
+- [ ] POST api/v1/admin/accounts/{accountId}/unlock
+- [ ] GET api/v1/notifications
+- [ ] PATCH api/v1/notifications
+- [ ] PATCH api/v1/notifications/{notificationId}
+- [ ] **POST api/v1/orders/{orderId}/ticket-emails** (!Important: Kafka, rate limit)
+- [ ] GET api/v1/organizations/current/events/{eventId}/broadcasts
+- [ ] **POST api/v1/organizations/current/events/{eventId}/broadcasts** (!Important: Kafka, async batch, scheduling)
+- [ ] GET api/v1/organizations/current/events/{eventId}/broadcasts/audience
+- [ ] DELETE api/v1/organizations/current/events/{eventId}/broadcasts/{broadcastId}
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] `suspend` tổ chức: saga qua outbox và Kafka chạy đủ các bước, `reactivate` khôi phục đúng trạng thái
+- [ ] `lock` tài khoản: phiên trên Redis bị thu hồi, request kế tiếp qua Gateway bị chặn; `unlock` đăng nhập lại được
+- [ ] Rà soát phân quyền toàn bộ route qua Gateway với từng vai trò (NFR06)
+
+</details>
+
+<details>
+<summary>End to End test</summary>
+
+- [ ] Người mua hủy đơn, hoàn tiền MoMo sandbox, nhận thông báo trong ứng dụng và email (chạy khi API hủy đơn và hoàn tiền đã xong)
+- [ ] Check-in offline trên Scanner App: tải dữ liệu vé, mất mạng, quét, có mạng lại thì đồng bộ, `checkin-stats` khớp số lượt quét (chạy khi API check-in và UI Scanner App đã xong)
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s3-identity-notification.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Nội dung trang chủ, hoàn tiền từ ban tổ chức, quyết toán của ban tổ chức
+
+**1. Xây dựng codebase**
+
+<details>
+<summary>Danh sách công việc (3)</summary>
+
+- [ ] Package `organizer` riêng trong Analytics cho quyết toán và công nợ của BTC
+- [ ] Dashboard và alert rule trên SigNoz
+- [ ] Cập nhật tài liệu API
+
+</details>
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (22)</summary>
+
+- [ ] GET api/v1/admin/categories
+- [ ] POST api/v1/admin/categories
+- [ ] PATCH api/v1/admin/categories/{categoryId}
+- [ ] PUT api/v1/admin/categories/order
+- [ ] GET api/v1/admin/featured-events
+- [ ] POST api/v1/admin/featured-events
+- [ ] DELETE api/v1/admin/featured-events/{eventId}
+- [ ] PUT api/v1/admin/featured-events/order
+- [ ] GET api/v1/organizations/current/events/{eventId}/refund-impact
+- [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests
+- [ ] **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)
+- [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests/{refundRequestId}
+- [ ] GET api/v1/admin/refund-requests
+- [ ] GET api/v1/admin/refund-requests/{refundRequestId}
+- [ ] **POST api/v1/admin/refund-requests/{refundRequestId}/approve** (!Important: saga, Kafka, outbox)
+- [ ] POST api/v1/admin/refund-requests/{refundRequestId}/rejections
+- [ ] GET api/v1/organizations/current/settlements
+- [ ] GET api/v1/organizations/current/settlements/{settlementId}
+- [ ] GET api/v1/organizations/current/settlements/{settlementId}/statement
+- [ ] GET api/v1/organizations/current/debts
+- [ ] GET api/v1/organizations/current/debts/{debtId}
+- [ ] POST api/v1/organizations/current/debts/{debtId}/payments
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] `refund-impact`: số vé, số tiền hoàn, phí và công nợ BTC dự kiến khi hủy suất hoặc hủy sự kiện
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Saga hoàn tiền với Booking: gửi yêu cầu, admin duyệt, Booking và Ticketing xử lý `ORGANIZER_REFUND_APPROVED` idempotent, không phụ thuộc thứ tự nhận
+- [ ] Yêu cầu hoàn của BTC và hủy đơn của người mua cùng lúc trên một order: không hoàn hai lần, tổng hoàn không vượt số đã thanh toán
+
+</details>
+
+<details>
+<summary>Load test</summary>
+
+- [ ] `GET events` lần cuối trên hệ thống đầy đủ, mục tiêu NFR01
+- [ ] Luồng ghi: `POST reservations`, `PUT reservations/{id}/voucher`, `POST orders` ở 1000 RPS, mục tiêu p95 < 500ms (NFR02); đối soát tồn kho sau test, không bán vượt (NFR03)
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s3-catalog.md`
+
+</td>
+<td valign="top">
+
+**0. Phạm vi:** Check-in, hủy đơn, báo cáo, quyết toán và công nợ phía admin
+
+**2. Triển khai API**
+
+<details>
+<summary>Danh sách API (34)</summary>
+
+- [ ] GET api/v1/accounts/me/checkin-events
+- [ ] GET api/v1/accounts/me/checkin-events/{eventId}/sessions
+- [ ] GET api/v1/tickets
+- [ ] GET api/v1/tickets/search
+- [ ] **POST api/v1/checkin-scans** (!Important: idempotent, concurrency, Redis counter)
+- [ ] **POST api/v1/checkin-scan-batches** (!Important: idempotent, transaction, Kafka)
+- [ ] **GET api/v1/event-sessions/{sessionId}/checkin-stats** (!Important: realtime, Redis counter)
+- [ ] GET api/v1/organizations/current/events/{eventId}/attendees
+- [ ] **POST api/v1/organizations/current/events/{eventId}/attendee-exports** (!Important: async job, MinIO)
+- [ ] GET api/v1/organizations/current/events/{eventId}/attendee-exports/{exportId}
+- [ ] GET api/v1/orders/{orderId}/cancellation-quote
+- [ ] **POST api/v1/orders/{orderId}/cancellations** (!Important: idempotency key, saga, Kafka)
+- [ ] GET api/v1/orders/{orderId}/cancellation
+- [ ] GET api/v1/admin/refund-batches/{refundBatchId}
+- [ ] **POST api/v1/admin/refund-batches/{refundBatchId}/items/{itemId}/retry** (!Important: idempotency key, saga, Kafka)
+- [ ] GET api/v1/organizations/current/events/{eventId}/overview
+- [ ] GET api/v1/organizations/current/events/{eventId}/sales-daily
+- [ ] GET api/v1/organizations/current/events/{eventId}/checkin-stats
+- [ ] GET api/v1/admin/dashboard/summary
+- [ ] GET api/v1/admin/dashboard/gmv
+- [ ] GET api/v1/admin/dashboard/top-events
+- [ ] GET api/v1/admin/settlements
+- [ ] GET api/v1/admin/settlements/{settlementId}
+- [ ] **POST api/v1/admin/settlements/{settlementId}/approve** (!Important: transaction, gRPC)
+- [ ] **POST api/v1/admin/settlements/{settlementId}/holds** (!Important: transaction, lock)
+- [ ] DELETE api/v1/admin/settlements/{settlementId}/holds/{holdId}
+- [ ] **POST api/v1/admin/settlements/{settlementId}/payouts** (!Important: transaction, lock, Kafka)
+- [ ] POST api/v1/admin/settlements/{settlementId}/notes
+- [ ] POST api/v1/admin/settlement-exports
+- [ ] GET api/v1/admin/debts
+- [ ] GET api/v1/admin/debts/{debtId}
+- [ ] POST api/v1/admin/debts/{debtId}/payments
+- [ ] **POST api/v1/admin/debt-payments/{paymentId}/verify** (!Important: transaction, Kafka)
+- [ ] POST api/v1/admin/debt-payments/{paymentId}/rejections
+- [ ] Sửa lỗi cuối sprint
+
+</details>
+
+**3. Tích hợp UI**
+
+**4. Kiểm thử**
+
+<details>
+<summary>Unit test</summary>
+
+- [ ] Kết quả lượt quét: kiểm chữ ký QR trước mọi điều kiện, lệch ±1 bước, vé `VOIDED` trả `INVALID`
+- [ ] First-Scan Wins: lượt đến sau nhưng `scannedAt` sớm hơn thành `ACCEPTED`, bộ đếm check-in không đổi
+- [ ] `cancellation-quote`: số tiền hoàn theo snapshot chính sách và mốc thời gian
+- [ ] Số tiền quyết toán: doanh thu, giảm giá tài trợ, phí, hoàn tiền, bù trừ công nợ
+
+</details>
+
+<details>
+<summary>Integration test</summary>
+
+- [ ] Hai thiết bị quét cùng một vé đồng thời: chỉ một `ACCEPTED`; gửi lại cùng `scanId` nhận đúng kết quả cũ
+- [ ] `checkin-scan-batches`: lô gửi lặp chỉ ghi một lần, một lượt lỗi không hỏng cả lô, trả `accessRevoked` khi đã bị gỡ quyền
+- [ ] Hủy đơn: cùng idempotency key chỉ tạo một cancellation, Ticketing từ chối khi có vé `CHECKED_IN`, tổng hoàn không vượt số đã thanh toán
+- [ ] Retry refund item cùng idempotency key không hoàn hai lần
+- [ ] Quyết toán: `approve` gọi gRPC, `holds` và `payouts` chạy dưới khóa, settlement giữ `ON_HOLD` khi còn hold `ACTIVE`
+
+</details>
+
+<details>
+<summary>Load test</summary>
+
+- [ ] `POST checkin-scans` với nhiều thiết bị quét đồng thời trong một suất diễn, mục tiêu NFR04: dưới 1 giây mỗi lượt quét
+
+</details>
+
+**5. Ghi lại số liệu test**
+
+- [ ] Báo cáo `s3-ticketing-booking.md`
+
+</td>
+</tr>
+</table>
+
+**3.1. Cuối sprint**
+- Cả nhóm chạy E2E toàn hệ thống, demo, tổng kết.
