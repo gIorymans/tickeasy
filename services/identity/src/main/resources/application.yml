@@ -26,6 +26,16 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+tickeasy:
+  storage:
+    minio:
+      enabled: ${MINIO_ENABLED:false}
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY:}
+      secret-key: ${MINIO_SECRET_KEY:}
+      bucket: ${MINIO_IDENTITY_BUCKET:tickeasy-identity-private}
+      presigned-url-expiry: ${MINIO_PRESIGNED_URL_EXPIRY:15m}
+
 grpc:
   server:
     port: 9091

@@ -13,8 +13,10 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(BusinessException.class)
   public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
     ErrorCode errorCode = ex.getErrorCode();
+    String message =
+        errorCode == ErrorCode.STORAGE_ERROR ? errorCode.getMessage() : ex.getMessage();
     ApiResponse<Void> response =
-        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
+        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), message);
     return ResponseEntity.status(errorCode.getStatus()).body(response);
   }
 
@@ -56,6 +58,18 @@ public class GlobalExceptionHandler {
 
     ApiResponse<Void> response = ApiResponse.error(errorCode);
     return ResponseEntity.status(errorCode.getStatus()).body(response);
+  }
+
+  /** Client-side input errors that are raised outside Bean Validation. */
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(
+      IllegalArgumentException ex) {
+    ApiResponse<Void> response =
+        ApiResponse.error(
+            ErrorCode.VALIDATION_ERROR.getStatus(),
+            ErrorCode.VALIDATION_ERROR.getCode(),
+            ex.getMessage());
+    return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus()).body(response);
   }
 
   @ExceptionHandler(Exception.class)
