@@ -38,6 +38,10 @@ class DetectAffectedTest(unittest.TestCase):
         )
 
         self.assertEqual(result["backend_services"], ["booking"])
+        self.assertEqual(result["backend"][0]["image"], "booking-service")
+        self.assertEqual(
+            result["backend"][0]["dockerfile"], "services/booking/Dockerfile"
+        )
 
     def test_new_pom_dependency_is_discovered_without_a_manual_matrix(self):
         common = {
@@ -108,6 +112,17 @@ class DetectAffectedTest(unittest.TestCase):
             DETECTOR.normalize_changed_file(".mvn/extensions.xml"),
             ".mvn/extensions.xml",
         )
+
+    def test_frontend_and_docs_do_not_select_images(self):
+        result = DETECTOR.detect_affected(
+            ["apps/web/app/page.tsx"], {}, {}, False
+        )
+        self.assertTrue(result["frontend"])
+        self.assertEqual(result["backend"], [])
+
+        result = DETECTOR.detect_affected(["README.md"], {}, {}, False)
+        self.assertFalse(result["frontend"])
+        self.assertEqual(result["backend"], [])
 
 
 if __name__ == "__main__":
