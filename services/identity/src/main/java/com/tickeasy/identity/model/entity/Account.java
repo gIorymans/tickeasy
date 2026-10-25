@@ -7,7 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -50,5 +50,5 @@ public class Account extends BaseEntity {
   private AccountStatus status = AccountStatus.ACTIVE;
 
   @Column(name = "terms_accepted_at")
-  private LocalDateTime termsAcceptedAt;
+  private Instant termsAcceptedAt;
 }
