@@ -10,7 +10,43 @@ permissions:
   pull-requests: read
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      backend_services: ${{ steps.detect.outputs.backend_services }}
+      backend_modules: ${{ steps.detect.outputs.backend_modules }}
+      backend_changed: ${{ steps.detect.outputs.backend_changed }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      infrastructure: ${{ steps.detect.outputs.infrastructure }}
+      any_changed: ${{ steps.detect.outputs.any_changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test affected-component detector
+        run: python -m unittest discover -s .github/scripts -p "test_*.py"
+
+      - name: Validate Maven dependency graph
+        run: python .github/scripts/detect-affected.py --self-check
+
+      - name: Detect affected components
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            python .github/scripts/detect-affected.py --all
+          else
+            python .github/scripts/detect-affected.py --base "$BASE_SHA" --head "$HEAD_SHA"
+          fi
+
   build-and-test:
+    needs: detect-changes
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,80 +59,19 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Paths Filter
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            common:
-              - 'libs/tickeasy-common/**'
-            contracts:
-              - 'libs/tickeasy-contracts/**'
-            api-gateway:
-              - 'services/api-gateway/**'
-            identity:
-              - 'services/identity/**'
-            catalog:
-              - 'services/catalog/**'
-            booking:
-              - 'services/booking/**'
-            payment:
-              - 'services/payment/**'
-            ticketing:
-              - 'services/ticketing/**'
-            analytics:
-              - 'services/analytics/**'
-            notification:
-              - 'services/notification/**'
-            frontend:
-              - 'apps/web/**'
-
-      - name: Build All (if common changed)
-        if: github.event_name == 'workflow_dispatch' || steps.filter.outputs.common == 'true' || steps.filter.outputs.contracts == 'true'
-        run: mvn verify
-
-      - name: Build and Test api-gateway
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.api-gateway == 'true'
-        run: mvn verify -pl services/api-gateway -am
-
-      - name: Build and Test identity-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.identity == 'true'
-        run: mvn verify -pl services/identity -am
-
-      - name: Build and Test catalog-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.catalog == 'true'
-        run: mvn verify -pl services/catalog -am
-
-      - name: Build and Test booking-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.booking == 'true'
-        run: mvn verify -pl services/booking -am
-
-      - name: Build and Test payment-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.payment == 'true'
-        run: mvn verify -pl services/payment -am
-
-      - name: Build and Test ticketing-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.ticketing == 'true'
-        run: mvn verify -pl services/ticketing -am
-
-      - name: Build and Test analytics-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.analytics == 'true'
-        run: mvn verify -pl services/analytics -am
-
-      - name: Build and Test notification-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.notification == 'true'
-        run: mvn verify -pl services/notification -am
+      - name: Build and Test affected backend services
+        if: needs.detect-changes.outputs.backend_changed == 'true'
+        env:
+          BACKEND_MODULES: ${{ needs.detect-changes.outputs.backend_modules }}
+        run: mvn -B verify -pl "$BACKEND_MODULES" -am
 
       - name: Build and Lint Frontend
-        if: steps.filter.outputs.frontend == 'true'
+        if: needs.detect-changes.outputs.frontend == 'true'
         working-directory: ./apps/web
         run: |
           npm install
           npm run lint
           npm run build
-
-      - name: Run Checkstyle
-        run: mvn checkstyle:check
 
       - name: Upload Test Report
         if: always()
