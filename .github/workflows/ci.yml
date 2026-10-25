@@ -3,7 +3,13 @@ name: CI
 on:
   pull_request:
     branches: [ "main" ]
+  push:
+    branches: [ "main" ]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -36,8 +42,8 @@ jobs:
         id: detect
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             python .github/scripts/detect-affected.py --all
@@ -45,9 +51,16 @@ jobs:
             python .github/scripts/detect-affected.py --base "$BASE_SHA" --head "$HEAD_SHA"
           fi
 
-  build-and-test:
+  backend:
+    name: Backend / ${{ matrix.service }}
     needs: detect-changes
+    if: needs.detect-changes.outputs.backend_changed == 'true' && needs.detect-changes.outputs.backend_services != '[]'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-changes.outputs.backend) }}
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -59,23 +72,99 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and Test affected backend services
-        if: needs.detect-changes.outputs.backend_changed == 'true'
-        env:
-          BACKEND_MODULES: ${{ needs.detect-changes.outputs.backend_modules }}
-        run: mvn -B verify -pl "$BACKEND_MODULES" -am
+      - name: Build and test ${{ matrix.service }}
+        run: mvn -B verify -pl "${{ matrix.module }}" -am
 
-      - name: Build and Lint Frontend
-        if: needs.detect-changes.outputs.frontend == 'true'
-        working-directory: ./apps/web
-        run: |
-          npm install
-          npm run lint
-          npm run build
-
-      - name: Upload Test Report
+      - name: Upload ${{ matrix.service }} test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: "**/target/surefire-reports/"
+          name: test-reports-${{ matrix.service }}
+          path: "${{ matrix.module }}/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  backend-common:
+    name: Backend / common modules
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend_changed == 'true' && needs.detect-changes.outputs.backend_services == '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build and test affected common modules
+        run: mvn -B verify -pl "${{ needs.detect-changes.outputs.backend_modules }}" -am
+
+      - name: Upload common module test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-common
+          path: "libs/tickeasy-common/**/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+  ci-result:
+    name: CI result
+    needs:
+      - detect-changes
+      - backend
+      - backend-common
+      - frontend
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required jobs
+        env:
+          DETECT_RESULT: ${{ needs.detect-changes.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          BACKEND_COMMON_RESULT: ${{ needs.backend-common.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+        run: |
+          if [ "$DETECT_RESULT" = "failure" ] || [ "$DETECT_RESULT" = "cancelled" ] \
+            || [ "$BACKEND_RESULT" = "failure" ] || [ "$BACKEND_RESULT" = "cancelled" ] \
+            || [ "$BACKEND_COMMON_RESULT" = "failure" ] || [ "$BACKEND_COMMON_RESULT" = "cancelled" ] \
+            || [ "$FRONTEND_RESULT" = "failure" ] || [ "$FRONTEND_RESULT" = "cancelled" ]; then
+            echo "One or more CI jobs failed or were cancelled."
+            exit 1
+          fi
+
+          echo "All applicable CI jobs completed successfully."
