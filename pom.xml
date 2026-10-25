@@ -314,4 +314,24 @@
         </pluginManagement>
     </build>
 
+    <profiles>
+        <profile>
+            <id>persistence-validation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <argLine>-Duser.timezone=UTC -Dapi.version=1.44</argLine>
+                            <includes>
+                                <include>**/*MigrationIT.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>

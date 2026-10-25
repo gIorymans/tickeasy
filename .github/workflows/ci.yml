@@ -16,6 +16,82 @@ permissions:
   pull-requests: read
 
 jobs:
+  migration-policy:
+    name: Migration policy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      migration_services: ${{ steps.policy.outputs.migration_services }}
+      validation_services: ${{ steps.policy.outputs.validation_services }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate migration commits and versions
+        id: policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python .github/scripts/check-migrations.py --base "$BASE_SHA" --head "$HEAD_SHA" --github-output "$GITHUB_OUTPUT"
+
+  detect-persistence:
+    name: Detect persistence changes
+    needs: migration-policy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ steps.detect.outputs.affected }}
+      services: ${{ steps.detect.outputs.services }}
+      matrix: ${{ steps.detect.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect services requiring persistence validation
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MIGRATION_SERVICES: ${{ needs.migration-policy.outputs.validation_services }}
+        run: python .github/scripts/detect-persistence.py --base "$BASE_SHA" --head "$HEAD_SHA" --migration-services "$MIGRATION_SERVICES" --github-output "$GITHUB_OUTPUT"
+
+  persistence-validation:
+    name: Persistence / ${{ matrix.service }}
+    needs: detect-persistence
+    if: needs.detect-persistence.outputs.affected == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-persistence.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Validate ${{ matrix.service }} migrations against JPA
+        run: mvn -B -Ppersistence-validation -pl "${{ matrix.module }}" -am test
+
+      - name: Upload ${{ matrix.service }} persistence test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: persistence-test-reports-${{ matrix.service }}
+          path: "${{ matrix.module }}/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
@@ -145,6 +221,9 @@ jobs:
   ci-result:
     name: CI result
     needs:
+      - migration-policy
+      - detect-persistence
+      - persistence-validation
       - detect-changes
       - backend
       - backend-common
@@ -154,12 +233,18 @@ jobs:
     steps:
       - name: Check required jobs
         env:
+          MIGRATION_POLICY_RESULT: ${{ needs.migration-policy.result }}
+          PERSISTENCE_DETECT_RESULT: ${{ needs.detect-persistence.result }}
+          PERSISTENCE_VALIDATION_RESULT: ${{ needs.persistence-validation.result }}
           DETECT_RESULT: ${{ needs.detect-changes.result }}
           BACKEND_RESULT: ${{ needs.backend.result }}
           BACKEND_COMMON_RESULT: ${{ needs.backend-common.result }}
           FRONTEND_RESULT: ${{ needs.frontend.result }}
         run: |
-          if [ "$DETECT_RESULT" = "failure" ] || [ "$DETECT_RESULT" = "cancelled" ] \
+          if [ "$MIGRATION_POLICY_RESULT" = "failure" ] || [ "$MIGRATION_POLICY_RESULT" = "cancelled" ] \
+            || [ "$PERSISTENCE_DETECT_RESULT" = "failure" ] || [ "$PERSISTENCE_DETECT_RESULT" = "cancelled" ] \
+            || [ "$PERSISTENCE_VALIDATION_RESULT" = "failure" ] || [ "$PERSISTENCE_VALIDATION_RESULT" = "cancelled" ] \
+            || [ "$DETECT_RESULT" = "failure" ] || [ "$DETECT_RESULT" = "cancelled" ] \
             || [ "$BACKEND_RESULT" = "failure" ] || [ "$BACKEND_RESULT" = "cancelled" ] \
             || [ "$BACKEND_COMMON_RESULT" = "failure" ] || [ "$BACKEND_COMMON_RESULT" = "cancelled" ] \
             || [ "$FRONTEND_RESULT" = "failure" ] || [ "$FRONTEND_RESULT" = "cancelled" ]; then
