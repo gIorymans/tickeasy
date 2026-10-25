@@ -1,0 +1,340 @@
+package com.tickeasy.catalog.model.entity;
+
+import java.time.Instant;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.bson.types.ObjectId;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+
+@Document(collection = "events")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Event {
+
+  public enum Status {
+    DRAFT,
+    PENDING_APPROVAL,
+    APPROVED,
+    REJECTED,
+    PUBLISHED,
+    COMPLETED,
+    CANCELLED
+  }
+
+  public enum FeeSource {
+    EVENT_OVERRIDE,
+    ORGANIZATION_OVERRIDE,
+    PLATFORM_DEFAULT
+  }
+
+  public enum RefundPolicyType {
+    NON_REFUNDABLE,
+    TIERED
+  }
+
+  public enum SeatType {
+    NUMBERED,
+    GA
+  }
+
+  public enum ApprovalStatus {
+    APPROVED,
+    REJECTED
+  }
+
+  @Id private ObjectId id;
+
+  @Field("orgId")
+  private ObjectId orgId;
+
+  @Field("categoryId")
+  private ObjectId categoryId;
+
+  @Indexed(unique = true)
+  @Field("slug")
+  private String slug;
+
+  @Field("name")
+  private Category.LocalizedString name;
+
+  @Field("venue")
+  private Venue venue;
+
+  @Field("description")
+  private Category.LocalizedString description;
+
+  @Field("bannerUrl")
+  private String bannerUrl;
+
+  @Field("saleStartAt")
+  private Instant saleStartAt;
+
+  @Field("saleEndAt")
+  private Instant saleEndAt;
+
+  @Field("status")
+  private Status status;
+
+  @Field("isSalePaused")
+  @Builder.Default
+  private boolean isSalePaused = false;
+
+  @Field("pausedBy")
+  private ObjectId pausedBy;
+
+  @Field("pausedAt")
+  private Instant pausedAt;
+
+  @Field("isFeatured")
+  @Builder.Default
+  private boolean isFeatured = false;
+
+  /** Lowest ticket price in VND (smallest unit). */
+  @Field("minPrice")
+  private Long minPrice;
+
+  /** Highest ticket price in VND (smallest unit). */
+  @Field("maxPrice")
+  private Long maxPrice;
+
+  /** Platform fee rate locked at first approval, in basis points. */
+  @Field("feeRateBp")
+  private Integer feeRateBp;
+
+  @Field("feeSource")
+  private FeeSource feeSource;
+
+  @Field("feeLockedAt")
+  private Instant feeLockedAt;
+
+  @Field("firstApprovedAt")
+  private Instant firstApprovedAt;
+
+  @Field("rules")
+  private Category.LocalizedString rules;
+
+  @Field("refundPolicy")
+  private RefundPolicy refundPolicy;
+
+  @Field("faqs")
+  private List<Faq> faqs;
+
+  @Field("ticketClasses")
+  private List<TicketClass> ticketClasses;
+
+  @Field("approval")
+  private ApprovalInfo approval;
+
+  @Field("cancellation")
+  private CancellationInfo cancellation;
+
+  @Field("createdBy")
+  private ObjectId createdBy;
+
+  @CreatedDate
+  @Field("createdAt")
+  private Instant createdAt;
+
+  @LastModifiedDate
+  @Field("updatedAt")
+  private Instant updatedAt;
+
+  // ---- Embedded Objects ----
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class Venue {
+
+    @Field("name")
+    private Category.LocalizedString name;
+
+    @Field("city")
+    private City city;
+
+    @Field("address")
+    private Category.LocalizedString address;
+
+    @Field("location")
+    private GeoPoint location;
+
+    @Field("maxCapacity")
+    private Integer maxCapacity;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class City {
+
+    @Field("code")
+    private String code;
+
+    @Field("name")
+    private Category.LocalizedString name;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class GeoPoint {
+
+    @Field("type")
+    @Builder.Default
+    private String type = "Point";
+
+    /** [longitude, latitude] */
+    @Field("coordinates")
+    private List<Double> coordinates;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class RefundPolicy {
+
+    @Field("type")
+    private RefundPolicyType type;
+
+    @Field("version")
+    private String version;
+
+    @Field("configVersion")
+    private String configVersion;
+
+    @Field("description")
+    private Category.LocalizedString description;
+
+    @Field("tiers")
+    private List<RefundTier> tiers;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class RefundTier {
+
+    @Field("minHoursBeforeSession")
+    private Integer minHoursBeforeSession;
+
+    @Field("refundRateBp")
+    private Integer refundRateBp;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class Faq {
+
+    @Field("question")
+    private Category.LocalizedString question;
+
+    @Field("answer")
+    private Category.LocalizedString answer;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class TicketClass {
+
+    @Field("id")
+    private ObjectId id;
+
+    @Field("name")
+    private Category.LocalizedString name;
+
+    @Field("price")
+    private Long price;
+
+    @Field("totalQuantity")
+    private Integer totalQuantity;
+
+    @Field("seatType")
+    private SeatType seatType;
+
+    @Field("zones")
+    private List<String> zones;
+
+    @Field("maxPerOrder")
+    private Integer maxPerOrder;
+
+    @Field("saleStartAt")
+    private Instant saleStartAt;
+
+    @Field("saleEndAt")
+    private Instant saleEndAt;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class ApprovalInfo {
+
+    @Field("submittedAt")
+    private Instant submittedAt;
+
+    @Field("submittedBy")
+    private ObjectId submittedBy;
+
+    @Field("reviewedBy")
+    private ObjectId reviewedBy;
+
+    @Field("reviewedAt")
+    private Instant reviewedAt;
+
+    @Field("status")
+    private ApprovalStatus status;
+
+    @Field("reviewNote")
+    private String reviewNote;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class CancellationInfo {
+
+    @Field("cancelledBy")
+    private ObjectId cancelledBy;
+
+    @Field("cancelledAt")
+    private Instant cancelledAt;
+
+    @Field("reason")
+    private String reason;
+
+    @Field("announcementText")
+    private String announcementText;
+  }
+}
