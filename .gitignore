@@ -10,7 +10,6 @@ tfplan
 !*.tfvars.example
 
 # Secrets
-.tools/
 .env
 .env.*
 !.env.example
@@ -124,6 +123,7 @@ yarn-error.log
 *.orig
 
 # Personal MCP configuration and tooling
+/.tools/
 /.mcp.json
 /.codex/config.toml
 /infra/mcp/
