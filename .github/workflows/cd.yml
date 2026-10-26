@@ -31,6 +31,7 @@ jobs:
       backend_changed: ${{ steps.detect.outputs.backend_changed }}
       frontend: ${{ steps.detect.outputs.frontend }}
       any_changed: ${{ steps.detect.outputs.any_changed }}
+      base_sha: ${{ steps.detect.outputs.base_sha }}
     steps:
       - name: Checkout selected commit
         uses: actions/checkout@v4
@@ -52,6 +53,7 @@ jobs:
             BASE_SHA=$(git rev-parse "$GITHUB_SHA^")
           fi
           echo "Comparing $BASE_SHA..$GITHUB_SHA"
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
           python .github/scripts/detect-affected.py --base "$BASE_SHA" --head "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT"
 
       - name: Verify CI passed for selected commit
@@ -65,9 +67,20 @@ jobs:
           fi
           echo "CI passed for $GITHUB_SHA."
 
+  database-migration:
+    name: Database migration gate
+    needs: detect-and-gate
+    uses: ./.github/workflows/db-migrate.yml
+    with:
+      base_sha: ${{ needs.detect-and-gate.outputs.base_sha }}
+      head_sha: ${{ github.sha }}
+    secrets: inherit
+
   backend:
     name: Build / ${{ matrix.image }}
-    needs: detect-and-gate
+    needs:
+      - detect-and-gate
+      - database-migration
     if: needs.detect-and-gate.outputs.backend_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -106,7 +119,9 @@ jobs:
 
   frontend:
     name: Build / frontend
-    needs: detect-and-gate
+    needs:
+      - detect-and-gate
+      - database-migration
     if: needs.detect-and-gate.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25

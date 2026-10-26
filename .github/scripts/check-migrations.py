@@ -203,10 +203,36 @@ def validate_commit(
     errors: set[PolicyError],
     migration_services: set[str],
     validation_services: set[str],
+    allow_merge_commits: bool = False,
 ) -> None:
     subject = run_git(repository_root, ["show", "-s", "--format=%s", commit]).strip()
     parents = run_git(repository_root, ["show", "-s", "--format=%P", commit]).split()
     if len(parents) > 1:
+        if allow_merge_commits:
+            if len(parents) != 2:
+                add_error(
+                    errors,
+                    commit,
+                    None,
+                    None,
+                    "only two-parent merge commits are supported on main",
+                )
+                return
+            merge_changes = run_git(
+                repository_root,
+                ["diff", "--name-only", parents[1], commit],
+            ).splitlines()
+            for path in merge_changes:
+                parts = migration_parts(path)
+                if parts:
+                    add_error(
+                        errors,
+                        commit,
+                        parts[0],
+                        path,
+                        "merge commit must not alter migrations from the merged branch",
+                    )
+            return
         add_error(
             errors,
             commit,
@@ -384,7 +410,12 @@ def validate_migration_tree(
             )
 
 
-def check_repository(repository_root: Path, base: str, head: str) -> CheckResult:
+def check_repository(
+    repository_root: Path,
+    base: str,
+    head: str,
+    allow_merge_commits: bool = False,
+) -> CheckResult:
     merge_base = run_git(repository_root, ["merge-base", base, head]).strip()
     commits = [
         line
@@ -394,6 +425,9 @@ def check_repository(repository_root: Path, base: str, head: str) -> CheckResult
         ).splitlines()
         if line
     ]
+
+    base_tree = migration_tree(repository_root, merge_base)
+    head_tree = migration_tree(repository_root, head)
 
     errors: set[PolicyError] = set()
     migration_services: set[str] = set()
@@ -405,13 +439,20 @@ def check_repository(repository_root: Path, base: str, head: str) -> CheckResult
             errors,
             migration_services,
             validation_services,
+            allow_merge_commits,
         )
 
     validate_migration_tree(
-        migration_tree(repository_root, merge_base),
-        migration_tree(repository_root, head),
+        base_tree,
+        head_tree,
         head,
         errors,
+    )
+    migration_services.update(
+        service
+        for path in set(head_tree) - set(base_tree)
+        for service, _ in [migration_parts(path) or (None, None)]
+        if service in POSTGRES_SERVICES
     )
     return CheckResult(
         errors=tuple(sorted(errors)),
@@ -432,13 +473,21 @@ def write_github_outputs(output_path: Path, result: CheckResult) -> None:
             + ",".join(f'\"{service}\"' for service in result.validation_services)
             + "]\n"
         )
+        output_file.write(
+            f"has_migrations={'true' if result.migration_services else 'false'}\n"
+        )
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository-root", default=".")
-    parser.add_argument("--base", required=True, help="Pull Request base revision")
-    parser.add_argument("--head", required=True, help="Pull Request head revision")
+    parser.add_argument("--base", required=True, help="Base revision")
+    parser.add_argument("--head", required=True, help="Head revision")
+    parser.add_argument(
+        "--allow-merge-commits",
+        action="store_true",
+        help="Allow merge commits that form the boundary of a protected main-branch push",
+    )
     parser.add_argument(
         "--github-output",
         default=os.environ.get("GITHUB_OUTPUT"),
@@ -450,7 +499,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        result = check_repository(Path(args.repository_root).resolve(), args.base, args.head)
+        result = check_repository(
+            Path(args.repository_root).resolve(),
+            args.base,
+            args.head,
+            allow_merge_commits=args.allow_merge_commits,
+        )
         for error in result.errors:
             print(error.render(), file=sys.stderr)
             if error.path != "-":

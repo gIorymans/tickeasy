@@ -93,6 +93,14 @@ class MigrationPolicyIntegrationTest(unittest.TestCase):
     def check(self):
         return CHECKER.check_repository(self.repository, self.base, self.revision())
 
+    def check_push(self):
+        return CHECKER.check_repository(
+            self.repository,
+            self.base,
+            self.revision(),
+            allow_merge_commits=True,
+        )
+
     def migration_path(self, filename, service="identity"):
         return f"services/{service}/src/main/resources/db/migration/{filename}"
 
@@ -232,6 +240,37 @@ class MigrationPolicyIntegrationTest(unittest.TestCase):
 
         self.assertIn("Entity-Impact must be 'none' or 'required'", self.reasons(result))
         self.assertEqual(result.validation_services, ("identity",))
+
+    def test_main_push_allows_merge_boundary_and_detects_actual_migration(self):
+        self.git("checkout", "-b", "feat/identity-schema")
+        self.write(self.migration_path("V001__create_users.sql"), "create table users ();\n")
+        self.commit("feat(identity): create users schema [db-change:identity]")
+        self.git("checkout", "main")
+        self.git("merge", "--no-ff", "feat/identity-schema", "-m", "merge identity schema")
+
+        pull_request_result = self.check()
+        push_result = self.check_push()
+
+        self.assertTrue(
+            any(
+                "merge commits are not supported" in reason
+                for reason in self.reasons(pull_request_result)
+            )
+        )
+        self.assertEqual(push_result.errors, ())
+        self.assertEqual(push_result.migration_services, ("identity",))
+
+    def test_github_outputs_include_has_migrations(self):
+        self.write(self.migration_path("V001__create_users.sql"), "create table users ();\n")
+        self.commit("feat(identity): create users schema [db-change:identity]")
+        result = self.check()
+
+        output_path = self.repository / "github-output.txt"
+        CHECKER.write_github_outputs(output_path, result)
+        output = output_path.read_text(encoding="utf-8")
+
+        self.assertIn('migration_services=["identity"]', output)
+        self.assertIn("has_migrations=true", output)
 
 
 if __name__ == "__main__":
