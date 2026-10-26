@@ -17,6 +17,11 @@ export interface AdminColumn<Row> {
   sortKey?: string;
   /** Secondary column, hidden from 768px to 1279px (ADMIN_DESIGN.md Layout, breakpoints). */
   isSecondary?: boolean;
+  /**
+   * Width class of the identifier (first) column, as a share of the table (`w-1/6`); two fifths
+   * when unset. A fixed length collapses, since the cell needs `max-w-0` to cut long text.
+   */
+  widthClass?: string;
   cell: (row: Row) => ReactNode;
 }
 
@@ -345,7 +350,7 @@ function TableRow<Row>({
         </td>
       )}
       {/* `max-w-0` with a share of the width lets the identifier cut after one line. */}
-      <th scope="row" className={cn(BODY_CELL, "w-2/5 max-w-0 text-left font-normal")}>
+      <th scope="row" className={cn(BODY_CELL, props.columns[0].widthClass ?? "w-2/5", "max-w-0 text-left font-normal")}>
         <PrimaryControl row={row} props={props} register={registerPrimary} />
       </th>
       {rest.map((column) => (

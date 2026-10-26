@@ -61,6 +61,8 @@ export function PromotionsPage() {
       id: "code",
       header: t("columns.code"),
       sortKey: "code",
+      // Codes are 30 characters at most, far shorter than the names other tables lead with.
+      widthClass: "w-1/6",
       cell: (row) => <span className="font-admin-mono">{row.code}</span>,
     },
     { id: "type", header: t("columns.type"), isSecondary: true, cell: (row) => text.type(row) },
