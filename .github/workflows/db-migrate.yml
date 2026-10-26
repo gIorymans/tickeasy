@@ -1,0 +1,170 @@
+name: Database migration
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_call:
+    inputs:
+      base_sha:
+        description: "Base commit of the migration range; defaults to the parent of head_sha"
+        required: false
+        type: string
+      head_sha:
+        description: "Head commit to migrate"
+        required: false
+        type: string
+
+concurrency:
+  group: tickeasy-shared-dev-db-migration
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect database migrations
+    runs-on: ubuntu-latest
+    outputs:
+      has_migrations: ${{ steps.policy.outputs.has_migrations }}
+      migration_services: ${{ steps.policy.outputs.migration_services }}
+      base_sha: ${{ steps.range.outputs.base_sha }}
+      head_sha: ${{ steps.range.outputs.head_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve push range
+        id: range
+        env:
+          INPUT_BASE_SHA: ${{ inputs.base_sha }}
+          INPUT_HEAD_SHA: ${{ inputs.head_sha }}
+          PUSH_BASE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          head_sha="${INPUT_HEAD_SHA:-$GITHUB_SHA}"
+          base_sha="$INPUT_BASE_SHA"
+
+          if [ -z "$base_sha" ] && [ "$EVENT_NAME" = "push" ]; then
+            base_sha="$PUSH_BASE_SHA"
+          fi
+          if [ -z "$base_sha" ]; then
+            base_sha=$(git rev-parse "${head_sha}^")
+          fi
+          if [[ "$base_sha" =~ ^0+$ ]]; then
+            echo "The zero SHA cannot be used as a migration base." >&2
+            exit 1
+          fi
+
+          git cat-file -e "${base_sha}^{commit}"
+          git cat-file -e "${head_sha}^{commit}"
+          git merge-base --is-ancestor "$base_sha" "$head_sha"
+
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "Checking migration range $base_sha..$head_sha"
+
+      - name: Validate migration policy for push range
+        id: policy
+        env:
+          BASE_SHA: ${{ steps.range.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.range.outputs.head_sha }}
+        run: |
+          python .github/scripts/check-migrations.py \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA" \
+            --allow-merge-commits \
+            --github-output "$GITHUB_OUTPUT"
+
+  migrate:
+    name: Migrate shared dev databases
+    needs: detect
+    if: needs.detect.outputs.has_migrations == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FLYWAY_IMAGE: flyway/flyway:11.7.2
+      MIGRATION_SERVICES: ${{ needs.detect.outputs.migration_services }}
+      POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
+      POSTGRES_PORT: ${{ vars.POSTGRES_PORT }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+    steps:
+      - name: Require migration activation
+        env:
+          DB_MIGRATION_ENABLED: ${{ vars.DB_MIGRATION_ENABLED }}
+        run: |
+          if [ "$DB_MIGRATION_ENABLED" != "true" ]; then
+            echo "Database migrations are locked. Set shared-dev variable DB_MIGRATION_ENABLED=true after cutover." >&2
+            exit 1
+          fi
+
+      - name: Validate required configuration
+        env:
+          TS_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_CLIENT_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$TS_CLIENT_ID" || { echo "Missing TS_OAUTH_CLIENT_ID" >&2; exit 1; }
+          test -n "$TS_CLIENT_SECRET" || { echo "Missing TS_OAUTH_SECRET" >&2; exit 1; }
+          test -n "$POSTGRES_HOST" || { echo "Missing POSTGRES_HOST variable" >&2; exit 1; }
+          test -n "$POSTGRES_PORT" || { echo "Missing POSTGRES_PORT variable" >&2; exit 1; }
+          test -n "$POSTGRES_USER" || { echo "Missing POSTGRES_USER" >&2; exit 1; }
+          test -n "$POSTGRES_PASSWORD" || { echo "Missing POSTGRES_PASSWORD" >&2; exit 1; }
+
+      - name: Checkout selected commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.detect.outputs.head_sha }}
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Run Flyway migrations
+        run: |
+          set -euo pipefail
+
+          run_flyway() {
+            local service="$1"
+            local command="$2"
+            local migrations="$GITHUB_WORKSPACE/services/$service/src/main/resources/db/migration"
+
+            echo "Running Flyway $command for $service"
+            docker run --rm --network host \
+              --volume "$migrations:/flyway/sql:ro" \
+              --env "FLYWAY_URL=jdbc:postgresql://$POSTGRES_HOST:$POSTGRES_PORT/$service" \
+              --env "FLYWAY_USER=$POSTGRES_USER" \
+              --env "FLYWAY_PASSWORD=$POSTGRES_PASSWORD" \
+              "$FLYWAY_IMAGE" \
+              -connectRetries=10 \
+              -locations=filesystem:/flyway/sql \
+              "$command"
+          }
+
+          while IFS= read -r service; do
+            run_flyway "$service" validate
+            run_flyway "$service" migrate
+            run_flyway "$service" validate
+            echo "- $service: validate → migrate → validate succeeded" >> "$GITHUB_STEP_SUMMARY"
+          done < <(printf '%s' "$MIGRATION_SERVICES" | jq -r '.[]')
+
+      - name: Summarize migration range
+        if: always()
+        env:
+          BASE_SHA: ${{ needs.detect.outputs.base_sha }}
+          HEAD_SHA: ${{ needs.detect.outputs.head_sha }}
+        run: |
+          {
+            echo ""
+            echo "Base: \`$BASE_SHA\`"
+            echo "Head: \`$HEAD_SHA\`"
+            echo "Services: \`$MIGRATION_SERVICES\`"
+          } >> "$GITHUB_STEP_SUMMARY"
