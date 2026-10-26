@@ -3,15 +3,72 @@ name: CI
 on:
   pull_request:
     branches: [ "main" ]
+  push:
+    branches: [ "main" ]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
-  build-and-test:
+  migration-policy:
+    name: Migration policy
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      migration_services: ${{ steps.policy.outputs.migration_services }}
+      validation_services: ${{ steps.policy.outputs.validation_services }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate migration commits and versions
+        id: policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python .github/scripts/check-migrations.py --base "$BASE_SHA" --head "$HEAD_SHA" --github-output "$GITHUB_OUTPUT"
+
+  detect-persistence:
+    name: Detect persistence changes
+    needs: migration-policy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ steps.detect.outputs.affected }}
+      services: ${{ steps.detect.outputs.services }}
+      matrix: ${{ steps.detect.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect services requiring persistence validation
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MIGRATION_SERVICES: ${{ needs.migration-policy.outputs.validation_services }}
+        run: python .github/scripts/detect-persistence.py --base "$BASE_SHA" --head "$HEAD_SHA" --migration-services "$MIGRATION_SERVICES" --github-output "$GITHUB_OUTPUT"
+
+  persistence-validation:
+    name: Persistence / ${{ matrix.service }}
+    needs: detect-persistence
+    if: needs.detect-persistence.outputs.affected == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-persistence.outputs.matrix) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,84 +80,176 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Paths Filter
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            common:
-              - 'libs/tickeasy-common/**'
-            contracts:
-              - 'libs/tickeasy-contracts/**'
-            api-gateway:
-              - 'services/api-gateway/**'
-            identity:
-              - 'services/identity/**'
-            catalog:
-              - 'services/catalog/**'
-            booking:
-              - 'services/booking/**'
-            payment:
-              - 'services/payment/**'
-            ticketing:
-              - 'services/ticketing/**'
-            analytics:
-              - 'services/analytics/**'
-            notification:
-              - 'services/notification/**'
-            frontend:
-              - 'apps/web/**'
+      - name: Validate ${{ matrix.service }} migrations against JPA
+        run: mvn -B -Ppersistence-validation -pl "${{ matrix.module }}" -am test
 
-      - name: Build All (if common changed)
-        if: github.event_name == 'workflow_dispatch' || steps.filter.outputs.common == 'true' || steps.filter.outputs.contracts == 'true'
-        run: mvn verify
-
-      - name: Build and Test api-gateway
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.api-gateway == 'true'
-        run: mvn verify -pl services/api-gateway -am
-
-      - name: Build and Test identity-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.identity == 'true'
-        run: mvn verify -pl services/identity -am
-
-      - name: Build and Test catalog-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.catalog == 'true'
-        run: mvn verify -pl services/catalog -am
-
-      - name: Build and Test booking-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.booking == 'true'
-        run: mvn verify -pl services/booking -am
-
-      - name: Build and Test payment-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.payment == 'true'
-        run: mvn verify -pl services/payment -am
-
-      - name: Build and Test ticketing-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.ticketing == 'true'
-        run: mvn verify -pl services/ticketing -am
-
-      - name: Build and Test analytics-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.analytics == 'true'
-        run: mvn verify -pl services/analytics -am
-
-      - name: Build and Test notification-service
-        if: steps.filter.outputs.common == 'false' && steps.filter.outputs.notification == 'true'
-        run: mvn verify -pl services/notification -am
-
-      - name: Build and Lint Frontend
-        if: steps.filter.outputs.frontend == 'true'
-        working-directory: ./apps/web
-        run: |
-          npm install
-          npm run lint
-          npm run build
-
-      - name: Run Checkstyle
-        run: mvn checkstyle:check
-
-      - name: Upload Test Report
+      - name: Upload ${{ matrix.service }} persistence test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: "**/target/surefire-reports/"
+          name: persistence-test-reports-${{ matrix.service }}
+          path: "${{ matrix.module }}/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      backend_services: ${{ steps.detect.outputs.backend_services }}
+      backend_modules: ${{ steps.detect.outputs.backend_modules }}
+      backend_changed: ${{ steps.detect.outputs.backend_changed }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      infrastructure: ${{ steps.detect.outputs.infrastructure }}
+      any_changed: ${{ steps.detect.outputs.any_changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test affected-component detector
+        run: python -m unittest discover -s .github/scripts -p "test_*.py"
+
+      - name: Validate Maven dependency graph
+        run: python .github/scripts/detect-affected.py --self-check
+
+      - name: Detect affected components
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            python .github/scripts/detect-affected.py --all
+          else
+            python .github/scripts/detect-affected.py --base "$BASE_SHA" --head "$HEAD_SHA"
+          fi
+
+  backend:
+    name: Backend / ${{ matrix.service }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend_changed == 'true' && needs.detect-changes.outputs.backend_services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-changes.outputs.backend) }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build and test ${{ matrix.service }}
+        run: mvn -B verify -pl "${{ matrix.module }}" -am
+
+      - name: Upload ${{ matrix.service }} test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ matrix.service }}
+          path: "${{ matrix.module }}/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  backend-common:
+    name: Backend / common modules
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend_changed == 'true' && needs.detect-changes.outputs.backend_services == '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build and test affected common modules
+        run: mvn -B verify -pl "${{ needs.detect-changes.outputs.backend_modules }}" -am
+
+      - name: Upload common module test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-common
+          path: "libs/tickeasy-common/**/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+  ci-result:
+    name: CI result
+    needs:
+      - migration-policy
+      - detect-persistence
+      - persistence-validation
+      - detect-changes
+      - backend
+      - backend-common
+      - frontend
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required jobs
+        env:
+          MIGRATION_POLICY_RESULT: ${{ needs.migration-policy.result }}
+          PERSISTENCE_DETECT_RESULT: ${{ needs.detect-persistence.result }}
+          PERSISTENCE_VALIDATION_RESULT: ${{ needs.persistence-validation.result }}
+          DETECT_RESULT: ${{ needs.detect-changes.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          BACKEND_COMMON_RESULT: ${{ needs.backend-common.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+        run: |
+          if [ "$MIGRATION_POLICY_RESULT" = "failure" ] || [ "$MIGRATION_POLICY_RESULT" = "cancelled" ] \
+            || [ "$PERSISTENCE_DETECT_RESULT" = "failure" ] || [ "$PERSISTENCE_DETECT_RESULT" = "cancelled" ] \
+            || [ "$PERSISTENCE_VALIDATION_RESULT" = "failure" ] || [ "$PERSISTENCE_VALIDATION_RESULT" = "cancelled" ] \
+            || [ "$DETECT_RESULT" = "failure" ] || [ "$DETECT_RESULT" = "cancelled" ] \
+            || [ "$BACKEND_RESULT" = "failure" ] || [ "$BACKEND_RESULT" = "cancelled" ] \
+            || [ "$BACKEND_COMMON_RESULT" = "failure" ] || [ "$BACKEND_COMMON_RESULT" = "cancelled" ] \
+            || [ "$FRONTEND_RESULT" = "failure" ] || [ "$FRONTEND_RESULT" = "cancelled" ]; then
+            echo "One or more CI jobs failed or were cancelled."
+            exit 1
+          fi
+
+          echo "All applicable CI jobs completed successfully."

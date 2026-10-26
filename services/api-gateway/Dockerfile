@@ -5,7 +5,7 @@ COPY pom.xml .
 COPY libs libs
 COPY services services
 
-RUN mvn -B package -pl services/api-gateway -am -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -B package -pl services/api-gateway -am -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
