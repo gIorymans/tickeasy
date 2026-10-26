@@ -1,4 +1,4 @@
-# Terraform / OpenTofu
+﻿# Terraform / OpenTofu
 *.tfstate
 *.tfstate.*
 .terraform/
@@ -10,6 +10,7 @@ tfplan
 !*.tfvars.example
 
 # Secrets
+.tools/
 .env
 .env.*
 !.env.example
@@ -121,3 +122,9 @@ yarn-error.log
 *.bak
 *.tmp
 *.orig
+
+# Personal MCP configuration and tooling
+/.mcp.json
+/.codex/config.toml
+/infra/mcp/
+/.claude/settings.local.json
