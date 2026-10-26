@@ -146,6 +146,8 @@
     "citiesUnavailable": "Chưa tải được danh sách thành phố. Tải lại trang để chọn thành phố.",
     "searchSubmit": "Tìm sự kiện",
     "featuredHeading": "Sự kiện nổi bật",
+    "featuredPrevious": "Sự kiện nổi bật trước",
+    "featuredNext": "Sự kiện nổi bật tiếp theo",
     "featuredError": "Chưa tải được sự kiện nổi bật. Kiểm tra kết nối mạng rồi thử lại.",
     "categoriesHeading": "Danh mục",
     "categoriesError": "Chưa tải được danh mục. Kiểm tra kết nối mạng rồi thử lại.",
@@ -1545,6 +1547,7 @@
       "total": "Tổng thanh toán"
     },
     "refund": {
+      "fullPolicy": "Xem chính sách đầy đủ",
       "newTab": "(mở trong thẻ mới)"
     },
     "payment": {
@@ -1775,6 +1778,9 @@
     "card": {
       "openQr": "Mở mã QR",
       "openQrLabel": "Mở mã QR: {event}",
+      "ticketCount": "{count} vé",
+      "ticketsLabel": "Vé trong đơn",
+      "ticketNumber": "Vé {index}/{total}",
       "row": "Hàng {row}",
       "seat": "Ghế {number}",
       "qrOpensAt": "Mã QR mở lúc {time}, {date}",
@@ -1821,6 +1827,325 @@
       "clear": "Xóa tìm kiếm",
       "resultCount": "{count} vé khớp",
       "noMatch": "Không có vé nào khớp với “{term}”"
+    }
+  },
+  "TicketDetail": {
+    "back": "Vé của tôi",
+    "loading": "Đang tải vé",
+    "qr": {
+      "label": "Mã QR vào cổng",
+      "imageLabel": "Mã QR của vé, đưa cho nhân viên soát vé quét",
+      "changesIn": "{seconds, plural, other {Mã đổi sau # giây}}",
+      "ticketCode": "Mã vé",
+      "offline": "Bạn đang offline. Mã vẫn dùng được.",
+      "unreachable": "Chưa kết nối được máy chủ. Mã vẫn dùng được.",
+      "offlineState": "Bạn đang offline. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "unreachableState": "Chưa kết nối được máy chủ. Trạng thái vé theo bản đã lưu trên thiết bị.",
+      "loading": "Đang mở mã QR",
+      "signFailed": "Thiết bị này chưa tạo được mã QR. Tải lại trang hoặc mở vé bằng trình duyệt khác.",
+      "error": "Chưa tải được mã QR. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "lockedTitle": "Mã QR mở lúc {time}, {date}",
+      "lockedBody": "Mã QR chỉ hiển thị trong 24 giờ trước giờ diễn.",
+      "usedTitle": "Vé đã được soát lúc {time}, {date}",
+      "usedTitleNoTime": "Vé đã được soát",
+      "usedBody": "Mỗi vé chỉ vào cổng được một lần.",
+      "expiredTitle": "Vé đã hết hạn",
+      "expiredBody": "Đã qua giờ đóng soát vé của suất diễn mà vé chưa được soát.",
+      "cancelledTitle": "Vé đã bị hủy",
+      "refundedTitle": "Vé đã được hoàn tiền",
+      "voidedBody": "Vé không còn dùng được để vào cổng.",
+      "missingKeyTitle": "Thiết bị chưa lưu mã QR của vé này",
+      "missingKeyBody": "Bạn đang offline. Kết nối mạng rồi mở lại vé để lưu mã dùng khi mất mạng."
+    },
+    "info": {
+      "heading": "Thông tin vé",
+      "session": "Suất diễn",
+      "venue": "Địa điểm",
+      "zone": "Khu",
+      "row": "Hàng",
+      "seat": "Ghế",
+      "gate": "Cổng vào",
+      "gateNotAssigned": "Chưa thông báo",
+      "orderCode": "Mã đơn hàng",
+      "recipient": "Người nhận vé",
+      "phone": "Số điện thoại",
+      "incomplete": "Bạn đang offline. Cổng vào, người nhận vé, hướng dẫn vào cổng và chính sách hủy vé sẽ hiện khi có mạng."
+    },
+    "entry": {
+      "heading": "Vào cổng",
+      "checkinOpens": "Mở soát vé lúc {time}, {date}",
+      "checkinCloses": "Đóng soát vé lúc {time}, {date}",
+      "instructionsHeading": "Hướng dẫn của ban tổ chức",
+      "noInstructions": "Ban tổ chức chưa gửi hướng dẫn vào cổng.",
+      "directions": "Chỉ đường",
+      "newTab": "(mở Google Maps trong thẻ mới)"
+    },
+    "cancel": {
+      "heading": "Chính sách hủy vé",
+      "request": "Yêu cầu hủy vé",
+      "checking": "Đang kiểm tra điều kiện hủy vé...",
+      "offline": "Cần kết nối mạng để yêu cầu hủy vé.",
+      "error": "Chưa kiểm tra được điều kiện hủy vé. Thử lại sau ít phút.",
+      "retry": "Thử lại",
+      "blocked": {
+        "NON_REFUNDABLE": "Vé này không hủy được vì sự kiện áp dụng chính sách không hoàn tiền.",
+        "PAST_LAST_TIER": "Vé này không hủy được vì đã qua mốc cuối cùng được hoàn tiền.",
+        "TICKET_CHECKED_IN": "Vé này không hủy được vì đơn hàng có vé đã được soát.",
+        "CANCELLATION_IN_PROGRESS": "Đơn hàng của vé đang được xử lý yêu cầu hủy.",
+        "unknown": "Vé này hiện không hủy được."
+      }
+    },
+    "notFound": {
+      "title": "Không tìm thấy vé",
+      "body": "Không có vé nào ứng với đường dẫn này. Mở Vé của tôi để chọn lại vé."
+    },
+    "forbidden": {
+      "title": "Bạn không có quyền xem vé này",
+      "body": "Vé thuộc tài khoản khác. Đăng nhập bằng tài khoản đã mua vé để xem mã QR."
+    },
+    "error": {
+      "load": "Chưa tải được vé. Thử lại sau ít phút.",
+      "offline": "Bạn đang offline và thiết bị này chưa lưu vé này. Kết nối mạng rồi thử lại.",
+      "retry": "Thử lại"
+    }
+  },
+  "CancelTicket": {
+    "back": "Quay lại vé",
+    "heading": "Yêu cầu hủy vé",
+    "loading": "Đang tải thông tin hủy vé",
+    "tickets": {
+      "heading": "Vé sẽ bị hủy",
+      "headingOrder": "Vé trong đơn",
+      "wholeOrder": "Yêu cầu hủy áp dụng cho cả đơn hàng: {count, plural, other {# vé}} dưới đây bị hủy cùng lúc, không hủy riêng từng vé.",
+      "row": "Hàng {row}",
+      "seat": "Ghế {number}",
+      "paid": "Đã trả"
+    },
+    "refund": {
+      "heading": "Số tiền hoàn",
+      "paid": "Số tiền đã trả",
+      "rate": "Tỷ lệ hoàn hiện tại",
+      "tierDays": "{days, plural, other {Yêu cầu trước giờ diễn ít nhất # ngày}}",
+      "tierHours": "{hours, plural, other {Yêu cầu trước giờ diễn ít nhất # giờ}}",
+      "amount": "Số tiền được hoàn",
+      "retained": "Phần không được hoàn",
+      "basis": "Tỷ lệ hoàn tính trên số tiền bạn thực trả cho đơn hàng. Tickeasy tính lại số tiền khi nhận yêu cầu.",
+      "momo": "Tiền hoàn về ví MoMo bạn đã dùng để thanh toán.",
+      "nextLower": "Từ {time}, {date}, tỷ lệ hoàn giảm còn {rate}.",
+      "nextNone": "Từ {time}, {date}, đơn hàng không còn được hoàn tiền khi hủy.",
+      "voucher": "Mã giảm giá <mono>{code}</mono> đã dùng cho đơn này không được hoàn lại lượt sử dụng.",
+      "request": "Yêu cầu hủy vé"
+    },
+    "blocked": {
+      "heading": "Không gửi được yêu cầu hủy vé",
+      "NON_REFUNDABLE": "Sự kiện áp dụng chính sách không hoàn tiền, nên vé đã mua không hủy được.",
+      "PAST_LAST_TIER": "Đã qua mốc cuối cùng được hoàn tiền trong chính sách hủy vé của đơn, nên đơn hàng không hủy được nữa.",
+      "TICKET_CHECKED_IN": "Đơn hàng có vé đã được soát ở cổng, nên không hủy được.",
+      "CANCELLATION_IN_PROGRESS": "Đơn hàng đang được xử lý một yêu cầu hủy khác.",
+      "unknown": "Đơn hàng hiện không hủy được.",
+      "rejected": "Tickeasy chưa nhận yêu cầu hủy vé"
+    },
+    "policy": {
+      "heading": "Chính sách hủy vé của đơn"
+    },
+    "dialog": {
+      "title": "Hủy {count, plural, other {# vé}} trong đơn hàng?",
+      "effect": "Vé sẽ mất hiệu lực ngay, không dùng được để vào cổng và không khôi phục được.",
+      "refund": "Bạn được hoàn {amount} về ví MoMo.",
+      "keep": "Giữ vé",
+      "confirm": "Hủy vé",
+      "confirming": "Đang gửi yêu cầu...",
+      "network": "Chưa gửi được yêu cầu vì mất kết nối. Kiểm tra mạng rồi bấm Hủy vé lần nữa.",
+      "unknown": "Chưa gửi được yêu cầu hủy vé. Thử lại sau ít phút."
+    },
+    "status": {
+      "title": {
+        "pending": "Đã nhận yêu cầu hủy vé",
+        "refunded": "Đã hủy vé và hoàn tiền",
+        "failed": "Hoàn tiền chưa thành công",
+        "superseded": "Khoản hoàn chuyển sang đợt hoàn tiền của sự kiện",
+        "none": "Đã hủy vé"
+      },
+      "body": {
+        "pending": "Vé trong đơn đã mất hiệu lực. Tickeasy đang hoàn {amount} về ví MoMo của bạn và sẽ gửi email khi có kết quả.",
+        "refunded": "Đã hoàn {amount} về ví MoMo của bạn. Thời gian tiền về ví tùy theo MoMo.",
+        "failed": "MoMo chưa hoàn được {amount} cho đơn hàng. Vé trong đơn vẫn không dùng được để vào cổng. Liên hệ hỗ trợ ở cuối trang để được xử lý.",
+        "superseded": "Ban tổ chức đã yêu cầu hoàn tiền cho suất diễn, nên đơn hàng được hoàn theo đợt đó. Tickeasy sẽ gửi email khi tiền về ví MoMo.",
+        "none": "Đơn hàng đã hủy và không có khoản tiền nào được hoàn."
+      },
+      "polling": "Trang tự cập nhật khi MoMo trả kết quả.",
+      "refundStatus": "Trạng thái hoàn tiền",
+      "tag": {
+        "pending": "Đang hoàn",
+        "refunded": "Đã hoàn",
+        "failed": "Thất bại",
+        "superseded": "Đang hoàn",
+        "none": "Không hoàn"
+      },
+      "ticketsLabel": "Vé trong đơn",
+      "rate": "Tỷ lệ hoàn",
+      "ticketsInvalid": "Mất hiệu lực",
+      "requestedAt": "Gửi yêu cầu lúc {time}, {date}",
+      "updatedAt": "Cập nhật lúc {time}, {date}",
+      "viewTicket": "Xem vé",
+      "myTickets": "Vé của tôi"
+    },
+    "voided": {
+      "title": "Vé đã bị hủy",
+      "body": "Vé này không còn hiệu lực nên không cần gửi yêu cầu hủy. Tình trạng hoàn tiền hiển thị ở trang vé."
+    },
+    "offline": "Bạn đang offline. Cần kết nối mạng để xem số tiền hoàn và gửi yêu cầu hủy vé.",
+    "error": {
+      "load": "Chưa tải được thông tin hủy vé. Thử lại sau ít phút.",
+      "ticketOffline": "Bạn đang offline. Kết nối mạng rồi thử lại để yêu cầu hủy vé.",
+      "retry": "Thử lại"
+    }
+  },
+  "Profile": {
+    "title": "Hồ sơ và bảo mật",
+    "intro": "Quản lý thông tin cá nhân và cách bạn đăng nhập Tickeasy.",
+    "mockNotice": "Bản xem trước dùng dữ liệu mô phỏng. SMS, email và thay đổi bảo mật chưa được gửi đến dịch vụ thật.",
+    "loading": "Đang tải hồ sơ...",
+    "loadError": "Không tải được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "guest": "Đăng nhập để quản lý hồ sơ của bạn.",
+    "signIn": "Đăng nhập",
+    "optional": "(không bắt buộc)",
+    "cancel": "Hủy",
+    "saveFailed": "Chưa lưu được thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "sendFailed": "Chưa gửi được mã xác thực. Kiểm tra kết nối mạng rồi thử lại.",
+    "personal": {
+      "title": "Hồ sơ cá nhân",
+      "hint": "Họ tên được điền sẵn vào thông tin người nhận vé khi bạn đặt vé.",
+      "avatar": "Ảnh đại diện",
+      "avatarAlt": "Ảnh đại diện của {name}",
+      "upload": "Tải ảnh lên",
+      "change": "Đổi ảnh",
+      "remove": "Xóa ảnh",
+      "uploading": "Đang tải ảnh lên...",
+      "removing": "Đang xóa ảnh...",
+      "avatarHint": "JPG, PNG hoặc WebP, tối đa {size} MB.",
+      "avatarInvalid": "Ảnh cần là JPG, PNG hoặc WebP và không quá {size} MB. Chọn ảnh khác.",
+      "avatarUnreadable": "Không đọc được ảnh này. Chọn ảnh khác.",
+      "avatarSaved": "Đã cập nhật ảnh đại diện.",
+      "avatarRemoved": "Đã xóa ảnh đại diện.",
+      "displayName": "Tên hiển thị",
+      "fullName": "Họ và tên",
+      "nameTooLong": "Nhập tối đa {max} ký tự.",
+      "language": "Ngôn ngữ ưa thích",
+      "languageHint": "Lựa chọn được lưu trong hồ sơ của bạn.",
+      "languages": {
+        "vi": "Tiếng Việt",
+        "en": "Tiếng Anh"
+      },
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "saved": "Đã lưu hồ sơ."
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "hint": "Số điện thoại dùng để liên hệ và tìm vé tại cổng, không dùng để đăng nhập."
+    },
+    "phone": {
+      "label": "Số điện thoại",
+      "empty": "Chưa có số điện thoại",
+      "verified": "Đã xác minh",
+      "unverified": "Chưa xác minh",
+      "add": "Thêm số điện thoại",
+      "change": "Đổi số điện thoại",
+      "verify": "Xác minh số điện thoại",
+      "helper": "Mã xác thực được gửi qua SMS đến số này.",
+      "format": "Nhập 10 chữ số bắt đầu bằng 0, ví dụ 0901234567.",
+      "same": "Số này đã được xác minh. Nhập số khác để đổi.",
+      "saved": "Đã xác minh và cập nhật số điện thoại.",
+      "dialogTitle": "Xác minh số điện thoại"
+    },
+    "security": {
+      "title": "Bảo mật tài khoản",
+      "hint": "Cách bạn đăng nhập và các thông tin bảo vệ tài khoản."
+    },
+    "methods": {
+      "title": "Phương thức đăng nhập đã liên kết",
+      "email": "Email và mật khẩu",
+      "google": "Google",
+      "emailDetail": "Đăng nhập bằng email và mật khẩu của tài khoản.",
+      "googleDetail": "Đăng nhập bằng tài khoản Google."
+    },
+    "email": {
+      "label": "Email đăng nhập",
+      "change": "Đổi email",
+      "newLabel": "Email mới",
+      "helper": "Mã xác thực được gửi đến email mới. Email hiện tại vẫn dùng được cho đến khi xác minh xong.",
+      "same": "Nhập email khác email hiện tại.",
+      "taken": "Email này đã thuộc một tài khoản khác. Nhập email khác.",
+      "saved": "Đã xác minh và cập nhật email đăng nhập.",
+      "dialogTitle": "Xác minh email mới"
+    },
+    "password": {
+      "label": "Mật khẩu",
+      "change": "Đổi mật khẩu",
+      "add": "Đặt mật khẩu",
+      "googleOnly": "Tài khoản đang đăng nhập bằng Google. Đặt mật khẩu để đăng nhập thêm bằng email {email}.",
+      "current": "Mật khẩu hiện tại",
+      "currentRequired": "Nhập mật khẩu hiện tại.",
+      "currentInvalid": "Mật khẩu hiện tại chưa đúng. Nhập lại.",
+      "new": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu mới",
+      "same": "Mật khẩu mới cần khác mật khẩu hiện tại.",
+      "sessionWarning": "Sau khi lưu, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Phiên này vẫn được giữ.",
+      "saving": "Đang lưu mật khẩu...",
+      "changed": "Đã đổi mật khẩu. Các phiên đăng nhập trên thiết bị khác đã bị đăng xuất.",
+      "added": "Đã đặt mật khẩu. Từ nay bạn đăng nhập được bằng email và mật khẩu. Các phiên đăng nhập trên thiết bị khác đã bị đăng xuất."
+    },
+    "deletion": {
+      "title": "Xóa tài khoản",
+      "hint": "Thao tác này không thể hoàn tác.",
+      "consequencesTitle": "Khi tài khoản bị xóa",
+      "consequenceSignIn": "Bạn không thể đăng nhập lại bằng tài khoản này.",
+      "consequenceAnonymize": "Thông tin định danh được ẩn danh hóa. Email được giải phóng và số điện thoại đã xác minh không còn gắn với tài khoản.",
+      "consequenceRecords": "Đơn hàng, giao dịch và vé được giữ ở dạng ẩn danh để phục vụ kế toán và đối soát thanh toán.",
+      "check": "Kiểm tra điều kiện xóa",
+      "recheck": "Kiểm tra lại",
+      "checking": "Đang kiểm tra...",
+      "checkFailed": "Chưa kiểm tra được điều kiện xóa. Kiểm tra kết nối mạng rồi thử lại.",
+      "blockedTitle": "Chưa thể xóa tài khoản. Xử lý các việc sau trước:",
+      "tickets": "Còn {count} vé hợp lệ của suất diễn chưa diễn ra. Chờ sự kiện kết thúc hoặc hoàn vé.",
+      "ticketsAction": "Xem vé của tôi",
+      "refunds": "Còn {count} yêu cầu hoàn tiền đang xử lý. Chờ hoàn tiền hoàn tất.",
+      "refundsAction": "Xem đơn hàng",
+      "representative": "Bạn là Người đại diện của một tổ chức. Chuyển Người đại diện cho thành viên khác hoặc đóng tổ chức.",
+      "representativeAction": "Quản lý thành viên tổ chức",
+      "eligible": "Tài khoản không còn ràng buộc. Để xóa, xác minh bằng mã gửi đến {email}.",
+      "send": "Gửi mã xác nhận xóa",
+      "sending": "Đang gửi mã...",
+      "dialogTitle": "Xác nhận xóa tài khoản",
+      "dialogWarning": "Tài khoản bị xóa ngay sau khi mã được xác minh và không thể hoàn tác.",
+      "keep": "Giữ tài khoản",
+      "confirm": "Xóa tài khoản",
+      "deleting": "Đang xóa tài khoản...",
+      "blocked": "Tài khoản vừa phát sinh việc cần xử lý nên chưa xóa được. Kiểm tra lại điều kiện xóa.",
+      "doneTitle": "Tài khoản đã được xóa",
+      "doneBody": "Thông tin định danh đã được ẩn danh hóa. Bạn không thể đăng nhập lại bằng tài khoản này.",
+      "home": "Về trang chủ"
+    },
+    "otp": {
+      "sentTo": "Mã {length} số đã gửi đến <strong>{target}</strong>. Mã có hiệu lực trong {minutes} phút.",
+      "doNotShare": "Không chia sẻ mã với người khác.",
+      "label": "Mã xác thực",
+      "submit": "Xác minh",
+      "submitting": "Đang xác minh...",
+      "send": "Gửi mã xác thực",
+      "sending": "Đang gửi mã...",
+      "errors": {
+        "incomplete": "Nhập đủ {length} số của mã xác thực.",
+        "invalid": "Mã xác thực không đúng. Kiểm tra mã vừa nhận rồi nhập lại.",
+        "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
+        "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
+        "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
+        "failed": "Chưa kiểm tra được mã. Kiểm tra kết nối mạng rồi thử lại.",
+        "resendTooSoon": "Chưa gửi được mã mới. Đợi hết thời gian chờ rồi gửi lại."
+      }
     }
   },
   "AdminOrganizerApplicationReview": {
@@ -2722,5 +3047,1031 @@
     "notFound": "Không tìm thấy hồ sơ công nợ yêu cầu.",
     "loading": "Đang tải chi tiết công nợ...",
     "errorLoading": "Chưa tải được thông tin công nợ. Vui lòng thử lại."
+  },
+  "AdminOrganizations": {
+    "summary": "{active, number} tổ chức hoạt động, {suspended, number} tạm khóa",
+    "statusTabsLabel": "Lọc tổ chức theo trạng thái",
+    "searchLabel": "Tìm tổ chức",
+    "searchPlaceholder": "Tên pháp lý, tên hiển thị hoặc mã số thuế",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Danh sách tổ chức",
+    "columns": {
+      "legalName": "Tên pháp lý",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "onSaleEvents": "Sự kiện đang bán",
+      "feeRate": "Tỷ lệ phí riêng",
+      "unpaidDebt": "Công nợ chưa trả",
+      "status": "Trạng thái"
+    },
+    "defaultFeeRate": "Mức chung",
+    "empty": "Chưa có tổ chức nào ở trạng thái này.",
+    "filteredEmpty": "Không có tổ chức khớp với từ khóa.",
+    "error": "Chưa tải được danh sách tổ chức.",
+    "drawer": {
+      "displayName": "Tên hiển thị",
+      "orgType": "Loại",
+      "taxCode": "Mã số thuế",
+      "representative": "Người đại diện",
+      "contact": "Liên hệ",
+      "members": "Thành viên",
+      "membersValue": "{count, number} thành viên",
+      "onSaleEvents": "Sự kiện đang bán",
+      "feeRate": "Tỷ lệ phí",
+      "feeRateOwn": "{rate} (riêng)",
+      "feeRateDefault": "{rate} (mức chung)",
+      "unpaidDebt": "Công nợ chưa trả",
+      "status": "Trạng thái",
+      "loading": "Đang tải thông tin tổ chức",
+      "error": "Chưa tải được thông tin tổ chức.",
+      "retry": "Thử lại",
+      "suspendedSince": "Tạm khóa từ {date}. Lý do: {reason}"
+    },
+    "orgType": {
+      "INDIVIDUAL": "Cá nhân / Hộ kinh doanh",
+      "BUSINESS": "Doanh nghiệp / Tổ chức"
+    }
+  },
+  "AdminOrganizationDetail": {
+    "backToList": "Danh sách tổ chức",
+    "loading": "Đang tải thông tin tổ chức",
+    "error": "Chưa tải được thông tin tổ chức.",
+    "notFound": "Không tìm thấy tổ chức. Tổ chức có thể đã bị xóa hoặc đường dẫn sai.",
+    "retry": "Thử lại",
+    "logoAlt": "Logo {name}",
+    "legalNameLine": "Tên pháp lý: {name}",
+    "suspendedNotice": "Tổ chức tạm khóa từ {date}. Sự kiện đang bán đã tạm dừng, vé đã bán vẫn có hiệu lực.",
+    "actions": {
+      "label": "Thao tác với tổ chức",
+      "suspend": "Tạm khóa tổ chức",
+      "unsuspend": "Mở khóa tổ chức",
+      "reassign": "Chỉ định lại Người đại diện",
+      "removeDisplay": "Gỡ thông tin hiển thị"
+    },
+    "legal": {
+      "title": "Thông tin pháp lý",
+      "legalName": "Tên pháp lý",
+      "orgType": "Loại",
+      "taxCode": "Mã số thuế",
+      "address": "Địa chỉ",
+      "representative": "Người đại diện",
+      "verifiedAt": "Ngày duyệt hồ sơ",
+      "createdAt": "Ngày đăng ký"
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "email": "Email",
+      "phone": "Số điện thoại"
+    },
+    "payout": {
+      "title": "Tài khoản nhận tiền",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Chủ tài khoản",
+      "none": "Tổ chức chưa có tài khoản nhận tiền."
+    },
+    "display": {
+      "title": "Thông tin hiển thị",
+      "displayName": "Tên hiển thị",
+      "sameAsLegal": "Trùng tên pháp lý",
+      "logo": "Logo",
+      "noLogo": "Chưa có logo",
+      "description": "Mô tả",
+      "noDescription": "Chưa có mô tả",
+      "removalsTitle": "Nội dung đã gỡ",
+      "removalLine": "{field} · {date} · {actor}"
+    },
+    "members": {
+      "title": "Thành viên",
+      "caption": "Thành viên của tổ chức",
+      "name": "Tên",
+      "email": "Email",
+      "role": "Vai trò",
+      "joinedAt": "Ngày tham gia",
+      "representative": "Người đại diện",
+      "roles": {
+        "ORG_MANAGER": "Quản lý tổ chức",
+        "EVENT_MANAGER": "Nhân viên quản lý sự kiện",
+        "CHECKIN_STAFF": "Nhân viên soát vé"
+      }
+    },
+    "events": {
+      "title": "Sự kiện",
+      "caption": "Sự kiện của tổ chức",
+      "name": "Sự kiện",
+      "nextShow": "Suất gần nhất",
+      "state": "Trạng thái",
+      "pausedBySuspension": "Tạm dừng do khóa tổ chức",
+      "empty": "Tổ chức chưa có sự kiện nào.",
+      "onSaleCount": "{count, number} đang bán"
+    },
+    "settlements": {
+      "title": "Kỳ quyết toán",
+      "caption": "Kỳ quyết toán của tổ chức",
+      "number": "Mã kỳ",
+      "event": "Sự kiện",
+      "netRevenue": "Doanh thu ròng",
+      "status": "Trạng thái",
+      "empty": "Tổ chức chưa có kỳ quyết toán nào."
+    },
+    "debts": {
+      "title": "Công nợ",
+      "caption": "Công nợ của tổ chức",
+      "code": "Mã công nợ",
+      "event": "Sự kiện",
+      "remaining": "Còn lại",
+      "status": "Trạng thái",
+      "empty": "Tổ chức không có công nợ.",
+      "unpaidTotal": "Công nợ chưa trả: {amount}"
+    },
+    "fee": {
+      "title": "Tỷ lệ phí",
+      "own": "Tỷ lệ phí riêng",
+      "default": "Mức chung toàn nền tảng",
+      "applied": "Đang áp dụng",
+      "note": "Ghi chú thỏa thuận",
+      "updated": "Cập nhật {date} bởi {name}",
+      "usesDefault": "Tổ chức dùng mức chung.",
+      "manage": "Đi tới Tỷ lệ phí"
+    },
+    "history": {
+      "title": "Lịch sử khóa và mở",
+      "caption": "Lịch sử khóa và mở tổ chức",
+      "time": "Thời điểm",
+      "action": "Thao tác",
+      "actor": "Người thực hiện",
+      "reason": "Lý do",
+      "SUSPEND": "Tạm khóa",
+      "UNSUSPEND": "Mở khóa",
+      "empty": "Tổ chức chưa từng bị tạm khóa."
+    },
+    "dialogs": {
+      "suspend": {
+        "title": "Tạm khóa tổ chức {name}?",
+        "onSale": "{count, plural, =0 {Tổ chức không có sự kiện nào đang bán.} other {# sự kiện đang bán sẽ tạm dừng.}}",
+        "tickets": "Vé đã bán vẫn có hiệu lực. Người mua vẫn được yêu cầu hoàn vé theo chính sách và nhân viên vẫn soát vé được.",
+        "noNewEvents": "Không thể tạo hoặc gửi duyệt sự kiện mới.",
+        "settlements": "Quyết toán sự kiện đã diễn ra vẫn tiếp tục bình thường.",
+        "note": "Lý do tạm khóa",
+        "confirm": "Tạm khóa tổ chức",
+        "pending": "Đang tạm khóa..."
+      },
+      "unsuspend": {
+        "title": "Mở khóa tổ chức {name}?",
+        "resume": "{count, plural, =0 {Không có sự kiện nào bị tạm dừng do khóa tổ chức.} other {# sự kiện bị tạm dừng do khóa sẽ mở bán lại.}}",
+        "newEvents": "Tổ chức được tạo và gửi duyệt sự kiện mới.",
+        "note": "Lý do mở khóa",
+        "confirm": "Mở khóa tổ chức",
+        "pending": "Đang mở khóa..."
+      },
+      "reassign": {
+        "title": "Chỉ định lại Người đại diện của {name}?",
+        "current": "Người đại diện hiện tại: {name}.",
+        "duty": "Người đại diện mới chịu trách nhiệm hồ sơ pháp lý, tài khoản nhận tiền và công nợ của tổ chức.",
+        "evidence": "Chỉ chỉ định dựa trên văn bản xác nhận gửi ngoài hệ thống.",
+        "legend": "Người đại diện mới (Quản lý tổ chức hiện có)",
+        "required": "Chọn một Quản lý tổ chức.",
+        "note": "Văn bản xác nhận: số, ngày, người ký",
+        "confirm": "Chỉ định Người đại diện",
+        "pending": "Đang chỉ định...",
+        "noCandidate": "Tổ chức chỉ có một Quản lý tổ chức nên chưa chỉ định lại được."
+      },
+      "removeDisplay": {
+        "title": "Gỡ thông tin hiển thị của {name}?",
+        "public": "Nội dung bị gỡ biến mất khỏi trang công khai ngay.",
+        "fallback": "Gỡ tên hiển thị thì trang công khai dùng tên pháp lý.",
+        "organizer": "Quản lý tổ chức vẫn sửa được thông tin hiển thị.",
+        "legend": "Thông tin cần gỡ",
+        "required": "Chọn thông tin cần gỡ.",
+        "fields": {
+          "DISPLAY_NAME": "Tên hiển thị: {value}",
+          "LOGO": "Logo",
+          "DESCRIPTION": "Mô tả: {value}"
+        },
+        "note": "Lý do gỡ",
+        "confirm": "Gỡ thông tin",
+        "pending": "Đang gỡ...",
+        "nothing": "Không còn thông tin hiển thị nào để gỡ."
+      }
+    },
+    "fieldNames": {
+      "DISPLAY_NAME": "Tên hiển thị",
+      "LOGO": "Logo",
+      "DESCRIPTION": "Mô tả"
+    },
+    "done": {
+      "suspend": "Đã tạm khóa tổ chức.",
+      "unsuspend": "Đã mở khóa tổ chức.",
+      "reassign": "Đã chỉ định {name} làm Người đại diện.",
+      "removeDisplay": "Đã gỡ thông tin hiển thị.",
+      "dismiss": "Đóng"
+    }
+  },
+  "AdminUsers": {
+    "summary": "{active, number} tài khoản hoạt động, {locked, number} đã khóa",
+    "statusTabsLabel": "Lọc người dùng theo trạng thái",
+    "searchLabel": "Tìm người dùng",
+    "searchPlaceholder": "Email hoặc tên",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Danh sách người dùng",
+    "columns": {
+      "name": "Tên",
+      "email": "Email",
+      "signIn": "Đăng nhập bằng",
+      "organization": "Tổ chức và vai trò",
+      "createdAt": "Ngày tạo",
+      "status": "Trạng thái"
+    },
+    "noName": "Chưa đặt tên",
+    "platformAdmin": "Quản lý nền tảng",
+    "representative": "Người đại diện",
+    "signInMethods": {
+      "PASSWORD": "Email và mật khẩu",
+      "GOOGLE": "Google"
+    },
+    "empty": "Chưa có tài khoản nào ở trạng thái này.",
+    "filteredEmpty": "Không có tài khoản khớp với từ khóa.",
+    "error": "Chưa tải được danh sách người dùng.",
+    "drawer": {
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "signIn": "Đăng nhập bằng",
+      "organization": "Tổ chức",
+      "role": "Vai trò",
+      "createdAt": "Ngày tạo",
+      "status": "Trạng thái",
+      "orders": "Số đơn hàng",
+      "validTickets": "Số vé hợp lệ",
+      "loading": "Đang tải thông tin tài khoản",
+      "error": "Chưa tải được thông tin tài khoản.",
+      "retry": "Thử lại",
+      "lockedSince": "Khóa từ {date}. Lý do: {reason}"
+    }
+  },
+  "AdminUserDetail": {
+    "backToList": "Danh sách người dùng",
+    "loading": "Đang tải thông tin tài khoản",
+    "error": "Chưa tải được thông tin tài khoản.",
+    "notFound": "Không tìm thấy tài khoản. Tài khoản có thể đã bị xóa hoặc đường dẫn sai.",
+    "retry": "Thử lại",
+    "actionsLabel": "Thao tác với tài khoản",
+    "lock": "Khóa tài khoản",
+    "unlock": "Mở khóa tài khoản",
+    "platformAdminNote": "Tài khoản Quản lý nền tảng không khóa được tại màn này.",
+    "lockedNotice": "Tài khoản bị khóa từ {date}. Không đăng nhập được, tư cách thành viên tổ chức đang bị vô hiệu hóa. Vé đã mua vẫn có hiệu lực.",
+    "lockedNoticeNoMembership": "Tài khoản bị khóa từ {date}. Không đăng nhập được. Vé đã mua vẫn có hiệu lực.",
+    "representativeNotice": "Tài khoản này là Người đại diện của {organization}. Nếu khóa, cần tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+    "lockedRepresentativeNotice": "Tài khoản đã khóa nhưng vẫn là Người đại diện của {organization}. Tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+    "openOrganization": "Mở trang tổ chức",
+    "profile": {
+      "title": "Hồ sơ",
+      "displayName": "Tên hiển thị",
+      "fullName": "Họ tên",
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "signIn": "Đăng nhập bằng",
+      "createdAt": "Ngày tạo",
+      "termsAcceptedAt": "Chấp thuận điều khoản"
+    },
+    "membership": {
+      "title": "Tư cách thành viên tổ chức",
+      "none": "Tài khoản không thuộc tổ chức nào.",
+      "organization": "Tổ chức",
+      "role": "Vai trò",
+      "representative": "Người đại diện",
+      "representativeYes": "Là Người đại diện",
+      "joinedAt": "Ngày tham gia",
+      "state": "Hiệu lực",
+      "active": "Đang hiệu lực",
+      "inactive": "Vô hiệu hóa do tài khoản bị khóa",
+      "organizationSuspended": "Tổ chức đang tạm khóa"
+    },
+    "purchases": {
+      "title": "Đơn hàng và vé",
+      "orders": "Số đơn hàng",
+      "validTickets": "Số vé hợp lệ",
+      "readOnly": "Chỉ xem. Không sửa đơn hàng hay vé tại màn này."
+    },
+    "history": {
+      "title": "Lịch sử khóa và mở",
+      "caption": "Lịch sử khóa và mở tài khoản",
+      "action": "Thao tác",
+      "time": "Thời điểm",
+      "actor": "Người thực hiện",
+      "reason": "Lý do",
+      "LOCK": "Khóa",
+      "UNLOCK": "Mở khóa",
+      "empty": "Tài khoản chưa từng bị khóa."
+    },
+    "dialogs": {
+      "lock": {
+        "title": "Khóa tài khoản {name}?",
+        "access": "Tài khoản không đăng nhập được, các phiên hiện tại bị thu hồi, tư cách thành viên tổ chức bị vô hiệu hóa.",
+        "tickets": "Vé đã mua vẫn có hiệu lực.",
+        "ticketCount": "{count, plural, =0 {Tài khoản không có vé hợp lệ.} other {# vé hợp lệ của tài khoản vẫn dùng được.}}",
+        "membership": "Tư cách {role} tại {organization} bị vô hiệu hóa.",
+        "representative": "Tài khoản là Người đại diện của {organization}. Sau khi khóa, tạm khóa tổ chức hoặc chỉ định lại Người đại diện.",
+        "note": "Lý do khóa",
+        "confirm": "Khóa tài khoản",
+        "pending": "Đang khóa..."
+      },
+      "unlock": {
+        "title": "Mở khóa tài khoản {name}?",
+        "access": "Tài khoản đăng nhập lại được.",
+        "membership": "Tư cách {role} tại {organization} có hiệu lực lại.",
+        "note": "Lý do mở khóa",
+        "confirm": "Mở khóa tài khoản",
+        "pending": "Đang mở khóa..."
+      }
+    },
+    "done": {
+      "lock": "Đã khóa tài khoản. Các phiên đăng nhập đã bị thu hồi.",
+      "unlock": "Đã mở khóa tài khoản.",
+      "dismiss": "Đóng"
+    }
+  },
+  "AdminCategories": {
+    "summary": "{total, number} danh mục, {active, number} đang bật. Thứ tự dưới đây là thứ tự hiển thị trên trang chủ và bộ lọc tìm kiếm.",
+    "add": "Thêm danh mục",
+    "caption": "Danh mục theo thứ tự hiển thị",
+    "columns": {
+      "order": "Thứ tự",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "slug": "Slug",
+      "eventCount": "Số sự kiện",
+      "active": "Bật/tắt",
+      "actions": "Thao tác"
+    },
+    "dragLabel": "Kéo để đổi vị trí {name}",
+    "dragHint": "Có thể kéo biểu tượng ở đầu dòng để đổi vị trí.",
+    "edit": "Sửa",
+    "editLabel": "Sửa {name}",
+    "toggleLabel": "Hiển thị {name} cho người mua",
+    "on": "Bật",
+    "off": "Tắt",
+    "moved": "Đã chuyển {name} đến vị trí {position, number}.",
+    "reorderFailed": "Chưa lưu được thứ tự mới. Danh sách đã trở lại thứ tự cũ.",
+    "toggleFailed": "Chưa đổi được trạng thái của {name}. Thử lại.",
+    "enabled": "Đã bật {name}. Danh mục hiện lại trên trang chủ và bộ lọc tìm kiếm.",
+    "disabled": "Đã tắt {name}.",
+    "saved": "Đã lưu danh mục {name}.",
+    "created": "Đã thêm danh mục {name} vào cuối danh sách.",
+    "dismiss": "Đóng",
+    "empty": "Chưa có danh mục nào. Thêm danh mục đầu tiên để người mua lọc sự kiện theo thể loại.",
+    "error": "Chưa tải được danh mục.",
+    "retry": "Thử lại",
+    "loading": "Đang tải danh mục",
+    "disable": {
+      "title": "Tắt danh mục {name}?",
+      "events": "{count, plural, =0 {Chưa có sự kiện nào thuộc danh mục này.} other {# sự kiện đang thuộc danh mục này.}}",
+      "hidden": "Danh mục biến mất khỏi thanh danh mục ở trang chủ và bộ lọc tìm kiếm của người mua.",
+      "eventsStay": "Các sự kiện vẫn hiện trong kết quả tìm kiếm theo từ khóa và trang chi tiết; vé đã bán không bị ảnh hưởng.",
+      "newEvents": "Ban tổ chức không chọn được danh mục này khi tạo sự kiện mới.",
+      "confirm": "Tắt danh mục",
+      "pending": "Đang tắt..."
+    },
+    "form": {
+      "createTitle": "Thêm danh mục",
+      "editTitle": "Sửa danh mục {name}",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "slug": "Slug",
+      "slugHelp": "Dùng trong đường dẫn lọc, ví dụ /search?category={slug}. Chỉ chữ thường không dấu, số và dấu gạch ngang.",
+      "slugAuto": "Tự sinh từ tên tiếng Việt cho tới khi bạn sửa slug.",
+      "slugChangeWarning": "Đổi slug làm đường dẫn lọc cũ (/search?category={slug}) không còn đúng.",
+      "errors": {
+        "nameViRequired": "Nhập tên tiếng Việt, tối đa 60 ký tự.",
+        "nameEnRequired": "Nhập tên tiếng Anh, tối đa 60 ký tự.",
+        "slugRequired": "Nhập slug.",
+        "slugInvalid": "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang giữa các từ, tối đa 60 ký tự.",
+        "slugTaken": "Slug này đã được danh mục khác dùng."
+      },
+      "cancel": "Hủy",
+      "create": "Thêm danh mục",
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại."
+    }
+  },
+  "AdminFeaturedEvents": {
+    "summary": "{count, number} sự kiện đang ghim. Thứ tự dưới đây là thứ tự hiện trên trang chủ.",
+    "add": "Thêm sự kiện",
+    "caption": "Sự kiện nổi bật theo thứ tự hiển thị",
+    "columns": {
+      "order": "Thứ tự",
+      "event": "Sự kiện",
+      "organizer": "Ban tổ chức",
+      "nextSession": "Suất gần nhất",
+      "state": "Trạng thái bán",
+      "actions": "Thao tác"
+    },
+    "states": {
+      "ON_SALE": "Đang bán",
+      "SOLD_OUT": "Hết vé",
+      "SALE_PAUSED": "Tạm dừng bán",
+      "CANCELLED": "Đã hủy",
+      "ENDED": "Đã kết thúc"
+    },
+    "warnings": {
+      "CANCELLED": "Sự kiện đã hủy nhưng vẫn đang ghim trên trang chủ.",
+      "ENDED": "Sự kiện không còn suất sắp diễn nhưng vẫn đang ghim.",
+      "SALE_PAUSED": "Sự kiện đang tạm dừng bán; người mua bấm vào sẽ không mua được.",
+      "SOLD_OUT": "Sự kiện đã hết vé; người mua bấm vào sẽ không mua được."
+    },
+    "warningSummary": "{count, plural, other {# sự kiện đang ghim không còn bán được vé.}} Gỡ hoặc đổi thứ tự để trang chủ ưu tiên sự kiện đang bán.",
+    "noBanner": "Chưa có banner",
+    "bannerAlt": "Banner {name}",
+    "code": "Mã {code}",
+    "unpin": "Gỡ",
+    "unpinLabel": "Gỡ {name} khỏi nổi bật",
+    "unpinned": "Đã gỡ {name} khỏi nổi bật.",
+    "unpinFailed": "Chưa gỡ được {name}. Thử lại.",
+    "pinned": "Đã ghim {name} vào cuối danh sách.",
+    "moved": "Đã chuyển {name} đến vị trí {position, number}.",
+    "reorderFailed": "Chưa lưu được thứ tự mới. Danh sách đã trở lại thứ tự cũ.",
+    "dismiss": "Đóng",
+    "empty": "Chưa ghim sự kiện nào. Trang chủ sẽ không có khu vực sự kiện nổi bật.",
+    "error": "Chưa tải được danh sách sự kiện nổi bật.",
+    "retry": "Thử lại",
+    "loading": "Đang tải sự kiện nổi bật",
+    "addDialog": {
+      "title": "Thêm sự kiện nổi bật",
+      "searchLabel": "Tìm sự kiện đã duyệt",
+      "searchPlaceholder": "Tên sự kiện hoặc mã sự kiện",
+      "hint": "Chỉ ghim được sự kiện đang bán hoặc hết vé. Sự kiện tạm dừng bán không hiện trong kết quả; sự kiện đã hủy hoặc đã kết thúc không ghim được.",
+      "resultsLabel": "Kết quả tìm kiếm",
+      "searching": "Đang tìm...",
+      "noResults": "Không có sự kiện đã duyệt khớp với từ khóa.",
+      "error": "Chưa tìm được sự kiện. Thử lại.",
+      "pin": "Ghim",
+      "pinLabel": "Ghim {name}",
+      "pinning": "Đang ghim...",
+      "alreadyPinned": "Đang ghim",
+      "blocked": {
+        "CANCELLED": "Đã hủy, không ghim được",
+        "ENDED": "Đã kết thúc, không ghim được"
+      },
+      "rejected": {
+        "notFound": "Không tìm thấy sự kiện. Sự kiện có thể đã bị gỡ.",
+        "alreadyFeatured": "Sự kiện này đã được ghim.",
+        "cancelled": "Sự kiện đã hủy nên không ghim được.",
+        "ended": "Sự kiện đã kết thúc nên không ghim được.",
+        "failed": "Chưa ghim được. Kiểm tra kết nối mạng rồi thử lại.",
+        "salePaused": "Sự kiện đang tạm dừng bán nên không ghim được."
+      },
+      "close": "Đóng",
+      "retry": "Thử lại"
+    }
+  },
+  "AdminPromotions": {
+    "summary": "Mã giảm giá do Tickeasy tài trợ. {active, number} mã đang hoạt động.",
+    "create": "Tạo mã giảm giá",
+    "statusTabsLabel": "Lọc mã giảm giá theo trạng thái",
+    "searchLabel": "Tìm mã",
+    "searchPlaceholder": "Ví dụ TICKEASY10",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Mã giảm giá sàn",
+    "columns": {
+      "code": "Mã",
+      "type": "Loại giảm",
+      "value": "Mức giảm và mức trần",
+      "scope": "Phạm vi",
+      "usage": "Đã dùng / tổng lượt",
+      "validity": "Hiệu lực",
+      "status": "Trạng thái"
+    },
+    "types": {
+      "PERCENTAGE": "Phần trăm",
+      "FIXED_AMOUNT": "Số tiền cố định"
+    },
+    "percentValue": "{percent, number}%, tối đa {cap}",
+    "scopeAll": "Toàn sàn",
+    "scopeCategory": "{count, plural, =1 {Danh mục: {names}} other {# danh mục: {names}}}",
+    "scopeEvent": "{count, plural, =1 {Sự kiện: {names}} other {# sự kiện: {names}}}",
+    "usage": "{used, number} / {max, number}",
+    "validity": "{from} – {until}",
+    "notStarted": "Bắt đầu {date}",
+    "empty": "Không có mã nào ở trạng thái này.",
+    "filteredEmpty": "Không có mã khớp với từ khóa.",
+    "error": "Chưa tải được danh sách mã giảm giá."
+  },
+  "AdminPromotionForm": {
+    "sponsorNote": "Do Tickeasy tài trợ, ban tổ chức nhận đủ doanh thu theo giá niêm yết",
+    "sponsorDetail": "Tiền giảm được trích từ ngân sách tiếp thị của Tickeasy; phí nền tảng vẫn tính trên giá niêm yết.",
+    "sections": {
+      "code": "Mã và mức giảm",
+      "scope": "Phạm vi áp dụng",
+      "conditions": "Hiệu lực và điều kiện"
+    },
+    "code": "Mã",
+    "codeHelp": "Chữ in hoa không dấu và số, 4 đến 30 ký tự. Người mua nhập mã này khi thanh toán.",
+    "codeLockedHelp": "Mã đã phát hành nên không đổi được; người mua có thể đã nhận mã này.",
+    "discountType": "Loại giảm",
+    "discountValuePercent": "Mức giảm (%)",
+    "discountValueAmount": "Mức giảm (₫)",
+    "maxDiscount": "Mức giảm tối đa (₫)",
+    "maxDiscountHelp": "Bắt buộc khi giảm theo phần trăm, để giới hạn ngân sách mỗi đơn.",
+    "scopeType": "Áp dụng cho",
+    "scopeTypes": {
+      "ALL": "Toàn sàn",
+      "CATEGORY": "Theo danh mục",
+      "EVENT": "Theo sự kiện"
+    },
+    "categories": "Danh mục áp dụng",
+    "events": "Sự kiện áp dụng",
+    "eventSearch": "Tìm sự kiện",
+    "eventSearchPlaceholder": "Tìm theo tên sự kiện, danh mục, địa điểm...",
+    "eventSearchEmpty": "Không tìm thấy sự kiện nào khớp với từ khóa tìm kiếm.",
+    "selectedEvents": "Sự kiện đã chọn",
+    "selectedEventsCount": "Đã chọn {count, number} sự kiện",
+    "clearAllEvents": "Bỏ chọn tất cả",
+    "noEventsSelected": "Chưa chọn sự kiện nào. Hãy tìm và chọn từ danh sách bên dưới để áp dụng mã.",
+    "filterAll": "Tất cả ({count, number})",
+    "filterSelected": "Đã chọn ({count, number})",
+    "selectedBadge": "Đã chọn",
+    "noBanner": "Chưa có banner",
+    "removeEvent": "Bỏ {name}",
+    "addEvent": "Chọn {name}",
+    "scopeLoading": "Đang tải danh mục và sự kiện",
+    "scopeError": "Chưa tải được danh mục và sự kiện.",
+    "validFrom": "Bắt đầu",
+    "validUntil": "Kết thúc",
+    "maxUsage": "Tổng lượt dùng",
+    "maxUsageHelp": "Đã dùng {used, number} lượt.",
+    "perAccountLimit": "Lượt dùng mỗi tài khoản",
+    "minOrderValue": "Giá trị đơn hàng tối thiểu (₫)",
+    "minOrderValueHelp": "Tổng tiền vé trước giảm; nhập 0 nếu không giới hạn.",
+    "errors": {
+      "codeRequired": "Nhập mã.",
+      "codeInvalid": "Mã chỉ gồm chữ in hoa không dấu và số, 4 đến 30 ký tự.",
+      "codeTaken": "Mã này đã tồn tại.",
+      "codeLocked": "Không đổi được mã đã phát hành.",
+      "discountRequired": "Nhập mức giảm.",
+      "percentInvalid": "Mức giảm theo phần trăm là số nguyên từ 1 đến 100.",
+      "amountInvalid": "Mức giảm là số tiền lớn hơn 0.",
+      "capRequired": "Nhập mức giảm tối đa cho mã giảm theo phần trăm.",
+      "capInvalid": "Mức giảm tối đa là số tiền lớn hơn 0.",
+      "scopeTargetsRequired": "Chọn ít nhất một mục áp dụng.",
+      "validFromRequired": "Chọn thời điểm bắt đầu.",
+      "validUntilRequired": "Chọn thời điểm kết thúc.",
+      "validUntilBeforeFrom": "Ngày kết thúc phải sau ngày bắt đầu.",
+      "validUntilPast": "Ngày kết thúc đã qua; mã phát hành sẽ hết hạn ngay.",
+      "maxUsageInvalid": "Tổng lượt dùng là số nguyên lớn hơn 0.",
+      "maxUsageBelowUsed": "Tổng lượt dùng không được nhỏ hơn số lượt đã dùng.",
+      "perAccountInvalid": "Lượt dùng mỗi tài khoản là số nguyên lớn hơn 0.",
+      "minOrderInvalid": "Giá trị đơn tối thiểu là số tiền từ 0 trở lên."
+    },
+    "errorSummary": "Còn {count, number} trường cần sửa.",
+    "saveDraft": "Lưu nháp",
+    "publish": "Phát hành",
+    "save": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "cancel": "Hủy",
+    "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
+    "loading": "Đang tải mã giảm giá",
+    "notFound": "Không tìm thấy mã giảm giá.",
+    "error": "Chưa tải được mã giảm giá.",
+    "retry": "Thử lại"
+  },
+  "AdminPromotionDetail": {
+    "backToList": "Mã giảm giá sàn",
+    "loading": "Đang tải mã giảm giá",
+    "notFound": "Không tìm thấy mã giảm giá. Mã có thể đã bị xóa hoặc đường dẫn sai.",
+    "error": "Chưa tải được mã giảm giá.",
+    "retry": "Thử lại",
+    "edit": "Sửa",
+    "pause": "Tạm dừng",
+    "resume": "Mở lại",
+    "publish": "Phát hành",
+    "configTitle": "Cấu hình",
+    "type": "Loại giảm",
+    "value": "Mức giảm",
+    "cap": "Mức giảm tối đa",
+    "scope": "Phạm vi",
+    "validity": "Hiệu lực",
+    "perAccount": "Mỗi tài khoản",
+    "perAccountValue": "{count, number} lượt",
+    "minOrder": "Đơn tối thiểu",
+    "noMinOrder": "Không giới hạn",
+    "usageTitle": "Sử dụng",
+    "used": "Đã dùng",
+    "remaining": "Còn lại",
+    "budget": "Ngân sách đã chi",
+    "budgetHelp": "Tổng tiền giảm Tickeasy đã bù cho các đơn dùng mã.",
+    "averageDiscount": "Giảm trung bình mỗi đơn",
+    "historyTitle": "Lịch sử sử dụng",
+    "historyCaption": "Các đơn hàng đã dùng mã",
+    "historyLatest": "{shown, number} lượt gần nhất trên tổng {total, number} lượt",
+    "historyEmpty": "Chưa có đơn hàng nào dùng mã này.",
+    "order": "Đơn hàng",
+    "event": "Sự kiện",
+    "discount": "Số tiền giảm",
+    "usedAt": "Thời điểm",
+    "pauseDialog": {
+      "title": "Tạm dừng mã {code}?",
+      "used": "Mã đã được dùng {used, number} / {max, number} lượt.",
+      "effect": "Người mua không áp dụng được mã từ bây giờ; đơn đã dùng mã không bị ảnh hưởng.",
+      "resumeLater": "Có thể mở lại trước ngày kết thúc {until}.",
+      "confirm": "Tạm dừng mã",
+      "pending": "Đang tạm dừng..."
+    },
+    "resumeDialog": {
+      "title": "Mở lại mã {code}?",
+      "used": "Mã đã được dùng {used, number} / {max, number} lượt, còn {remaining, number} lượt.",
+      "effect": "Người mua áp dụng lại được mã cho tới {until}.",
+      "confirm": "Mở lại mã",
+      "pending": "Đang mở lại..."
+    },
+    "publishDialog": {
+      "title": "Phát hành mã {code}?",
+      "effect": "Người mua áp dụng được mã từ {from} tới {until}.",
+      "budget": "Ngân sách tối đa có thể chi: {budget}.",
+      "confirm": "Phát hành",
+      "pending": "Đang phát hành..."
+    },
+    "done": {
+      "pause": "Đã tạm dừng mã.",
+      "resume": "Đã mở lại mã.",
+      "publish": "Đã phát hành mã.",
+      "created": "Đã tạo mã {code}.",
+      "saved": "Đã lưu mã {code}.",
+      "dismiss": "Đóng"
+    },
+    "actionFailed": "Chưa thực hiện được. Thử lại."
+  },
+  "AdminFeeRates": {
+    "intro": "Tỷ lệ phí nền tảng được chốt khi sự kiện được duyệt lần đầu và không đổi sau đó.",
+    "effective": "Hiệu lực từ {date} · {name}",
+    "effectivePending": "Hiệu lực sau khi lưu",
+    "input": {
+      "suffix": "%",
+      "limits": "Từ {min} đến {max}, tối đa 2 chữ số thập phân."
+    },
+    "errors": {
+      "rateRequired": "Nhập tỷ lệ phí.",
+      "rateInvalid": "Tỷ lệ là số, tối đa 2 chữ số thập phân, ví dụ 4,5.",
+      "rateOutOfRange": "Tỷ lệ phải từ {min} đến {max}.",
+      "noteRequired": "Nhập ghi chú thỏa thuận với ban tổ chức."
+    },
+    "events": {
+      "description": "Ưu tiên cao nhất. Chỉ đặt cho sự kiện chưa duyệt lần đầu.",
+      "caption": "Sự kiện có tỷ lệ phí riêng",
+      "empty": "Chưa có sự kiện nào có tỷ lệ riêng.",
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "effective": "Hiệu lực",
+      "searchLabel": "Tìm sự kiện để đặt tỷ lệ riêng",
+      "searchPlaceholder": "Tên sự kiện",
+      "searchEmpty": "Không có sự kiện khớp.",
+      "add": "Đặt tỷ lệ riêng",
+      "addLabel": "Đặt tỷ lệ riêng cho {name}",
+      "hasOwn": "Đã có tỷ lệ riêng",
+      "locked": "Đã chốt {rate} khi duyệt ngày {date} ({source})",
+      "lockedSource": {
+        "EVENT": "tỷ lệ riêng của sự kiện",
+        "ORGANIZATION": "tỷ lệ của ban tổ chức",
+        "PLATFORM": "mức chung"
+      }
+    },
+    "organizations": {
+      "description": "Áp dụng cho sự kiện của ban tổ chức chưa có tỷ lệ riêng. Xóa để quay về mức chung.",
+      "caption": "Ban tổ chức có tỷ lệ phí riêng",
+      "empty": "Chưa có ban tổ chức nào có tỷ lệ riêng.",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "note": "Ghi chú thỏa thuận",
+      "notePlaceholder": "Ví dụ: hợp đồng khung số, thời hạn",
+      "effective": "Hiệu lực",
+      "searchLabel": "Tìm ban tổ chức để đặt tỷ lệ riêng",
+      "searchPlaceholder": "Tên pháp lý, tên hiển thị hoặc mã số thuế",
+      "searchEmpty": "Không có ban tổ chức khớp.",
+      "add": "Đặt tỷ lệ riêng",
+      "addLabel": "Đặt tỷ lệ riêng cho {name}",
+      "hasOwn": "Đã có tỷ lệ riêng"
+    },
+    "platform": {
+      "description": "Dùng khi sự kiện và ban tổ chức đều không có tỷ lệ riêng.",
+      "label": "Mức chung"
+    },
+    "rowActions": {
+      "remove": "Xóa",
+      "removeLabel": "Xóa tỷ lệ riêng của {name}",
+      "undo": "Hoàn tác",
+      "undoLabel": "Hoàn tác thay đổi của {name}",
+      "willRemove": "Sẽ quay về mức chung khi lưu",
+      "willRemoveEvent": "Sẽ bỏ tỷ lệ riêng khi lưu"
+    },
+    "save": {
+      "notice": "Mức mới chỉ áp dụng cho sự kiện được duyệt sau khi lưu. Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt.",
+      "dirty": "Có thay đổi chưa lưu",
+      "dirtyCount": "{count, plural, other {# thay đổi}}",
+      "clean": "Không có thay đổi",
+      "discard": "Bỏ thay đổi",
+      "saved": "Đã lưu tỷ lệ phí. Mức mới áp dụng cho sự kiện được duyệt từ bây giờ.",
+      "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
+      "dismiss": "Đóng"
+    },
+    "leave": {
+      "title": "Rời trang khi còn thay đổi chưa lưu?",
+      "body": "Các thay đổi tỷ lệ phí chưa lưu sẽ mất.",
+      "confirm": "Rời trang",
+      "pending": "Đang rời trang..."
+    },
+    "history": {
+      "title": "Lịch sử thay đổi tỷ lệ phí",
+      "caption": "Lịch sử thay đổi tỷ lệ phí",
+      "time": "Thời điểm",
+      "level": "Mức",
+      "target": "Áp dụng cho",
+      "change": "Thay đổi",
+      "note": "Ghi chú",
+      "actor": "Người cập nhật",
+      "levels": {
+        "EVENT": "Sự kiện",
+        "ORGANIZATION": "Ban tổ chức",
+        "PLATFORM": "Mức chung"
+      },
+      "platformTarget": "Toàn nền tảng",
+      "none": "Không có",
+      "empty": "Chưa có thay đổi nào."
+    },
+    "loading": "Đang tải tỷ lệ phí",
+    "error": "Chưa tải được tỷ lệ phí.",
+    "retry": "Thử lại",
+    "lookup": {
+      "title": "Tra cứu tỷ lệ của một sự kiện",
+      "label": "Sự kiện",
+      "placeholder": "Nhập tên sự kiện",
+      "empty": "Không có sự kiện khớp.",
+      "clear": "Tra cứu sự kiện khác",
+      "locked": "Đã chốt {rate} khi duyệt ngày {date}. Tỷ lệ này không đổi nữa.",
+      "wouldApply": "Nếu duyệt bây giờ: {rate}",
+      "afterSave": "Sau khi lưu thay đổi: {rate}",
+      "levelEvent": "Tỷ lệ riêng của sự kiện",
+      "levelOrganization": "Tỷ lệ riêng của {name}",
+      "levelPlatform": "Mức chung",
+      "none": "Không có",
+      "applied": "Được áp dụng",
+      "skipped": "Bỏ qua"
+    },
+    "columns": {
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "rate": "Tỷ lệ riêng",
+      "note": "Ghi chú thỏa thuận",
+      "effective": "Hiệu lực",
+      "actions": "Thao tác",
+      "scope": "Áp dụng cho"
+    },
+    "compare": {
+      "lower": "Thấp hơn {diff} điểm",
+      "higher": "Cao hơn {diff} điểm",
+      "equal": "Bằng mức chung"
+    },
+    "add": {
+      "event": "Thêm sự kiện",
+      "organization": "Thêm ban tổ chức",
+      "close": "Đóng tìm kiếm",
+      "current": "Đang áp dụng {rate} ({source})",
+      "sources": {
+        "EVENT": "tỷ lệ riêng",
+        "ORGANIZATION": "tỷ lệ ban tổ chức",
+        "PLATFORM": "mức chung"
+      }
+    },
+    "row": {
+      "edit": "Sửa",
+      "editLabel": "Sửa tỷ lệ của {name}",
+      "done": "Xong",
+      "doneLabel": "Xong sửa {name}",
+      "changed": "Đã sửa",
+      "new": "Mới"
+    },
+    "review": {
+      "open": "Xem lại và lưu",
+      "title": "Lưu {count, plural, other {# thay đổi tỷ lệ phí}}?",
+      "platform": "Mức chung: {before} → {after}",
+      "organization": "Ban tổ chức {name}: {before} → {after}",
+      "event": "Sự kiện {name}: {before} → {after}",
+      "none": "không có tỷ lệ riêng",
+      "approved": "Sự kiện đã duyệt giữ nguyên tỷ lệ đã chốt; mức mới áp dụng cho sự kiện được duyệt sau khi lưu.",
+      "confirm": "Lưu thay đổi",
+      "pending": "Đang lưu..."
+    },
+    "historyMore": {
+      "all": "Xem toàn bộ {count, number} thay đổi",
+      "less": "Chỉ xem {count, number} thay đổi gần nhất"
+    },
+    "tabs": {
+      "label": "Mức tỷ lệ phí",
+      "order": "Khi duyệt sự kiện, hệ thống lấy tỷ lệ theo thứ tự 1 → 2 → 3: mức nào chưa đặt thì dùng mức sau.",
+      "priority": "Ưu tiên {order, number}",
+      "levels": {
+        "EVENT": "Theo sự kiện",
+        "ORGANIZATION": "Theo ban tổ chức",
+        "PLATFORM": "Mức chung"
+      },
+      "eventCount": "{count, plural, =0 {Chưa có} other {# sự kiện}}",
+      "organizationCount": "{count, plural, =0 {Chưa có} other {# ban tổ chức}}",
+      "changed": "{count, plural, other {# thay đổi}}",
+      "error": "Cần sửa"
+    }
+  },
+  "AdminSystemParameters": {
+    "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, quyết toán và hoàn vé. Mỗi nhóm lưu riêng.",
+    "groups": {
+      "REVIEW": {
+        "title": "Duyệt hồ sơ và nhân sự",
+        "consequence": "Quyết định hạn xử lý trong hàng đợi duyệt, thời gian ban tổ chức được bổ sung hồ sơ và thời hạn của lời mời nhân sự.",
+        "applies": "Áp dụng từ thời điểm lưu. Hồ sơ và lời mời đã tạo giữ nguyên hạn cũ.",
+        "saved": "Đã lưu nhóm Duyệt hồ sơ và nhân sự. Hồ sơ và lời mời mới dùng mốc mới từ bây giờ."
+      },
+      "FINANCE": {
+        "title": "Tài chính",
+        "consequence": "Quyết định mức hoàn cao nhất ban tổ chức được đặt trong chính sách hoàn vé, lịch lập quyết toán và giải ngân, và phí cổng khi chạy sandbox.",
+        "applies": "Áp dụng từ thời điểm lưu. Chính sách hoàn vé và quyết toán đã tạo giữ nguyên.",
+        "saved": "Đã lưu nhóm Tài chính. Chính sách hoàn vé và quyết toán mới dùng mốc mới từ bây giờ."
+      }
+    },
+    "fields": {
+      "organizer_application_sla_business_days": {
+        "label": "SLA xử lý hồ sơ",
+        "help": "Thời gian tối đa để xử lý hồ sơ ban tổ chức và thay đổi pháp lý, tính từ lúc nộp. Hàng đợi báo sắp hết hạn và quá hạn theo mốc này."
+      },
+      "supplement_deadline_days": {
+        "label": "Thời hạn bổ sung hồ sơ",
+        "help": "Ban tổ chức có ngần này ngày để gửi lại hồ sơ sau khi nhận yêu cầu bổ sung."
+      },
+      "supplement_reminder_days": {
+        "label": "Nhắc trước hạn bổ sung",
+        "help": "Email nhắc gửi vào ngày thứ {day, number} của {deadline, number} ngày bổ sung.",
+        "helpInvalid": "Email nhắc gửi trước hạn bổ sung ngần này ngày."
+      },
+      "invitation_expiry_days": {
+        "label": "Thời hạn lời mời nhân sự",
+        "help": "Lời mời tham gia tổ chức hết hạn sau ngần này ngày nếu người được mời chưa chấp nhận."
+      },
+      "refund_max_percent": {
+        "label": "Tỷ lệ hoàn tối đa",
+        "help": "Mức hoàn cao nhất được đặt trong chính sách hoàn vé. Không quá 80% để tiền phạt luôn đủ trả phí cổng thanh toán và phí nền tảng."
+      },
+      "settlement_report_business_days": {
+        "label": "Lập quyết toán",
+        "help": "Hệ thống tự tạo báo cáo quyết toán vào ngày làm việc này sau mốc D (suất diễn cuối kết thúc)."
+      },
+      "payout_deadline_business_days": {
+        "label": "Hạn giải ngân",
+        "help": "Admin phải giải ngân cho ban tổ chức chậm nhất vào ngày làm việc này sau mốc D."
+      },
+      "sandbox_gateway_fee_bp": {
+        "label": "Tỷ lệ phí",
+        "help": "Phần trăm trên số tiền giao dịch."
+      },
+      "sandbox_gateway_fixed_fee": {
+        "label": "Phí cố định",
+        "help": "Cộng thêm cho mỗi giao dịch."
+      }
+    },
+    "sandbox": {
+      "title": "Phí cổng thanh toán giả lập (sandbox)",
+      "help": "Chỉ dùng khi chạy MoMo sandbox để có số phí giả lập. Môi trường thật ghi nhận đúng phí MoMo đã thu.",
+      "example": "Ví dụ giao dịch {amount}: phí cổng {fee}.",
+      "short": "Phí cổng sandbox"
+    },
+    "units": {
+      "businessDays": "ngày làm việc",
+      "days": "ngày",
+      "percent": "%",
+      "basisPoints": "%",
+      "money": "₫",
+      "afterD": "D+"
+    },
+    "values": {
+      "businessDays": "{count, number} ngày làm việc",
+      "days": "{count, number} ngày",
+      "afterD": "D+{count, number}"
+    },
+    "limits": "Từ {min} đến {max}",
+    "errors": {
+      "required": "Nhập giá trị.",
+      "invalid": "Nhập số nguyên, ví dụ 7.",
+      "invalidBasisPoints": "Nhập số, tối đa 2 chữ số thập phân, ví dụ 2,2.",
+      "invalidMoney": "Nhập số tiền, ví dụ 1.000.",
+      "outOfRange": "Giá trị phải từ {min} đến {max}.",
+      "reminderNotBeforeDeadline": "Số ngày nhắc phải nhỏ hơn thời hạn bổ sung ({deadline}).",
+      "payoutNotAfterReport": "Hạn giải ngân phải sau ngày lập quyết toán ({report})."
+    },
+    "save": {
+      "lastUpdated": "Cập nhật gần nhất {date} · {name}",
+      "dirty": "Có thay đổi chưa lưu",
+      "clean": "Không có thay đổi",
+      "save": "Lưu",
+      "saving": "Đang lưu...",
+      "discard": "Hủy",
+      "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
+      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
+      "dismiss": "Đóng"
+    },
+    "leave": {
+      "title": "Rời trang khi còn thay đổi chưa lưu?",
+      "body": "Các thay đổi tham số chưa lưu sẽ mất.",
+      "confirm": "Rời trang",
+      "pending": "Đang rời trang..."
+    },
+    "history": {
+      "title": "Nhật ký thay đổi",
+      "caption": "Nhật ký thay đổi tham số hệ thống",
+      "time": "Thời điểm",
+      "group": "Nhóm",
+      "parameter": "Tham số",
+      "change": "Thay đổi",
+      "actor": "Người cập nhật",
+      "empty": "Chưa có thay đổi nào.",
+      "all": "Xem toàn bộ {count, number} thay đổi",
+      "less": "Chỉ xem {count, number} thay đổi gần nhất"
+    },
+    "loading": "Đang tải tham số hệ thống",
+    "error": "Chưa tải được tham số hệ thống.",
+    "retry": "Thử lại",
+    "changed": "Đã sửa",
+    "limitsWithUnit": "Từ {min} đến {max} {unit}",
+    "edit": {
+      "button": "Chỉnh sửa",
+      "label": "Chỉnh sửa nhóm {group}"
+    }
+  },
+  "AdminDashboard": {
+    "intro": "Số liệu toàn nền tảng theo kỳ chọn, so với kỳ liền trước cùng độ dài.",
+    "period": {
+      "label": "Kỳ",
+      "options": {
+        "7d": "7 ngày",
+        "30d": "30 ngày",
+        "month": "Tháng này",
+        "custom": "Tùy chọn"
+      },
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "apply": "Áp dụng",
+      "range": "{from} – {to}",
+      "compare": "So với {from} – {to}",
+      "errors": {
+        "invalidDate": "Chọn đủ ngày bắt đầu và ngày kết thúc.",
+        "fromAfterTo": "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+        "future": "Ngày kết thúc không được sau hôm nay.",
+        "tooLong": "Chọn tối đa {max, number} ngày."
+      }
+    },
+    "metrics": {
+      "label": "Chỉ số của kỳ",
+      "gmv": "GMV",
+      "active_organizations": "Ban tổ chức đang hoạt động",
+      "events_on_sale": "Sự kiện đang bán",
+      "tickets_sold": "Vé bán",
+      "platform_fee_revenue": "Doanh thu phí nền tảng",
+      "tickets_refunded": "Vé hoàn",
+      "previous": "Kỳ trước: {value}",
+      "previousChange": "Kỳ trước: {value} ({change})",
+      "snapshot": "Tính tại cuối kỳ",
+      "full": "Số đầy đủ: {value}"
+    },
+    "chart": {
+      "title": "GMV theo thời gian",
+      "metaDay": "Theo ngày",
+      "metaWeek": "Theo tuần",
+      "current": "Kỳ này",
+      "previous": "Kỳ trước",
+      "showTable": "Xem dạng bảng",
+      "showChart": "Xem dạng biểu đồ",
+      "summary": "Biểu đồ đường GMV từ {from} đến {to}: tổng {total}, kỳ trước {previous}. Dùng phím mũi tên trái phải để xem từng điểm.",
+      "weekOf": "Tuần từ {date}",
+      "change": "Chênh lệch {change}",
+      "caption": "GMV theo thời gian, kỳ này và kỳ trước",
+      "date": "Thời gian",
+      "previousDate": "Ngày kỳ trước",
+      "empty": "Kỳ này chưa có giao dịch.",
+      "changeHeader": "Chênh lệch"
+    },
+    "top": {
+      "title": "Top sự kiện theo GMV",
+      "caption": "Top 10 sự kiện theo GMV trong kỳ",
+      "rank": "#",
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "gmv": "GMV",
+      "tickets": "Vé bán",
+      "fee": "Phí nền tảng",
+      "share": "Tỷ trọng GMV",
+      "empty": "Chưa có sự kiện nào bán vé trong kỳ."
+    },
+    "loading": "Đang tải số liệu tổng quan",
+    "updating": "Đang cập nhật số liệu",
+    "error": "Chưa tải được số liệu tổng quan.",
+    "retry": "Thử lại"
   }
 }
