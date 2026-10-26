@@ -179,7 +179,7 @@ export function PromotionForm({ promotion, cancelHref, onSubmit }: PromotionForm
     const error = errors[key];
     const describedBy = cn(help && `${id(key)}-help`, error && `${id(key)}-error`) || undefined;
     return (
-      <div className="flex min-w-0 flex-col gap-admin-xs">
+      <div key={key} className="flex min-w-0 flex-col gap-admin-xs">
         <label htmlFor={id(key)} className="text-admin-label-md text-admin-ink-muted">
           {label}
         </label>
@@ -226,7 +226,7 @@ export function PromotionForm({ promotion, cancelHref, onSubmit }: PromotionForm
               onChange={(event) => set("code", event.target.value.toUpperCase().replace(/\s/g, ""))}
               aria-invalid={invalid || undefined}
               aria-describedby={describedBy}
-              className={cn(INPUT_CLASS, ADMIN_CONTROL_HEIGHT_CLASS, "font-admin-mono md:max-w-xs", invalid ? "border-admin-danger" : "border-admin-border-strong")}
+              className={cn(INPUT_CLASS, ADMIN_CONTROL_HEIGHT_CLASS, "font-admin-mono md:max-w-[20rem]", invalid ? "border-admin-danger" : "border-admin-border-strong")}
             />
           ),
           isPublished ? t("codeLockedHelp") : t("codeHelp"),
