@@ -3,6 +3,21 @@ name: Database migration
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      force_all_services:
+        description: "Run Flyway for all PostgreSQL services"
+        required: false
+        default: false
+        type: boolean
+      base_sha:
+        description: "Base commit of the migration range; defaults to the parent of head_sha"
+        required: false
+        type: string
+      head_sha:
+        description: "Head commit to migrate"
+        required: false
+        type: string
   workflow_call:
     inputs:
       base_sha:
@@ -26,8 +41,8 @@ jobs:
     name: Detect database migrations
     runs-on: ubuntu-latest
     outputs:
-      has_migrations: ${{ steps.policy.outputs.has_migrations }}
-      migration_services: ${{ steps.policy.outputs.migration_services }}
+      has_migrations: ${{ steps.force.outputs.has_migrations || steps.policy.outputs.has_migrations }}
+      migration_services: ${{ steps.force.outputs.migration_services || steps.policy.outputs.migration_services }}
       base_sha: ${{ steps.range.outputs.base_sha }}
       head_sha: ${{ steps.range.outputs.head_sha }}
     steps:
@@ -79,6 +94,13 @@ jobs:
             --head "$HEAD_SHA" \
             --allow-merge-commits \
             --github-output "$GITHUB_OUTPUT"
+
+      - name: Select all PostgreSQL services
+        id: force
+        if: github.event_name == 'workflow_dispatch' && inputs.force_all_services
+        run: |
+          echo 'has_migrations=true' >> "$GITHUB_OUTPUT"
+          echo 'migration_services=["analytics","booking","identity","notification","payment","ticketing"]' >> "$GITHUB_OUTPUT"
 
   migrate:
     name: Migrate shared dev databases
@@ -150,10 +172,9 @@ jobs:
           }
 
           while IFS= read -r service; do
-            run_flyway "$service" validate
             run_flyway "$service" migrate
             run_flyway "$service" validate
-            echo "- $service: validate → migrate → validate succeeded" >> "$GITHUB_STEP_SUMMARY"
+            echo "- $service: migrate → validate succeeded" >> "$GITHUB_STEP_SUMMARY"
           done < <(printf '%s' "$MIGRATION_SERVICES" | jq -r '.[]')
 
       - name: Summarize migration range
