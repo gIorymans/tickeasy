@@ -29,6 +29,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
   private static final List<String> OPEN_ENDPOINTS =
       List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register");
 
+  private static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
+
   public JwtAuthenticationFilter() {}
 
   private SecretKey getSigningKey() {
@@ -39,6 +41,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
     ServerHttpRequest request = exchange.getRequest();
     String path = request.getURI().getPath();
+
+    // Never trust identity headers sent by the client; only values derived from the JWT pass.
+    request =
+        request.mutate().headers(headers -> headers.remove(ORGANIZATION_ID_HEADER)).build();
+    exchange = exchange.mutate().request(request).build();
 
     // 1. Check if route is open
     if (OPEN_ENDPOINTS.stream().anyMatch(path::contains)) {
@@ -60,12 +67,19 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
       String role = claims.get("role", String.class);
 
       // 4. Mutate Request to add Headers
+      String orgId = claims.get("orgId", String.class);
       ServerHttpRequest mutatedRequest =
           exchange
               .getRequest()
               .mutate()
-              .header("X-User-Id", userId)
-              .header("X-User-Role", role)
+              .headers(
+                  headers -> {
+                    headers.set("X-User-Id", userId);
+                    headers.set("X-User-Role", role);
+                    if (StringUtils.hasText(orgId)) {
+                      headers.set(ORGANIZATION_ID_HEADER, orgId);
+                    }
+                  })
               .build();
 
       ServerWebExchange mutatedExchange = exchange.mutate().request(mutatedRequest).build();

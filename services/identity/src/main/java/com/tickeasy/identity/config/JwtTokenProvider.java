@@ -25,10 +25,12 @@ public class JwtTokenProvider {
     return Keys.hmacShaKeyFor(jwtSecret.getBytes());
   }
 
-  public String generateAccessToken(UUID userId, String role) {
+  /** Issues an access token; {@code orgId} is the account's active organization, or null. */
+  public String generateAccessToken(UUID userId, String role, UUID orgId) {
     return Jwts.builder()
         .subject(userId.toString())
         .claim("role", role)
+        .claim("orgId", orgId == null ? null : orgId.toString())
         .issuedAt(new Date())
         .expiration(new Date((new Date()).getTime() + jwtExpirationMs))
         .signWith(getSigningKey(), Jwts.SIG.HS256)

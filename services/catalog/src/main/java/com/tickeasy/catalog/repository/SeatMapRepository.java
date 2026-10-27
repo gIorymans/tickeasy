@@ -7,4 +7,6 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface SeatMapRepository extends MongoRepository<SeatMap, ObjectId> {
   List<SeatMap> findByEventId(ObjectId eventId);
+
+  List<SeatMap> findByEventIdInOrderByCreatedAtDesc(List<ObjectId> eventIds);
 }
