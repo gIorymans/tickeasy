@@ -10,6 +10,19 @@ public enum ErrorCode {
   STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
 
+  // Idempotency Error Codes
+  IDEMPOTENCY_KEY_REQUIRED(
+      "ERR_IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header is required"),
+  IDEMPOTENCY_KEY_INVALID("ERR_IDEMPOTENCY_KEY_INVALID", 400, "Idempotency-Key header is invalid"),
+  IDEMPOTENCY_KEY_REUSED(
+      "ERR_IDEMPOTENCY_KEY_REUSED",
+      422,
+      "Idempotency-Key was already used with a different request"),
+  IDEMPOTENCY_REQUEST_IN_PROGRESS(
+      "ERR_IDEMPOTENCY_REQUEST_IN_PROGRESS",
+      409,
+      "A request with the same Idempotency-Key is still being processed"),
+
   // Validation Error Codes
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must not be less than one");
