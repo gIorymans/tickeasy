@@ -114,8 +114,8 @@
 <details>
 <summary>Danh sách công việc (3)</summary>
 
-- [ ] Thêm dependency và kết nối Elasticsearch
-- [ ] Đồng bộ sự kiện MongoDB sang Elasticsearch
+- [x] Thêm dependency và kết nối Elasticsearch
+- [x] Đồng bộ sự kiện MongoDB sang Elasticsearch
 - [ ] Seed phí mặc định
 
 </details>
@@ -125,12 +125,12 @@
 <details>
 <summary>Danh sách API (37)</summary>
 
-- [ ] GET api/v1/categories
-- [ ] GET api/v1/organizations/current/seat-maps
-- [ ] POST api/v1/organizations/current/seat-maps
-- [ ] GET api/v1/organizations/current/seat-maps/{seatMapId}
-- [ ] PUT api/v1/organizations/current/seat-maps/{seatMapId}
-- [ ] DELETE api/v1/organizations/current/seat-maps/{seatMapId}
+- [x] GET api/v1/categories
+- [x] GET api/v1/organizations/current/seat-maps
+- [x] POST api/v1/organizations/current/seat-maps
+- [x] GET api/v1/organizations/current/seat-maps/{seatMapId}
+- [x] PUT api/v1/organizations/current/seat-maps/{seatMapId}
+- [x] DELETE api/v1/organizations/current/seat-maps/{seatMapId}
 - [ ] POST api/v1/organizations/current/seat-maps/{seatMapId}/duplicates
 - [ ] GET api/v1/organizations/current/events
 - [ ] POST api/v1/organizations/current/events
