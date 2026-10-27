@@ -1,0 +1,83 @@
+package com.tickeasy.gateway.config;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "tickeasy.gateway.rate-limit")
+public class RateLimitProperties {
+
+  private boolean enabled = true;
+
+  /** Policy applied to routes without {@code rate-limit-policy} metadata. */
+  private String defaultPolicy = "default";
+
+  private Map<String, Policy> policies = new LinkedHashMap<>();
+
+  public boolean isEnabled() {
+    return enabled;
+  }
+
+  public void setEnabled(boolean enabled) {
+    this.enabled = enabled;
+  }
+
+  public String getDefaultPolicy() {
+    return defaultPolicy;
+  }
+
+  public void setDefaultPolicy(String defaultPolicy) {
+    this.defaultPolicy = defaultPolicy;
+  }
+
+  public Map<String, Policy> getPolicies() {
+    return policies;
+  }
+
+  public void setPolicies(Map<String, Policy> policies) {
+    this.policies = policies;
+  }
+
+  public enum KeyType {
+    /** Per authenticated account, falling back to the client IP for anonymous requests. */
+    USER,
+    /** Per client IP, used where the caller is not yet authenticated (login, registration). */
+    IP
+  }
+
+  /**
+   * Token bucket allowing {@code limit} requests per {@code period}; the bucket refills
+   * continuously, so up to {@code limit} requests may arrive as a burst.
+   */
+  public static class Policy {
+
+    private int limit;
+    private Duration period = Duration.ofSeconds(1);
+    private KeyType keyType = KeyType.USER;
+
+    public int getLimit() {
+      return limit;
+    }
+
+    public void setLimit(int limit) {
+      this.limit = limit;
+    }
+
+    public Duration getPeriod() {
+      return period;
+    }
+
+    public void setPeriod(Duration period) {
+      this.period = period;
+    }
+
+    public KeyType getKeyType() {
+      return keyType;
+    }
+
+    public void setKeyType(KeyType keyType) {
+      this.keyType = keyType;
+    }
+  }
+}

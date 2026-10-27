@@ -1,0 +1,127 @@
+package com.tickeasy.gateway.filter;
+
+import com.tickeasy.common.exception.BusinessException;
+import com.tickeasy.common.exception.ErrorCode;
+import com.tickeasy.gateway.config.RateLimitProperties;
+import com.tickeasy.gateway.ratelimit.RedisTokenBucketRateLimiter;
+import java.net.InetSocketAddress;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+/**
+ * Applies the rate-limit policy named in the route metadata {@code rate-limit-policy}, or the
+ * default policy. Runs after {@link JwtAuthenticationFilter} so authenticated requests are counted
+ * per account instead of per IP. Rejections return 429 {@code ERR_RATE_LIMIT_EXCEEDED} with a
+ * {@code Retry-After} header.
+ */
+@Slf4j
+@Component
+public class RateLimitFilter implements GlobalFilter, Ordered {
+
+  public static final String POLICY_METADATA_KEY = "rate-limit-policy";
+  public static final String LIMIT_HEADER = "X-RateLimit-Limit";
+  public static final String REMAINING_HEADER = "X-RateLimit-Remaining";
+
+  private static final String KEY_PREFIX = "rate_limit:";
+
+  private final RedisTokenBucketRateLimiter rateLimiter;
+  private final RateLimitProperties properties;
+
+  public RateLimitFilter(RedisTokenBucketRateLimiter rateLimiter, RateLimitProperties properties) {
+    this.rateLimiter = rateLimiter;
+    this.properties = properties;
+    if (properties.isEnabled()) {
+      validate(properties);
+    }
+  }
+
+  @Override
+  public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    if (!properties.isEnabled()) {
+      return chain.filter(exchange);
+    }
+
+    String policyName = resolvePolicyName(exchange);
+    RateLimitProperties.Policy policy = properties.getPolicies().get(policyName);
+    String key = KEY_PREFIX + policyName + ":" + resolveSubject(exchange, policy.getKeyType());
+
+    return rateLimiter
+        .tryConsume(key, policy)
+        .flatMap(
+            decision -> {
+              HttpHeaders headers = exchange.getResponse().getHeaders();
+              headers.set(LIMIT_HEADER, String.valueOf(policy.getLimit()));
+              if (decision.remaining() >= 0) {
+                headers.set(REMAINING_HEADER, String.valueOf(decision.remaining()));
+              }
+              if (decision.allowed()) {
+                return chain.filter(exchange);
+              }
+              long retryAfterSeconds = Math.max(1, (decision.retryAfterMillis() + 999) / 1000);
+              headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
+              log.info("Rate limit exceeded for policy {} and key {}", policyName, key);
+              return Mono.error(new BusinessException(ErrorCode.RATE_LIMIT_EXCEEDED));
+            });
+  }
+
+  private String resolvePolicyName(ServerWebExchange exchange) {
+    Route route = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
+    if (route != null) {
+      Object policyName = route.getMetadata().get(POLICY_METADATA_KEY);
+      if (policyName != null && properties.getPolicies().containsKey(policyName.toString())) {
+        return policyName.toString();
+      }
+      if (policyName != null) {
+        log.warn("Route {} references unknown rate-limit policy {}", route.getId(), policyName);
+      }
+    }
+    return properties.getDefaultPolicy();
+  }
+
+  private static String resolveSubject(
+      ServerWebExchange exchange, RateLimitProperties.KeyType keyType) {
+    if (keyType == RateLimitProperties.KeyType.USER) {
+      String userId = exchange.getAttribute(JwtAuthenticationFilter.USER_ID_ATTRIBUTE);
+      if (userId != null) {
+        return "user:" + userId;
+      }
+    }
+    // X-Forwarded-For is not trusted: the gateway is the edge and clients could forge it to get a
+    // fresh bucket per request.
+    InetSocketAddress remoteAddress = exchange.getRequest().getRemoteAddress();
+    String ip =
+        remoteAddress != null && remoteAddress.getAddress() != null
+            ? remoteAddress.getAddress().getHostAddress()
+            : "unknown";
+    return "ip:" + ip;
+  }
+
+  private static void validate(RateLimitProperties properties) {
+    if (!properties.getPolicies().containsKey(properties.getDefaultPolicy())) {
+      throw new IllegalStateException(
+          "Default rate-limit policy is not configured: " + properties.getDefaultPolicy());
+    }
+    properties
+        .getPolicies()
+        .forEach(
+            (name, policy) -> {
+              if (policy.getLimit() < 1 || policy.getPeriod().toMillis() < 1) {
+                throw new IllegalStateException(
+                    "Rate-limit policy " + name + " needs a positive limit and period");
+              }
+            });
+  }
+
+  @Override
+  public int getOrder() {
+    return -90;
+  }
+}
