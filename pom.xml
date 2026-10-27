@@ -160,6 +160,16 @@
                 <artifactId>common-storage</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.tickeasy</groupId>
+                <artifactId>common-outbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tickeasy</groupId>
+                <artifactId>common-idempotency</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- ── Object storage ── -->
             <dependency>
