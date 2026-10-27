@@ -1,0 +1,82 @@
+# Chuyển language mode của file sang HTTP để dùng Send Request nếu editor chưa tự nhận diện.
+# Mọi request đi qua Gateway. Gateway lấy userId, vai trò và tổ chức từ JWT; không tự gửi X-User-*, X-Organization-Id.
+@baseUrl = http://localhost:8080
+@organizerEmail = organizer@example.com
+@organizerPassword = change-me
+@memberEmail = user-without-org@example.com
+@memberPassword = change-me
+@seatMapId = 507f1f77bcf86cd799439013
+@otherOrgSeatMapId = 507f1f77bcf86cd799439015
+@unknownSeatMapId = 507f1f77bcf86cd799439099
+
+### Đăng nhập bằng tài khoản ban tổ chức
+# Chuẩn bị: tài khoản có membership ACTIVE trong một tổ chức và vai trò ROLE_ORGANIZER; claim orgId nằm trong token.
+# Mong đợi: 200, data.accessToken.
+# @name loginOrganizer
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{organizerEmail}}",
+  "password": "{{organizerPassword}}"
+}
+
+@organizerToken = {{loginOrganizer.response.body.data.accessToken}}
+
+### Đăng nhập bằng tài khoản không thuộc tổ chức nào
+# Dùng cho các trường hợp sai quyền.
+# @name loginMember
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{memberEmail}}",
+  "password": "{{memberPassword}}"
+}
+
+@memberToken = {{loginMember.response.body.data.accessToken}}
+
+### Xem chi tiết sơ đồ ghế
+# Chuẩn bị: seatMapId thuộc một event của tổ chức trong JWT.
+# Mong đợi: 200 SUCCESS.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{seatMapId}}
+Authorization: Bearer {{organizerToken}}
+Accept: application/json
+
+### Không tìm thấy
+# Mong đợi: 404 ERR_NOT_FOUND.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{unknownSeatMapId}}
+Authorization: Bearer {{organizerToken}}
+Accept: application/json
+
+### Sơ đồ của tổ chức khác
+# Chuẩn bị: otherOrgSeatMapId thuộc event của tổ chức khác.
+# Mong đợi: 404 ERR_NOT_FOUND (không lộ sự tồn tại).
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{otherOrgSeatMapId}}
+Authorization: Bearer {{organizerToken}}
+Accept: application/json
+
+### ID sai định dạng
+# Mong đợi: 400 ERR_BUSINESS.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/not-an-object-id
+Authorization: Bearer {{organizerToken}}
+Accept: application/json
+
+### Tài khoản không thuộc tổ chức hoặc không có vai trò ban tổ chức
+# Mong đợi: 403 ERR_FORBIDDEN.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{otherOrgSeatMapId}}
+Authorization: Bearer {{memberToken}}
+Accept: application/json
+
+### Không có access token
+# Mong đợi: 401 ERR_UNAUTHORIZED tại Gateway.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{otherOrgSeatMapId}}
+Accept: application/json
+
+### Giả mạo X-Organization-Id của tổ chức khác
+# Gateway xóa header này từ client và ghi đè bằng claim orgId trong JWT, nên header giả không có tác dụng.
+# Mong đợi: không truy cập được dữ liệu của tổ chức khác; id của tổ chức khác trả 404 ERR_NOT_FOUND.
+GET {{baseUrl}}/api/v1/organizations/current/seat-maps/{{otherOrgSeatMapId}}
+Authorization: Bearer {{organizerToken}}
+X-Organization-Id: 507f1f77bcf86cd799439099
+Accept: application/json

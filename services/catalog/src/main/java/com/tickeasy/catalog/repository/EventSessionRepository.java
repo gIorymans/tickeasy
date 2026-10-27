@@ -15,4 +15,6 @@ public interface EventSessionRepository extends MongoRepository<EventSession, Ob
   List<EventSession> findByEventIdAndStatus(ObjectId eventId, EventSession.Status status);
 
   List<EventSession> findByStartsAtBetween(Instant from, Instant to);
+
+  boolean existsBySeatMapId(ObjectId seatMapId);
 }
