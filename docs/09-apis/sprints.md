@@ -206,8 +206,8 @@
 <details>
 <summary>Danh sách công việc (5)</summary>
 
-- [ ] Thư viện outbox và idempotency trong `libs/tickeasy-common`
-- [ ] Gateway: định tuyến cho các service, rate limit
+- [x] Thư viện outbox và idempotency trong `libs/tickeasy-common`
+- [x] Gateway: định tuyến cho các service, rate limit
 - [ ] Booking: migration, tồn kho trên Redis
 - [ ] Spike MoMo sandbox
 - [ ] Chốt schema event `ORDER_*`, `PAYMENT_*`
