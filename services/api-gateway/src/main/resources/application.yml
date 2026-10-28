@@ -20,24 +20,10 @@ spring:
     gateway:
       server:
         webflux:
-          # Routes are matched in declaration order, so the more specific paths of a resource
-          # shared by several services (orders, accounts/me, organizations/current/events)
-          # must be declared before the catch-all route of its owner.
+          # Routes are matched in declaration order. Several resources are shared by services
+          # (orders, accounts/me, organizations/current/events), so the routes owning their
+          # specific sub-paths are declared before the route owning the shared prefix.
           routes:
-            - id: identity-auth
-              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - >-
-                  Path=/api/v1/registrations,
-                  /api/v1/email-verifications/**,
-                  /api/v1/sessions/**,
-                  /api/v1/oauth/**,
-                  /api/v1/password-resets/**,
-                  /api/v1/accounts/me/phone/verification/**,
-                  /api/v1/auth/**
-              metadata:
-                rate-limit-policy: auth
-
             - id: ticketing-service
               uri: ${TICKETING_SERVICE_URL:http://localhost:8085}
               predicates:
@@ -45,10 +31,10 @@ spring:
                   Path=/api/v1/accounts/me/tickets/**,
                   /api/v1/accounts/me/checkin-events/**,
                   /api/v1/tickets/**,
-                  /api/v1/checkin-scans,
-                  /api/v1/checkin-scan-batches,
-                  /api/v1/event-sessions/*/checkin-stats,
-                  /api/v1/organizations/current/events/*/attendees,
+                  /api/v1/checkin-scans/**,
+                  /api/v1/checkin-scan-batches/**,
+                  /api/v1/event-sessions/*/checkin-stats/**,
+                  /api/v1/organizations/current/events/*/attendees/**,
                   /api/v1/organizations/current/events/*/attendee-exports/**
 
             - id: notification-service
@@ -56,16 +42,16 @@ spring:
               predicates:
                 - >-
                   Path=/api/v1/notifications/**,
-                  /api/v1/orders/*/ticket-emails,
+                  /api/v1/orders/*/ticket-emails/**,
                   /api/v1/organizations/current/events/*/broadcasts/**
 
             - id: payment-service
               uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
               predicates:
                 - >-
-                  Path=/api/v1/payment-methods,
+                  Path=/api/v1/payment-methods/**,
                   /api/v1/payments/**,
-                  /api/v1/orders/*/payment-sessions
+                  /api/v1/orders/*/payment-sessions/**
 
             - id: analytics-service
               uri: ${ANALYTICS_SERVICE_URL:http://localhost:8086}
@@ -73,39 +59,49 @@ spring:
                 - >-
                   Path=/api/v1/organizations/current/settlements/**,
                   /api/v1/organizations/current/debts/**,
-                  /api/v1/organizations/current/events/*/overview,
-                  /api/v1/organizations/current/events/*/sales-daily,
-                  /api/v1/organizations/current/events/*/checkin-stats,
+                  /api/v1/organizations/current/events/*/overview/**,
+                  /api/v1/organizations/current/events/*/sales-daily/**,
+                  /api/v1/organizations/current/events/*/checkin-stats/**,
                   /api/v1/admin/dashboard/**,
                   /api/v1/admin/settlements/**,
                   /api/v1/admin/settlement-exports/**,
                   /api/v1/admin/debts/**,
                   /api/v1/admin/debt-payments/**
 
+            # /api/v1/organizations/current is listed without /** because its sub-paths belong to
+            # several services; /api/v1/auth/** and /api/v1/users/** are legacy paths still used
+            # by the current Identity code.
             - id: identity-service
               uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
               predicates:
                 - >-
-                  Path=/api/v1/accounts/**,
-                  /api/v1/cities,
-                  /api/v1/banks,
+                  Path=/api/v1/auth/**,
+                  /api/v1/users/**,
+                  /api/v1/registrations/**,
+                  /api/v1/email-verifications/**,
+                  /api/v1/sessions/**,
+                  /api/v1/oauth/**,
+                  /api/v1/password-resets/**,
+                  /api/v1/accounts/**,
+                  /api/v1/cities/**,
+                  /api/v1/banks/**,
                   /api/v1/organizer-contracts/**,
                   /api/v1/organizer-applications/**,
                   /api/v1/memberships/**,
                   /api/v1/organizations/current,
-                  /api/v1/organizations/current/legal-profile,
+                  /api/v1/organizations/current/legal-profile/**,
                   /api/v1/organizations/current/documents/**,
                   /api/v1/organizations/current/change-requests/**,
                   /api/v1/organizations/current/representative-transfers/**,
-                  /api/v1/organizations/current/closure-eligibility,
+                  /api/v1/organizations/current/closure-eligibility/**,
                   /api/v1/organizations/current/closure-requests/**,
                   /api/v1/organizations/current/members/**,
                   /api/v1/organizations/current/invitations/**,
                   /api/v1/organizations/current/events/*/staff/**,
                   /api/v1/invitations/**,
                   /api/v1/platform-staff/**,
-                  /api/v1/admin/queue-counts,
-                  /api/v1/admin/search,
+                  /api/v1/admin/queue-counts/**,
+                  /api/v1/admin/search/**,
                   /api/v1/admin/audit-logs/**,
                   /api/v1/admin/document-views/**,
                   /api/v1/admin/organizer-applications/**,
@@ -119,8 +115,8 @@ spring:
                 - >-
                   Path=/api/v1/reservations/**,
                   /api/v1/orders/**,
-                  /api/v1/event-sessions/*/booking-context,
-                  /api/v1/event-sessions/*/seats,
+                  /api/v1/event-sessions/*/booking-context/**,
+                  /api/v1/event-sessions/*/seats/**,
                   /api/v1/organizations/current/events/*/vouchers/**,
                   /api/v1/admin/vouchers/**,
                   /api/v1/admin/refund-batches/**
@@ -181,6 +177,7 @@ tickeasy:
           path: /api/v1/auth/refresh
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:true}
+      # Applied to requests matching none of the policy paths below.
       default-policy: default
       policies:
         default:
@@ -191,6 +188,14 @@ tickeasy:
           limit: ${RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE:20}
           period: 1m
           key-type: IP
+          paths:
+            - /api/v1/auth/**
+            - /api/v1/registrations/**
+            - /api/v1/email-verifications/**
+            - /api/v1/sessions/**
+            - /api/v1/oauth/**
+            - /api/v1/password-resets/**
+            - /api/v1/accounts/me/phone/verification/**
 
 jwt:
   secret: ${JWT_SECRET:aVeryLongSecretKeyForJwtAuthenticationInTickeasyApp}

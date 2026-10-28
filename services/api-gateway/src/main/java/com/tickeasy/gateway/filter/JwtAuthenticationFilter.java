@@ -34,7 +34,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
   public static final String USER_ID_HEADER = "X-User-Id";
   public static final String USER_ROLES_HEADER = "X-User-Roles";
-  private static final String LEGACY_USER_ROLE_HEADER = "X-User-Role";
+  public static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
+
+  /** Single role from the Identity {@code role} claim, kept alongside {@code X-User-Roles}. */
+  public static final String USER_ROLE_HEADER = "X-User-Role";
 
   private final SecretKey signingKey;
   private final List<PublicEndpointMatcher> publicEndpoints;
@@ -58,7 +61,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 headers -> {
                   headers.remove(USER_ID_HEADER);
                   headers.remove(USER_ROLES_HEADER);
-                  headers.remove(LEGACY_USER_ROLE_HEADER);
+                  headers.remove(USER_ROLE_HEADER);
+                  headers.remove(ORGANIZATION_ID_HEADER);
                 });
 
     if (isPublic(exchange.getRequest())) {
@@ -86,6 +90,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     String roles = extractRoles(claims);
     if (StringUtils.hasText(roles)) {
       requestBuilder.header(USER_ROLES_HEADER, roles);
+    }
+    String role = claims.get("role", String.class);
+    if (StringUtils.hasText(role)) {
+      requestBuilder.header(USER_ROLE_HEADER, role);
+    }
+    String organizationId = claims.get("orgId", String.class);
+    if (StringUtils.hasText(organizationId)) {
+      requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
     }
 
     ServerWebExchange mutatedExchange = exchange.mutate().request(requestBuilder.build()).build();

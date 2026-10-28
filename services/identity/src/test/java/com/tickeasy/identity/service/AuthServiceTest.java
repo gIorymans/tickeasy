@@ -17,6 +17,7 @@ import com.tickeasy.identity.model.dto.LoginRequest;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.repository.AccountRepository;
+import com.tickeasy.identity.repository.OrganizationMembershipRepository;
 import com.tickeasy.identity.service.impl.AuthServiceImpl;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +39,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class AuthServiceTest {
 
   @Mock private AccountRepository accountRepository;
+  @Mock private OrganizationMembershipRepository membershipRepository;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private JwtTokenProvider tokenProvider;
   @Mock private RedisService redisService;
@@ -66,7 +68,7 @@ class AuthServiceTest {
   void login_Success() {
     when(accountRepository.findByEmail("test@example.com")).thenReturn(Optional.of(mockAccount));
     when(passwordEncoder.matches("raw_password", "encoded_password")).thenReturn(true);
-    when(tokenProvider.generateAccessToken(mockAccount.getId(), UserRole.ROLE_USER.name()))
+    when(tokenProvider.generateAccessToken(mockAccount.getId(), UserRole.ROLE_USER.name(), null))
         .thenReturn("access_token_xyz");
     when(tokenProvider.generateRefreshToken(mockAccount.getId())).thenReturn("refresh_token_xyz");
 

@@ -39,7 +39,7 @@ Bạn là backend developer agent của dự án Tickeasy. Thực hiện đầy 
 
 5. Viết API request cho REST Client
 
-- Mỗi API có đúng một file docs/apis/requests/<method>-<name-api>-request.md. Dùng method chữ thường và tên API tiếng Anh dạng kebab-case; tên phải phân biệt được các endpoint cùng tên ở những phạm vi khác nhau.
+- Mỗi API có đúng một file docs/09-apis/requests/<method>-<name-api>-request.md. Dùng method chữ thường và tên API tiếng Anh dạng kebab-case; tên phải phân biệt được các endpoint cùng tên ở những phạm vi khác nhau.
 - Giữ đuôi .md theo yêu cầu. Nội dung là cú pháp HTTP thuần của extension REST Client, không bọc trong Markdown code fence. Ghi một comment đầu file nhắc chuyển language mode sang HTTP để dùng Send Request nếu editor chưa nhận diện file .md.
 - Khai báo biến dùng chung ở đầu file bằng cú pháp @baseUrl, @accessToken và các ID/input cần thiết; tái sử dụng bằng {{variable}}. Base URL đi qua Gateway và có thể đổi theo môi trường. Chỉ dùng placeholder cho secret/token, không ghi credential thật.
 - Tách request bằng ###; đặt tên request khi cần tham chiếu dữ liệu trả về. Chuẩn bị các request đa dạng phù hợp endpoint: happy case, thiếu/null/sai định dạng/vượt giới hạn, giá trị biên, thiếu hoặc sai quyền, không tìm thấy, xung đột trạng thái, request lặp/idempotency nếu có.

@@ -5,28 +5,31 @@ import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.gateway.config.RateLimitProperties;
 import com.tickeasy.gateway.ratelimit.RedisTokenBucketRateLimiter;
 import java.net.InetSocketAddress;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
-import org.springframework.cloud.gateway.route.Route;
-import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
 
 /**
- * Applies the rate-limit policy named in the route metadata {@code rate-limit-policy}, or the
- * default policy. Runs after {@link JwtAuthenticationFilter} so authenticated requests are counted
- * per account instead of per IP. Rejections return 429 {@code ERR_RATE_LIMIT_EXCEEDED} with a
- * {@code Retry-After} header.
+ * Applies the first rate-limit policy whose {@code paths} match the request, or the default policy.
+ * Runs after {@link JwtAuthenticationFilter} so authenticated requests are counted per account
+ * instead of per IP. Rejections return 429 {@code ERR_RATE_LIMIT_EXCEEDED} with a {@code
+ * Retry-After} header.
  */
 @Slf4j
 @Component
 public class RateLimitFilter implements GlobalFilter, Ordered {
 
-  public static final String POLICY_METADATA_KEY = "rate-limit-policy";
   public static final String LIMIT_HEADER = "X-RateLimit-Limit";
   public static final String REMAINING_HEADER = "X-RateLimit-Remaining";
 
@@ -34,6 +37,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
   private final RedisTokenBucketRateLimiter rateLimiter;
   private final RateLimitProperties properties;
+  private final Map<String, List<PathPattern>> policyPaths;
 
   public RateLimitFilter(RedisTokenBucketRateLimiter rateLimiter, RateLimitProperties properties) {
     this.rateLimiter = rateLimiter;
@@ -41,6 +45,17 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     if (properties.isEnabled()) {
       validate(properties);
     }
+    // Policies are checked in configuration order; the first one whose path matches wins.
+    this.policyPaths = new LinkedHashMap<>();
+    properties
+        .getPolicies()
+        .forEach(
+            (name, policy) ->
+                policyPaths.put(
+                    name,
+                    policy.getPaths().stream()
+                        .map(PathPatternParser.defaultInstance::parse)
+                        .toList()));
   }
 
   @Override
@@ -73,14 +88,10 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
   }
 
   private String resolvePolicyName(ServerWebExchange exchange) {
-    Route route = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
-    if (route != null) {
-      Object policyName = route.getMetadata().get(POLICY_METADATA_KEY);
-      if (policyName != null && properties.getPolicies().containsKey(policyName.toString())) {
-        return policyName.toString();
-      }
-      if (policyName != null) {
-        log.warn("Route {} references unknown rate-limit policy {}", route.getId(), policyName);
+    PathContainer path = exchange.getRequest().getPath().pathWithinApplication();
+    for (Map.Entry<String, List<PathPattern>> entry : policyPaths.entrySet()) {
+      if (entry.getValue().stream().anyMatch(pattern -> pattern.matches(path))) {
+        return entry.getKey();
       }
     }
     return properties.getDefaultPolicy();

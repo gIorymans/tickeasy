@@ -1,7 +1,9 @@
 package com.tickeasy.gateway.config;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -10,7 +12,7 @@ public class RateLimitProperties {
 
   private boolean enabled = true;
 
-  /** Policy applied to routes without {@code rate-limit-policy} metadata. */
+  /** Policy applied to requests that match the paths of no other policy. */
   private String defaultPolicy = "default";
 
   private Map<String, Policy> policies = new LinkedHashMap<>();
@@ -55,6 +57,17 @@ public class RateLimitProperties {
     private int limit;
     private Duration period = Duration.ofSeconds(1);
     private KeyType keyType = KeyType.USER;
+
+    /** Path patterns this policy applies to; unused for the default policy. */
+    private List<String> paths = new ArrayList<>();
+
+    public List<String> getPaths() {
+      return paths;
+    }
+
+    public void setPaths(List<String> paths) {
+      this.paths = paths;
+    }
 
     public int getLimit() {
       return limit;
