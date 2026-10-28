@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -41,12 +42,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
   private final SecretKey signingKey;
   private final List<PublicEndpointMatcher> publicEndpoints;
+  private final String sessionCookieName;
 
   public JwtAuthenticationFilter(
       @Value("${jwt.secret}") String jwtSecret, GatewayAuthProperties authProperties) {
     this.signingKey = Keys.hmacShaKeyFor(jwtSecret.getBytes());
     this.publicEndpoints =
         authProperties.getPublicEndpoints().stream().map(PublicEndpointMatcher::of).toList();
+    this.sessionCookieName = authProperties.getSessionCookieName();
   }
 
   @Override
@@ -135,6 +138,13 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     String bearerToken = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
     if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
       return bearerToken.substring(7);
+    }
+    HttpCookie sessionCookie =
+        StringUtils.hasText(sessionCookieName)
+            ? request.getCookies().getFirst(sessionCookieName)
+            : null;
+    if (sessionCookie != null && StringUtils.hasText(sessionCookie.getValue())) {
+      return sessionCookie.getValue();
     }
     return null;
   }

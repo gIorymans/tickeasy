@@ -21,8 +21,15 @@ export const API_ERROR_CODES = {
   eventNotFound: "CATALOG_EVENT_NOT_FOUND",
   /** The session id in the URL does not exist. */
   sessionNotFound: "CATALOG_SESSION_NOT_FOUND",
-  /** The waiting room entry is gone (page closed or not polled for too long); the buyer rejoins. */
-  waitingRoomEntryExpired: "GATEWAY_QUEUE_ENTRY_EXPIRED",
+  /**
+   * The waiting room entry does not exist, has expired or belongs to another account; the buyer
+   * rejoins at the back of the queue.
+   */
+  waitingRoomEntryExpired: "ERR_WAITING_ROOM_ENTRY_NOT_FOUND",
+  /** The session id in the URL is not a valid id, so it cannot have a waiting room. */
+  waitingRoomSessionInvalid: "ERR_WAITING_ROOM_SESSION_ID_INVALID",
+  /** The gateway cannot reach the waiting room storage (Redis); worth retrying (503). */
+  waitingRoomUnavailable: "ERR_WAITING_ROOM_UNAVAILABLE",
   /**
    * Booking step 1 opened without the waiting room admission the event requires; the buyer
    * joins the queue first.

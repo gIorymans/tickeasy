@@ -145,7 +145,10 @@ spring:
 
 tickeasy:
   gateway:
+    cors:
+      allowed-origins: ${WEB_ALLOWED_ORIGINS:http://localhost:3000}
     auth:
+      session-cookie-name: ${SESSION_COOKIE_NAME:tickeasy_session}
       # Requests matching these method and path patterns skip JWT validation.
       public-endpoints:
         - method: POST
