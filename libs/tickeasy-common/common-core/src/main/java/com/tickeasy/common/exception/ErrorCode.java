@@ -10,19 +10,22 @@ public enum ErrorCode {
   STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
   RATE_LIMIT_EXCEEDED("ERR_RATE_LIMIT_EXCEEDED", 429, "Too many requests, please retry later"),
+  MALFORMED_REQUEST("ERR_MALFORMED_REQUEST", 400, "Request body is missing or not valid JSON"),
+
+  // Waiting Room Error Codes
+  WAITING_ROOM_SESSION_ID_INVALID("ERR_WAITING_ROOM_SESSION_ID_INVALID", 400, "sessionId is required and must be 1-64 letters, digits or hyphens"),
+  WAITING_ROOM_MODE_INVALID("ERR_WAITING_ROOM_MODE_INVALID", 400, "mode is required and must be AUTO, ON or OFF"),
+  WAITING_ROOM_ENTRY_NOT_FOUND("ERR_WAITING_ROOM_ENTRY_NOT_FOUND", 404, "Waiting room entry does not exist, has expired or belongs to another account"),
+  WAITING_ROOM_ADMIN_REQUIRED("ERR_WAITING_ROOM_ADMIN_REQUIRED", 403, "Only platform admins can switch the waiting room"),
+  WAITING_ROOM_WEBHOOK_UNAUTHORIZED("ERR_WAITING_ROOM_WEBHOOK_UNAUTHORIZED", 401, "Webhook secret is missing or invalid"),
+  WAITING_ROOM_WEBHOOK_NOT_CONFIGURED("ERR_WAITING_ROOM_WEBHOOK_NOT_CONFIGURED", 500, "Waiting room webhook secret is not configured on the gateway"),
+  WAITING_ROOM_UNAVAILABLE("ERR_WAITING_ROOM_UNAVAILABLE", 503, "Waiting room storage is unavailable, please retry"),
 
   // Idempotency Error Codes
-  IDEMPOTENCY_KEY_REQUIRED(
-      "ERR_IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header is required"),
+  IDEMPOTENCY_KEY_REQUIRED("ERR_IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header is required"),
   IDEMPOTENCY_KEY_INVALID("ERR_IDEMPOTENCY_KEY_INVALID", 400, "Idempotency-Key header is invalid"),
-  IDEMPOTENCY_KEY_REUSED(
-      "ERR_IDEMPOTENCY_KEY_REUSED",
-      422,
-      "Idempotency-Key was already used with a different request"),
-  IDEMPOTENCY_REQUEST_IN_PROGRESS(
-      "ERR_IDEMPOTENCY_REQUEST_IN_PROGRESS",
-      409,
-      "A request with the same Idempotency-Key is still being processed"),
+  IDEMPOTENCY_KEY_REUSED("ERR_IDEMPOTENCY_KEY_REUSED", 422, "Idempotency-Key was already used with a different request"),
+  IDEMPOTENCY_REQUEST_IN_PROGRESS("ERR_IDEMPOTENCY_REQUEST_IN_PROGRESS", 409, "A request with the same Idempotency-Key is still being processed"),
 
   // Validation Error Codes
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
