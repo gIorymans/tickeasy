@@ -41,3 +41,9 @@ Gateway lấy `X-User-Id` và `X-Organization-Id` từ JWT và xóa các header 
 SSE chỉ trả mã lỗi dạng JSON khi lỗi xảy ra trước event đầu tiên. Sau khi stream đã mở, Redis lỗi chỉ làm bỏ qua một chu kỳ cập nhật (log `WARN`), không đóng kết nối.
 
 Webhook `trigger` không trả lỗi cho từng cảnh báo sai: response có `skippedAlerts`, log `WARN` ghi `Skipped waiting room alert ...` kèm lý do (thiếu tên, trạng thái khác `firing`/`resolved`, `sessionId` sai định dạng).
+
+## Kết nối từ Web App
+
+- Web App gửi phiên đăng nhập bằng cookie (`credentials: "include"`), không gửi header `Authorization`. Gateway đọc JWT từ header `Authorization: Bearer` trước, không có thì đọc cookie `SESSION_COOKIE_NAME` (mặc định `tickeasy_session`). Identity cần đặt access token vào cookie này khi đăng nhập thì Web App mới gọi được API thật.
+- Web App chạy khác origin với Gateway, nên Gateway bật CORS kèm credentials cho các origin trong `WEB_ALLOWED_ORIGINS` (ngăn cách bằng dấu phẩy, mặc định `http://localhost:3000`). Không dùng `*` vì trình duyệt từ chối wildcard khi có cookie.
+- Chạy Web App với API thật: đặt `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080` trong `apps/web`. Chế độ mock là chung cho cả app, nên các màn hình chưa có backend sẽ báo lỗi.
