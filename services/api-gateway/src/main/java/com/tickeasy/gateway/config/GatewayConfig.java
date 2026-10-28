@@ -4,5 +4,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties({GatewayAuthProperties.class, RateLimitProperties.class})
+@EnableConfigurationProperties({
+  GatewayAuthProperties.class,
+  RateLimitProperties.class,
+  WaitingRoomProperties.class
+})
 public class GatewayConfig {}

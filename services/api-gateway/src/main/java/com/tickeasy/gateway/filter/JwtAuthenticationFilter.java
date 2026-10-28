@@ -51,6 +51,18 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    return authenticate(exchange).flatMap(chain::filter);
+  }
+
+  /**
+   * Strips client-supplied identity headers and, unless the endpoint is public, validates the JWT
+   * and forwards its claims as identity headers.
+   *
+   * @param exchange current exchange
+   * @return exchange carrying the trusted identity headers and the {@link #USER_ID_ATTRIBUTE}
+   *     attribute; errors with {@link UnauthorizedException} when the token is missing or invalid
+   */
+  public Mono<ServerWebExchange> authenticate(ServerWebExchange exchange) {
     // Identity headers are trusted by downstream services, so client-supplied values must never
     // pass through, including on public endpoints.
     ServerHttpRequest.Builder requestBuilder =
@@ -66,7 +78,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 });
 
     if (isPublic(exchange.getRequest())) {
-      return chain.filter(exchange.mutate().request(requestBuilder.build()).build());
+      return Mono.just(exchange.mutate().request(requestBuilder.build()).build());
     }
 
     String token = extractJwtFromRequest(exchange.getRequest());
@@ -102,7 +114,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     ServerWebExchange mutatedExchange = exchange.mutate().request(requestBuilder.build()).build();
     mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
-    return chain.filter(mutatedExchange);
+    return Mono.just(mutatedExchange);
   }
 
   private boolean isPublic(ServerHttpRequest request) {
@@ -127,7 +139,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     return null;
   }
 
-  private Mono<Void> unauthenticated(ServerWebExchange exchange, String message) {
+  private Mono<ServerWebExchange> unauthenticated(ServerWebExchange exchange, String message) {
     log.warn("Authentication failed: {}", message);
     exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
     return Mono.error(new UnauthorizedException(message));

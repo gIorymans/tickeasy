@@ -16,6 +16,11 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Without a command timeout Lettuce queues commands for 60s while Redis is down, so the
+      # waiting room hangs instead of answering ERR_WAITING_ROOM_UNAVAILABLE and the rate limiter
+      # waits as long before failing open.
+      timeout: ${REDIS_TIMEOUT:2s}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
   cloud:
     gateway:
       server:
@@ -196,6 +201,16 @@ tickeasy:
             - /api/v1/oauth/**
             - /api/v1/password-resets/**
             - /api/v1/accounts/me/phone/verification/**
+    waiting-room:
+      admission-interval: ${WAITING_ROOM_ADMISSION_INTERVAL:5s}
+      admission-batch-size: ${WAITING_ROOM_ADMISSION_BATCH_SIZE:100}
+      pass-ttl: ${WAITING_ROOM_PASS_TTL:5m}
+      entry-ttl: ${WAITING_ROOM_ENTRY_TTL:6h}
+      admitted-entry-ttl: ${WAITING_ROOM_ADMITTED_ENTRY_TTL:15m}
+      event-interval: ${WAITING_ROOM_EVENT_INTERVAL:5s}
+      event-stream-timeout: ${WAITING_ROOM_EVENT_STREAM_TIMEOUT:30m}
+      alert-expiry: ${WAITING_ROOM_ALERT_EXPIRY:6h}
+      webhook-secret: ${WAITING_ROOM_WEBHOOK_SECRET:}
 
 jwt:
   secret: ${JWT_SECRET:aVeryLongSecretKeyForJwtAuthenticationInTickeasyApp}

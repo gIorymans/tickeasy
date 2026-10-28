@@ -219,11 +219,11 @@
 <details>
 <summary>Danh sách API (19)</summary>
 
-- [ ] **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
-- [ ] **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
-- [ ] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
-- [ ] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
-- [ ] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
+- [x] **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
+- [x] **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
+- [x] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
+- [x] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
+- [x] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
 - [ ] GET api/v1/organizations/current/events/{eventId}/vouchers
 - [ ] POST api/v1/organizations/current/events/{eventId}/vouchers
 - [ ] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
