@@ -16,7 +16,7 @@
     <packaging>pom</packaging>
 
     <name>Tickeasy Common</name>
-    <description>Shared libraries (Core, Web, JPA) for Tickeasy services</description>
+    <description>Shared libraries for Tickeasy services</description>
 
     <modules>
         <module>common-core</module>
@@ -27,6 +27,8 @@
         <module>common-observability</module>
         <module>common-redis</module>
         <module>common-storage</module>
+        <module>common-outbox</module>
+        <module>common-idempotency</module>
     </modules>
 
 
