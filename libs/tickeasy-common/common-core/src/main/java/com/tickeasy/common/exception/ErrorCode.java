@@ -9,6 +9,7 @@ public enum ErrorCode {
   INTERNAL_ERROR("ERR_INTERNAL", 500, "Internal server error"),
   STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
+  RATE_LIMIT_EXCEEDED("ERR_RATE_LIMIT_EXCEEDED", 429, "Too many requests, please retry later"),
 
   // Idempotency Error Codes
   IDEMPOTENCY_KEY_REQUIRED(
