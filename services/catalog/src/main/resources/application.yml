@@ -17,6 +17,7 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   elasticsearch:
     uris: http://${ELASTICSEARCH_HOST:localhost}:${ELASTICSEARCH_PORT:9200}
     username: ${ELASTICSEARCH_USERNAME:elastic}
@@ -27,6 +28,19 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
 tickeasy:
+  catalog:
+    search:
+      enabled: ${CATALOG_SEARCH_ENABLED:true}
+      index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v1}
+      batch-size: ${CATALOG_SEARCH_BATCH_SIZE:200}
+      initial-delay: ${CATALOG_SEARCH_INITIAL_DELAY:10s}
+      sync-delay: ${CATALOG_SEARCH_SYNC_DELAY:30s}
+    finance-seed:
+      enabled: ${CATALOG_FINANCE_SEED_ENABLED:false}
+      default-fee-rate-bp: ${CATALOG_DEFAULT_FEE_RATE_BP:500}
+      gateway-payment-fee-rate-bp: ${CATALOG_GATEWAY_PAYMENT_FEE_RATE_BP:}
+      gateway-refund-fee-rate-bp: ${CATALOG_GATEWAY_REFUND_FEE_RATE_BP:}
+      updated-by: ${CATALOG_FINANCE_SEED_ADMIN_ID:}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
