@@ -3,7 +3,7 @@
 # Chỉ kiểm tra voucher thuộc tổ chức trong JWT; chưa kiểm tra eventId thuộc tổ chức (cần gRPC sang Catalog).
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
-@organizerPassword = change-me
+@organizerPassword = 123456789@
 @eventId = 6650c2f1a1b2c3d4e5f6a001
 
 ### Đăng nhập bằng tài khoản ban tổ chức (token cần role ROLE_ORGANIZER và claim orgId)

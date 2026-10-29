@@ -7,6 +7,7 @@ import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ResourceNotFoundException;
 import com.tickeasy.common.exception.UnauthorizedException;
+import java.net.ConnectException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
@@ -75,6 +76,14 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
         errorCode = ErrorCode.INTERNAL_ERROR;
         message = "Downstream service is currently unavailable";
       }
+    } else if (isDownstreamConnectFailure(ex)) {
+      // Netty raises ConnectException (refused or connect timeout) when the routed service is down.
+      log.warn(
+          "Downstream service unreachable for {}: {}",
+          exchange.getRequest().getPath(),
+          ex.getMessage());
+      status = HttpStatus.SERVICE_UNAVAILABLE;
+      message = "Downstream service is currently unavailable";
     } else {
       log.error("Unhandled exception in API Gateway: ", ex);
       message = "Internal Server Error in Gateway";
@@ -93,6 +102,15 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
       log.error("Error serializing response: ", e);
       return Mono.error(e);
     }
+  }
+
+  private static boolean isDownstreamConnectFailure(Throwable ex) {
+    for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+      if (cause instanceof ConnectException) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static ErrorCode resolveErrorCode(String name) {
