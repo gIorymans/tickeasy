@@ -132,6 +132,9 @@ public class Event {
   @Field("refundPolicy")
   private RefundPolicy refundPolicy;
 
+  @Field("salesPolicy")
+  private SalesPolicy salesPolicy;
+
   @Field("faqs")
   private List<Faq> faqs;
 
@@ -303,6 +306,58 @@ public class Event {
 
     @Field("priceTiers")
     private List<PriceTier> priceTiers;
+
+    @Field("groupDiscounts")
+    private List<GroupDiscount> groupDiscounts;
+  }
+
+  /** Automatic discount for orders that reach a minimum quantity of one ticket type. */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class GroupDiscount {
+    public enum Type {
+      PERCENTAGE,
+      FIXED_AMOUNT
+    }
+
+    @Field("id")
+    private ObjectId id;
+
+    @Field("minQuantity")
+    private Integer minQuantity;
+
+    @Field("discountType")
+    private Type discountType;
+
+    /** Set only for PERCENTAGE, in basis points. */
+    @Field("discountRateBp")
+    private Integer discountRateBp;
+
+    /** Set only for FIXED_AMOUNT, in VND, deducted once per qualifying order. */
+    @Field("discountAmount")
+    private Long discountAmount;
+  }
+
+  /** Optional sales controls chosen by the organizer. */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class SalesPolicy {
+
+    /** Null keeps the platform default account limit. */
+    @Field("maxTicketsPerAccount")
+    private Integer maxTicketsPerAccount;
+
+    @Field("waitingRoomEnabled")
+    private boolean waitingRoomEnabled;
+
+    @Field("recipientIdentityRequired")
+    private boolean recipientIdentityRequired;
   }
 
   @Getter

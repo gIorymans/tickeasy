@@ -6,12 +6,15 @@ import com.tickeasy.catalog.grpc.OrganizationEventAccessAdapter.Access;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.exception.ErrorCode;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 /** Internal ownership, authorization and optimistic revision guards shared by event commands. */
@@ -88,6 +91,52 @@ public class EventServiceSupport {
     if (write) requireWriter(current);
     if (!"ORG_MANAGER".equals(current.role()) && !current.assignedEventIds().contains(eventId)) {
       throw new EventException(ErrorCode.FORBIDDEN);
+    }
+  }
+
+  /** Loads an event of the organization and checks read or write access to that event. */
+  Event authorized(String org, String eventId, boolean write) {
+    Event event = load(org, eventId);
+    requireEvent(resolve(event.getOrgId()), event.getId(), write);
+    return event;
+  }
+
+  /** Fee and settlement data are visible to organization managers only. */
+  Event authorizedManager(String org, String eventId) {
+    Event event = load(org, eventId);
+    Access current = resolve(event.getOrgId());
+    if (!"ORG_MANAGER".equals(current.role())) throw new EventException(ErrorCode.FORBIDDEN);
+    return event;
+  }
+
+  /** Allows direct edits only while the event has never been approved. */
+  void requireNeverApproved(Event event) {
+    if (event.getFirstApprovedAt() != null
+        || event.getFeeLockedAt() != null
+        || event.getStatus() == Event.Status.APPROVED
+        || event.getStatus() == Event.Status.PUBLISHED
+        || (event.getApproval() != null
+            && event.getApproval().getStatus() == Event.ApprovalStatus.APPROVED)) {
+      throw new EventException(ErrorCode.CATALOG_EVENT_REVIEW_REQUIRED);
+    }
+    if (!Set.of(Event.Status.DRAFT, Event.Status.REJECTED).contains(event.getStatus())) {
+      throw new EventException(ErrorCode.CATALOG_EVENT_STATE_CONFLICT);
+    }
+  }
+
+  /** Applies a guarded write and bumps the event revision; a lost race becomes a 409. */
+  void update(String org, Event event, Update update) {
+    try {
+      var result =
+          mongo.updateFirst(
+              Query.query(guard(org, event)),
+              update.set("updatedAt", Instant.now()).inc("revision", 1L),
+              Event.class);
+      if (result.getModifiedCount() != 1) {
+        throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
+      }
+    } catch (TransientDataAccessException exception) {
+      throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
     }
   }
 }

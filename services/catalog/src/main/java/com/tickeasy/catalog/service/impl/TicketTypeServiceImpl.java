@@ -71,6 +71,10 @@ public class TicketTypeServiceImpl implements TicketTypeService {
     Event.TicketClass ticket = ticket(classes, ticketTypeId);
     applyType(ticket, body, false, event);
     for (Event.PriceTier tier : tiers(ticket)) validateTier(tier, ticket);
+    // A price or per-order limit change must not leave an unreachable or oversized group discount.
+    if (ticket.getGroupDiscounts() != null
+        && !ticket.getGroupDiscounts().stream()
+            .allMatch(discount -> GroupDiscountServiceImpl.fits(ticket, discount))) typeInvalid();
     save(org, event, classes);
     return ticket;
   }

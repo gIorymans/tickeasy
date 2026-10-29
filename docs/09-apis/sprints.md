@@ -150,15 +150,15 @@
 - [x] POST api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers
 - [x] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
 - [x] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
-- [ ] GET api/v1/organizations/current/events/{eventId}/group-discounts
-- [ ] POST api/v1/organizations/current/events/{eventId}/group-discounts
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
-- [ ] GET api/v1/organizations/current/events/{eventId}/sales-policy
-- [ ] PUT api/v1/organizations/current/events/{eventId}/sales-policy
-- [ ] GET api/v1/organizations/current/events/{eventId}/refund-policy
-- [ ] PUT api/v1/organizations/current/events/{eventId}/refund-policy
-- [ ] GET api/v1/organizations/current/events/{eventId}/fee-preview
+- [x] GET api/v1/organizations/current/events/{eventId}/group-discounts
+- [x] POST api/v1/organizations/current/events/{eventId}/group-discounts
+- [x] PATCH api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
+- [x] DELETE api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}
+- [x] GET api/v1/organizations/current/events/{eventId}/sales-policy
+- [x] PUT api/v1/organizations/current/events/{eventId}/sales-policy
+- [x] GET api/v1/organizations/current/events/{eventId}/refund-policy
+- [x] PUT api/v1/organizations/current/events/{eventId}/refund-policy
+- [x] GET api/v1/organizations/current/events/{eventId}/fee-preview
 - [ ] **GET api/v1/events** (!Important: tải cao, Elasticsearch, Redis cache)
 - [ ] **GET api/v1/events/suggestions** (!Important: tải cao, Elasticsearch)
 - [ ] **GET api/v1/events/{slug}** (!Important: tải cao, Redis cache)
