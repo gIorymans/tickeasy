@@ -116,7 +116,7 @@
 
 - [x] Thêm dependency và kết nối Elasticsearch
 - [x] Đồng bộ sự kiện MongoDB sang Elasticsearch
-- [ ] Seed phí mặc định
+- [x] Seed phí mặc định
 
 </details>
 
@@ -131,25 +131,25 @@
 - [x] GET api/v1/organizations/current/seat-maps/{seatMapId}
 - [x] PUT api/v1/organizations/current/seat-maps/{seatMapId}
 - [x] DELETE api/v1/organizations/current/seat-maps/{seatMapId}
-- [ ] POST api/v1/organizations/current/seat-maps/{seatMapId}/duplicates
-- [ ] GET api/v1/organizations/current/events
-- [ ] POST api/v1/organizations/current/events
-- [ ] GET api/v1/organizations/current/events/{eventId}
-- [ ] PATCH api/v1/organizations/current/events/{eventId}
-- [ ] DELETE api/v1/organizations/current/events/{eventId}
-- [ ] PUT api/v1/organizations/current/events/{eventId}/banner
-- [ ] GET api/v1/organizations/current/events/{eventId}/sessions
-- [ ] POST api/v1/organizations/current/events/{eventId}/sessions
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
-- [ ] PUT api/v1/organizations/current/events/{eventId}/seat-map
-- [ ] GET api/v1/organizations/current/events/{eventId}/ticket-types
-- [ ] POST api/v1/organizations/current/events/{eventId}/ticket-types
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
-- [ ] POST api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
+- [x] POST api/v1/organizations/current/seat-maps/{seatMapId}/duplicates
+- [x] GET api/v1/organizations/current/events
+- [x] POST api/v1/organizations/current/events
+- [x] GET api/v1/organizations/current/events/{eventId}
+- [x] PATCH api/v1/organizations/current/events/{eventId}
+- [x] DELETE api/v1/organizations/current/events/{eventId}
+- [x] PUT api/v1/organizations/current/events/{eventId}/banner
+- [x] GET api/v1/organizations/current/events/{eventId}/sessions
+- [x] POST api/v1/organizations/current/events/{eventId}/sessions
+- [x] PATCH api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
+- [x] DELETE api/v1/organizations/current/events/{eventId}/sessions/{sessionId}
+- [x] PUT api/v1/organizations/current/events/{eventId}/seat-map
+- [x] GET api/v1/organizations/current/events/{eventId}/ticket-types
+- [x] POST api/v1/organizations/current/events/{eventId}/ticket-types
+- [x] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
+- [x] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}
+- [x] POST api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers
+- [x] PATCH api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
+- [x] DELETE api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}
 - [ ] GET api/v1/organizations/current/events/{eventId}/group-discounts
 - [ ] POST api/v1/organizations/current/events/{eventId}/group-discounts
 - [ ] PATCH api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}

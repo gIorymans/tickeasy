@@ -26,6 +26,14 @@
         </dependency>
         <dependency>
             <groupId>com.tickeasy</groupId>
+            <artifactId>common-grpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
             <artifactId>common-storage</artifactId>
         </dependency>
 

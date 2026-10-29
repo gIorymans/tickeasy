@@ -33,7 +33,7 @@ public class SeatMapController {
 
   /** Lists seat maps for events owned by the current organization. */
   @GetMapping
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole("ORG_MANAGER")
   public ApiResponse<List<SeatMapResponse>> list(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId) {
     return ApiResponse.success(seatMapService.list(organizationId));
@@ -41,7 +41,7 @@ public class SeatMapController {
 
   /** Creates a seat-map template for an event owned by the current organization. */
   @PostMapping
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole("ORG_MANAGER")
   public ResponseEntity<ApiResponse<SeatMapResponse>> create(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @Valid @RequestBody CreateSeatMapRequest request) {
@@ -61,7 +61,7 @@ public class SeatMapController {
 
   /** Gets one seat-map template owned by the current organization. */
   @GetMapping("/{seatMapId}")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole("ORG_MANAGER")
   public ApiResponse<SeatMapResponse> get(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String seatMapId) {
@@ -70,7 +70,7 @@ public class SeatMapController {
 
   /** Replaces one unlocked seat-map template owned by the current organization. */
   @PutMapping("/{seatMapId}")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole("ORG_MANAGER")
   public ApiResponse<SeatMapResponse> update(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String seatMapId,
@@ -80,7 +80,7 @@ public class SeatMapController {
 
   /** Deletes one unlocked, unused seat-map template owned by the current organization. */
   @DeleteMapping("/{seatMapId}")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole("ORG_MANAGER")
   public ResponseEntity<Void> delete(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String seatMapId) {

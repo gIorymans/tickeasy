@@ -1,0 +1,3758 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tickeasy organization event content APIs",
+    "version": "1.0.0",
+    "description": "Six Catalog APIs routed unchanged through the API Gateway. User/organization headers are gateway-controlled, never client credentials. Current access is resolved synchronously through Identity gRPC on every operation. Other Catalog resources retain ObjectIds; events and their references use UUIDs. Versioned offline migration V003 is required for legacy data."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local API Gateway; replace for the intended environment"
+    }
+  ],
+  "paths": {
+    "/api/v1/organizations/current/events": {
+      "get": {
+        "operationId": "listCurrentOrganizationEvents",
+        "summary": "List organization event summaries",
+        "description": "ORG_MANAGER, EVENT_MANAGER and CHECKIN_STAFF with active Identity access see the whole organization directory. Details and financial content are excluded. Deleted drafts are excluded. Pagination is zero-based; total and data are read separately and are not a snapshot.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000012",
+                      "slug": "su-kien-00000000-0000-4000-8000-000000000012",
+                      "name": {
+                        "vi": "Sự kiện kiểm tra thủ công",
+                        "en": "Manual event"
+                      },
+                      "bannerUrl": null,
+                      "status": "DRAFT"
+                    }
+                  ],
+                  "meta": {
+                    "total": 1,
+                    "page": 0,
+                    "page_size": 20,
+                    "has_next": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "PENDING_APPROVAL",
+                "APPROVED",
+                "REJECTED",
+                "PUBLISHED",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createCurrentOrganizationEvent",
+        "summary": "Create a draft",
+        "description": "ORG_MANAGER or EVENT_MANAGER. Ownership, creator UUID, slug, state and revision are generated by the server. Creator registration in Identity precedes Mongo insertion. A failed insert can leave an assignment to a nonexistent UUID, which grants no Catalog data access. Repeated POST creates a new UUID; no idempotency key is supported.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the newly created resource",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                },
+                "example": {
+                  "data": {
+                    "name": {
+                      "vi": "Sự kiện kiểm tra thủ công",
+                      "en": "Manual event"
+                    },
+                    "categoryId": "507f1f77bcf86cd799439001",
+                    "venue": {
+                      "name": {
+                        "vi": "Nhà hát",
+                        "en": "Theatre"
+                      },
+                      "city": {
+                        "code": "HCM",
+                        "name": {
+                          "vi": "Hồ Chí Minh",
+                          "en": "Ho Chi Minh City"
+                        }
+                      },
+                      "address": {
+                        "vi": "Địa chỉ kiểm tra",
+                        "en": "Manual address"
+                      },
+                      "location": {
+                        "type": "Point",
+                        "coordinates": [
+                          106.7,
+                          10.77
+                        ]
+                      },
+                      "maxCapacity": 500
+                    },
+                    "description": {
+                      "vi": "Mô tả",
+                      "en": "Description"
+                    },
+                    "rules": {
+                      "vi": "Quy định",
+                      "en": "Rules"
+                    },
+                    "faqs": [],
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "orgId": "00000000-0000-4000-8000-000000000001",
+                    "slug": "su-kien-00000000-0000-4000-8000-000000000012",
+                    "bannerUrl": null,
+                    "status": "DRAFT",
+                    "salePaused": false,
+                    "saleStartAt": null,
+                    "saleEndAt": null,
+                    "createdBy": "00000000-0000-4000-8000-000000000002",
+                    "createdAt": "2026-10-28T10:00:00Z",
+                    "updatedAt": "2026-10-28T10:00:00Z",
+                    "revision": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEvent"
+              },
+              "example": {
+                "name": {
+                  "vi": "Sự kiện kiểm tra thủ công",
+                  "en": "Manual event"
+                },
+                "categoryId": "507f1f77bcf86cd799439001",
+                "venue": {
+                  "name": {
+                    "vi": "Nhà hát",
+                    "en": "Theatre"
+                  },
+                  "city": {
+                    "code": "HCM",
+                    "name": {
+                      "vi": "Hồ Chí Minh",
+                      "en": "Ho Chi Minh City"
+                    }
+                  },
+                  "address": {
+                    "vi": "Địa chỉ kiểm tra",
+                    "en": "Manual address"
+                  },
+                  "location": {
+                    "type": "Point",
+                    "coordinates": [
+                      106.7,
+                      10.77
+                    ]
+                  },
+                  "maxCapacity": 500
+                },
+                "description": {
+                  "vi": "Mô tả",
+                  "en": "Description"
+                },
+                "rules": {
+                  "vi": "Quy định",
+                  "en": "Rules"
+                },
+                "faqs": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}": {
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getCurrentOrganizationEvent",
+        "summary": "Get event content",
+        "description": "ORG_MANAGER may read any owned event; EVENT_MANAGER and CHECKIN_STAFF require current event assignment. Deleted/missing/foreign-owned events return the same 404.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                },
+                "example": {
+                  "data": {
+                    "name": {
+                      "vi": "Sự kiện kiểm tra thủ công",
+                      "en": "Manual event"
+                    },
+                    "categoryId": "507f1f77bcf86cd799439001",
+                    "venue": {
+                      "name": {
+                        "vi": "Nhà hát",
+                        "en": "Theatre"
+                      },
+                      "city": {
+                        "code": "HCM",
+                        "name": {
+                          "vi": "Hồ Chí Minh",
+                          "en": "Ho Chi Minh City"
+                        }
+                      },
+                      "address": {
+                        "vi": "Địa chỉ kiểm tra",
+                        "en": "Manual address"
+                      },
+                      "location": {
+                        "type": "Point",
+                        "coordinates": [
+                          106.7,
+                          10.77
+                        ]
+                      },
+                      "maxCapacity": 500
+                    },
+                    "description": {
+                      "vi": "Mô tả",
+                      "en": "Description"
+                    },
+                    "rules": {
+                      "vi": "Quy định",
+                      "en": "Rules"
+                    },
+                    "faqs": [],
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "orgId": "00000000-0000-4000-8000-000000000001",
+                    "slug": "su-kien-00000000-0000-4000-8000-000000000012",
+                    "bannerUrl": null,
+                    "status": "DRAFT",
+                    "salePaused": false,
+                    "saleStartAt": null,
+                    "saleEndAt": null,
+                    "createdBy": "00000000-0000-4000-8000-000000000002",
+                    "createdAt": "2026-10-28T10:00:00Z",
+                    "updatedAt": "2026-10-28T10:00:00Z",
+                    "revision": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_SEAT_MAP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_NOT_FOUND",
+                        "message": "CATALOG_EVENT_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "message": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchCurrentOrganizationEvent",
+        "summary": "Patch event content",
+        "description": "ORG_MANAGER or assigned EVENT_MANAGER. DRAFT/REJECTED content may be edited. On previously approved APPROVED/PUBLISHED events only description and FAQs are changed directly. No state, sale policy, banner, refund policy or ticket configuration is accepted by this endpoint. Conditional writes compare the read revision/state/timestamp/approval and return 409 on concurrent changes.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                },
+                "example": {
+                  "data": {
+                    "name": {
+                      "vi": "Sự kiện kiểm tra thủ công",
+                      "en": "Manual event"
+                    },
+                    "categoryId": "507f1f77bcf86cd799439001",
+                    "venue": {
+                      "name": {
+                        "vi": "Nhà hát",
+                        "en": "Theatre"
+                      },
+                      "city": {
+                        "code": "HCM",
+                        "name": {
+                          "vi": "Hồ Chí Minh",
+                          "en": "Ho Chi Minh City"
+                        }
+                      },
+                      "address": {
+                        "vi": "Địa chỉ kiểm tra",
+                        "en": "Manual address"
+                      },
+                      "location": {
+                        "type": "Point",
+                        "coordinates": [
+                          106.7,
+                          10.77
+                        ]
+                      },
+                      "maxCapacity": 500
+                    },
+                    "description": {
+                      "vi": "Mô tả",
+                      "en": "Description"
+                    },
+                    "rules": {
+                      "vi": "Quy định",
+                      "en": "Rules"
+                    },
+                    "faqs": [],
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "orgId": "00000000-0000-4000-8000-000000000001",
+                    "slug": "su-kien-00000000-0000-4000-8000-000000000012",
+                    "bannerUrl": null,
+                    "status": "DRAFT",
+                    "salePaused": false,
+                    "saleStartAt": null,
+                    "saleEndAt": null,
+                    "createdBy": "00000000-0000-4000-8000-000000000002",
+                    "createdAt": "2026-10-28T10:00:00Z",
+                    "updatedAt": "2026-10-28T10:00:00Z",
+                    "revision": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_SEAT_MAP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_NOT_FOUND",
+                        "message": "CATALOG_EVENT_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "message": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_EVENT_STATE_CONFLICT, CATALOG_EVENT_REVIEW_REQUIRED, CATALOG_EVENT_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_STATE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_STATE_CONFLICT",
+                        "message": "CATALOG_EVENT_STATE_CONFLICT",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_REVIEW_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                        "message": "CATALOG_EVENT_REVIEW_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_CONCURRENT_UPDATE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_CONCURRENT_UPDATE",
+                        "message": "CATALOG_EVENT_CONCURRENT_UPDATE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchEvent"
+              },
+              "example": {
+                "description": {
+                  "vi": "Mô tả cập nhật",
+                  "en": "Updated description"
+                },
+                "faqs": []
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCurrentOrganizationEvent",
+        "summary": "Soft delete a never-approved draft",
+        "description": "ORG_MANAGER or assigned EVENT_MANAGER. Requires DRAFT with no firstApprovedAt, feeLockedAt or approval. Atomically sets deletedAt and preserves documents/children. This is not cancellation and does not trigger refunds. Repeated DELETE returns 404; concurrent modification returns 409.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted; empty response body"
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_SEAT_MAP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_NOT_FOUND",
+                        "message": "CATALOG_EVENT_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "message": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_EVENT_STATE_CONFLICT, CATALOG_EVENT_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_STATE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_STATE_CONFLICT",
+                        "message": "CATALOG_EVENT_STATE_CONFLICT",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_CONCURRENT_UPDATE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_CONCURRENT_UPDATE",
+                        "message": "CATALOG_EVENT_CONCURRENT_UPDATE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/seat-maps/{seatMapId}/duplicates": {
+      "post": {
+        "operationId": "duplicateCurrentOrganizationSeatMap",
+        "summary": "Duplicate an organization seat map",
+        "description": "ORG_MANAGER or EVENT_MANAGER assigned to the source event. Copies zones and numbered seats to new ObjectIds within the same UUID event. A locked source is allowed; the new map is unlocked. Inserts seats before the parent and attempts compensation on failure. Standalone MongoDB does not provide an atomic source snapshot or cross-collection transaction here; do not infer concurrency guarantees. Repeated POST creates another copy; no idempotency key.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the newly created resource",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatMapResponse"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439024",
+                    "eventId": "00000000-0000-4000-8000-000000000012",
+                    "name": "Sơ đồ bản sao",
+                    "zones": [
+                      {
+                        "id": "GA",
+                        "name": "Standing",
+                        "color": "#123456",
+                        "type": "GA",
+                        "capacity": 100
+                      }
+                    ],
+                    "locked": false,
+                    "createdAt": "2026-10-28T10:00:00Z",
+                    "seats": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_INPUT_INVALID, CATALOG_EVENT_FIELD_NOT_ALLOWED, CATALOG_CATEGORY_INVALID, CATALOG_EVENT_ID_INVALID, CATALOG_SEAT_MAP_ID_INVALID, CATALOG_SEAT_MAP_NAME_REQUIRED, CATALOG_SEAT_MAP_NAME_TOO_LONG, CATALOG_REQUEST_BODY_INVALID, ERR_PAGE_INDEX, ERR_PAGE_SIZE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_INPUT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_INPUT_INVALID",
+                        "message": "CATALOG_EVENT_INPUT_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_FIELD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "message": "CATALOG_EVENT_FIELD_NOT_ALLOWED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_CATEGORY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_CATEGORY_INVALID",
+                        "message": "CATALOG_CATEGORY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_ID_INVALID",
+                        "message": "CATALOG_EVENT_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "message": "CATALOG_SEAT_MAP_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "message": "CATALOG_SEAT_MAP_NAME_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NAME_TOO_LONG": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "message": "CATALOG_SEAT_MAP_NAME_TOO_LONG",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_REQUEST_BODY_INVALID",
+                        "message": "CATALOG_REQUEST_BODY_INVALID",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_INDEX": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_INDEX",
+                        "message": "ERR_PAGE_INDEX",
+                        "details": []
+                      }
+                    }
+                  },
+                  "ERR_PAGE_SIZE": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_PAGE_SIZE",
+                        "message": "ERR_PAGE_SIZE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN, CATALOG_ORGANIZATION_REQUIRED, CATALOG_ORGANIZATION_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_FORBIDDEN",
+                        "message": "ERR_FORBIDDEN",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_REQUIRED",
+                        "message": "CATALOG_ORGANIZATION_REQUIRED",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_ORGANIZATION_ID_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "message": "CATALOG_ORGANIZATION_ID_INVALID",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_SEAT_MAP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_EVENT_NOT_FOUND",
+                        "message": "CATALOG_EVENT_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  },
+                  "CATALOG_SEAT_MAP_NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "message": "CATALOG_SEAT_MAP_NOT_FOUND",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ERR_INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "ERR_INTERNAL": {
+                    "value": {
+                      "error": {
+                        "code": "ERR_INTERNAL",
+                        "message": "ERR_INTERNAL",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_IDENTITY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "examples": {
+                  "CATALOG_IDENTITY_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "message": "CATALOG_IDENTITY_UNAVAILABLE",
+                        "details": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "seatMapId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateSeatMap"
+              },
+              "example": {
+                "name": "Sơ đồ bản sao"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/banner": {
+      "put": {
+        "operationId": "replaceEventBanner",
+        "summary": "Upload event banner",
+        "description": "Banner may change immediately in DRAFT, REJECTED, APPROVED or PUBLISHED. Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded. Configure MINIO_ENABLED and a durable public asset base URL; bucket/proxy must permit read access. Upload and Mongo update are not atomic: failed/ambiguous updates may leave an unused object for lifecycle cleanup; prior banners are retained.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "bannerUrl": {
+                          "type": "string",
+                          "format": "uri"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "bannerUrl": "https://assets.tickeasy.test/events/00000000-0000-4000-8000-000000000031/banners/example.png"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_BANNER_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Multipart request exceeds transport limit; rejected before controller validation"
+          },
+          "415": {
+            "description": "Unsupported media type; multipart/form-data required"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Decoded PNG/JPEG, <=5 MiB, <=40 megapixels. Filename ignored."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/sessions": {
+      "get": {
+        "operationId": "listEventSessions",
+        "summary": "List active sessions",
+        "description": "Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "507f1f77bcf86cd799439042",
+                      "eventId": "00000000-0000-4000-8000-000000000031",
+                      "sessionNo": 1,
+                      "startsAt": "2027-12-01T12:00:00Z",
+                      "endsAt": "2027-12-01T15:00:00Z",
+                      "checkinOpensAt": "2027-12-01T11:00:00Z",
+                      "checkinClosesAt": "2027-12-01T15:00:00Z",
+                      "seatMapId": null,
+                      "status": "SCHEDULED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_INPUT_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createEventSession",
+        "summary": "Create draft session",
+        "description": "Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439042",
+                    "eventId": "00000000-0000-4000-8000-000000000031",
+                    "sessionNo": 1,
+                    "startsAt": "2027-12-01T12:00:00Z",
+                    "endsAt": "2027-12-01T15:00:00Z",
+                    "checkinOpensAt": "2027-12-01T11:00:00Z",
+                    "checkinClosesAt": "2027-12-01T15:00:00Z",
+                    "seatMapId": null,
+                    "status": "SCHEDULED"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_INPUT_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSession"
+              },
+              "example": {
+                "startsAt": "2027-12-01T12:00:00Z",
+                "endsAt": "2027-12-01T15:00:00Z",
+                "checkinOpensAt": "2027-12-01T11:00:00Z",
+                "checkinClosesAt": "2027-12-01T15:00:00Z"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/sessions/{sessionId}": {
+      "patch": {
+        "operationId": "patchEventSession",
+        "summary": "Patch draft session times",
+        "description": "Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439042",
+                    "eventId": "00000000-0000-4000-8000-000000000031",
+                    "sessionNo": 1,
+                    "startsAt": "2027-12-01T12:00:00Z",
+                    "endsAt": "2027-12-01T15:00:00Z",
+                    "checkinOpensAt": "2027-12-01T11:00:00Z",
+                    "checkinClosesAt": "2027-12-01T15:00:00Z",
+                    "seatMapId": null,
+                    "status": "SCHEDULED"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_INPUT_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSession"
+              },
+              "example": {
+                "endsAt": "2027-12-01T15:00:00Z"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteEventSession",
+        "summary": "Soft delete draft session",
+        "description": "Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_INPUT_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/seat-map": {
+      "put": {
+        "operationId": "selectEventSeatMap",
+        "summary": "Select seat-map template",
+        "description": "Identity authorizes ORG_MANAGER or an assigned EVENT_MANAGER for writes; assigned CHECKIN_STAFF may read. Cross-organization resources return 404. Schedule and seat-map writes only modify DRAFT/REJECTED events that were never approved. Reviewed changes return 409 CATALOG_EVENT_REVIEW_REQUIRED and must use the separate approval/refund flow. Multi-document writes require MongoDB replica set rs0. Session times require endsAt > startsAt and checkinClosesAt > checkinOpensAt; overlapping sessions are permitted. No idempotency-key contract; POST retries create another session. Concurrent writes return 409; reload before retrying. Deleted sessions are excluded. Body selects a template belonging to any undeleted event of the current organization. Selected template is frozen; each current or future session receives a distinct locked copy and seat IDs. Repeating the same template is a no-op. Previous snapshots are retained for audit. Selection may precede session creation; sessions may precede selection with seatMapId=null.",
+        "tags": [
+          "Organization Catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "507f1f77bcf86cd799439042",
+                      "eventId": "00000000-0000-4000-8000-000000000031",
+                      "sessionNo": 1,
+                      "startsAt": "2027-12-01T12:00:00Z",
+                      "endsAt": "2027-12-01T15:00:00Z",
+                      "checkinOpensAt": "2027-12-01T11:00:00Z",
+                      "checkinClosesAt": "2027-12-01T15:00:00Z",
+                      "seatMapId": null,
+                      "status": "SCHEDULED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_INPUT_INVALID",
+                    "message": "Invalid input, malformed ObjectId/time, unknown fields or missing multipart file",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_UNAUTHORIZED",
+                    "message": "Missing or invalid token",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No organization membership or event assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_FORBIDDEN",
+                    "message": "No organization membership or event assignment",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event, session or template absent or owned elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_SESSION_NOT_FOUND",
+                    "message": "Event, session or template absent or owned elsewhere",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, review or concurrent revision conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                    "message": "State, review or concurrent revision conflict",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage or system failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "ERR_INTERNAL",
+                    "message": "Storage or system failure",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity or banner storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                },
+                "example": {
+                  "error": {
+                    "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                    "message": "Identity or banner storage unavailable",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectSeatMap"
+              },
+              "example": {
+                "seatMapId": "507f1f77bcf86cd799439041"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Uuid": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        "example": "00000000-0000-4000-8000-000000000012"
+      },
+      "ObjectId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{24}$",
+        "example": "507f1f77bcf86cd799439001"
+      },
+      "LocalizedText": {
+        "type": "object",
+        "required": [
+          "vi",
+          "en"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "vi": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "example": {
+          "vi": "Nhạc hội",
+          "en": "Music festival"
+        }
+      },
+      "Venue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "city",
+          "address",
+          "location",
+          "maxCapacity"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "city": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "name"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "name": {
+                "$ref": "#/components/schemas/LocalizedText"
+              }
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Point"
+              },
+              "coordinates": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  }
+                ],
+                "items": false
+              }
+            }
+          },
+          "maxCapacity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "Faq": {
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
+        }
+      },
+      "Content": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "categoryId": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/Venue"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "faqs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Faq"
+            }
+          }
+        }
+      },
+      "CreateEvent": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Content"
+          },
+          {
+            "required": [
+              "name",
+              "categoryId",
+              "venue"
+            ]
+          }
+        ],
+        "example": {
+          "name": {
+            "vi": "Sự kiện kiểm tra thủ công",
+            "en": "Manual event"
+          },
+          "categoryId": "507f1f77bcf86cd799439001",
+          "venue": {
+            "name": {
+              "vi": "Nhà hát",
+              "en": "Theatre"
+            },
+            "city": {
+              "code": "HCM",
+              "name": {
+                "vi": "Hồ Chí Minh",
+                "en": "Ho Chi Minh City"
+              }
+            },
+            "address": {
+              "vi": "Địa chỉ kiểm tra",
+              "en": "Manual address"
+            },
+            "location": {
+              "type": "Point",
+              "coordinates": [
+                106.7,
+                10.77
+              ]
+            },
+            "maxCapacity": 500
+          },
+          "description": {
+            "vi": "Mô tả",
+            "en": "Description"
+          },
+          "rules": {
+            "vi": "Quy định",
+            "en": "Rules"
+          },
+          "faqs": []
+        }
+      },
+      "PatchEvent": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Content"
+          }
+        ],
+        "description": "Only supplied content fields are replaced. Explicit null and unknown fields are rejected. Pending approval/completed/cancelled events cannot be edited. Once approved, name, venue, categoryId and rules require the separate review workflow.",
+        "example": {
+          "description": {
+            "vi": "Mô tả cập nhật",
+            "en": "Updated description"
+          },
+          "faqs": []
+        }
+      },
+      "EventSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "bannerUrl",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "bannerUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING_APPROVAL",
+              "APPROVED",
+              "REJECTED",
+              "PUBLISHED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "orgId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "categoryId": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/Venue"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bannerUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "faqs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Faq"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING_APPROVAL",
+              "APPROVED",
+              "REJECTED",
+              "PUBLISHED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "salePaused": {
+            "type": "boolean"
+          },
+          "saleStartAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "saleEndAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "description": "Content view excludes financial fees. Draft-only fields may be absent/null until configured by their separate APIs."
+      },
+      "EventResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Event"
+          }
+        }
+      },
+      "EventList": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "total",
+              "page",
+              "page_size",
+              "has_next"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "page_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "has_next": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "DuplicateSeatMap": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "\\S"
+          }
+        },
+        "example": {
+          "name": "Sơ đồ bản sao"
+        }
+      },
+      "Zone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SEATED",
+              "GA"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      },
+      "Seat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "zoneId": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          },
+          "col": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "SeatMap": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "eventId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            }
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Seat"
+            }
+          }
+        }
+      },
+      "SeatMapResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SeatMap"
+          }
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "details"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {}
+              }
+            }
+          }
+        }
+      },
+      "GatewayFailure": {
+        "type": "object",
+        "description": "Existing Gateway authentication envelope; Catalog errors use Failure.",
+        "required": [
+          "success",
+          "status",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "eventId",
+          "sessionNo",
+          "startsAt",
+          "endsAt",
+          "checkinOpensAt",
+          "checkinClosesAt",
+          "seatMapId",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "eventId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "sessionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-12-01T12:00:00Z"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-12-01T12:00:00Z"
+          },
+          "checkinOpensAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-12-01T12:00:00Z"
+          },
+          "checkinClosesAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-12-01T12:00:00Z"
+          },
+          "seatMapId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Independent snapshot ID; null until seat-map selection"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "CANCELLED",
+              "COMPLETED"
+            ]
+          }
+        }
+      },
+      "CreateSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "startsAt",
+          "endsAt",
+          "checkinOpensAt",
+          "checkinClosesAt"
+        ],
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkinOpensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkinClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkinOpensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkinClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "minProperties": 1
+      },
+      "SelectSeatMap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seatMapId"
+        ],
+        "properties": {
+          "seatMapId": {
+            "$ref": "#/components/schemas/ObjectId"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+﻿# Chuyển language mode sang HTTP để dùng Send Request.
+# Cần eventId nháp; request chuẩn bị tạo hạng vé, DELETE xóa hạng vé đó.
+@baseUrl = http://localhost:8080
+@organizerEmail = org@tickeasy.test
+@organizerPassword = P@ssw0rd
+@eventId = 00000000-0000-4000-8000-000000000031
+@ticketTypeId = {{createTicketType.response.body.data.id}}
+@organizerToken = {{loginOrganizer.response.body.data.accessToken}}
+
+### Đăng nhập ban tổ chức
+# @name loginOrganizer
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{"email":"{{organizerEmail}}","password":"{{organizerPassword}}"}
+
+### 201: chuẩn bị hạng vé dành riêng cho DELETE
+# @name createTicketType
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"name":{"vi":"Vé đứng để xóa","en":"Standing to delete"},"price":250000,"totalQuantity":100,"seatType":"GA","zones":["GA"],"maxPerOrder":4,"saleStartAt":"2027-01-01T00:00:00Z","saleEndAt":"2027-11-30T00:00:00Z"}
+
+### 204: xóa hạng vé thử nghiệm; chỉ gửi sau khi đã kiểm tra các API khác
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}
+Authorization: Bearer {{organizerToken}}
+
+### 404 CATALOG_TICKET_TYPE_NOT_FOUND khi gửi lại sau request trên
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}
+Authorization: Bearer {{organizerToken}}
+
+### 400 CATALOG_TICKET_TYPE_ID_INVALID
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/bad-id
+Authorization: Bearer {{organizerToken}}

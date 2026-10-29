@@ -18,6 +18,7 @@ import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
+import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.impl.AuthServiceImpl;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,7 @@ class AuthServiceTest {
 
   @Mock private AccountRepository accountRepository;
   @Mock private OrganizationMembershipRepository membershipRepository;
+  @Mock private RoleRepository roleRepository;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private JwtTokenProvider tokenProvider;
   @Mock private RedisService redisService;

@@ -7,19 +7,19 @@ import lombok.Data;
 /** Request representation of one seat-map zone. */
 @Data
 public class ZoneRequest {
-  @NotBlank(message = "VALIDATION_ERROR")
-  @Size(max = 64, message = "VALIDATION_ERROR")
+  @NotBlank(message = "CATALOG_ZONE_ID_REQUIRED")
+  @Size(max = 64, message = "CATALOG_ZONE_ID_INVALID")
   private String id;
 
-  @NotBlank(message = "VALIDATION_ERROR")
-  @Size(max = 255, message = "VALIDATION_ERROR")
+  @NotBlank(message = "CATALOG_ZONE_NAME_REQUIRED")
+  @Size(max = 255, message = "CATALOG_ZONE_NAME_TOO_LONG")
   private String name;
 
-  @NotBlank(message = "VALIDATION_ERROR")
-  @Size(max = 7, message = "VALIDATION_ERROR")
+  @NotBlank(message = "CATALOG_ZONE_COLOR_REQUIRED")
+  @Size(max = 7, message = "CATALOG_ZONE_COLOR_INVALID")
   private String color;
 
-  @NotBlank(message = "VALIDATION_ERROR")
+  @NotBlank(message = "CATALOG_ZONE_TYPE_REQUIRED")
   private String type;
 
   private Integer capacity;

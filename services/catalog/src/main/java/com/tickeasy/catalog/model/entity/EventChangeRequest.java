@@ -2,6 +2,7 @@ package com.tickeasy.catalog.model.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.*;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.CreatedDate;
@@ -25,7 +26,7 @@ public class EventChangeRequest {
   @Id private ObjectId id;
 
   @Field("eventId")
-  private ObjectId eventId;
+  private UUID eventId;
 
   @Field("status")
   private Status status;

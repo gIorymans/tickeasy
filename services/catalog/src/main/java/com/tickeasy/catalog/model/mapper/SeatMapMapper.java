@@ -1,12 +1,13 @@
 package com.tickeasy.catalog.model.mapper;
 
 import com.tickeasy.catalog.model.dto.seatmap.CreateSeatMapRequest;
-import com.tickeasy.catalog.model.dto.seatmap.SeatRequest;
 import com.tickeasy.catalog.model.dto.seatmap.SeatMapResponse;
+import com.tickeasy.catalog.model.dto.seatmap.SeatRequest;
 import com.tickeasy.catalog.model.dto.seatmap.ZoneRequest;
 import com.tickeasy.catalog.model.entity.Seat;
 import com.tickeasy.catalog.model.entity.SeatMap;
 import java.util.List;
+import java.util.UUID;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 public class SeatMapMapper {
 
   /** Creates the seat-map document; structural validation is performed by the service. */
-  public SeatMap toEntity(ObjectId eventId, CreateSeatMapRequest request) {
+  public SeatMap toEntity(UUID eventId, CreateSeatMapRequest request) {
     return SeatMap.builder()
         .eventId(eventId)
         .name(request.getName().trim())
@@ -34,7 +35,7 @@ public class SeatMapMapper {
   public SeatMapResponse toResponse(SeatMap entity, List<Seat> seats) {
     return SeatMapResponse.builder()
         .id(entity.getId().toHexString())
-        .eventId(entity.getEventId().toHexString())
+        .eventId(entity.getEventId().toString())
         .name(entity.getName())
         .zones(
             entity.getZones() == null

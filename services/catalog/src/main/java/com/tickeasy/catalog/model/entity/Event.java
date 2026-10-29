@@ -2,6 +2,7 @@ package com.tickeasy.catalog.model.entity;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -54,10 +55,10 @@ public class Event {
     REJECTED
   }
 
-  @Id private ObjectId id;
+  @Id private UUID id;
 
   @Field("orgId")
-  private ObjectId orgId;
+  private UUID orgId;
 
   @Field("categoryId")
   private ObjectId categoryId;
@@ -77,6 +78,9 @@ public class Event {
 
   @Field("bannerUrl")
   private String bannerUrl;
+
+  @Field("seatMapTemplateId")
+  private ObjectId seatMapTemplateId;
 
   @Field("saleStartAt")
   private Instant saleStartAt;
@@ -141,7 +145,13 @@ public class Event {
   private CancellationInfo cancellation;
 
   @Field("createdBy")
-  private ObjectId createdBy;
+  private UUID createdBy;
+
+  @Field("deletedAt")
+  private Instant deletedAt;
+
+  @Field("revision")
+  private Long revision;
 
   @CreatedDate
   @Field("createdAt")
@@ -290,6 +300,39 @@ public class Event {
 
     @Field("saleEndAt")
     private Instant saleEndAt;
+
+    @Field("priceTiers")
+    private List<PriceTier> priceTiers;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class PriceTier {
+    public enum Type {
+      TIME,
+      QUANTITY
+    }
+
+    @Field("id")
+    private ObjectId id;
+
+    @Field("type")
+    private Type type;
+
+    @Field("price")
+    private Long price;
+
+    @Field("startsAt")
+    private Instant startsAt;
+
+    @Field("endsAt")
+    private Instant endsAt;
+
+    @Field("quantity")
+    private Integer quantity;
   }
 
   @Getter

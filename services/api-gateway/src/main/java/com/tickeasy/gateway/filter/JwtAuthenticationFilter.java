@@ -11,6 +11,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -44,11 +45,19 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     // Never trust identity headers sent by the client; only values derived from the JWT pass.
     request =
-        request.mutate().headers(headers -> headers.remove(ORGANIZATION_ID_HEADER)).build();
+        request.mutate().headers(headers -> {
+          headers.remove(ORGANIZATION_ID_HEADER);
+          headers.remove("X-User-Id");
+          headers.remove("X-User-Role");
+          headers.remove("X-User-Roles");
+        }).build();
     exchange = exchange.mutate().request(request).build();
 
     // 1. Check if route is open
-    if (OPEN_ENDPOINTS.stream().anyMatch(path::contains)) {
+    boolean publicCategories =
+        HttpMethod.GET.equals(request.getMethod())
+            && (path.equals("/api/v1/categories") || path.equals("/api/v1/categories/"));
+    if (OPEN_ENDPOINTS.contains(path) || publicCategories) {
       return chain.filter(exchange);
     }
 

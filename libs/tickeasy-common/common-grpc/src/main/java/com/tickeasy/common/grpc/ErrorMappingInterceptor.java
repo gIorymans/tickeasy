@@ -52,7 +52,7 @@ public class ErrorMappingInterceptor implements ServerInterceptor {
   }
 
   public static final Metadata.Key<String> ERROR_CODE_KEY =
-      Metadata.Key.of("error-code-bin", Metadata.ASCII_STRING_MARSHALLER);
+      Metadata.Key.of("error-code", Metadata.ASCII_STRING_MARSHALLER);
 
   private <ReqT, RespT> void handleException(ServerCall<ReqT, RespT> call, Exception ex) {
     logger.error("gRPC error occurred", ex);

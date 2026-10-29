@@ -8,10 +8,12 @@ import com.tickeasy.identity.model.dto.AuthResponse;
 import com.tickeasy.identity.model.dto.LoginRequest;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
+import com.tickeasy.identity.model.entity.Role;
 import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
+import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.AuthService;
 import io.jsonwebtoken.Claims;
 import java.util.UUID;
@@ -27,6 +29,7 @@ public class AuthServiceImpl implements AuthService {
 
   private final AccountRepository accountRepository;
   private final OrganizationMembershipRepository membershipRepository;
+  private final RoleRepository roleRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenProvider tokenProvider;
   private final RedisService redisService;
@@ -48,8 +51,11 @@ public class AuthServiceImpl implements AuthService {
       throw new UnauthorizedException("Account is disabled");
     }
 
-    String role = UserRole.ROLE_USER.name();
-    String accessToken = tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
+    OrganizationMembership membership = activeMembership(account.getId());
+    String role = roleFor(membership);
+    String accessToken =
+        tokenProvider.generateAccessToken(
+            account.getId(), role, membership == null ? null : membership.getOrgId());
     String refreshToken = tokenProvider.generateRefreshToken(account.getId());
 
     // Store refresh token in Redis
@@ -80,8 +86,11 @@ public class AuthServiceImpl implements AuthService {
         throw new UnauthorizedException("Account is disabled");
       }
 
-      String role = UserRole.ROLE_USER.name();
-      String newAccessToken = tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
+      OrganizationMembership membership = activeMembership(account.getId());
+      String role = roleFor(membership);
+      String newAccessToken =
+          tokenProvider.generateAccessToken(
+              account.getId(), role, membership == null ? null : membership.getOrgId());
       String newRefreshToken = tokenProvider.generateRefreshToken(account.getId());
 
       redisService.setWithTTL(
@@ -111,11 +120,20 @@ public class AuthServiceImpl implements AuthService {
     }
   }
 
-  private UUID activeOrgId(UUID accountId) {
+  private OrganizationMembership activeMembership(UUID accountId) {
     return membershipRepository.findByAccountId(accountId).stream()
         .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
-        .map(OrganizationMembership::getOrgId)
         .findFirst()
         .orElse(null);
+  }
+
+  private String roleFor(OrganizationMembership membership) {
+    if (membership == null) {
+      return UserRole.ROLE_USER.name();
+    }
+    return roleRepository
+        .findById(membership.getRoleId())
+        .map(Role::getCode)
+        .orElse(UserRole.ROLE_USER.name());
   }
 }
