@@ -9,7 +9,15 @@ import org.springframework.data.repository.query.Param;
 public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
   Optional<Voucher> findByCode(String code);
 
-  List<Voucher> findByEventIdAndActiveTrue(UUID id);
+  boolean existsByCode(String code);
+
+  boolean existsByCodeAndIdNot(String code, UUID id);
+
+  List<Voucher> findByEventIdAndStatus(String eventId, Voucher.Status status);
+
+  List<Voucher> findByOrgIdAndEventIdOrderByCreatedAtDesc(UUID orgId, String eventId);
+
+  Optional<Voucher> findByIdAndOrgIdAndEventId(UUID id, UUID orgId, String eventId);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select v from Voucher v where v.code=:code")
