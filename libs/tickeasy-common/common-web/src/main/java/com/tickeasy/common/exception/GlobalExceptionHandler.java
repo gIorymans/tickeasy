@@ -3,6 +3,7 @@ package com.tickeasy.common.exception;
 import com.tickeasy.common.dto.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,6 +59,14 @@ public class GlobalExceptionHandler {
 
     ApiResponse<Void> response = ApiResponse.error(errorCode);
     return ResponseEntity.status(errorCode.getStatus()).body(response);
+  }
+
+  /** Body missing, not JSON, or with a value of the wrong type (e.g. text for a number). */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ApiResponse<Void>> handleUnreadableMessage(
+      HttpMessageNotReadableException ex) {
+    return ResponseEntity.status(ErrorCode.MALFORMED_REQUEST.getStatus())
+        .body(ApiResponse.error(ErrorCode.MALFORMED_REQUEST));
   }
 
   /** Client-side input errors that are raised outside Bean Validation. */

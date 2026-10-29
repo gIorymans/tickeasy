@@ -21,6 +21,17 @@ public enum ErrorCode {
   WAITING_ROOM_WEBHOOK_NOT_CONFIGURED("ERR_WAITING_ROOM_WEBHOOK_NOT_CONFIGURED", 500, "Waiting room webhook secret is not configured on the gateway"),
   WAITING_ROOM_UNAVAILABLE("ERR_WAITING_ROOM_UNAVAILABLE", 503, "Waiting room storage is unavailable, please retry"),
 
+  // Voucher Error Codes
+  VOUCHER_NOT_FOUND("ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist or belongs to another organization"),
+  VOUCHER_EVENT_ID_INVALID("ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a 24-character hexadecimal id"),
+  VOUCHER_CODE_INVALID("ERR_VOUCHER_CODE_INVALID", 400, "code is required and must be 3-50 letters, digits, hyphens or underscores"),
+  VOUCHER_CODE_TAKEN("ERR_VOUCHER_CODE_TAKEN", 409, "Another voucher already uses this code"),
+  VOUCHER_DISCOUNT_INVALID("ERR_VOUCHER_DISCOUNT_INVALID", 400, "Percentage must be 1-100 with a positive maximum discount; a fixed amount must be positive"),
+  VOUCHER_PERIOD_INVALID("ERR_VOUCHER_PERIOD_INVALID", 400, "validFrom and validUntil are required, validFrom must be before validUntil and validUntil in the future"),
+  VOUCHER_LIMIT_INVALID("ERR_VOUCHER_LIMIT_INVALID", 400, "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not below the uses so far"),
+  VOUCHER_TICKET_TYPE_INVALID("ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be 24-character hexadecimal ids"),
+  VOUCHER_STATUS_TRANSITION_INVALID("ERR_VOUCHER_STATUS_TRANSITION_INVALID", 409, "The voucher cannot change to this status from its current status"),
+
   // Idempotency Error Codes
   IDEMPOTENCY_KEY_REQUIRED("ERR_IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header is required"),
   IDEMPOTENCY_KEY_INVALID("ERR_IDEMPOTENCY_KEY_INVALID", 400, "Idempotency-Key header is invalid"),

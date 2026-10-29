@@ -224,12 +224,12 @@
 - [x] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
 - [x] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
 - [x] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
-- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers
-- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
+- [x] GET api/v1/organizations/current/events/{eventId}/vouchers
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers
+- [x] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [x] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
 - [ ] GET api/v1/admin/vouchers
 - [ ] POST api/v1/admin/vouchers
 - [ ] GET api/v1/admin/vouchers/{voucherId}
