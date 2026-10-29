@@ -2,6 +2,8 @@ package com.tickeasy.catalog.exception;
 
 import com.tickeasy.catalog.controller.EventConfigurationController;
 import com.tickeasy.catalog.controller.EventController;
+import com.tickeasy.catalog.controller.EventPolicyController;
+import com.tickeasy.catalog.controller.GroupDiscountController;
 import com.tickeasy.catalog.controller.SeatMapDuplicateController;
 import com.tickeasy.catalog.controller.TicketTypeController;
 import com.tickeasy.common.exception.BusinessException;
@@ -23,7 +25,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
       EventController.class,
       SeatMapDuplicateController.class,
       EventConfigurationController.class,
-      TicketTypeController.class
+      TicketTypeController.class,
+      GroupDiscountController.class,
+      EventPolicyController.class
     })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @Slf4j

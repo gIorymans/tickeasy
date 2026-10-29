@@ -1,0 +1,1159 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tickeasy organization event pricing and policy APIs",
+    "version": "1.0.0",
+    "description": "Group discounts are embedded in events.ticketClasses[].groupDiscounts (at most one per ticket type). salesPolicy and refundPolicy are embedded in events. Money is an integer VND amount; rates are basis points. Group discounts and the refund policy can be changed directly only on events that have never been approved (DRAFT or REJECTED); the sales policy can also be changed on APPROVED and PUBLISHED events. fee-preview is restricted to ORG_MANAGER. Organizer identity and ownership are resolved through Identity gRPC. Concurrent writes are protected by the event revision."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "API Gateway"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/organizations/current/events/{eventId}/group-discounts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        }
+      ],
+      "get": {
+        "operationId": "listOrganizationEventGroupDiscounts",
+        "summary": "List group discounts of all ticket types",
+        "responses": {
+          "200": {
+            "description": "Group discounts in ticket type order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GroupDiscount"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "507f1f77bcf86cd799439071",
+                      "ticketTypeId": "507f1f77bcf86cd799439051",
+                      "minQuantity": 4,
+                      "discountType": "PERCENTAGE",
+                      "discountRateBp": 1000,
+                      "discountAmount": null,
+                      "currency": "VND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrganizationEventGroupDiscount",
+        "summary": "Create the group discount of a ticket type",
+        "description": "Applies automatically when one order holds at least minQuantity tickets of the ticket type. PERCENTAGE uses discountRateBp (1-9999) and forbids discountAmount. FIXED_AMOUNT uses discountAmount, deducted once per qualifying order and strictly below ticket price x minQuantity, and forbids discountRateBp. minQuantity is between 2 and the ticket type maxPerOrder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupDiscountInput"
+              },
+              "examples": {
+                "percentage": {
+                  "value": {
+                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "minQuantity": 4,
+                    "discountType": "PERCENTAGE",
+                    "discountRateBp": 1000
+                  }
+                },
+                "fixedAmount": {
+                  "value": {
+                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "minQuantity": 4,
+                    "discountType": "FIXED_AMOUNT",
+                    "discountAmount": 100000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created; Location points to the new group discount",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDiscountEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439071",
+                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "minQuantity": 4,
+                    "discountType": "PERCENTAGE",
+                    "discountRateBp": 1000,
+                    "discountAmount": null,
+                    "currency": "VND"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/group-discounts/{groupDiscountId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        },
+        {
+          "$ref": "#/components/parameters/groupDiscountId"
+        }
+      ],
+      "patch": {
+        "operationId": "patchOrganizationEventGroupDiscount",
+        "summary": "Patch a group discount",
+        "description": "The ticket type cannot change. Switching discountType requires the new type's value and clears the previous one.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupDiscountPatch"
+              },
+              "example": {
+                "discountType": "FIXED_AMOUNT",
+                "discountAmount": 50000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated group discount",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDiscountEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439071",
+                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "minQuantity": 4,
+                    "discountType": "FIXED_AMOUNT",
+                    "discountRateBp": null,
+                    "discountAmount": 50000,
+                    "currency": "VND"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOrganizationEventGroupDiscount",
+        "summary": "Delete a group discount",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/sales-policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        }
+      ],
+      "get": {
+        "operationId": "getOrganizationEventSalesPolicy",
+        "summary": "Get the sales policy",
+        "description": "An event that never saved a policy returns maxTicketsPerAccount null and both flags false.",
+        "responses": {
+          "200": {
+            "description": "Sales policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPolicyEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "maxTicketsPerAccount": null,
+                    "waitingRoomEnabled": false,
+                    "recipientIdentityRequired": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putOrganizationEventSalesPolicy",
+        "summary": "Replace the sales policy",
+        "description": "All three fields are required. Allowed while the event is DRAFT, REJECTED, APPROVED or PUBLISHED; other states return CATALOG_EVENT_STATE_CONFLICT. Repeating the same body returns the same result.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesPolicy"
+              },
+              "example": {
+                "maxTicketsPerAccount": 4,
+                "waitingRoomEnabled": true,
+                "recipientIdentityRequired": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved sales policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPolicyEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "maxTicketsPerAccount": 4,
+                    "waitingRoomEnabled": true,
+                    "recipientIdentityRequired": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/refund-policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        }
+      ],
+      "get": {
+        "operationId": "getOrganizationEventRefundPolicy",
+        "summary": "Get the buyer cancellation refund policy",
+        "description": "An event that never saved a policy returns NON_REFUNDABLE with null version and description. maxRefundRateBp and configVersion come from the platform finance configuration and are null when it is absent.",
+        "responses": {
+          "200": {
+            "description": "Refund policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPolicyEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "type": "TIERED",
+                    "version": null,
+                    "configVersion": "v1",
+                    "description": {
+                      "vi": "Hoàn theo thời điểm hủy",
+                      "en": "Refund by cancellation time"
+                    },
+                    "tiers": [
+                      {
+                        "minHoursBeforeSession": 336,
+                        "refundRateBp": 7000
+                      },
+                      {
+                        "minHoursBeforeSession": 168,
+                        "refundRateBp": 5000
+                      }
+                    ],
+                    "maxRefundRateBp": 8000
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putOrganizationEventRefundPolicy",
+        "summary": "Replace the refund policy of an unapproved event",
+        "description": "type and description are required. NON_REFUNDABLE forbids tiers. TIERED needs 1-20 tiers with unique minHoursBeforeSession >= 0 and refundRateBp between 0 and the platform ceiling; the rate must not increase as the session gets closer. Tiers are returned sorted from the farthest to the nearest session. version stays null until approval. Returns 503 CATALOG_FINANCE_CONFIG_UNAVAILABLE when the platform ceiling is not configured.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundPolicyInput"
+              },
+              "examples": {
+                "tiered": {
+                  "value": {
+                    "type": "TIERED",
+                    "description": {
+                      "vi": "Hoàn theo thời điểm hủy",
+                      "en": "Refund by cancellation time"
+                    },
+                    "tiers": [
+                      {
+                        "minHoursBeforeSession": 336,
+                        "refundRateBp": 7000
+                      },
+                      {
+                        "minHoursBeforeSession": 168,
+                        "refundRateBp": 5000
+                      }
+                    ]
+                  }
+                },
+                "nonRefundable": {
+                  "value": {
+                    "type": "NON_REFUNDABLE",
+                    "description": {
+                      "vi": "Không hoàn vé sau khi thanh toán",
+                      "en": "No refunds after payment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved refund policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPolicyEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "type": "NON_REFUNDABLE",
+                    "version": null,
+                    "configVersion": "v1",
+                    "description": {
+                      "vi": "Không hoàn vé sau khi thanh toán",
+                      "en": "No refunds after payment"
+                    },
+                    "tiers": [],
+                    "maxRefundRateBp": 8000
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/fee-preview": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        }
+      ],
+      "get": {
+        "operationId": "getOrganizationEventFeePreview",
+        "summary": "Preview platform fee, gateway fee and proceeds per ticket price",
+        "description": "ORG_MANAGER only. The platform fee rate is the rate locked at first approval, or the platform default before approval (platformFeeLocked=false). The gateway fee is an estimate from the platform payment-fee rate; the real MoMo fee is recorded at payment time. Fees are rounded half-up to whole VND and computed on each sale price. Group discounts and vouchers are not included.",
+        "responses": {
+          "200": {
+            "description": "Fee estimate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeePreviewEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "currency": "VND",
+                    "platformFeeRateBp": 500,
+                    "platformFeeSource": "PLATFORM_DEFAULT",
+                    "platformFeeLocked": false,
+                    "gatewayPaymentFeeRateBp": 200,
+                    "financeConfigVersion": "v1",
+                    "ticketTypes": [
+                      {
+                        "ticketTypeId": "507f1f77bcf86cd799439051",
+                        "name": {
+                          "vi": "Vé đứng",
+                          "en": "Standing"
+                        },
+                        "listPrice": {
+                          "price": 250000,
+                          "platformFee": 12500,
+                          "gatewayFee": 5000,
+                          "netAmount": 232500
+                        },
+                        "priceTiers": [
+                          {
+                            "priceTierId": "507f1f77bcf86cd799439061",
+                            "type": "QUANTITY",
+                            "price": {
+                              "price": 200000,
+                              "platformFee": 10000,
+                              "gatewayFee": 4000,
+                              "netAmount": 186000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "eventId": {
+        "name": "eventId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "00000000-0000-4000-8000-000000000031"
+      },
+      "groupDiscountId": {
+        "name": "groupDiscountId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "507f1f77bcf86cd799439071"
+      }
+    },
+    "schemas": {
+      "LocalizedText": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vi",
+          "en"
+        ],
+        "properties": {
+          "vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "GroupDiscountPatch": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "minQuantity": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "discountType": {
+            "type": "string",
+            "enum": [
+              "PERCENTAGE",
+              "FIXED_AMOUNT"
+            ]
+          },
+          "discountRateBp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "Basis points; PERCENTAGE only"
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "VND; FIXED_AMOUNT only"
+          }
+        }
+      },
+      "GroupDiscountInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GroupDiscountPatch"
+          },
+          {
+            "type": "object",
+            "required": [
+              "ticketTypeId",
+              "minQuantity",
+              "discountType"
+            ],
+            "properties": {
+              "ticketTypeId": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{24}$"
+              }
+            }
+          }
+        ]
+      },
+      "GroupDiscount": {
+        "type": "object",
+        "required": [
+          "id",
+          "ticketTypeId",
+          "minQuantity",
+          "discountType",
+          "discountRateBp",
+          "discountAmount",
+          "currency"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "ticketTypeId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "discountType": {
+            "type": "string",
+            "enum": [
+              "PERCENTAGE",
+              "FIXED_AMOUNT"
+            ]
+          },
+          "discountRateBp": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discountAmount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "const": "VND"
+          }
+        }
+      },
+      "GroupDiscountEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GroupDiscount"
+          }
+        }
+      },
+      "SalesPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "maxTicketsPerAccount",
+          "waitingRoomEnabled",
+          "recipientIdentityRequired"
+        ],
+        "properties": {
+          "maxTicketsPerAccount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 2,
+            "maximum": 4,
+            "description": "Per-account ticket limit for the event; null keeps the platform default"
+          },
+          "waitingRoomEnabled": {
+            "type": "boolean"
+          },
+          "recipientIdentityRequired": {
+            "type": "boolean",
+            "description": "Checkout asks for the attendee identity number"
+          }
+        }
+      },
+      "SalesPolicyEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SalesPolicy"
+          }
+        }
+      },
+      "RefundTier": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minHoursBeforeSession",
+          "refundRateBp"
+        ],
+        "properties": {
+          "minHoursBeforeSession": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refundRateBp": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Basis points, not above the platform ceiling"
+          }
+        }
+      },
+      "RefundPolicyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "description"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "NON_REFUNDABLE",
+              "TIERED"
+            ]
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "tiers": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/RefundTier"
+            }
+          }
+        }
+      },
+      "RefundPolicy": {
+        "type": "object",
+        "required": [
+          "type",
+          "version",
+          "configVersion",
+          "description",
+          "tiers",
+          "maxRefundRateBp"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "NON_REFUNDABLE",
+              "TIERED"
+            ]
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Assigned on approval"
+          },
+          "configVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundTier"
+            }
+          },
+          "maxRefundRateBp": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundPolicyEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RefundPolicy"
+          }
+        }
+      },
+      "FeeBreakdown": {
+        "type": "object",
+        "required": [
+          "price",
+          "platformFee",
+          "gatewayFee",
+          "netAmount"
+        ],
+        "properties": {
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformFee": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gatewayFee": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FeePreview": {
+        "type": "object",
+        "required": [
+          "currency",
+          "platformFeeRateBp",
+          "platformFeeSource",
+          "platformFeeLocked",
+          "gatewayPaymentFeeRateBp",
+          "financeConfigVersion",
+          "ticketTypes"
+        ],
+        "properties": {
+          "currency": {
+            "const": "VND"
+          },
+          "platformFeeRateBp": {
+            "type": "integer"
+          },
+          "platformFeeSource": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "EVENT_OVERRIDE",
+              "ORGANIZATION_OVERRIDE",
+              "PLATFORM_DEFAULT",
+              null
+            ]
+          },
+          "platformFeeLocked": {
+            "type": "boolean"
+          },
+          "gatewayPaymentFeeRateBp": {
+            "type": "integer"
+          },
+          "financeConfigVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ticketTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ticketTypeId",
+                "name",
+                "listPrice",
+                "priceTiers"
+              ],
+              "properties": {
+                "ticketTypeId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{24}$"
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                },
+                "listPrice": {
+                  "$ref": "#/components/schemas/FeeBreakdown"
+                },
+                "priceTiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "priceTierId",
+                      "type",
+                      "price"
+                    ],
+                    "properties": {
+                      "priceTierId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{24}$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "TIME",
+                          "QUANTITY"
+                        ]
+                      },
+                      "price": {
+                        "$ref": "#/components/schemas/FeeBreakdown"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "FeePreviewEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FeePreview"
+          }
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "details"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "CATALOG_EVENT_ID_INVALID, CATALOG_GROUP_DISCOUNT_ID_INVALID, CATALOG_GROUP_DISCOUNT_INPUT_INVALID, CATALOG_SALES_POLICY_INPUT_INVALID, CATALOG_REFUND_POLICY_INPUT_INVALID or CATALOG_REQUEST_BODY_INVALID",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_GROUP_DISCOUNT_INPUT_INVALID",
+                "message": "Invalid group discount configuration",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "ERR_UNAUTHORIZED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "ERR_UNAUTHORIZED",
+                "message": "Unauthorized",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "ERR_FORBIDDEN (including non-ORG_MANAGER on fee-preview) or CATALOG_ORGANIZATION_REQUIRED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "ERR_FORBIDDEN",
+                "message": "Access denied",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_TICKET_TYPE_NOT_FOUND or CATALOG_GROUP_DISCOUNT_NOT_FOUND",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_GROUP_DISCOUNT_NOT_FOUND",
+                "message": "Group discount not found",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "CATALOG_GROUP_DISCOUNT_CONFLICT, CATALOG_EVENT_REVIEW_REQUIRED, CATALOG_EVENT_STATE_CONFLICT or CATALOG_EVENT_CONCURRENT_UPDATE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                "message": "Important changes require approval",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "CATALOG_IDENTITY_UNAVAILABLE or CATALOG_FINANCE_CONFIG_UNAVAILABLE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_FINANCE_CONFIG_UNAVAILABLE",
+                "message": "Platform finance configuration unavailable",
+                "details": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

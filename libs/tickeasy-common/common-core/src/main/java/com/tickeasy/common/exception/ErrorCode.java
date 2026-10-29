@@ -24,6 +24,20 @@ public enum ErrorCode {
   CATALOG_PRICE_TIER_NOT_FOUND("CATALOG_PRICE_TIER_NOT_FOUND", 404, "Price tier not found"),
   CATALOG_PRICE_TIER_INPUT_INVALID(
       "CATALOG_PRICE_TIER_INPUT_INVALID", 400, "Invalid price tier configuration"),
+  CATALOG_GROUP_DISCOUNT_ID_INVALID(
+      "CATALOG_GROUP_DISCOUNT_ID_INVALID", 400, "Group discount ID must be a valid ObjectId"),
+  CATALOG_GROUP_DISCOUNT_NOT_FOUND(
+      "CATALOG_GROUP_DISCOUNT_NOT_FOUND", 404, "Group discount not found"),
+  CATALOG_GROUP_DISCOUNT_INPUT_INVALID(
+      "CATALOG_GROUP_DISCOUNT_INPUT_INVALID", 400, "Invalid group discount configuration"),
+  CATALOG_GROUP_DISCOUNT_CONFLICT(
+      "CATALOG_GROUP_DISCOUNT_CONFLICT", 409, "Ticket type already has a group discount"),
+  CATALOG_SALES_POLICY_INPUT_INVALID(
+      "CATALOG_SALES_POLICY_INPUT_INVALID", 400, "Invalid sales policy configuration"),
+  CATALOG_REFUND_POLICY_INPUT_INVALID(
+      "CATALOG_REFUND_POLICY_INPUT_INVALID", 400, "Invalid refund policy configuration"),
+  CATALOG_FINANCE_CONFIG_UNAVAILABLE(
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE", 503, "Platform finance configuration unavailable"),
   CATALOG_SESSION_INPUT_INVALID(
       "CATALOG_SESSION_INPUT_INVALID", 400, "Invalid session configuration or time window"),
   CATALOG_BANNER_INVALID(

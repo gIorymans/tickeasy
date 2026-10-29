@@ -80,6 +80,23 @@ and session **42** (full IDs in request files). It is not applied automatically 
 does not create Identity accounts or staff assignments. Session DELETE consumes the
 fixture; use POST session and copy the returned ID to repeat manual deletion.
 
+## Pricing and policy configuration
+
+Nine endpoints (group discounts, sales policy, refund policy, fee preview) are in
+[OpenAPI](src/main/resources/openapi/organization-event-policies.json) and manual request
+files **26–34**. All data is embedded in the event document and written under the event
+revision guard (`409 CATALOG_EVENT_CONCURRENT_UPDATE` on conflict); no migration is needed.
+
+- Group discounts live in `ticketClasses[].groupDiscounts`, at most one per ticket type.
+  `PERCENTAGE` uses `discountRateBp`; `FIXED_AMOUNT` uses `discountAmount`, deducted once per
+  order. Changing a ticket type price or `maxPerOrder` is rejected if it breaks its discount.
+- Group discounts and the refund policy change only on never-approved `DRAFT`/`REJECTED`
+  events. The sales policy (`maxTicketsPerAccount` null or 2–4) also changes on `APPROVED`
+  and `PUBLISHED` events.
+- Refund policy and fee preview read `FINANCE_DEFAULTS` from `platform_configs`; PUT refund
+  policy and fee preview return `503 CATALOG_FINANCE_CONFIG_UNAVAILABLE` if it lacks the
+  needed values (see finance seed below). Fee preview is ORG_MANAGER only.
+
 ## Search and finance seed
 
 Only PUBLISHED events enter `catalog-events-v1`. Synchronization is eventual:
