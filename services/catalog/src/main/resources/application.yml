@@ -2,6 +2,10 @@ server:
   port: 8082
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: catalog-service
   profiles:
@@ -13,7 +17,8 @@ spring:
       - optional:file:../.env[.properties]
   data:
     mongodb:
-      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DATABASE:catalog}?authSource=${MONGO_AUTH_SOURCE:admin}
+      uuid-representation: standard
+      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DATABASE:catalog}?authSource=${MONGO_AUTH_SOURCE:admin}&replicaSet=${MONGO_REPLICA_SET:rs0}&directConnection=true
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
@@ -29,6 +34,11 @@ spring:
 
 tickeasy:
   catalog:
+    asset-base-url: ${CATALOG_ASSET_BASE_URL:${MINIO_ENDPOINT:http://localhost:9000}/${MINIO_CATALOG_BUCKET:tickeasy-catalog-assets}}
+    identity:
+      grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
+      grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
     search:
       enabled: ${CATALOG_SEARCH_ENABLED:true}
       index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v1}

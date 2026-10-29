@@ -6,12 +6,13 @@
   .\run.ps1                       # chạy tất cả service
   .\run.ps1 catalog               # chạy riêng catalog
   .\run.ps1 api-gateway identity  # chạy nhiều service chọn lọc
-  .\run.ps1 catalog -Install      # build lại thư viện chung trước khi chạy
+  .\run.ps1 catalog -Install      # build/install Catalog và các module phụ thuộc trước khi chạy
   .\run.ps1 -List                 # liệt kê service và cổng
 #>
 param(
   [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
   [string[]]$Services,
+  [Alias('i')]
   [switch]$Install,
   [switch]$List
 )
@@ -59,28 +60,31 @@ foreach ($line in Get-Content $envFile) {
   }
 }
 
-# Thư viện dùng chung phải có trong ~/.m2 thì spring-boot:run từng service mới tìm thấy.
-$installed = Test-Path (Join-Path $HOME '.m2\repository\com\tickeasy\common-web')
+# Build và chạy phải dùng cùng Maven cache, kể cả khi Java nhận user.home khác USERPROFILE.
+$mavenRepository = Join-Path $env:USERPROFILE '.m2\repository'
+$repositoryArgument = "-Dmaven.repo.local=$mavenRepository"
+
+# -Install cập nhật cả JAR dùng chung đã có, tránh chạy service với enum/contract cũ.
+$installed = Test-Path (Join-Path $mavenRepository 'com\tickeasy\common-web')
 if ($Install -or -not $installed) {
-  Write-Host 'Build thư viện dùng chung...' -ForegroundColor Cyan
+  Write-Host 'Build/install service và các module phụ thuộc...' -ForegroundColor Cyan
+  $projects = ($Services | ForEach-Object { "services/$_" }) -join ','
   Push-Location $root
   try {
-    mvn -q install -N -DskipTests
-    if ($LASTEXITCODE -ne 0) { throw 'Cài parent pom thất bại.' }
-    mvn -q install -DskipTests -f libs/tickeasy-common/pom.xml
-    if ($LASTEXITCODE -ne 0) { throw 'Build thư viện dùng chung thất bại.' }
+    mvn -pl $projects -am '-Dmaven.test.skip=true' $repositoryArgument install
+    if ($LASTEXITCODE -ne 0) { throw 'Build/install service và các module phụ thuộc thất bại.' }
   } finally { Pop-Location }
 }
 
 # Một service: chạy ngay trong cửa sổ này. Nhiều service: mỗi service một cửa sổ riêng.
 if ($Services.Count -eq 1) {
   Push-Location $root
-  try { mvn spring-boot:run -pl "services/$($Services[0])" "-Dspring-boot.run.jvmArguments=$jvmArgs" } finally { Pop-Location }
+  try { mvn spring-boot:run -pl "services/$($Services[0])" $repositoryArgument "-Dspring-boot.run.jvmArguments=$jvmArgs" } finally { Pop-Location }
   return
 }
 
 foreach ($svc in $Services) {
-  $cmd = "`$Host.UI.RawUI.WindowTitle = 'tickeasy-$svc'; Set-Location '$root'; mvn spring-boot:run -pl services/$svc '-Dspring-boot.run.jvmArguments=$jvmArgs'"
+  $cmd = "`$Host.UI.RawUI.WindowTitle = 'tickeasy-$svc'; Set-Location '$root'; mvn spring-boot:run -pl services/$svc '$repositoryArgument' '-Dspring-boot.run.jvmArguments=$jvmArgs'"
   # Cửa sổ con kế thừa biến môi trường (.env, JAVA_HOME) đã nạp ở trên.
   Start-Process powershell -ArgumentList '-NoExit', '-Command', $cmd
   Write-Host ("Đã mở {0,-14} http://localhost:{1}" -f $svc, $all[$svc])

@@ -4,10 +4,8 @@ import com.tickeasy.common.context.UserContext;
 import com.tickeasy.common.context.UserContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -16,23 +14,20 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class HeaderAuthInterceptor implements HandlerInterceptor {
 
   private static final String USER_ID_HEADER = "X-User-Id";
-  private static final String USER_ROLES_HEADER = "X-User-Roles";
+  private static final String USER_ROLE_HEADER = "X-User-Role";
 
   @Override
   public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
       throws Exception {
     String userIdStr = request.getHeader(USER_ID_HEADER);
-    String rolesStr = request.getHeader(USER_ROLES_HEADER);
+    String role = request.getHeader(USER_ROLE_HEADER);
 
     if (StringUtils.hasText(userIdStr)) {
       UUID userId = UUID.fromString(userIdStr);
       List<String> roles = List.of();
 
-      if (StringUtils.hasText(rolesStr)) {
-        roles =
-            Arrays.stream(rolesStr.split(","))
-                .filter(StringUtils::hasText)
-                .collect(Collectors.toList());
+      if (StringUtils.hasText(role)) {
+        roles = List.of(role.trim());
       }
 
       UserContextHolder.set(new UserContext(userId, roles));

@@ -1,6 +1,7 @@
 package com.tickeasy.catalog.model.entity;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -28,7 +29,7 @@ public class EventSession {
   @Id private ObjectId id;
 
   @Field("eventId")
-  private ObjectId eventId;
+  private UUID eventId;
 
   @Field("sessionNo")
   private Integer sessionNo;
@@ -53,6 +54,15 @@ public class EventSession {
 
   @Field("cancellation")
   private CancellationInfo cancellation;
+
+  @Field("deletedAt")
+  private Instant deletedAt;
+
+  @Field("createdAt")
+  private Instant createdAt;
+
+  @Field("updatedAt")
+  private Instant updatedAt;
 
   @Getter
   @Setter

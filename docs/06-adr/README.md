@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR)
 
-> Mỗi quyết định kỹ thuật quan trọng (chọn công nghệ, thay đổi kiến trúc, thay đổi data model lớn) được ghi lại dưới dạng ADR. Xem [template](template.md) để tạo ADR mới.
+> Chỉ cập nhật khi quyết định kỹ thuật quan trọng (chọn công nghệ, thay đổi kiến trúc, ..) được ghi lại dưới dạng ADR. Xem [template](template.md).
 
 ---
 

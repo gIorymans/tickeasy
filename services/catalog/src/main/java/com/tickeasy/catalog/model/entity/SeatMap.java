@@ -2,6 +2,7 @@ package com.tickeasy.catalog.model.entity;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.*;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.CreatedDate;
@@ -19,7 +20,7 @@ public class SeatMap {
   @Id private ObjectId id;
 
   @Field("eventId")
-  private ObjectId eventId;
+  private UUID eventId;
 
   @Field("name")
   private String name;

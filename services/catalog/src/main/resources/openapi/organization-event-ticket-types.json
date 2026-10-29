@@ -1,0 +1,894 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tickeasy organization event ticket configuration APIs",
+    "version": "1.0.0",
+    "description": "Ticket types are stored in events.ticketClasses. Price tiers are embedded in ticketClasses.priceTiers. Price is an integer VND amount. TIME tiers apply inside the ticket sale window; QUANTITY tiers apply to the first configured number sold. Only DRAFT or REJECTED events that have never been approved may be changed. Organizer identity and ownership are resolved through Identity gRPC. Concurrent writes are protected by the event revision."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "API Gateway"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/organizations/current/events/{eventId}/ticket-types": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        }
+      ],
+      "get": {
+        "operationId": "listOrganizationEventTicketTypes",
+        "summary": "List ticket types and price tiers",
+        "responses": {
+          "200": {
+            "description": "Ticket types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TicketType"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": []
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrganizationEventTicketType",
+        "summary": "Create a draft ticket type",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketTypeInput"
+              },
+              "example": {
+                "name": {
+                  "vi": "Vé đứng",
+                  "en": "Standing"
+                },
+                "price": 250000,
+                "totalQuantity": 100,
+                "seatType": "GA",
+                "zones": [
+                  "GA"
+                ],
+                "maxPerOrder": 4,
+                "saleStartAt": "2027-01-01T00:00:00Z",
+                "saleEndAt": "2027-11-30T00:00:00Z"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created; Location points to the new ticket type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketTypeEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439051",
+                    "name": {
+                      "vi": "Vé đứng",
+                      "en": "Standing"
+                    },
+                    "price": 250000,
+                    "currency": "VND",
+                    "totalQuantity": 100,
+                    "seatType": "GA",
+                    "zones": [
+                      "GA"
+                    ],
+                    "maxPerOrder": 4,
+                    "saleStartAt": "2027-01-01T00:00:00Z",
+                    "saleEndAt": "2027-11-30T00:00:00Z",
+                    "priceTiers": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        },
+        {
+          "$ref": "#/components/parameters/ticketTypeId"
+        }
+      ],
+      "patch": {
+        "operationId": "patchOrganizationEventTicketType",
+        "summary": "Patch a draft ticket type",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketTypePatch"
+              },
+              "example": {
+                "name": {
+                  "vi": "Vé đứng mới",
+                  "en": "New standing"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated ticket type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketTypeEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439051",
+                    "name": {
+                      "vi": "Vé đứng mới",
+                      "en": "New standing"
+                    },
+                    "price": 250000,
+                    "currency": "VND",
+                    "totalQuantity": 100,
+                    "seatType": "GA",
+                    "zones": [
+                      "GA"
+                    ],
+                    "maxPerOrder": 4,
+                    "saleStartAt": "2027-01-01T00:00:00Z",
+                    "saleEndAt": "2027-11-30T00:00:00Z",
+                    "priceTiers": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOrganizationEventTicketType",
+        "summary": "Delete a draft ticket type and its price tiers",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        },
+        {
+          "$ref": "#/components/parameters/ticketTypeId"
+        }
+      ],
+      "post": {
+        "operationId": "createOrganizationEventPriceTier",
+        "summary": "Create a discounted price tier",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceTierInput"
+              },
+              "examples": {
+                "quantity": {
+                  "value": {
+                    "type": "QUANTITY",
+                    "price": 200000,
+                    "quantity": 20
+                  }
+                },
+                "time": {
+                  "value": {
+                    "type": "TIME",
+                    "price": 200000,
+                    "startsAt": "2027-02-01T00:00:00Z",
+                    "endsAt": "2027-03-01T00:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created; Location points to the new price tier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceTierEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439061",
+                    "type": "QUANTITY",
+                    "price": 200000,
+                    "currency": "VND",
+                    "startsAt": null,
+                    "endsAt": null,
+                    "quantity": 20
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/current/events/{eventId}/ticket-types/{ticketTypeId}/price-tiers/{priceTierId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/eventId"
+        },
+        {
+          "$ref": "#/components/parameters/ticketTypeId"
+        },
+        {
+          "$ref": "#/components/parameters/priceTierId"
+        }
+      ],
+      "patch": {
+        "operationId": "patchOrganizationEventPriceTier",
+        "summary": "Patch a discounted price tier",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceTierPatch"
+              },
+              "example": {
+                "price": 190000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated price tier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceTierEnvelope"
+                },
+                "example": {
+                  "data": {
+                    "id": "507f1f77bcf86cd799439061",
+                    "type": "QUANTITY",
+                    "price": 190000,
+                    "currency": "VND",
+                    "startsAt": null,
+                    "endsAt": null,
+                    "quantity": 20
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOrganizationEventPriceTier",
+        "summary": "Delete a discounted price tier",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "eventId": {
+        "name": "eventId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "00000000-0000-4000-8000-000000000031"
+      },
+      "ticketTypeId": {
+        "name": "ticketTypeId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "507f1f77bcf86cd799439051"
+      },
+      "priceTierId": {
+        "name": "priceTierId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$"
+        },
+        "example": "507f1f77bcf86cd799439061"
+      }
+    },
+    "schemas": {
+      "LocalizedName": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vi",
+          "en"
+        ],
+        "properties": {
+          "vi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      },
+      "TicketTypePatch": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedName"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "VND smallest unit"
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "seatType": {
+            "type": "string",
+            "enum": [
+              "NUMBERED",
+              "GA"
+            ]
+          },
+          "zones": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxPerOrder": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "saleStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TicketTypeInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TicketTypePatch"
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "price",
+              "totalQuantity",
+              "seatType",
+              "zones",
+              "maxPerOrder",
+              "saleStartAt",
+              "saleEndAt"
+            ]
+          }
+        ]
+      },
+      "TicketType": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "price",
+          "currency",
+          "totalQuantity",
+          "seatType",
+          "zones",
+          "maxPerOrder",
+          "saleStartAt",
+          "saleEndAt",
+          "priceTiers"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedName"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "VND smallest unit"
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "seatType": {
+            "type": "string",
+            "enum": [
+              "NUMBERED",
+              "GA"
+            ]
+          },
+          "zones": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxPerOrder": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "saleStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "currency": {
+            "const": "VND"
+          },
+          "priceTiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceTier"
+            }
+          }
+        }
+      },
+      "PriceTierPatch": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TIME",
+              "QUANTITY"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Must be below ticket list price in VND"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PriceTierInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PriceTierPatch"
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "price"
+            ]
+          }
+        ],
+        "description": "TIME requires startsAt and endsAt within the ticket sale window and forbids quantity. QUANTITY requires quantity no greater than totalQuantity and forbids timestamps."
+      },
+      "PriceTier": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "price",
+          "currency",
+          "startsAt",
+          "endsAt",
+          "quantity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TIME",
+              "QUANTITY"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "currency": {
+            "const": "VND"
+          },
+          "startsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "TicketTypeEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketType"
+          }
+        }
+      },
+      "PriceTierEnvelope": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PriceTier"
+          }
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "details"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "CATALOG_EVENT_ID_INVALID, CATALOG_TICKET_TYPE_ID_INVALID, CATALOG_PRICE_TIER_ID_INVALID, CATALOG_TICKET_TYPE_INPUT_INVALID, CATALOG_PRICE_TIER_INPUT_INVALID or CATALOG_REQUEST_BODY_INVALID",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_TICKET_TYPE_INPUT_INVALID",
+                "message": "Invalid ticket type configuration",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "ERR_UNAUTHORIZED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "ERR_UNAUTHORIZED",
+                "message": "Unauthorized",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "ERR_FORBIDDEN or CATALOG_ORGANIZATION_REQUIRED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "ERR_FORBIDDEN",
+                "message": "Access denied",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_TICKET_TYPE_NOT_FOUND or CATALOG_PRICE_TIER_NOT_FOUND",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_TICKET_TYPE_NOT_FOUND",
+                "message": "Ticket type not found",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "CATALOG_EVENT_REVIEW_REQUIRED, CATALOG_EVENT_STATE_CONFLICT or CATALOG_EVENT_CONCURRENT_UPDATE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_EVENT_REVIEW_REQUIRED",
+                "message": "Important changes require approval",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "CATALOG_IDENTITY_UNAVAILABLE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": {
+                "code": "CATALOG_IDENTITY_UNAVAILABLE",
+                "message": "Identity authorization unavailable",
+                "details": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

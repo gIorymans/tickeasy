@@ -4,10 +4,10 @@ import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.bson.types.ObjectId;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -49,9 +49,10 @@ public class EventSearchSynchronizer {
       if (!index.exists()) {
         index.createWithMapping();
       }
-      ObjectId lastId = null;
+      UUID lastId = null;
       while (true) {
-        Criteria criteria = Criteria.where("status").is(Event.Status.PUBLISHED);
+        Criteria criteria =
+            Criteria.where("status").is(Event.Status.PUBLISHED).and("deletedAt").is(null);
         if (lastId != null) {
           criteria = criteria.and("_id").gt(lastId);
         }
@@ -62,8 +63,8 @@ public class EventSearchSynchronizer {
         if (batch.isEmpty()) {
           break;
         }
-        List<ObjectId> eventIds = batch.stream().map(Event::getId).toList();
-        Map<ObjectId, List<EventSession>> sessions =
+        List<UUID> eventIds = batch.stream().map(Event::getId).toList();
+        Map<UUID, List<EventSession>> sessions =
             mongo
                 .find(
                     Query.query(
@@ -92,8 +93,8 @@ public class EventSearchSynchronizer {
             ? null
             : event.getVenue().getCity().getCode();
     return EventSearchDocument.builder()
-        .id(event.getId().toHexString())
-        .eventId(event.getId().toHexString())
+        .id(event.getId().toString())
+        .eventId(event.getId().toString())
         .slug(event.getSlug())
         .categoryId(event.getCategoryId() == null ? null : event.getCategoryId().toHexString())
         .cityCode(cityCode)
@@ -122,11 +123,13 @@ public class EventSearchSynchronizer {
       while (hits.hasNext()) {
         String id = hits.next().getId();
         boolean published =
-            ObjectId.isValid(id)
+            isUuid(id)
                 && mongo.exists(
                     Query.query(
                         Criteria.where("_id")
-                            .is(new ObjectId(id))
+                            .is(UUID.fromString(id))
+                            .and("deletedAt")
+                            .is(null)
                             .and("status")
                             .is(Event.Status.PUBLISHED)),
                     Event.class);
@@ -134,6 +137,14 @@ public class EventSearchSynchronizer {
           elasticsearch.delete(id, EventSearchDocument.class);
         }
       }
+    }
+  }
+
+  private boolean isUuid(String value) {
+    try {
+      return UUID.fromString(value).toString().equalsIgnoreCase(value);
+    } catch (IllegalArgumentException exception) {
+      return false;
     }
   }
 }

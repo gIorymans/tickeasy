@@ -1,8 +1,11 @@
 package com.tickeasy.common.exception;
 
 import com.tickeasy.common.dto.ApiResponse;
+import java.util.Comparator;
+import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,7 +44,24 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiResponse<Void>> handleValidationException(
       MethodArgumentNotValidException ex) {
 
-    String enumKey = ex.getBindingResult().getFieldError().getDefaultMessage();
+    // Validation providers do not guarantee violation order; keep the selected code stable.
+    String enumKey =
+        ex.getBindingResult().getFieldErrors().stream()
+            .sorted(
+                Comparator.comparing(FieldError::getField)
+                    .thenComparingInt(
+                        error ->
+                            error.getDefaultMessage() != null
+                                    && error.getDefaultMessage().endsWith("_REQUIRED")
+                                ? 0
+                                : 1)
+                    .thenComparing(
+                        FieldError::getDefaultMessage,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+            .map(FieldError::getDefaultMessage)
+            .filter(Objects::nonNull)
+            .findFirst()
+            .orElse(ErrorCode.VALIDATION_ERROR.name());
 
     ErrorCode errorCode = ErrorCode.VALIDATION_ERROR;
 
