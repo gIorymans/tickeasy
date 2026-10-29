@@ -51,6 +51,14 @@ export const API_ERROR_CODES = {
   reservationNotFound: "BOOKING_RESERVATION_NOT_FOUND",
   /** Voucher: no voucher has this code (or it was never published). */
   voucherNotFound: "BOOKING_VOUCHER_NOT_FOUND",
+  /** Organizer voucher: another voucher on the platform already uses this code. */
+  orgVoucherCodeTaken: "ERR_VOUCHER_CODE_TAKEN",
+  /** Organizer voucher: deleted, or belongs to another organization. */
+  orgVoucherNotFound: "ERR_VOUCHER_NOT_FOUND",
+  /** Organizer voucher: a ticket class id is not a Catalog id. */
+  orgVoucherTicketTypeInvalid: "ERR_VOUCHER_TICKET_TYPE_INVALID",
+  /** Organizer voucher: pause or activate refused (draft, expired or no uses left). */
+  orgVoucherStatusTransitionInvalid: "ERR_VOUCHER_STATUS_TRANSITION_INVALID",
   /** Voucher: its validity starts later. `details[0].valid_from`. */
   voucherNotStarted: "BOOKING_VOUCHER_NOT_STARTED",
   /** Voucher: its validity ended. `details[0].valid_until`. */
