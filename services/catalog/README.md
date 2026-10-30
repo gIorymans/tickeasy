@@ -1,4 +1,4 @@
-# Catalog Service
+﻿# Catalog Service
 
 Owns event data in MongoDB and the public search index in Elasticsearch.
 Owner: Nguyen. See [data design](../../docs/07-databases/catalog-service.md),
@@ -27,7 +27,15 @@ Deployment uses the service `Dockerfile`. Automated tests belong to the separate
 
 Event IDs, event references, organization IDs and event creators use UUIDs;
 other Catalog primary IDs remain ObjectIds. Event CRUD and seat-map duplication
-check current access through Identity gRPC. Existing seat-map APIs require ORG_MANAGER.
+check current access through Identity gRPC. Seat-map APIs require ORG_MANAGER, except
+duplication which also admits an assigned EVENT_MANAGER.
+
+Categories, seat maps, events, banner, sessions, the event seat-map choice and ticket-type
+list/create (manual requests **01–20**) follow the shared standard: `ApiResponse`, Bean
+Validation on request DTOs (every constraint message is an `ErrorCode` name) and
+`PageResponse` (`?page=0&size=20`). In patch bodies an absent or `null` field keeps its stored
+value. The other organization and public event APIs, including ticket-type patch/delete and
+price tiers, return the legacy `data` / `error` envelopes until they are refactored.
 
 Only never-approved drafts can be soft deleted. Important edits to approved events
 require review. POST retries create new records; there is no idempotency-key contract.
@@ -58,7 +66,9 @@ Apply [V004](src/main/resources/db/migration/V004__session_configuration.js) aft
 V003 with writers stopped; it adds session audit fields and indexes without inferring
 legacy template associations. Migrations are manual; application startup does not run them.
 
-Banner PUT accepts multipart part `file`, PNG/JPEG, at most **5 MiB / 40 megapixels**.
+Banner PUT accepts multipart part `file`, PNG/JPEG, at most **5 MiB / 40 megapixels**; each
+rejection reason has its own `CATALOG_BANNER_*` code, and a file over the multipart limit is
+refused earlier with `ERR_UPLOAD_TOO_LARGE`.
 Configure `MINIO_ENABLED=true`, the Catalog bucket and `CATALOG_ASSET_BASE_URL` pointing
 to a durable public bucket or asset proxy (default: MinIO endpoint plus Catalog bucket).
 The operator must create the bucket and permit asset reads via bucket policy or proxy;
@@ -97,9 +107,41 @@ revision guard (`409 CATALOG_EVENT_CONCURRENT_UPDATE` on conflict); no migration
   policy and fee preview return `503 CATALOG_FINANCE_CONFIG_UNAVAILABLE` if it lacks the
   needed values (see finance seed below). Fee preview is ORG_MANAGER only.
 
+## Public event discovery
+
+`GET /api/v1/events`, `GET /api/v1/events/suggestions` and `GET /api/v1/events/{slug}` need no
+login (the Gateway opens exactly these GET paths). See
+[OpenAPI](src/main/resources/openapi/public-events.json) and manual request files **35–37**.
+
+- **List and suggestions** read the Elasticsearch index only. Pagination is zero-based
+  (`size` 1–50, `(page+1)*size <= 10000`). The keyword matches event and venue names
+  ignoring case and diacritics; suggestions match the last typed word as a prefix. Search
+  failures answer `503 CATALOG_EVENT_SEARCH_UNAVAILABLE`.
+- **List** responses are cached in Redis for 30 seconds per normalized query. **Detail** reads
+  MongoDB, is cached per slug for 5 minutes (+-10%), and unknown or non-public slugs are cached
+  for 30 seconds. Detail is public for PUBLISHED, COMPLETED and CANCELLED events that are not
+  deleted; any other state answers `404`. Lists only contain PUBLISHED events.
+- **Redis is optional**: errors are logged, trip a 5-second breaker and the APIs read the source.
+  Concurrent misses inside one instance share one load. Metric `catalog.read.cache` (tags
+  `cache`, `result`) shows hit, miss, negative_hit, coalesced, load, bypass and error.
+  `management.health.redis` is disabled on purpose.
+- **Invalidation:** every write that bumps an event revision calls
+  `PublicEventCache.evictDetail(slug)` (after commit inside transactions). New flows that change
+  what buyers see (approve/publish, sales pause, cancellation, change requests) must call it too.
+  A reader that loaded old data just before a write can re-cache it until the TTL expires.
+
+**Index v2:** the projection now carries list fields (category, city and venue names, next
+session) and an ASCII-folding analyzer, so the default index is `catalog-events-v2`. Set
+`CATALOG_SEARCH_INDEX_NAME=catalog-events-v2` in existing `.env` files; the synchronizer creates
+and fills it on its first pass. `catalog-events-v1` is no longer used and can be deleted.
+Apply [V006](src/main/resources/db/migration/V006__public_event_read_indexes.js) (slug and
+synchronization indexes; Spring does not create `@Indexed` indexes) after V004. Fixture for manual
+requests: [public-events.js](src/main/resources/db/fixtures/public-events.js).
+Description HTML is returned as authored; clients must sanitize it before rendering.
+
 ## Search and finance seed
 
-Only PUBLISHED events enter `catalog-events-v1`. Synchronization is eventual:
+Only PUBLISHED events enter the search index. Synchronization is eventual:
 initial delay 10 seconds, then 30 seconds between passes. Configure with
 `CATALOG_SEARCH_*`; disable with `CATALOG_SEARCH_ENABLED=false`.
 

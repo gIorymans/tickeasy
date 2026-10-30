@@ -30,7 +30,7 @@ Content-Type: application/json
 
 {"name":{"vi":"Vé đứng cập nhật","en":"Updated standing"}}
 
-### 400 CATALOG_TICKET_TYPE_INPUT_INVALID: maxPerOrder vượt totalQuantity
+### 400 CATALOG_TICKET_TYPE_MAX_PER_ORDER_EXCEEDS_QUANTITY: maxPerOrder vượt totalQuantity
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

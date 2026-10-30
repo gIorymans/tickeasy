@@ -3,9 +3,9 @@
 # Mọi request đi qua Gateway. Gateway lấy userId, vai trò và tổ chức từ JWT; không tự gửi X-User-*, X-Organization-Id.
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
-@organizerPassword = <ORGANIZER_PASSWORD>
+@organizerPassword = P@ssw0rd
 @memberEmail = user@tickeasy.test
-@memberPassword = <MEMBER_PASSWORD>
+@memberPassword = P@ssw0rd
 @organizerToken = {{loginOrganizer.response.body.data.accessToken}}
 @memberToken = {{loginMember.response.body.data.accessToken}}
 

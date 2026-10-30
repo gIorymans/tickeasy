@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.util.List;
+import java.util.regex.Pattern;
 import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,6 +30,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
   // Public routes that don't require authentication
   private static final List<String> OPEN_ENDPOINTS =
       List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register");
+
+  private static final Pattern PUBLIC_EVENT_PATH = Pattern.compile("^/api/v1/events(/[^/]+)?/?$");
 
   private static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
 
@@ -57,7 +60,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     boolean publicCategories =
         HttpMethod.GET.equals(request.getMethod())
             && (path.equals("/api/v1/categories") || path.equals("/api/v1/categories/"));
-    if (OPEN_ENDPOINTS.contains(path) || publicCategories) {
+    // Event list, suggestions and one-segment slug detail only; nested resources stay protected.
+    boolean publicEvents =
+        HttpMethod.GET.equals(request.getMethod()) && PUBLIC_EVENT_PATH.matcher(path).matches();
+    if (OPEN_ENDPOINTS.contains(path) || publicCategories || publicEvents) {
       return chain.filter(exchange);
     }
 

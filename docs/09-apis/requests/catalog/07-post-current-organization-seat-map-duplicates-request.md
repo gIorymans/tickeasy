@@ -140,7 +140,7 @@ Content-Type: application/json
 }
 
 ### Sai kiểu tên
-# Mong đợi 400 CATALOG_REQUEST_BODY_INVALID nếu body không parse được; Jackson có thể ép scalar thành chuỗi theo cấu hình hiện hành.
+# Mong đợi 400 ERR_REQUEST_BODY_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/seat-maps/{{seatMapId}}/duplicates
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json

@@ -159,9 +159,9 @@
 - [x] GET api/v1/organizations/current/events/{eventId}/refund-policy
 - [x] PUT api/v1/organizations/current/events/{eventId}/refund-policy
 - [x] GET api/v1/organizations/current/events/{eventId}/fee-preview
-- [ ] **GET api/v1/events** (!Important: tải cao, Elasticsearch, Redis cache)
-- [ ] **GET api/v1/events/suggestions** (!Important: tải cao, Elasticsearch)
-- [ ] **GET api/v1/events/{slug}** (!Important: tải cao, Redis cache)
+- [x] **GET api/v1/events** (!Important: tải cao, Elasticsearch, Redis cache)
+- [x] **GET api/v1/events/suggestions** (!Important: tải cao, Elasticsearch)
+- [x] **GET api/v1/events/{slug}** (!Important: tải cao, Redis cache)
 
 </details>
 

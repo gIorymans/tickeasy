@@ -1,107 +1,177 @@
 package com.tickeasy.catalog.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.tickeasy.catalog.model.dto.event.CreatePriceTierRequest;
+import com.tickeasy.catalog.model.dto.event.CreateTicketTypeRequest;
+import com.tickeasy.catalog.model.dto.event.PatchPriceTierRequest;
+import com.tickeasy.catalog.model.dto.event.PatchTicketTypeRequest;
 import com.tickeasy.catalog.model.dto.event.TicketTypeResponse;
 import com.tickeasy.catalog.model.dto.event.TicketTypeResponse.PriceTierResponse;
 import com.tickeasy.catalog.service.TicketTypeService;
+import com.tickeasy.common.annotation.RequireRole;
+import com.tickeasy.common.context.UserContext;
+import com.tickeasy.common.context.UserContextHolder;
+import com.tickeasy.common.dto.ApiResponse;
+import com.tickeasy.common.enums.UserRole;
+import com.tickeasy.common.validation.Patterns;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
-/** Event ticket configuration routes behind the API Gateway. */
+/** Ticket types of an event of the current organization. */
 @RestController
-@RequestMapping("/api/v1/organizations/current/events/{eventId}/ticket-types")
+@RequestMapping(TicketTypeController.BASE_PATH)
 @RequiredArgsConstructor
 public class TicketTypeController {
-  private final TicketTypeService service;
+  public static final String BASE_PATH =
+      "/api/v1/organizations/current/events/{eventId}/ticket-types";
 
-  public record Result<T>(T data) {}
+  private final TicketTypeService ticketTypes;
 
   /** Lists ticket types including price tiers for an accessible event. */
   @GetMapping
-  public Result<List<TicketTypeResponse>> list(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId) {
-    return new Result<>(service.list(org, eventId).stream().map(TicketTypeResponse::from).toList());
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER, UserRole.CHECKIN_STAFF})
+  public ResponseEntity<ApiResponse<List<TicketTypeResponse>>> list(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            ticketTypes.list(
+                actor.getOrganizationId(), actor.getUserId(), UUID.fromString(eventId))));
   }
 
-  /** Creates a draft ticket type and returns its generated identifier. */
+  /** Adds a ticket type to a draft event. */
   @PostMapping
-  public ResponseEntity<Result<TicketTypeResponse>> create(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @RequestBody JsonNode body) {
-    var result = service.create(org, eventId, body);
-    return ResponseEntity.created(
-            URI.create(
-                "/api/v1/organizations/current/events/"
-                    + eventId
-                    + "/ticket-types/"
-                    + result.getId().toHexString()))
-        .body(new Result<>(TicketTypeResponse.from(result)));
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<TicketTypeResponse>> create(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @Valid @RequestBody CreateTicketTypeRequest request) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    TicketTypeResponse created =
+        ticketTypes.create(
+            actor.getOrganizationId(), actor.getUserId(), UUID.fromString(eventId), request);
+    URI location =
+        UriComponentsBuilder.fromPath(BASE_PATH).pathSegment(created.id()).build(eventId);
+    return ResponseEntity.created(location).body(ApiResponse.created(created));
   }
 
-  /** Patches an unapproved ticket type. */
+  /** Patches a ticket type before the event's first approval. */
   @PatchMapping("/{ticketTypeId}")
-  public Result<TicketTypeResponse> patch(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @PathVariable String ticketTypeId,
-      @RequestBody JsonNode body) {
-    return new Result<>(TicketTypeResponse.from(service.patch(org, eventId, ticketTypeId, body)));
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<TicketTypeResponse>> patch(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_TICKET_TYPE_ID_INVALID")
+          String ticketTypeId,
+      @Valid @RequestBody PatchTicketTypeRequest request) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            ticketTypes.patch(
+                actor.getOrganizationId(),
+                actor.getUserId(),
+                UUID.fromString(eventId),
+                ticketTypeId,
+                request)));
   }
 
-  /** Removes an unapproved ticket type. */
+  /** Deletes a ticket type before the event's first approval. */
   @DeleteMapping("/{ticketTypeId}")
-  public ResponseEntity<Void> delete(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @PathVariable String ticketTypeId) {
-    service.delete(org, eventId, ticketTypeId);
-    return ResponseEntity.noContent().build();
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<Void>> delete(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_TICKET_TYPE_ID_INVALID")
+          String ticketTypeId) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    ticketTypes.delete(
+        actor.getOrganizationId(), actor.getUserId(), UUID.fromString(eventId), ticketTypeId);
+    return ResponseEntity.ok(ApiResponse.success(null));
   }
 
-  /** Creates a draft price tier for a ticket type. */
+  /** Creates a discounted price tier. */
   @PostMapping("/{ticketTypeId}/price-tiers")
-  public ResponseEntity<Result<PriceTierResponse>> createTier(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @PathVariable String ticketTypeId,
-      @RequestBody JsonNode body) {
-    var result = service.createTier(org, eventId, ticketTypeId, body);
-    return ResponseEntity.created(
-            URI.create(
-                "/api/v1/organizations/current/events/"
-                    + eventId
-                    + "/ticket-types/"
-                    + ticketTypeId
-                    + "/price-tiers/"
-                    + result.getId().toHexString()))
-        .body(new Result<>(PriceTierResponse.from(result)));
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<PriceTierResponse>> createTier(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_TICKET_TYPE_ID_INVALID")
+          String ticketTypeId,
+      @Valid @RequestBody CreatePriceTierRequest request) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    PriceTierResponse created =
+        ticketTypes.createTier(
+            actor.getOrganizationId(),
+            actor.getUserId(),
+            UUID.fromString(eventId),
+            ticketTypeId,
+            request);
+    URI location =
+        UriComponentsBuilder.fromPath(BASE_PATH)
+            .pathSegment(ticketTypeId, "price-tiers", created.id())
+            .build(eventId);
+    return ResponseEntity.created(location).body(ApiResponse.created(created));
   }
 
-  /** Patches a draft price tier. */
+  /** Patches a discounted price tier. */
   @PatchMapping("/{ticketTypeId}/price-tiers/{priceTierId}")
-  public Result<PriceTierResponse> patchTier(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @PathVariable String ticketTypeId,
-      @PathVariable String priceTierId,
-      @RequestBody JsonNode body) {
-    return new Result<>(
-        PriceTierResponse.from(service.patchTier(org, eventId, ticketTypeId, priceTierId, body)));
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<PriceTierResponse>> patchTier(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_TICKET_TYPE_ID_INVALID")
+          String ticketTypeId,
+      @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_PRICE_TIER_ID_INVALID")
+          String priceTierId,
+      @Valid @RequestBody PatchPriceTierRequest request) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            ticketTypes.patchTier(
+                actor.getOrganizationId(),
+                actor.getUserId(),
+                UUID.fromString(eventId),
+                ticketTypeId,
+                priceTierId,
+                request)));
   }
 
-  /** Removes a draft price tier. */
+  /** Deletes a discounted price tier. */
   @DeleteMapping("/{ticketTypeId}/price-tiers/{priceTierId}")
-  public ResponseEntity<Void> deleteTier(
-      @RequestHeader(value = "X-Organization-Id", required = false) String org,
-      @PathVariable String eventId,
-      @PathVariable String ticketTypeId,
-      @PathVariable String priceTierId) {
-    service.deleteTier(org, eventId, ticketTypeId, priceTierId);
-    return ResponseEntity.noContent().build();
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
+  public ResponseEntity<ApiResponse<Void>> deleteTier(
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
+          String eventId,
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_TICKET_TYPE_ID_INVALID")
+          String ticketTypeId,
+      @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_PRICE_TIER_ID_INVALID")
+          String priceTierId) {
+    UserContext actor = UserContextHolder.requireOrganization();
+    ticketTypes.deleteTier(
+        actor.getOrganizationId(),
+        actor.getUserId(),
+        UUID.fromString(eventId),
+        ticketTypeId,
+        priceTierId);
+    return ResponseEntity.ok(ApiResponse.success(null));
   }
 }

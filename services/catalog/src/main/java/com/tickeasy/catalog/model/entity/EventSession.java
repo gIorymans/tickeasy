@@ -1,5 +1,6 @@
 package com.tickeasy.catalog.model.entity;
 
+import com.tickeasy.common.enums.EventSessionStatus;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -19,12 +20,6 @@ import org.springframework.data.mongodb.core.mapping.Field;
 @AllArgsConstructor
 @Builder
 public class EventSession {
-
-  public enum Status {
-    SCHEDULED,
-    CANCELLED,
-    COMPLETED
-  }
 
   @Id private ObjectId id;
 
@@ -50,7 +45,7 @@ public class EventSession {
   private ObjectId seatMapId;
 
   @Field("status")
-  private Status status;
+  private EventSessionStatus status;
 
   @Field("cancellation")
   private CancellationInfo cancellation;

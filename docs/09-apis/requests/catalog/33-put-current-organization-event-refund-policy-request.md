@@ -1,4 +1,4 @@
-# Chuyển language mode sang HTTP để dùng Send Request.
+﻿# Chuyển language mode sang HTTP để dùng Send Request.
 # Cần eventId nháp (DRAFT/REJECTED) và FINANCE_DEFAULTS có buyerCancellationMaxRefundRateBp = 8000 (trần mặc định).
 # reviewedEventId là event đã duyệt (cùng dữ liệu file 11, 18, 20): đổi chính sách hoàn vé phải qua duyệt lại.
 # PUT thay toàn bộ chính sách và ghi dữ liệu. version luôn null ở bản nháp, được cấp khi duyệt.
@@ -48,98 +48,98 @@ Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Hoàn tối đa","en":"Maximum refund"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":8000},{"minHoursBeforeSession":0,"refundRateBp":8000}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: tỷ lệ 8001 vượt trần 8000
+### 400 CATALOG_REFUND_POLICY_RATE_INVALID: tỷ lệ 8001 vượt trần 8000
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Vượt trần","en":"Over cap"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":8001}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: tỷ lệ âm
+### 400 CATALOG_REFUND_POLICY_RATE_INVALID: tỷ lệ âm
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Âm","en":"Negative"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":-1}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: số giờ âm
+### 400 CATALOG_REFUND_POLICY_HOURS_INVALID: số giờ âm
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Giờ âm","en":"Negative hours"},"tiers":[{"minHoursBeforeSession":-1,"refundRateBp":1000}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: hai tier trùng minHoursBeforeSession
+### 400 CATALOG_REFUND_POLICY_HOURS_DUPLICATED: hai tier trùng minHoursBeforeSession
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Trùng mốc","en":"Duplicate"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":5000},{"minHoursBeforeSession":72,"refundRateBp":3000}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: càng gần giờ diễn tỷ lệ hoàn lại tăng
+### 400 CATALOG_REFUND_POLICY_RATE_ORDER_INVALID: càng gần giờ diễn tỷ lệ hoàn lại tăng
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Tăng dần","en":"Increasing"},"tiers":[{"minHoursBeforeSession":336,"refundRateBp":3000},{"minHoursBeforeSession":168,"refundRateBp":5000}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: TIERED nhưng không có tier
+### 400 CATALOG_REFUND_POLICY_TIERS_INVALID: TIERED nhưng không có tier
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Thiếu tier","en":"No tiers"},"tiers":[]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: NON_REFUNDABLE nhưng có tier
+### 400 CATALOG_REFUND_POLICY_TIERS_INVALID: NON_REFUNDABLE nhưng có tier
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"NON_REFUNDABLE","description":{"vi":"Có tier","en":"With tiers"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":1000}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: type không hợp lệ
+### 400 CATALOG_REFUND_POLICY_TYPE_INVALID: type không hợp lệ
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"FULL_REFUND","description":{"vi":"Sai loại","en":"Wrong type"}}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: thiếu description
+### 400 CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED: thiếu description
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"NON_REFUNDABLE"}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: description thiếu bản tiếng Anh
+### 400 CATALOG_REFUND_POLICY_DESCRIPTION_INVALID: description thiếu bản tiếng Anh
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"NON_REFUNDABLE","description":{"vi":"Chỉ tiếng Việt"}}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: tier có trường lạ
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: tier có trường lạ
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Trường lạ","en":"Extra"},"tiers":[{"minHoursBeforeSession":72,"refundRateBp":1000,"id":"x"}]}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: tiers không phải mảng
+### 400 ERR_REQUEST_BODY_INVALID: tiers không phải mảng
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Sai kiểu","en":"Wrong shape"},"tiers":"72"}
 
-### 400 CATALOG_REFUND_POLICY_INPUT_INVALID: body rỗng
+### 400 CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED: body rỗng
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {}
 
-### 400 CATALOG_REQUEST_BODY_INVALID: JSON sai cú pháp
+### 400 ERR_REQUEST_BODY_INVALID: JSON sai cú pháp
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

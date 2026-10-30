@@ -472,7 +472,7 @@ Content-Type: application/json
 }
 
 ### Body sai kiểu dữ liệu
-# Mong đợi: 400 CATALOG_REQUEST_BODY_INVALID.
+# Mong đợi: 400 ERR_REQUEST_BODY_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/seat-maps
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

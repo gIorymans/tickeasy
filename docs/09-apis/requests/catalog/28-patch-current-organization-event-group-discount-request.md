@@ -64,49 +64,49 @@ Content-Type: application/json
 
 {"discountType":"FIXED_AMOUNT","discountAmount":50000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: gửi discountRateBp khi loại hiện tại là FIXED_AMOUNT
+### 400 CATALOG_GROUP_DISCOUNT_CONFIGURATION_INVALID: gửi discountRateBp khi loại hiện tại là FIXED_AMOUNT
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"discountRateBp":500}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: đổi lại PERCENTAGE nhưng không gửi discountRateBp
+### 400 CATALOG_GROUP_DISCOUNT_CONFIGURATION_INVALID: đổi lại PERCENTAGE nhưng không gửi discountRateBp
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"discountType":"PERCENTAGE"}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: số tiền giảm không nhỏ hơn giá niêm yết của số lượng tối thiểu (3 x 250000 = 750000)
+### 400 CATALOG_GROUP_DISCOUNT_AMOUNT_EXCEEDS_ORDER_VALUE: số tiền giảm không nhỏ hơn giá niêm yết của số lượng tối thiểu (3 x 250000 = 750000)
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"discountAmount":750000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: minQuantity vượt maxPerOrder (4)
+### 400 CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT: minQuantity vượt maxPerOrder (4)
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"minQuantity":5}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: không được đổi ticketTypeId
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: không được đổi ticketTypeId
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}"}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: body rỗng
+### 400 CATALOG_GROUP_DISCOUNT_PATCH_INVALID: body rỗng
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: giá trị null
+### 400 CATALOG_GROUP_DISCOUNT_PATCH_INVALID: giá trị null
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

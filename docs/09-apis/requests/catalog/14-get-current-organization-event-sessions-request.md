@@ -77,6 +77,6 @@ Authorization: Bearer {{organizerToken}}
 ### 401: thiếu token.
 GET {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 
-### 403 CATALOG_ORGANIZATION_REQUIRED: tài khoản người mua không thuộc tổ chức.
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole.
 GET {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{memberToken}}

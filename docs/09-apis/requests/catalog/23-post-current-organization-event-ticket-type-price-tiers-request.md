@@ -36,14 +36,14 @@ Content-Type: application/json
 
 {"type":"TIME","price":210000,"startsAt":"2027-02-01T00:00:00Z","endsAt":"2027-03-01T00:00:00Z"}
 
-### 400 CATALOG_PRICE_TIER_INPUT_INVALID: giá ưu đãi không thấp hơn giá niêm yết
+### 400 CATALOG_PRICE_TIER_PRICE_NOT_DISCOUNTED: giá ưu đãi không thấp hơn giá niêm yết
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"QUANTITY","price":250000,"quantity":20}
 
-### 400 CATALOG_PRICE_TIER_INPUT_INVALID: thiếu quantity
+### 400 CATALOG_PRICE_TIER_CONFIGURATION_INVALID: thiếu quantity
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

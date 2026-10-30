@@ -1,0 +1,524 @@
+﻿{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tickeasy public event discovery APIs",
+    "version": "1.0.0",
+    "description": "Three unauthenticated Catalog APIs routed through the API Gateway. List and suggestions are served from the Elasticsearch projection of PUBLISHED events. Detail and list responses use Redis as an optional read-through cache. Every result uses ApiResponse; list data is PageResponse with zero-based page and no hasNext field."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local API Gateway; replace for the intended environment"
+    }
+  ],
+  "paths": {
+    "/api/v1/events": {
+      "get": {
+        "operationId": "searchPublicEvents",
+        "summary": "Search published events",
+        "description": "Filters by keyword, city, category, session dates and starting price. By default only events with an upcoming session are returned (upcoming=true). The keyword matches event and venue names, ignoring case and Vietnamese diacritics. Default order is the nearest upcoming session, or relevance when a keyword is given. page and size are bounded: size 1-50 (default 20) and (page+1)*size <= 10000. Results may be cached in Redis for 30 seconds.",
+        "tags": ["Public Catalog"],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Keyword, at most 100 characters; surrounding and repeated whitespace is normalized, blank is ignored.",
+            "schema": {"type": "string", "maxLength": 100},
+            "example": "trinh cong son"
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "City code (venue.city.code), case-insensitive.",
+            "schema": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+            "example": "HCM"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Category slug, case-insensitive.",
+            "schema": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+            "example": "am-nhac"
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "required": false,
+            "description": "true returns only featured events, false only non-featured events; omitted applies no filter.",
+            "schema": {"type": "boolean"}
+          },
+          {
+            "name": "upcoming",
+            "in": "query",
+            "required": false,
+            "description": "Default true: only events with at least one session that has not started. false also returns events whose sessions are all in the past.",
+            "schema": {"type": "boolean", "default": true}
+          },
+          {
+            "name": "startsFrom",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive lower bound of a session start, ISO-8601 with offset (use Z).",
+            "schema": {"type": "string", "format": "date-time"},
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "startsTo",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive upper bound of a session start; must not precede startsFrom. One session must satisfy both bounds and upcoming.",
+            "schema": {"type": "string", "format": "date-time"},
+            "example": "2026-11-30T23:59:59Z"
+          },
+          {
+            "name": "priceMin",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive lower bound of the starting price in VND, non-negative integer.",
+            "schema": {"type": "integer", "minimum": 0}
+          },
+          {
+            "name": "priceMax",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive upper bound of the starting price in VND; must not be below priceMin.",
+            "schema": {"type": "integer", "minimum": 0}
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "relevance (only meaningful with q), nextSessionStartsAt or minPrice; prefix with - for descending (not for relevance).",
+            "schema": {
+              "type": "string",
+              "enum": ["relevance", "nextSessionStartsAt", "-nextSessionStartsAt", "minPrice", "-minPrice"]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {"type": "integer", "minimum": 0, "default": 0}
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Entries per page.",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicEventPage"},
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "data": {
+                    "content": [{
+                      "id": "00000000-0000-4000-8000-000000000101",
+                      "slug": "public-dem-nhac-trinh-cong-son",
+                      "name": {"vi": "Đêm nhạc Trịnh Công Sơn", "en": "Trinh Cong Son night"},
+                      "category": {
+                        "id": "507f1f77bcf86cd799439201",
+                        "slug": "fixture-am-nhac",
+                        "name": {"vi": "Âm nhạc", "en": "Music"}
+                      },
+                      "venue": {
+                        "name": {"vi": "Nhà hát Thành phố", "en": "Saigon Opera House"},
+                        "city": {"code": "HCM", "name": {"vi": "TP. Hồ Chí Minh", "en": "Ho Chi Minh City"}}
+                      },
+                      "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/banner-1.jpg",
+                      "status": "PUBLISHED",
+                      "salePaused": false,
+                      "featured": true,
+                      "minPrice": 350000,
+                      "maxPrice": 1200000,
+                      "currency": "VND",
+                      "nextSessionStartsAt": "2026-11-18T12:00:00Z",
+                      "upcomingSessionCount": 2
+                    }],
+                    "page": 0,
+                    "size": 20,
+                    "totalElements": 1,
+                    "totalPages": 1
+                  },
+                  "timestamp": "2026-10-30T09:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_PAGE_INDEX, ERR_PAGE_SIZE, CATALOG_EVENT_SEARCH_KEYWORD_INVALID, CATALOG_EVENT_SEARCH_FILTER_INVALID, CATALOG_EVENT_SEARCH_SORT_INVALID, ERR_REQUEST_PARAMETER_TYPE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 400, "code": "CATALOG_EVENT_SEARCH_FILTER_INVALID", "message": "Invalid event search filter", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_EVENT_SEARCH_UNAVAILABLE when Elasticsearch fails",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 503, "code": "CATALOG_EVENT_SEARCH_UNAVAILABLE", "message": "Event search temporarily unavailable", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/suggestions": {
+      "get": {
+        "operationId": "suggestPublicEvents",
+        "summary": "Suggest event names",
+        "description": "Returns published events with an upcoming session whose name starts like the typed text; the last word is matched as a prefix, ignoring case and Vietnamese diacritics. Served from Elasticsearch only (no Redis).",
+        "tags": ["Public Catalog"],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Typed text, 2 to 100 characters after whitespace normalization.",
+            "schema": {"type": "string", "minLength": 2, "maxLength": 100},
+            "example": "trinh co"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of suggestions.",
+            "schema": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK; empty data when nothing matches",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicEventSuggestions"},
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "data": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000101",
+                      "slug": "public-dem-nhac-trinh-cong-son",
+                      "name": {"vi": "Đêm nhạc Trịnh Công Sơn", "en": "Trinh Cong Son night"}
+                    }
+                  ],
+                  "timestamp": "2026-10-30T09:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_SEARCH_KEYWORD_INVALID, CATALOG_EVENT_SEARCH_LIMIT_INVALID, ERR_REQUEST_PARAMETER_TYPE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 400, "code": "CATALOG_EVENT_SEARCH_KEYWORD_INVALID", "message": "Search keyword is missing, too short or too long", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          },
+          "503": {
+            "description": "CATALOG_EVENT_SEARCH_UNAVAILABLE when Elasticsearch fails",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 503, "code": "CATALOG_EVENT_SEARCH_UNAVAILABLE", "message": "Event search temporarily unavailable", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{slug}": {
+      "get": {
+        "operationId": "getPublicEvent",
+        "summary": "Read the public detail of an event",
+        "description": "Visible for PUBLISHED, COMPLETED and CANCELLED events that are not deleted; DRAFT, PENDING_APPROVAL, APPROVED, REJECTED and deleted events answer 404 exactly like an unknown slug. The first read loads MongoDB and stores the response in Redis for about 5 minutes (+-10%); unknown slugs are remembered for about 30 seconds. Editing the event evicts the entry. Excludes organization identifiers, fee rates, approval history, inventory totals, check-in windows and the internal cancellation reason.",
+        "tags": ["Public Catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "Event slug: lowercase letters, digits and single hyphens, at most 400 characters.",
+            "schema": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 400},
+            "example": "public-dem-nhac-trinh-cong-son"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicEventDetailEnvelope"},
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000101",
+                    "slug": "public-dem-nhac-trinh-cong-son",
+                    "name": {"vi": "Đêm nhạc Trịnh Công Sơn", "en": "Trinh Cong Son night"},
+                    "category": {
+                      "id": "507f1f77bcf86cd799439201",
+                      "slug": "fixture-am-nhac",
+                      "name": {"vi": "Âm nhạc", "en": "Music"}
+                    },
+                    "venue": {
+                      "name": {"vi": "Nhà hát Thành phố", "en": "Saigon Opera House"},
+                      "city": {"code": "HCM", "name": {"vi": "TP. Hồ Chí Minh", "en": "Ho Chi Minh City"}},
+                      "address": {"vi": "7 Công trường Lam Sơn", "en": "7 Lam Son Square"},
+                      "location": {"type": "Point", "coordinates": [106.7, 10.78]}
+                    },
+                    "description": {"vi": "<p>Mô tả sự kiện mẫu</p>", "en": "<p>Fixture event description</p>"},
+                    "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/banner-1.jpg",
+                    "saleStartAt": "2026-10-22T03:00:00Z",
+                    "saleEndAt": "2026-12-08T03:00:00Z",
+                    "status": "PUBLISHED",
+                    "salePaused": false,
+                    "featured": true,
+                    "minPrice": 350000,
+                    "maxPrice": 1200000,
+                    "currency": "VND",
+                    "rules": {"vi": "Không mang đồ ăn từ ngoài vào", "en": "No outside food"},
+                    "refundPolicy": {
+                      "type": "TIERED",
+                      "version": "fixture-1",
+                      "description": {"vi": "Hoàn theo mốc thời gian", "en": "Tiered refund"},
+                      "tiers": [
+                        {"minHoursBeforeSession": 72, "refundRateBp": 8000},
+                        {"minHoursBeforeSession": 24, "refundRateBp": 5000}
+                      ]
+                    },
+                    "faqs": [
+                      {
+                        "question": {"vi": "Trẻ em có cần vé?", "en": "Do children need a ticket?"},
+                        "answer": {"vi": "Có.", "en": "Yes."}
+                      }
+                    ],
+                    "ticketTypes": [
+                      {
+                        "id": "507f1f77bcf86cd799439501",
+                        "name": {"vi": "Vé VIP", "en": "VIP"},
+                        "price": 1200000,
+                        "currency": "VND",
+                        "seatType": "NUMBERED",
+                        "zones": [{"id": "ZONE_VIP", "name": "Khu VIP", "color": "#7A3FC4", "type": "SEATED"}],
+                        "maxPerOrder": 4,
+                        "saleStartAt": "2026-10-22T03:00:00Z",
+                        "saleEndAt": "2026-12-08T03:00:00Z",
+                        "priceTiers": [
+                          {
+                            "id": "507f1f77bcf86cd799439601",
+                            "type": "TIME",
+                            "price": 1000000,
+                            "startsAt": "2026-10-22T03:00:00Z",
+                            "endsAt": "2026-11-03T03:00:00Z",
+                            "quantity": null
+                          }
+                        ],
+                        "groupDiscount": null
+                      }
+                    ],
+                    "sessions": [
+                      {
+                        "id": "507f1f77bcf86cd799439301",
+                        "sessionNo": 1,
+                        "startsAt": "2026-11-18T12:00:00Z",
+                        "endsAt": "2026-11-18T15:00:00Z",
+                        "status": "SCHEDULED"
+                      }
+                    ],
+                    "salesPolicy": {"maxTicketsPerAccount": 4, "waitingRoomEnabled": true, "recipientIdentityRequired": false},
+                    "cancellation": null,
+                    "updatedAt": "2026-10-28T03:00:00Z"
+                  },
+                  "timestamp": "2026-10-30T09:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_SLUG_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 400, "code": "CATALOG_EVENT_SLUG_INVALID", "message": "Event slug must contain lowercase letters, digits and hyphens only", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND: unknown slug, or an event that is not public",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Failure"},
+                "example": {"success": false, "status": 404, "code": "CATALOG_EVENT_NOT_FOUND", "message": "Event not found", "timestamp": "2026-10-30T09:00:00Z"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LocalizedText": {
+        "type": "object",
+        "properties": {
+          "vi": {"type": ["string", "null"]},
+          "en": {"type": ["string", "null"]}
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "required": ["success", "status", "code", "message", "timestamp"],
+        "properties": {
+          "success": {"type": "boolean", "const": false},
+          "status": {"type": "integer"},
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "timestamp": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PublicEventPage": {
+        "type": "object",
+        "required": ["success", "status", "code", "message", "data", "timestamp"],
+        "properties": {
+          "success": {"type": "boolean", "const": true},
+          "status": {"type": "integer", "const": 200},
+          "code": {"type": "string", "const": "SUCCESS"},
+          "message": {"type": "string"},
+          "data": {
+            "type": "object",
+            "required": ["content", "page", "size", "totalElements", "totalPages"],
+            "properties": {
+              "content": {"type": "array", "items": {"$ref": "#/components/schemas/PublicEventSummary"}},
+              "page": {"type": "integer"},
+              "size": {"type": "integer"},
+              "totalElements": {"type": "integer", "format": "int64"},
+              "totalPages": {"type": "integer"}
+            }
+          },
+          "timestamp": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PublicEventSummary": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "slug": {"type": "string"},
+          "name": {"$ref": "#/components/schemas/LocalizedText"},
+          "category": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "slug": {"type": "string"},
+              "name": {"$ref": "#/components/schemas/LocalizedText"}
+            }
+          },
+          "venue": {
+            "type": "object",
+            "properties": {
+              "name": {"$ref": "#/components/schemas/LocalizedText"},
+              "city": {
+                "type": "object",
+                "properties": {
+                  "code": {"type": "string"},
+                  "name": {"$ref": "#/components/schemas/LocalizedText"}
+                }
+              }
+            }
+          },
+          "bannerUrl": {"type": ["string", "null"]},
+          "status": {"type": "string", "const": "PUBLISHED"},
+          "salePaused": {"type": "boolean"},
+          "featured": {"type": "boolean"},
+          "minPrice": {"type": ["integer", "null"], "description": "VND"},
+          "maxPrice": {"type": ["integer", "null"], "description": "VND"},
+          "currency": {"type": "string", "const": "VND"},
+          "nextSessionStartsAt": {"type": ["string", "null"], "format": "date-time"},
+          "upcomingSessionCount": {"type": "integer"}
+        }
+      },
+      "PublicEventSuggestions": {
+        "type": "object",
+        "required": ["success", "status", "code", "message", "data", "timestamp"],
+        "properties": {
+          "success": {"type": "boolean", "const": true},
+          "status": {"type": "integer", "const": 200},
+          "code": {"type": "string", "const": "SUCCESS"},
+          "message": {"type": "string"},
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "string", "format": "uuid"},
+                "slug": {"type": "string"},
+                "name": {"$ref": "#/components/schemas/LocalizedText"}
+              }
+            }
+          },
+          "timestamp": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PublicEventDetailEnvelope": {
+        "type": "object",
+        "required": ["success", "status", "code", "message", "data", "timestamp"],
+        "properties": {
+          "success": {"type": "boolean", "const": true},
+          "status": {"type": "integer", "const": 200},
+          "code": {"type": "string", "const": "SUCCESS"},
+          "message": {"type": "string"},
+          "data": {"$ref": "#/components/schemas/PublicEventDetail"},
+          "timestamp": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PublicEventDetail": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "slug": {"type": "string"},
+          "name": {"$ref": "#/components/schemas/LocalizedText"},
+          "category": {"type": ["object", "null"]},
+          "venue": {"type": ["object", "null"]},
+          "description": {"$ref": "#/components/schemas/LocalizedText", "description": "HTML written by the organizer; sanitize before rendering."},
+          "bannerUrl": {"type": ["string", "null"]},
+          "saleStartAt": {"type": "string", "format": "date-time"},
+          "saleEndAt": {"type": "string", "format": "date-time"},
+          "status": {"type": "string", "enum": ["PUBLISHED", "COMPLETED", "CANCELLED"]},
+          "salePaused": {"type": "boolean"},
+          "featured": {"type": "boolean"},
+          "minPrice": {"type": ["integer", "null"]},
+          "maxPrice": {"type": ["integer", "null"]},
+          "currency": {"type": "string", "const": "VND"},
+          "rules": {"$ref": "#/components/schemas/LocalizedText"},
+          "refundPolicy": {"type": ["object", "null"]},
+          "faqs": {"type": "array", "items": {"type": "object"}},
+          "ticketTypes": {"type": "array", "items": {"type": "object"}},
+          "sessions": {"type": "array", "items": {"type": "object"}},
+          "salesPolicy": {"type": "object"},
+          "cancellation": {"type": ["object", "null"]},
+          "updatedAt": {"type": ["string", "null"], "format": "date-time"}
+        }
+      }
+    }
+  }
+}

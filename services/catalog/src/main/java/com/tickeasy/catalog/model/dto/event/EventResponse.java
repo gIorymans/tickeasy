@@ -1,7 +1,6 @@
 package com.tickeasy.catalog.model.dto.event;
 
-import com.tickeasy.catalog.model.entity.Category.LocalizedString;
-import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.common.enums.EventStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -12,13 +11,13 @@ public record EventResponse(
     UUID orgId,
     String categoryId,
     String slug,
-    LocalizedString name,
-    Event.Venue venue,
-    LocalizedString description,
+    LocalizedText name,
+    Venue venue,
+    LocalizedText description,
     String bannerUrl,
-    LocalizedString rules,
-    List<Event.Faq> faqs,
-    Event.Status status,
+    LocalizedText rules,
+    List<Faq> faqs,
+    EventStatus status,
     boolean salePaused,
     Instant saleStartAt,
     Instant saleEndAt,
@@ -26,26 +25,21 @@ public record EventResponse(
     Instant createdAt,
     Instant updatedAt,
     Long revision) {
-  /** Converts identifiers explicitly rather than serializing BSON objects. */
-  public static EventResponse from(Event event) {
-    return new EventResponse(
-        event.getId().toString(),
-        event.getOrgId(),
-        event.getCategoryId() == null ? null : event.getCategoryId().toHexString(),
-        event.getSlug(),
-        event.getName(),
-        event.getVenue(),
-        event.getDescription(),
-        event.getBannerUrl(),
-        event.getRules(),
-        event.getFaqs() == null ? List.of() : event.getFaqs(),
-        event.getStatus(),
-        event.isSalePaused(),
-        event.getSaleStartAt(),
-        event.getSaleEndAt(),
-        event.getCreatedBy(),
-        event.getCreatedAt(),
-        event.getUpdatedAt(),
-        event.getRevision());
-  }
+
+  /** Place where the event is held. */
+  public record Venue(
+      LocalizedText name,
+      City city,
+      LocalizedText address,
+      Location location,
+      Integer maxCapacity) {}
+
+  /** City of the venue. */
+  public record City(String code, LocalizedText name) {}
+
+  /** GeoJSON point: {@code coordinates} is {@code [longitude, latitude]}. */
+  public record Location(String type, List<Double> coordinates) {}
+
+  /** One frequently asked question. */
+  public record Faq(LocalizedText question, LocalizedText answer) {}
 }

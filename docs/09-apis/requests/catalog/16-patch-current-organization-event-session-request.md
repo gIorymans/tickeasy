@@ -16,6 +16,7 @@
 @missingEventId = 00000000-0000-4000-8000-000000000099
 @sessionId = 507f1f77bcf86cd799439042
 @missingSessionId = 507f1f77bcf86cd799439099
+@cancelledSessionId = 507f1f77bcf86cd799439043
 @seatMapId = 507f1f77bcf86cd799439041
 @missingSeatMapId = 507f1f77bcf86cd799439099
 
@@ -65,28 +66,56 @@ Content-Type: application/json
 
 {"endsAt":"2027-12-01T16:00:00Z"}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_PATCH_EMPTY: body rỗng.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_PATCH_EMPTY: null được coi như không gửi field.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"endsAt":null}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_CHECKIN_WINDOW_INVALID: kết quả sau khi gộp có checkinClosesAt không sau checkinOpensAt.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"checkinClosesAt":"2027-12-01T10:00:00Z"}
 
-### 400 CATALOG_EVENT_FIELD_NOT_ALLOWED: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_END_BEFORE_START: kết quả sau khi gộp có endsAt không sau startsAt.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"endsAt":"2027-12-01T11:00:00Z"}
+
+### 400 ERR_REQUEST_BODY_INVALID: thời gian sai định dạng.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"endsAt":"tomorrow"}
+
+### 400 CATALOG_SESSION_ID_INVALID
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/not-an-object-id
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"endsAt":"2027-12-01T16:00:00Z"}
+
+### 409 CATALOG_SESSION_STATE_CONFLICT: suất đã hủy hoặc đã hoàn thành.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{cancelledSessionId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"endsAt":"2027-12-01T16:00:00Z"}
+
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: field thuộc API khác.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
@@ -120,7 +149,7 @@ Content-Type: application/json
 
 {}
 
-### 403 CATALOG_ORGANIZATION_REQUIRED: tài khoản người mua không thuộc tổ chức.
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{memberToken}}
 Content-Type: application/json

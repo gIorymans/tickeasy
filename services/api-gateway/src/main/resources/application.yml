@@ -28,7 +28,7 @@ spring:
             - id: catalog-service
               uri: ${CATALOG_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/v1/categories/**,/api/v1/organizations/current/seat-maps/**,/api/v1/organizations/current/events/**
+                - Path=/api/v1/categories/**,/api/v1/events/**,/api/v1/organizations/current/seat-maps/**,/api/v1/organizations/current/events/**
 
 jwt:
   secret: ${JWT_SECRET:aVeryLongSecretKeyForJwtAuthenticationInTickeasyApp}

@@ -1,25 +1,43 @@
 package com.tickeasy.catalog.repository;
 
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.common.enums.EventStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface EventRepository extends MongoRepository<Event, UUID> {
+public interface EventRepository extends MongoRepository<Event, UUID>, EventRepositoryCustom {
 
   Optional<Event> findBySlug(String slug);
+
+  /** Public read: undeleted event of one of the given statuses. */
+  Optional<Event> findBySlugAndStatusInAndDeletedAtIsNull(
+      String slug, Collection<EventStatus> statuses);
 
   List<Event> findByOrgId(UUID orgId);
 
   List<Event> findByOrgIdAndDeletedAtIsNull(UUID orgId);
 
+  /** Organization directory: undeleted events of one organization. */
+  Page<Event> findByOrgIdAndDeletedAtIsNull(UUID orgId, Pageable pageable);
+
+  /** Organization directory filtered by an exact status. */
+  Page<Event> findByOrgIdAndStatusAndDeletedAtIsNull(
+      UUID orgId, EventStatus status, Pageable pageable);
+
+  /** One undeleted event of the organization; foreign or missing events are indistinguishable. */
+  Optional<Event> findByIdAndOrgIdAndDeletedAtIsNull(UUID id, UUID orgId);
+
   List<Event> findByCategoryId(ObjectId categoryId);
 
-  List<Event> findByStatus(Event.Status status);
+  List<Event> findByStatus(EventStatus status);
 
-  List<Event> findByIsFeaturedTrueAndStatus(Event.Status status);
+  List<Event> findByIsFeaturedTrueAndStatus(EventStatus status);
 }
