@@ -1,6 +1,4 @@
-# Software Development Standards V1.0.1
-
-
+# Software Development Standards V1.1.0
 
 > Tài liệu tiêu chuẩn phát triển phần mềm — áp dụng cho toàn bộ team và cho các coding agent (vd: git manager agent, developer agent, tester agent) khi thực hiện tác vụ.
 
@@ -29,14 +27,16 @@
 ## 2. Code Quality & Formatting
 
 **2.1. Linter & Formatter**
-- <Sẽ được chốt sau khi quyết định techstack cho dự án>
+- Java: Spotless với google-java-format (`mvn spotless:apply`) và Checkstyle theo `checkstyle.xml` ở thư mục gốc (dòng tối đa 120 ký tự, không `import` dạng `*`). Cả hai chạy trong pre-commit.
+- Frontend: `npm --prefix apps/web run lint`.
 
 **2.2. Naming Conventions**
 
-- camelCase: biến, hàm, method trong code (JS/TS/Java...).
+- camelCase: biến, hàm, method trong code (JS/TS/Java...) và tên field JSON, query parameter của API (xem 2.8).
 - PascalCase: tên class, interface, component, type/enum.
-- UPPER_SNAKE_CASE: hằng số (constants), biến môi trường.
+- UPPER_SNAKE_CASE: hằng số (constants), biến môi trường, hằng enum.
 - snake_case: tên bảng và tên cột trong database.
+- Backend: `<Name>Service` (interface) và `<Name>ServiceImpl`, `<Name>Mapper`, `<Action><Resource>Request`, `<Resource>Response`. Field boolean của DTO không có tiền tố `is` (`active`, `salePaused`).
 
 **2.3. Comment Code Convention**
 
@@ -46,19 +46,21 @@
 
 **2.4. Time, Money,.., Enum Standards**
 
-- Thời gian: lưu UTC, ISO 8601 (`2026-09-24T10:00:00Z`); convert local timezone chỉ ở tầng hiển thị. Field thời gian phải rõ có/không timezone — tránh naive datetime.
+- Thời gian: lưu UTC, ISO 8601 (`2026-09-24T10:00:00Z`); convert local timezone chỉ ở tầng hiển thị. Field thời gian phải rõ có/không timezone — tránh naive datetime (`LocalDateTime`) trong API và DTO.
 - Tiền tệ: lưu số nguyên ở đơn vị nhỏ nhất (cents/xu) hoặc `decimal`/`numeric`; không dùng `float`/`double`. Luôn kèm mã ISO 4217 (`VND`, `USD`).
 - Số thập phân: `decimal` cho tính toán tài chính/đo lường chính xác; `float` chỉ cho giá trị không cần chính xác tuyệt đối (vd: tọa độ).
 - Nullable: khai báo rõ nullable/not-null từ lúc thiết kế schema/API; không dùng giá trị "magic" (`-1`, `""`) thay cho null.
-- Enum: định nghĩa tập trung (dùng chung BE/FE qua schema/OpenAPI); giá trị là string có nghĩa, tránh số nguyên trừ khi cần tối ưu hiệu năng.
+- Enum: giá trị là string có nghĩa, tránh số nguyên trừ khi cần tối ưu hiệu năng. Enum dùng ở API hoặc bởi nhiều service (trạng thái sự kiện, đơn hàng, vai trò...) định nghĩa một lần trong `common-core` (`com.tickeasy.common.enums`) và dùng lại; không khai báo lại trong entity hay service. Enum chỉ có nghĩa trong một service thì đặt trong service đó.
 
 **2.5. Exception & Error Code Convention**
 
-- Định nghĩa danh sách mã lỗi (error code) tập trung theo module, format gợi ý: `<MODULE>_<REASON>` (ví dụ `AUTH_INVALID_TOKEN`, `ORDER_NOT_FOUND`).
+- Mã lỗi (error code) định nghĩa tập trung trong `ErrorCode` (`common-core`), theo module, format `<MODULE>_<REASON>` (ví dụ `AUTH_INVALID_TOKEN`, `ORDER_NOT_FOUND`). Cần mã mới thì thêm vào `ErrorCode`, không tự đặt chuỗi mã trong service.
+- Mỗi nguyên nhân lỗi có một mã riêng; không dùng một mã chung cho nhiều nguyên nhân (ví dụ `EVENT_INPUT_INVALID` cho mọi field sai). `VALIDATION_ERROR` chỉ là mã dự phòng của `GlobalExceptionHandler` khi message không phải mã lỗi.
 - Phân loại lỗi rõ ràng: lỗi nghiệp vụ (business/validation, trả về client) vs lỗi hệ thống (system/internal, chỉ log, không lộ chi tiết ra client).
-- Không dùng exception chung chung (`Exception`, `Error`) để ném lỗi nghiệp vụ; định nghĩa custom exception class kế thừa theo phân cấp rõ ràng.
+- Lỗi nghiệp vụ ném `BusinessException` hoặc lớp con (`ResourceNotFoundException`, `UnauthorizedException`, `ForbiddenException`, exception riêng của service kế thừa `BusinessException`). Không ném `Exception`, `RuntimeException` hay `IllegalArgumentException` để báo lỗi nghiệp vụ hoặc lỗi input.
+- `GlobalExceptionHandler` (`common-web`) là nơi duy nhất chuyển exception thành `ApiResponse`. Service không khai báo `@RestControllerAdvice` trả envelope khác; chỉ thêm handler cho exception riêng của service và vẫn trả `ApiResponse`.
 - Mọi exception hệ thống phải được log kèm stack trace và `trace_id`, không được nuốt lỗi (swallow exception) mà không xử lý hoặc log lại.
-- Validation trong DTO: Sử dụng ErrorCode enum làm message (ví dụ `@Min(value = 0, message = "ERR_PAGE_INDEX")`) thay vì viết chuỗi văn bản (text) trực tiếp. `GlobalExceptionHandler` sẽ tự động ép kiểu message này thành `ErrorCode` để đảm bảo tính nhất quán (Single Source of Truth) và hỗ trợ frontend dễ dàng áp dụng đa ngôn ngữ (i18n).
+- Validation trong DTO: `message` của annotation là **tên hằng** của `ErrorCode` (ví dụ `@Min(value = 0, message = "INVALID_PAGE_INDEX")`), không viết chuỗi văn bản. `GlobalExceptionHandler` tự đổi message này thành `ErrorCode` để đảm bảo tính nhất quán (Single Source of Truth) và hỗ trợ frontend đa ngôn ngữ (i18n).
 
 **2.6. Log Tracing Convention**
 
@@ -74,16 +76,19 @@
 
 **2.8. Response Format**
 
-- HTTP status code dùng đúng ngữ nghĩa: `200` (thành công), `201` (tạo mới thành công), `400` (lỗi input), `401`/`403` (auth/permission), `404` (không tìm thấy), `409` (conflict), `422` (validation), `500` (lỗi hệ thống).
-- Format response thành công thống nhất: `{ "data": ..., "meta": { ... } }`.
-- Format lỗi thống nhất: `{ "error": { "code": "...", "message": "...", "details": [...] } }`, trong đó `code` dùng đúng error code convention ở mục 2.5.
-- Pagination chuẩn: response kèm `meta` gồm `total`, `page`, `page_size`, `has_next`.
+- Mọi endpoint REST của service nghiệp vụ trả `ApiResponse<T>` (`com.tickeasy.common.dto.ApiResponse`) cho cả thành công và lỗi. Không tự định nghĩa envelope khác (`Result<T>`, `{ "data": ... }`, `{ "error": ... }`).
+- Thành công: `{ "success": true, "status": 200, "code": "SUCCESS", "message": "...", "data": ..., "timestamp": "..." }`. Tạo mới dùng `ApiResponse.created(data)` kèm HTTP `201` và header `Location` là đường dẫn tương đối của resource mới.
+- Lỗi: `{ "success": false, "status": 400, "code": "<ErrorCode.code>", "message": "...", "timestamp": "..." }`, không có `data`. `code` lấy từ `ErrorCode` (mục 2.5).
+- `timestamp` là UTC, ISO 8601.
+- Phân trang: `data` là `PageResponse<T>` gồm `content`, `page`, `size`, `totalElements`, `totalPages`. Trang đánh số từ 0. Query dùng `PageRequest` (`?page=0&size=20`, `size` từ 1 đến 100, mặc định 20); sai thì trả `INVALID_PAGE_INDEX` hoặc `INVALID_PAGE_SIZE`.
+- JSON dùng camelCase cho mọi field, ở cả request lẫn response. Enum là tên hằng, ID là chuỗi UUID hoặc ObjectId, thời gian theo 2.4.
+- HTTP status: `200` thành công (kể cả `DELETE`, `data` bỏ trống), `201` tạo mới, `400` input hoặc validation sai, `401` chưa xác thực, `403` không đủ quyền, `404` không tìm thấy, `405`/`415` request không được hỗ trợ, `409` xung đột trạng thái, `500` lỗi hệ thống, `503` phụ thuộc ngoài không sẵn sàng. Không dùng `204`: mọi response đều có body `ApiResponse`.
 
 **2.9. RESTful Convention**
 
 - Endpoint đặt tên theo danh từ số nhiều, không chứa động từ: `GET /orders`, `POST /orders`, `GET /orders/{id}`, `PATCH /orders/{id}`.
 - Dùng đúng HTTP method theo ngữ nghĩa: `GET` (đọc, idempotent), `POST` (tạo mới), `PUT` (thay thế toàn bộ resource), `PATCH` (cập nhật một phần), `DELETE` (xóa).
-- Filter, sort, search truyền qua query string (`?status=active&sort=-created_at`), không nhét vào path.
+- Filter, sort, search truyền qua query string (`?status=ACTIVE&sort=-createdAt`), không nhét vào path. Tên query parameter là camelCase.
 - Versioning API qua path (`api/v1/orders`) 
 
 **2.10. Profile**
@@ -115,6 +120,46 @@
   ```
 - Mục đích: Tách biệt hoàn toàn tầng logic (Service) khỏi gRPC, đồng thời đảm bảo các lỗi từ service đích được tự động bóc tách thành `BusinessException`.
 - Enforcement (ArchUnit): Dự án sử dụng ArchUnit để kiểm tra ràng buộc này. Bất kỳ class nào khai báo field gRPC Stub mà không kế thừa `BaseGrpcClient` (hoặc nhúng sai lớp) sẽ báo lỗi đỏ và chặn quá trình build code.
+
+**2.14. Backend Layering & DTO**
+
+- Luồng chuẩn: `Controller` → `Service` (interface ở `service/`, implementation ở `service/impl/`) → `Repository`. DTO ở `model/dto/<feature>`, mapper ở `model/mapper`, entity ở `model/entity`.
+- Controller chỉ làm các việc: nhận request và `@Valid`, chặn role thô bằng `@RequireRole`, lấy người gọi từ `UserContextHolder`, gọi đúng một phương thức service, bọc kết quả vào `ApiResponse`. Không chứa nghiệp vụ, không đọc header `X-*` trực tiếp, không map entity, không ghép chuỗi truy vấn.
+- Service nhận giá trị đã kiểm định (DTO, `UUID`, ...) từ controller. Service không đọc `UserContextHolder`, không biết HTTP hay `ApiResponse`.
+- Request DTO bắt buộc cho mọi request body và cho query có nhiều tham số; response DTO riêng cho từng API. Không dùng `JsonNode`, `Map`, entity hay kiểu của thư viện lưu trữ (BSON, JPA) làm request hoặc response. Entity không ra khỏi tầng service.
+- Chuyển đổi entity ↔ DTO nằm trong `<Name>Mapper` (`@Component`), không đặt `static from(...)` trong DTO.
+- Truy vấn dữ liệu qua Spring Data repository (derived query hoặc `@Query`). `MongoTemplate`/`EntityManager` chỉ dùng cho thao tác repository không diễn đạt được (ví dụ cập nhật nguyên tử có điều kiện theo `revision`) và nằm trong lớp repository tùy biến, không viết trong service nghiệp vụ.
+- Nguyên tắc SOLID: mỗi class một trách nhiệm (không gom phân quyền, khóa lạc quan và cache vào một lớp "Support"); phụ thuộc vào interface; kiểm tra quyền theo dữ liệu hiện tại (ví dụ vai trò từ Identity) nằm trong component riêng như `OrganizationAccessGuard`. Không viết cứng chuỗi vai trò hay trạng thái, dùng `UserRole`, `EventStatus`, ...
+- Quyền: `@RequireRole` chỉ chặn thô theo vai trò trong access token, token có thể đã cũ. Khi nghiệp vụ cần vai trò hiện tại thì service kiểm tra thêm với Identity qua adapter gRPC (mục 2.13).
+
+**2.15. Request Validation**
+
+- Ràng buộc trên một trường đặt ngay trên DTO bằng Bean Validation (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Pattern`, `@ValidEnum`, ...). Mỗi ràng buộc có `message` là tên hằng `ErrorCode` riêng (mục 2.5).
+- Controller đặt `@Valid` cho request body và query object. Với `@PathVariable`/`@RequestParam` đặt ràng buộc trực tiếp lên tham số. Dùng lại `Patterns.UUID`, `Patterns.OBJECT_ID` (`common-core`) cho định dạng ID, `@ValidEnum` cho enum nhận dạng chuỗi.
+- Ràng buộc giữa nhiều trường hoặc cần dữ liệu (trùng lặp, tồn tại, trạng thái) kiểm trong service và ném `BusinessException` có mã riêng.
+- Service nhận request từ client bật `spring.jackson.deserialization.fail-on-unknown-properties`, tắt `spring.jackson.mapper.allow-coercion-of-scalars` và `spring.jackson.deserialization.accept-float-as-int`, để field lạ và kiểu sai bị từ chối thay vì bị bỏ qua hay ép kiểu. Lúc này lỗi trả `REQUEST_BODY_UNKNOWN_FIELD` hoặc `REQUEST_BODY_INVALID`.
+- Bean Validation chạy trước `@RequireRole`, nên body sai có thể nhận `400` trước khi nhận `403`.
+
+**2.16. Shared Library (`libs/tickeasy-common`)**
+
+| Nhu cầu | Dùng |
+|---|---|
+| Envelope response | `ApiResponse<T>` |
+| Phân trang | `PageRequest`, `PageResponse<T>` |
+| Lỗi và mã lỗi | `BusinessException` và lớp con, `ErrorCode`, `GlobalExceptionHandler` |
+| Phân quyền và người gọi | `@RequireRole` + `UserRole`, `UserContextHolder` (`userId`, `roles`, `organizationId`) |
+| Enum dùng chung | `com.tickeasy.common.enums` (`EventStatus`, `UserRole`, ...) |
+| Validation dùng chung | `Patterns`, `@ValidEnum` |
+| Redis | `RedisService` (`common-redis`) |
+| gRPC client | Adapter kế thừa `BaseGrpcClient` (mục 2.13) |
+| Lưu trữ file | `common-storage` |
+| Kafka | `common-kafka` |
+| Entity PostgreSQL | `BaseEntity`, `AuditableEntity` (`common-jpa`) |
+
+- Thư viện common chưa đóng băng. Thiếu mã lỗi, enum hay tiện ích thì bổ sung vào common, không dựng bản riêng trong service và không sao chép logic của common.
+- Thay đổi common làm đổi hành vi chung phải build lại và kiểm tra các service đang dùng trước khi bàn giao.
+- Cache Redis cần tính năng hơn `RedisService` (TTL ngẫu nhiên, chống stampede, cache âm) thì bổ sung vào `common-redis` để mọi service dùng chung.
+
 ---
 
 ## 3. Documentation

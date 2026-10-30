@@ -39,7 +39,7 @@ Content-Type: application/json
 
 {"price":190000}
 
-### 400 CATALOG_PRICE_TIER_INPUT_INVALID: quantity vượt tổng vé
+### 400 CATALOG_PRICE_TIER_QUANTITY_EXCEEDS_TOTAL: quantity vượt tổng vé
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

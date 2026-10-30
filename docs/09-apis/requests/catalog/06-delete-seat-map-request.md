@@ -49,7 +49,7 @@ Content-Type: application/json
 
 ### Xóa sơ đồ chưa khóa và chưa được suất diễn sử dụng
 # Tác động: xóa seat-map và toàn bộ seats. Tạo lại dữ liệu qua REST trước khi lặp lại; lần xóa sau trả 404.
-# Mong đợi: 204 No Content.
+# Mong đợi: 200 SUCCESS, message "Seat map deleted", không có data.
 DELETE {{baseUrl}}/api/v1/organizations/current/seat-maps/{{seatMapId}}
 Authorization: Bearer {{organizerToken}}
 

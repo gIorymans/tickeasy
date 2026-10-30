@@ -58,47 +58,61 @@ Content-Type: application/json
   "password": "{{memberPassword}}"
 }
 
-### 201: thêm suất nháp; clone sơ đồ nếu đã chọn. POST lặp tạo suất mới.
+### 201: thêm suất nháp, header Location; clone sơ đồ nếu đã chọn. POST lặp tạo suất mới.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T15:00:00Z"}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_CHECKIN_CLOSES_AT_REQUIRED: thiếu trường; báo lỗi của trường đầu tiên theo thứ tự chữ cái.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00Z"}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: null
+### 400 ERR_REQUEST_BODY_INVALID: body null.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 null
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_END_BEFORE_START: endsAt bằng startsAt.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T12:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T12:00:00Z"}
 
-### 400 CATALOG_SESSION_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SESSION_CHECKIN_WINDOW_INVALID: checkinClosesAt không sau checkinOpensAt.
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T11:00:00Z"}
+
+### 400 ERR_REQUEST_BODY_INVALID: thời gian thiếu múi giờ.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T15:00:00Z"}
 
-### 400 CATALOG_EVENT_FIELD_NOT_ALLOWED: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: field do server quản lý.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T15:00:00Z","sessionNo":1}
+
+### 400 CATALOG_EVENT_ID_INVALID
+POST {{baseUrl}}/api/v1/organizations/current/events/not-a-uuid/sessions
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T15:00:00Z"}
 
 ### 409 CATALOG_EVENT_REVIEW_REQUIRED: sự kiện từng duyệt; phải gửi yêu cầu duyệt thay đổi riêng.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{reviewedEventId}}/sessions
@@ -127,7 +141,7 @@ Content-Type: application/json
 
 {"startsAt":"2027-12-01T12:00:00Z","endsAt":"2027-12-01T15:00:00Z","checkinOpensAt":"2027-12-01T11:00:00Z","checkinClosesAt":"2027-12-01T15:00:00Z"}
 
-### 403 CATALOG_ORGANIZATION_REQUIRED: tài khoản người mua không thuộc tổ chức.
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole.
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions
 Authorization: Bearer {{memberToken}}
 Content-Type: application/json

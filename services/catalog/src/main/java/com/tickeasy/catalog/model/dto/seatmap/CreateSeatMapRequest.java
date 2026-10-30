@@ -1,9 +1,11 @@
 package com.tickeasy.catalog.model.dto.seatmap;
 
+import com.tickeasy.common.validation.Patterns;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.Data;
@@ -12,7 +14,7 @@ import lombok.Data;
 @Data
 public class CreateSeatMapRequest {
   @NotBlank(message = "CATALOG_EVENT_ID_REQUIRED")
-  @Size(max = 255, message = "CATALOG_EVENT_ID_INVALID")
+  @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
   private String eventId;
 
   @NotBlank(message = "CATALOG_SEAT_MAP_NAME_REQUIRED")

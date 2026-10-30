@@ -73,7 +73,7 @@ Content-Type: application/json
 }
 
 ### Xóa mềm nháp
-# Tác động: đặt deletedAt, giữ document và dữ liệu con để truy vết. Mong đợi 204.
+# Tác động: đặt deletedAt, giữ document và dữ liệu con để truy vết. Mong đợi 200 SUCCESS, không có data.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 
@@ -93,7 +93,7 @@ DELETE {{baseUrl}}/api/v1/organizations/current/events/{{previouslyApprovedDraft
 Authorization: Bearer {{accessToken}}
 
 ### Nhân viên được gán xóa nháp khác
-# Nháp riêng đã gán cho EVENT_MANAGER; tác động: xóa mềm. Mong đợi 204.
+# Nháp riêng đã gán cho EVENT_MANAGER; tác động: xóa mềm. Mong đợi 200 SUCCESS, không có data.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{assignedDeleteEventId}}
 Authorization: Bearer {{eventManagerToken}}
 

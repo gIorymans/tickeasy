@@ -67,84 +67,84 @@ Content-Type: application/json
 
 {"ticketTypeId":"{{secondTicketTypeId}}","minQuantity":4,"discountType":"FIXED_AMOUNT","discountAmount":100000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: thiếu minQuantity
+### 400 CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_REQUIRED: thiếu minQuantity
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","discountType":"PERCENTAGE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: minQuantity = 1 (biên dưới là 2)
+### 400 CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_INVALID: minQuantity = 1 (biên dưới là 2)
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":1,"discountType":"PERCENTAGE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: minQuantity vượt maxPerOrder của hạng vé (4)
+### 400 CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT: minQuantity vượt maxPerOrder của hạng vé (4)
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":5,"discountType":"PERCENTAGE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: minQuantity là chuỗi
+### 400 ERR_REQUEST_BODY_INVALID: minQuantity là chuỗi
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":"4","discountType":"PERCENTAGE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: discountRateBp = 0
+### 400 CATALOG_GROUP_DISCOUNT_RATE_INVALID: discountRateBp = 0
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"PERCENTAGE","discountRateBp":0}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: discountRateBp = 10000 (biên trên là 9999)
+### 400 CATALOG_GROUP_DISCOUNT_RATE_INVALID: discountRateBp = 10000 (biên trên là 9999)
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"PERCENTAGE","discountRateBp":10000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: số tiền giảm bằng giá niêm yết của 4 vé (250000 x 4)
+### 400 CATALOG_GROUP_DISCOUNT_AMOUNT_EXCEEDS_ORDER_VALUE: số tiền giảm bằng giá niêm yết của 4 vé (250000 x 4)
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"FIXED_AMOUNT","discountAmount":1000000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: PERCENTAGE nhưng gửi discountAmount
+### 400 CATALOG_GROUP_DISCOUNT_CONFIGURATION_INVALID: PERCENTAGE nhưng gửi discountAmount
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"PERCENTAGE","discountAmount":100000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: discountType không hợp lệ
+### 400 CATALOG_GROUP_DISCOUNT_TYPE_INVALID: discountType không hợp lệ
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"BUY_ONE_GET_ONE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: trường lạ
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: trường lạ
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"{{ticketTypeId}}","minQuantity":4,"discountType":"PERCENTAGE","discountRateBp":1000,"note":"x"}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: ticketTypeId sai định dạng
+### 400 CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID: ticketTypeId sai định dạng
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"ticketTypeId":"bad-id","minQuantity":4,"discountType":"PERCENTAGE","discountRateBp":1000}
 
-### 400 CATALOG_GROUP_DISCOUNT_INPUT_INVALID: body rỗng
+### 400 CATALOG_GROUP_DISCOUNT_TYPE_REQUIRED: body rỗng
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

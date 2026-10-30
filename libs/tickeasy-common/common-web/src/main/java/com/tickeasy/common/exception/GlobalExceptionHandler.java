@@ -1,104 +1,213 @@
 package com.tickeasy.common.exception;
 
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.tickeasy.common.dto.ApiResponse;
+import jakarta.validation.ConstraintViolationException;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
-import org.springframework.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+/**
+ * The only translator from exceptions to {@link ApiResponse}. Every failure maps to its own {@link
+ * ErrorCode}; Bean Validation messages must be ErrorCode constant names.
+ */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+  private record Violation(String field, String message) {}
+
+  /** Business failures, including not-found, unauthorized and forbidden subclasses. */
   @ExceptionHandler(BusinessException.class)
   public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
     ErrorCode errorCode = ex.getErrorCode();
     String message =
         errorCode == ErrorCode.STORAGE_ERROR ? errorCode.getMessage() : ex.getMessage();
-    ApiResponse<Void> response =
-        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), message);
-    return ResponseEntity.status(errorCode.getStatus()).body(response);
+    return respond(errorCode.getStatus(), errorCode.getCode(), message);
   }
 
-  @ExceptionHandler(ResourceNotFoundException.class)
-  public ResponseEntity<ApiResponse<Void>> handleResourceNotFoundException(
-      ResourceNotFoundException ex) {
-    ErrorCode errorCode = ex.getErrorCode();
-    ApiResponse<Void> response =
-        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
-    return ResponseEntity.status(errorCode.getStatus()).body(response);
+  /** {@code @Valid} body or query object; also covers binding failures such as {@code page=abc}. */
+  @ExceptionHandler(BindException.class)
+  public ResponseEntity<ApiResponse<Void>> handleBindException(BindException ex) {
+    List<ObjectError> errors = ex.getBindingResult().getAllErrors();
+    FieldError mismatch =
+        errors.stream()
+            .filter(FieldError.class::isInstance)
+            .map(FieldError.class::cast)
+            .filter(FieldError::isBindingFailure)
+            .min(Comparator.comparing(FieldError::getField))
+            .orElse(null);
+    if (mismatch != null) {
+      return parameterTypeInvalid(mismatch.getField());
+    }
+    return violations(
+        errors.stream()
+            .map(
+                error ->
+                    new Violation(
+                        error instanceof FieldError field
+                            ? field.getField()
+                            : error.getObjectName(),
+                        error.getDefaultMessage()))
+            .toList());
   }
 
-  @ExceptionHandler(UnauthorizedException.class)
-  public ResponseEntity<ApiResponse<Void>> handleUnauthorizedException(UnauthorizedException ex) {
-    ErrorCode errorCode = ex.getErrorCode();
-    ApiResponse<Void> response =
-        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), ex.getMessage());
-    return ResponseEntity.status(errorCode.getStatus()).body(response);
-  }
-
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<ApiResponse<Void>> handleValidationException(
-      MethodArgumentNotValidException ex) {
-
-    // Validation providers do not guarantee violation order; keep the selected code stable.
-    String enumKey =
-        ex.getBindingResult().getFieldErrors().stream()
-            .sorted(
-                Comparator.comparing(FieldError::getField)
-                    .thenComparingInt(
+  /** Constraints placed directly on {@code @PathVariable} / {@code @RequestParam} arguments. */
+  @ExceptionHandler(HandlerMethodValidationException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMethodValidation(
+      HandlerMethodValidationException ex) {
+    List<Violation> found = new ArrayList<>();
+    ex.getParameterValidationResults()
+        .forEach(
+            result ->
+                result
+                    .getResolvableErrors()
+                    .forEach(
                         error ->
-                            error.getDefaultMessage() != null
-                                    && error.getDefaultMessage().endsWith("_REQUIRED")
-                                ? 0
-                                : 1)
+                            found.add(
+                                new Violation(
+                                    result.getMethodParameter().getParameterName(),
+                                    error.getDefaultMessage()))));
+    return violations(found);
+  }
+
+  /** Constraints reported by a {@code @Validated} bean outside the web binding. */
+  @ExceptionHandler(ConstraintViolationException.class)
+  public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(
+      ConstraintViolationException ex) {
+    return violations(
+        ex.getConstraintViolations().stream()
+            .map(v -> new Violation(v.getPropertyPath().toString(), v.getMessage()))
+            .toList());
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(
+      HttpMessageNotReadableException ex) {
+    if (ex.getCause() instanceof UnrecognizedPropertyException unknown) {
+      ErrorCode code = ErrorCode.REQUEST_BODY_UNKNOWN_FIELD;
+      return respond(
+          code.getStatus(),
+          code.getCode(),
+          "Field '" + unknown.getPropertyName() + "' is not allowed");
+    }
+    return respond(ErrorCode.REQUEST_BODY_INVALID);
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(
+      MethodArgumentTypeMismatchException ex) {
+    return parameterTypeInvalid(ex.getName());
+  }
+
+  @ExceptionHandler(MissingServletRequestParameterException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMissingParameter(
+      MissingServletRequestParameterException ex) {
+    ErrorCode code = ErrorCode.REQUEST_PARAMETER_REQUIRED;
+    return respond(
+        code.getStatus(), code.getCode(), "Parameter '" + ex.getParameterName() + "' is required");
+  }
+
+  @ExceptionHandler(MissingServletRequestPartException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMissingPart(
+      MissingServletRequestPartException ex) {
+    ErrorCode code = ErrorCode.REQUEST_PART_REQUIRED;
+    return respond(
+        code.getStatus(), code.getCode(), "Part '" + ex.getRequestPartName() + "' is required");
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ApiResponse<Void>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+    return respond(ErrorCode.UPLOAD_TOO_LARGE);
+  }
+
+  /** A multipart endpoint called with another content type, or an unreadable multipart body. */
+  @ExceptionHandler(MultipartException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMultipart(MultipartException ex) {
+    return respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMethodNotAllowed(
+      HttpRequestMethodNotSupportedException ex) {
+    return respond(ErrorCode.METHOD_NOT_ALLOWED);
+  }
+
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  public ResponseEntity<ApiResponse<Void>> handleUnsupportedMediaType(
+      HttpMediaTypeNotSupportedException ex) {
+    return respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+  }
+
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException ex) {
+    return respond(ErrorCode.RESOURCE_NOT_FOUND);
+  }
+
+  /** System failure: logged with its stack trace, never described to the client. */
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
+    log.error("Unhandled exception", ex);
+    return respond(ErrorCode.INTERNAL_ERROR);
+  }
+
+  /**
+   * Picks one violation deterministically (field name, then {@code *_REQUIRED} first) because
+   * validation providers do not guarantee order, and maps its message to an ErrorCode.
+   */
+  private ResponseEntity<ApiResponse<Void>> violations(List<Violation> violations) {
+    String message =
+        violations.stream()
+            .sorted(
+                Comparator.comparing(
+                        Violation::field, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparingInt(
+                        v -> v.message() != null && v.message().endsWith("_REQUIRED") ? 0 : 1)
                     .thenComparing(
-                        FieldError::getDefaultMessage,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
-            .map(FieldError::getDefaultMessage)
+                        Violation::message, Comparator.nullsLast(Comparator.naturalOrder())))
+            .map(Violation::message)
             .filter(Objects::nonNull)
             .findFirst()
             .orElse(ErrorCode.VALIDATION_ERROR.name());
-
-    ErrorCode errorCode = ErrorCode.VALIDATION_ERROR;
-
-    try {
-      errorCode = ErrorCode.valueOf(enumKey);
-    } catch (IllegalArgumentException e) {
-      ApiResponse<Void> response =
-          ApiResponse.error(
-              ErrorCode.VALIDATION_ERROR.getStatus(),
-              ErrorCode.VALIDATION_ERROR.getCode(),
-              enumKey);
-      return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus()).body(response);
-    }
-
-    ApiResponse<Void> response = ApiResponse.error(errorCode);
-    return ResponseEntity.status(errorCode.getStatus()).body(response);
+    return ErrorCode.fromName(message)
+        .map(this::respond)
+        .orElseGet(
+            () ->
+                respond(
+                    ErrorCode.VALIDATION_ERROR.getStatus(),
+                    ErrorCode.VALIDATION_ERROR.getCode(),
+                    message));
   }
 
-  /** Client-side input errors that are raised outside Bean Validation. */
-  @ExceptionHandler(IllegalArgumentException.class)
-  public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(
-      IllegalArgumentException ex) {
-    ApiResponse<Void> response =
-        ApiResponse.error(
-            ErrorCode.VALIDATION_ERROR.getStatus(),
-            ErrorCode.VALIDATION_ERROR.getCode(),
-            ex.getMessage());
-    return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus()).body(response);
+  private ResponseEntity<ApiResponse<Void>> parameterTypeInvalid(String parameter) {
+    ErrorCode code = ErrorCode.REQUEST_PARAMETER_TYPE_INVALID;
+    return respond(
+        code.getStatus(), code.getCode(), "Parameter '" + parameter + "' has an invalid value");
   }
 
-  @ExceptionHandler(Exception.class)
-  public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
-    ApiResponse<Void> response =
-        ApiResponse.error(
-            ErrorCode.INTERNAL_ERROR.getStatus(),
-            ErrorCode.INTERNAL_ERROR.getCode(),
-            ErrorCode.INTERNAL_ERROR.getMessage());
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+  private ResponseEntity<ApiResponse<Void>> respond(ErrorCode code) {
+    return respond(code.getStatus(), code.getCode(), code.getMessage());
+  }
+
+  private ResponseEntity<ApiResponse<Void>> respond(int status, String code, String message) {
+    return ResponseEntity.status(status).body(ApiResponse.error(status, code, message));
   }
 }

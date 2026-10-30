@@ -1,23 +1,36 @@
 package com.tickeasy.catalog.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.tickeasy.catalog.model.dto.event.EventListResponse;
+import com.tickeasy.catalog.model.dto.event.CreateEventRequest;
 import com.tickeasy.catalog.model.dto.event.EventResponse;
+import com.tickeasy.catalog.model.dto.event.EventSummaryResponse;
+import com.tickeasy.catalog.model.dto.event.ListEventsRequest;
+import com.tickeasy.common.dto.PageResponse;
+import java.util.UUID;
 
-/** Organization-scoped event content operations with stable Catalog business errors. */
+/** Reads and creates the events of the caller's organization. */
 public interface EventService {
-  /** Returns a bounded page of undeleted events; status is an optional exact enum filter. */
-  EventListResponse list(String organizationId, int page, int pageSize, String status);
+  /**
+   * Lists undeleted events of the organization, newest first.
+   *
+   * @throws com.tickeasy.common.exception.ForbiddenException if the actor is not an active member
+   */
+  PageResponse<EventSummaryResponse> list(
+      UUID organizationId, UUID actorId, ListEventsRequest request);
 
-  /** Creates an unpublished draft and registers its creator in Identity. */
-  EventResponse create(String organizationId, JsonNode body);
+  /**
+   * Creates an unpublished draft and registers the actor as its creator in Identity.
+   *
+   * @throws com.tickeasy.common.exception.ForbiddenException if the actor may not write events
+   * @throws com.tickeasy.catalog.exception.EventException if the category is missing or inactive
+   */
+  EventResponse create(UUID organizationId, UUID actorId, CreateEventRequest request);
 
-  /** Reads an undeleted event visible to the current organization member. */
-  EventResponse get(String organizationId, String eventId);
-
-  /** Updates supplied content fields, rejecting unauthorized, reviewed or stale changes. */
-  EventResponse patch(String organizationId, String eventId, JsonNode body);
-
-  /** Soft deletes a never-approved draft, preserving its child documents for audit. */
-  void delete(String organizationId, String eventId);
+  /**
+   * Reads one event visible to the actor: all events for the organization manager, assigned events
+   * for other members.
+   *
+   * @throws com.tickeasy.catalog.exception.EventException if the event is not in the organization
+   * @throws com.tickeasy.common.exception.ForbiddenException if the event is not accessible
+   */
+  EventResponse get(UUID organizationId, UUID actorId, UUID eventId);
 }

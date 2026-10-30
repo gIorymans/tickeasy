@@ -16,6 +16,7 @@
 @missingEventId = 00000000-0000-4000-8000-000000000099
 @sessionId = 507f1f77bcf86cd799439042
 @missingSessionId = 507f1f77bcf86cd799439099
+@cancelledSessionId = 507f1f77bcf86cd799439043
 @seatMapId = 507f1f77bcf86cd799439041
 @missingSeatMapId = 507f1f77bcf86cd799439099
 
@@ -58,7 +59,7 @@ Content-Type: application/json
   "password": "{{memberPassword}}"
 }
 
-### 204: xóa mềm suất nháp; chỉ dùng session dành cho kiểm tra thủ công.
+### 200: xóa mềm suất nháp, message "Session deleted", không có data; chỉ dùng session dành cho kiểm tra thủ công.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{organizerToken}}
 
@@ -68,6 +69,14 @@ Authorization: Bearer {{organizerToken}}
 
 ### 404 CATALOG_SESSION_NOT_FOUND: không tìm thấy hoặc tài nguyên thuộc tổ chức/sự kiện khác.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{missingSessionId}}
+Authorization: Bearer {{organizerToken}}
+
+### 400 CATALOG_EVENT_ID_INVALID
+DELETE {{baseUrl}}/api/v1/organizations/current/events/not-a-uuid/sessions/{{sessionId}}
+Authorization: Bearer {{organizerToken}}
+
+### 409 CATALOG_SESSION_STATE_CONFLICT: suất đã hủy hoặc đã hoàn thành.
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{cancelledSessionId}}
 Authorization: Bearer {{organizerToken}}
 
 ### 400 CATALOG_SESSION_ID_INVALID
@@ -85,6 +94,6 @@ Authorization: Bearer {{checkerToken}}
 ### 401: thiếu token.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 
-### 403 CATALOG_ORGANIZATION_REQUIRED: tài khoản người mua không thuộc tổ chức.
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole.
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{sessionId}}
 Authorization: Bearer {{memberToken}}

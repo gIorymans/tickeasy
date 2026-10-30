@@ -166,7 +166,7 @@ Content-Type: application/json
 }
 
 ### Thiếu tên
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID; không tạo dữ liệu.
+# Mong đợi 400 CATALOG_EVENT_NAME_REQUIRED; không tạo dữ liệu.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -201,7 +201,7 @@ Content-Type: application/json
 }
 
 ### Tên null
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_EVENT_NAME_REQUIRED.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -246,7 +246,7 @@ Content-Type: application/json
 }
 
 ### Sai kiểu sức chứa
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 ERR_REQUEST_BODY_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -294,7 +294,7 @@ Content-Type: application/json
 }
 
 ### Sức chứa bằng 0
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_VENUE_CAPACITY_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -342,7 +342,7 @@ Content-Type: application/json
 }
 
 ### Vượt miền số nguyên sức chứa
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 ERR_REQUEST_BODY_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -390,7 +390,7 @@ Content-Type: application/json
 }
 
 ### Tọa độ vượt giới hạn
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_VENUE_COORDINATES_INVALID.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -486,7 +486,7 @@ Content-Type: application/json
 }
 
 ### Không được tự mở bán
-# Mong đợi 400 CATALOG_EVENT_FIELD_NOT_ALLOWED; status do server quản lý.
+# Mong đợi 400 ERR_REQUEST_BODY_UNKNOWN_FIELD; status do server quản lý.
 POST {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json

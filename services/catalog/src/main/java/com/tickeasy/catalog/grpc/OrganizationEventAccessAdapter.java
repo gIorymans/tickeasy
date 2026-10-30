@@ -1,5 +1,6 @@
 package com.tickeasy.catalog.grpc;
 
+import com.tickeasy.common.enums.UserRole;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.grpc.BaseGrpcClient;
@@ -49,7 +50,7 @@ public class OrganizationEventAccessAdapter extends BaseGrpcClient {
                             .build()));
     try {
       return new Access(
-          response.getRole(),
+          UserRole.fromCode(response.getRole()).orElse(null),
           response.getAssignedEventIdsList().stream()
               .map(UUID::fromString)
               .collect(Collectors.toUnmodifiableSet()));
@@ -86,6 +87,29 @@ public class OrganizationEventAccessAdapter extends BaseGrpcClient {
     }
   }
 
-  /** Current role and event assignments returned by the Identity authority. */
-  public record Access(String role, Set<UUID> assignedEventIds) {}
+  /**
+   * Current role and event assignments returned by the Identity authority. The role is null when
+   * Identity reports a code this version does not know, which grants nothing.
+   */
+  public record Access(UserRole role, Set<UUID> assignedEventIds) {
+    public boolean isOrganizationMember() {
+      return role == UserRole.ORG_MANAGER
+          || role == UserRole.EVENT_MANAGER
+          || role == UserRole.CHECKIN_STAFF;
+    }
+
+    public boolean isOrganizationManager() {
+      return role == UserRole.ORG_MANAGER;
+    }
+
+    /** Managers of the organization or of events may change event content. */
+    public boolean canWrite() {
+      return role == UserRole.ORG_MANAGER || role == UserRole.EVENT_MANAGER;
+    }
+
+    /** The organization manager sees every event; others only the events assigned to them. */
+    public boolean canAccessEvent(UUID eventId) {
+      return isOrganizationManager() || assignedEventIds.contains(eventId);
+    }
+  }
 }

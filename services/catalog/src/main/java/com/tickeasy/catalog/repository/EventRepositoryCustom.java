@@ -1,0 +1,46 @@
+package com.tickeasy.catalog.repository;
+
+import com.tickeasy.catalog.model.entity.Event;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.bson.types.ObjectId;
+
+/**
+ * Atomic event writes that succeed only while the document still matches the state the caller
+ * loaded: same revision, status, approval data and update time. A lost race changes nothing and is
+ * reported to the caller, which turns it into a conflict. Every successful write bumps {@code
+ * revision}.
+ */
+public interface EventRepositoryCustom {
+
+  /**
+   * Writes the content fields (name, category, venue, description, rules, FAQs) held by {@code
+   * event}, which must be unchanged in every other respect since it was loaded.
+   *
+   * @return the stored event, or empty if the event changed concurrently
+   */
+  Optional<Event> updateContentIfUnchanged(Event event);
+
+  /** Marks the event deleted at {@code deletedAt}; false if the event changed concurrently. */
+  boolean softDeleteIfUnchanged(Event event, Instant deletedAt);
+
+  /** Replaces the banner URL; false if the event changed concurrently. */
+  boolean updateBannerIfUnchanged(Event event, String bannerUrl);
+
+  /** Selects the seat-map template; false if the event changed concurrently. */
+  boolean updateSeatMapTemplateIfUnchanged(Event event, ObjectId seatMapTemplateId);
+
+  /** Replaces the ticket types and the derived price bounds; false if changed concurrently. */
+  boolean updateTicketClassesIfUnchanged(
+      Event event, List<Event.TicketClass> ticketClasses, long minPrice, long maxPrice);
+
+  /** Replaces the sales policy; false if the event changed concurrently. */
+  boolean updateSalesPolicyIfUnchanged(Event event, Event.SalesPolicy salesPolicy);
+
+  /** Replaces the refund policy; false if the event changed concurrently. */
+  boolean updateRefundPolicyIfUnchanged(Event event, Event.RefundPolicy refundPolicy);
+
+  /** Only bumps {@code revision}, for changes to child documents; false if changed concurrently. */
+  boolean touchIfUnchanged(Event event);
+}

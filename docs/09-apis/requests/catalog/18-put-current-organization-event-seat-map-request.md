@@ -58,28 +58,28 @@ Content-Type: application/json
   "password": "{{memberPassword}}"
 }
 
-### 200: thành công; kiểm tra data theo contract OpenAPI.
+### 200: chọn template, mỗi suất nhận bản sao sơ đồ riêng (data là danh sách suất).
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"seatMapId":"{{seatMapId}}"}
 
-### 200: thành công; kiểm tra data theo contract OpenAPI.
+### 200: gửi lại cùng template không đổi gì (idempotent); seatMapId của các suất giữ nguyên.
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"seatMapId":"{{seatMapId}}"}
 
-### 400 CATALOG_EVENT_INPUT_INVALID: dữ liệu đầu vào không hợp lệ theo nội dung request bên dưới.
+### 400 CATALOG_SEAT_MAP_ID_REQUIRED: body rỗng.
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {}
 
-### 400 CATALOG_EVENT_INPUT_INVALID: seatMapId null
+### 400 CATALOG_SEAT_MAP_ID_REQUIRED: seatMapId null.
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
@@ -92,6 +92,20 @@ Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"seatMapId":"wrong"}
+
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"seatMapId":"{{seatMapId}}","extra":1}
+
+### 400 CATALOG_EVENT_ID_INVALID
+PUT {{baseUrl}}/api/v1/organizations/current/events/not-a-uuid/seat-map
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"seatMapId":"{{seatMapId}}"}
 
 ### 404 CATALOG_SEAT_MAP_NOT_FOUND: không tìm thấy hoặc tài nguyên thuộc tổ chức/sự kiện khác.
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
@@ -120,7 +134,7 @@ Content-Type: application/json
 
 {"seatMapId":"{{seatMapId}}"}
 
-### 403 CATALOG_ORGANIZATION_REQUIRED: tài khoản người mua không thuộc tổ chức.
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole.
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
 Authorization: Bearer {{memberToken}}
 Content-Type: application/json

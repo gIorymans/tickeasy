@@ -23,6 +23,7 @@
 @missingSeatMapId = 507f1f77bcf86cd799439099
 # eventId dùng cho sửa phải là dữ liệu thủ công. Đặt approvedEventId là event đã duyệt thật.
 @approvedEventId = 00000000-0000-4000-8000-000000000014
+# Field vắng hoặc null giữ nguyên giá trị; field có mặt thay thế toàn bộ giá trị cũ.
 # Request đơn lẻ không chứng minh concurrency; 409 CATALOG_EVENT_CONCURRENT_UPDATE chỉ khi snapshot thay đổi giữa đọc và ghi.
 
 ### Đăng nhập quản lý tổ chức
@@ -124,15 +125,15 @@ Content-Type: application/json
 }
 
 ### Body rỗng
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_EVENT_PATCH_EMPTY.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {}
 
-### Null không phải xóa field
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+### Null được coi như không gửi field
+# Mọi field vắng hoặc null thì body rỗng: mong đợi 400 CATALOG_EVENT_PATCH_EMPTY.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -142,7 +143,7 @@ Content-Type: application/json
 }
 
 ### Sai kiểu FAQ
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 ERR_REQUEST_BODY_INVALID.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -152,7 +153,7 @@ Content-Type: application/json
 }
 
 ### Thiếu bản dịch
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_LOCALIZED_EN_REQUIRED.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -164,13 +165,53 @@ Content-Type: application/json
 }
 
 ### Field thuộc API khác
-# Mong đợi 400 CATALOG_EVENT_FIELD_NOT_ALLOWED.
+# Mong đợi 400 ERR_REQUEST_BODY_UNKNOWN_FIELD.
 PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
   "saleStartAt": "2026-11-01T00:00:00Z"
+}
+
+### Phần tử FAQ null
+# Mong đợi 400 CATALOG_FAQ_REQUIRED.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "faqs": [null]
+}
+
+### Danh mục sai định dạng
+# Mong đợi 400 CATALOG_CATEGORY_INVALID.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "wrong"
+}
+
+### Danh mục không tồn tại hoặc không hoạt động
+# Mong đợi 400 CATALOG_CATEGORY_INVALID.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "507f1f77bcf86cd799439099"
+}
+
+### Người mua không thuộc tổ chức
+# Vai trò không nằm trong @RequireRole: mong đợi 403 ERR_FORBIDDEN.
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}
+Authorization: Bearer {{otherRoleToken}}
+Content-Type: application/json
+
+{
+  "faqs": []
 }
 
 ### Không được gán

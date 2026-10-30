@@ -1,5 +1,11 @@
 package com.tickeasy.catalog.model.entity;
 
+import com.tickeasy.common.enums.DiscountType;
+import com.tickeasy.common.enums.EventStatus;
+import com.tickeasy.common.enums.FeeSource;
+import com.tickeasy.common.enums.PriceTierType;
+import com.tickeasy.common.enums.RefundPolicyType;
+import com.tickeasy.common.enums.SeatType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -23,32 +29,6 @@ import org.springframework.data.mongodb.core.mapping.Field;
 @AllArgsConstructor
 @Builder
 public class Event {
-
-  public enum Status {
-    DRAFT,
-    PENDING_APPROVAL,
-    APPROVED,
-    REJECTED,
-    PUBLISHED,
-    COMPLETED,
-    CANCELLED
-  }
-
-  public enum FeeSource {
-    EVENT_OVERRIDE,
-    ORGANIZATION_OVERRIDE,
-    PLATFORM_DEFAULT
-  }
-
-  public enum RefundPolicyType {
-    NON_REFUNDABLE,
-    TIERED
-  }
-
-  public enum SeatType {
-    NUMBERED,
-    GA
-  }
 
   public enum ApprovalStatus {
     APPROVED,
@@ -89,7 +69,7 @@ public class Event {
   private Instant saleEndAt;
 
   @Field("status")
-  private Status status;
+  private EventStatus status;
 
   @Field("isSalePaused")
   @Builder.Default
@@ -318,11 +298,6 @@ public class Event {
   @AllArgsConstructor
   @Builder
   public static class GroupDiscount {
-    public enum Type {
-      PERCENTAGE,
-      FIXED_AMOUNT
-    }
-
     @Field("id")
     private ObjectId id;
 
@@ -330,7 +305,7 @@ public class Event {
     private Integer minQuantity;
 
     @Field("discountType")
-    private Type discountType;
+    private DiscountType discountType;
 
     /** Set only for PERCENTAGE, in basis points. */
     @Field("discountRateBp")
@@ -366,16 +341,11 @@ public class Event {
   @AllArgsConstructor
   @Builder
   public static class PriceTier {
-    public enum Type {
-      TIME,
-      QUANTITY
-    }
-
     @Field("id")
     private ObjectId id;
 
     @Field("type")
-    private Type type;
+    private PriceTierType type;
 
     @Field("price")
     private Long price;

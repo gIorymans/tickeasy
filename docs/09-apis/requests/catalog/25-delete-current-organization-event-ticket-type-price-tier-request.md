@@ -31,7 +31,7 @@ Content-Type: application/json
 
 {"type":"QUANTITY","price":200000,"quantity":20}
 
-### 204: xóa price tier thử nghiệm; chỉ gửi sau khi đã kiểm tra các API khác
+### 200: xóa price tier thử nghiệm; body là ApiResponse không có data; chỉ gửi sau khi đã kiểm tra các API khác
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
 Authorization: Bearer {{organizerToken}}
 

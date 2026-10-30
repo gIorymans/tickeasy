@@ -1,4 +1,4 @@
-# Chuyển language mode sang HTTP để dùng Send Request.
+﻿# Chuyển language mode sang HTTP để dùng Send Request.
 # Cần eventId của tổ chức. PUT thay toàn bộ chính sách và ghi dữ liệu; phải gửi đủ cả ba trường.
 # maxTicketsPerAccount là null (dùng mặc định nền tảng) hoặc số nguyên từ 2 đến 4.
 # publishedEventId là event đã duyệt/mở bán (cùng dữ liệu file 11, 18, 20): chính sách bán vé vẫn sửa được, không cần duyệt lại.
@@ -55,70 +55,70 @@ Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":false,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: giới hạn 1 dưới biên (2)
+### 400 CATALOG_SALES_POLICY_MAX_TICKETS_INVALID: giới hạn 1 dưới biên (2)
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":1,"waitingRoomEnabled":false,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: giới hạn 5 vượt biên (4)
+### 400 CATALOG_SALES_POLICY_MAX_TICKETS_INVALID: giới hạn 5 vượt biên (4)
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":5,"waitingRoomEnabled":false,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: giới hạn là chuỗi
+### 400 ERR_REQUEST_BODY_INVALID: giới hạn là chuỗi
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":"3","waitingRoomEnabled":false,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: giới hạn thập phân
+### 400 ERR_REQUEST_BODY_INVALID: giới hạn thập phân
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":2.5,"waitingRoomEnabled":false,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: thiếu trường (PUT thay toàn bộ)
+### 400 CATALOG_SALES_POLICY_RECIPIENT_IDENTITY_REQUIRED: thiếu trường (PUT thay toàn bộ)
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":true}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: cờ không phải boolean
+### 400 ERR_REQUEST_BODY_INVALID: cờ không phải boolean
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":"true","recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: cờ là null
+### 400 CATALOG_SALES_POLICY_WAITING_ROOM_REQUIRED: cờ là null
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":null,"recipientIdentityRequired":false}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: trường lạ
+### 400 ERR_REQUEST_BODY_UNKNOWN_FIELD: trường lạ
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":true,"recipientIdentityRequired":false,"extra":1}
 
-### 400 CATALOG_SALES_POLICY_INPUT_INVALID: body rỗng
+### 400 CATALOG_SALES_POLICY_RECIPIENT_IDENTITY_REQUIRED: body rỗng
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {}
 
-### 400 CATALOG_REQUEST_BODY_INVALID: JSON sai cú pháp
+### 400 ERR_REQUEST_BODY_INVALID: JSON sai cú pháp
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

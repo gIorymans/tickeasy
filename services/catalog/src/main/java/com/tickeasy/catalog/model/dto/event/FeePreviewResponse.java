@@ -1,7 +1,7 @@
 package com.tickeasy.catalog.model.dto.event;
 
-import com.tickeasy.catalog.model.entity.Category;
-import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.common.enums.FeeSource;
+import com.tickeasy.common.enums.PriceTierType;
 import java.util.List;
 
 /**
@@ -11,7 +11,7 @@ import java.util.List;
 public record FeePreviewResponse(
     String currency,
     int platformFeeRateBp,
-    Event.FeeSource platformFeeSource,
+    FeeSource platformFeeSource,
     boolean platformFeeLocked,
     int gatewayPaymentFeeRateBp,
     String financeConfigVersion,
@@ -22,10 +22,10 @@ public record FeePreviewResponse(
   /** Fee split for a ticket type list price and each of its price tiers. */
   public record TicketTypeFee(
       String ticketTypeId,
-      Category.LocalizedString name,
+      LocalizedText name,
       Breakdown listPrice,
       List<PriceTierFee> priceTiers) {}
 
   /** Fee split for a discounted price tier. */
-  public record PriceTierFee(String priceTierId, Event.PriceTier.Type type, Breakdown price) {}
+  public record PriceTierFee(String priceTierId, PriceTierType type, Breakdown price) {}
 }

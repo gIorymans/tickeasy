@@ -50,11 +50,11 @@ Authorization: Bearer {{checkerToken}}
 ### 401 ERR_UNAUTHORIZED: thiếu token
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 
-### 204: xóa ưu đãi nhóm (ghi dữ liệu); hạng vé vẫn còn và có thể tạo lại ưu đãi mới
+### 200: xóa ưu đãi nhóm (ghi dữ liệu); body là ApiResponse không có data; hạng vé vẫn còn và có thể tạo lại ưu đãi mới
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 
-### 404 CATALOG_GROUP_DISCOUNT_NOT_FOUND: gửi lại sau request 204 (không idempotent theo mã trạng thái)
+### 404 CATALOG_GROUP_DISCOUNT_NOT_FOUND: gửi lại sau request 200 (không idempotent theo mã trạng thái)
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
 Authorization: Bearer {{organizerToken}}
 

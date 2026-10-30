@@ -24,7 +24,7 @@ Content-Type: application/json
 
 {"email":"{{memberEmail}}","password":"{{memberPassword}}"}
 
-### 200: danh sách hạng vé và priceTiers, có thể rỗng
+### 200: data là danh sách hạng vé kèm priceTiers, có thể rỗng
 GET {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types
 Authorization: Bearer {{organizerToken}}
 
@@ -36,7 +36,7 @@ Authorization: Bearer {{organizerToken}}
 GET {{baseUrl}}/api/v1/organizations/current/events/{{missingEventId}}/ticket-types
 Authorization: Bearer {{organizerToken}}
 
-### 403 CATALOG_ORGANIZATION_REQUIRED hoặc ERR_FORBIDDEN tùy membership
+### 403 ERR_FORBIDDEN: vai trò người mua không nằm trong @RequireRole (nhân viên chưa được gán sự kiện cũng nhận 403 ERR_FORBIDDEN)
 GET {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types
 Authorization: Bearer {{memberToken}}
 

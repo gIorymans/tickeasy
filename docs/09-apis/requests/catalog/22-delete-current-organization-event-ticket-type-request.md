@@ -22,7 +22,7 @@ Content-Type: application/json
 
 {"name":{"vi":"Vé đứng để xóa","en":"Standing to delete"},"price":250000,"totalQuantity":100,"seatType":"GA","zones":["GA"],"maxPerOrder":4,"saleStartAt":"2027-01-01T00:00:00Z","saleEndAt":"2027-11-30T00:00:00Z"}
 
-### 204: xóa hạng vé thử nghiệm; chỉ gửi sau khi đã kiểm tra các API khác
+### 200: xóa hạng vé thử nghiệm; body là ApiResponse không có data; chỉ gửi sau khi đã kiểm tra các API khác
 DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}
 Authorization: Bearer {{organizerToken}}
 

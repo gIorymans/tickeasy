@@ -2,6 +2,12 @@ server:
   port: 8082
 
 spring:
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
   servlet:
     multipart:
       max-file-size: 5MB
@@ -23,6 +29,8 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_COMMAND_TIMEOUT:300ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:300ms}
   elasticsearch:
     uris: http://${ELASTICSEARCH_HOST:localhost}:${ELASTICSEARCH_PORT:9200}
     username: ${ELASTICSEARCH_USERNAME:elastic}
@@ -41,10 +49,15 @@ tickeasy:
       grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
     search:
       enabled: ${CATALOG_SEARCH_ENABLED:true}
-      index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v1}
+      index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v2}
       batch-size: ${CATALOG_SEARCH_BATCH_SIZE:200}
       initial-delay: ${CATALOG_SEARCH_INITIAL_DELAY:10s}
       sync-delay: ${CATALOG_SEARCH_SYNC_DELAY:30s}
+    read-cache:
+      enabled: ${CATALOG_READ_CACHE_ENABLED:true}
+      event-detail-ttl: ${CATALOG_CACHE_EVENT_DETAIL_TTL:5m}
+      event-list-ttl: ${CATALOG_CACHE_EVENT_LIST_TTL:30s}
+      redis-retry-after: ${CATALOG_CACHE_REDIS_RETRY_AFTER:5s}
     finance-seed:
       enabled: ${CATALOG_FINANCE_SEED_ENABLED:false}
       default-fee-rate-bp: ${CATALOG_DEFAULT_FEE_RATE_BP:500}
@@ -65,6 +78,10 @@ grpc:
     port: 9092
 
 management:
+  health:
+    redis:
+      # The read cache fails open, so a Redis outage must not mark the service as down.
+      enabled: false
   endpoints:
     web:
       exposure:

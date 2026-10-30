@@ -67,18 +67,18 @@ Content-Type: application/json
 }
 
 ### Danh sách
-# Mong đợi 200, data gồm id/slug/name/bannerUrl/status và meta total/page/page_size/has_next.
-GET {{baseUrl}}/api/v1/organizations/current/events?page=0&page_size=20
+# Mong đợi 200 SUCCESS, data.content gồm id/slug/name/bannerUrl/status; data có page/size/totalElements/totalPages.
+GET {{baseUrl}}/api/v1/organizations/current/events?page=0&size=20
 Authorization: Bearer {{accessToken}}
 
 ### Lọc trạng thái
 # Mong đợi 200, chỉ DRAFT của tổ chức hiện tại, loại event đã xóa mềm.
-GET {{baseUrl}}/api/v1/organizations/current/events?status=DRAFT&page_size=1
+GET {{baseUrl}}/api/v1/organizations/current/events?status=DRAFT&size=1
 Authorization: Bearer {{accessToken}}
 
 ### Biên trang
-# Mong đợi 200, page_size tối đa 100.
-GET {{baseUrl}}/api/v1/organizations/current/events?page=0&page_size=100
+# Mong đợi 200, size tối đa 100.
+GET {{baseUrl}}/api/v1/organizations/current/events?page=0&size=100
 Authorization: Bearer {{accessToken}}
 
 ### Trang âm
@@ -88,21 +88,21 @@ Authorization: Bearer {{accessToken}}
 
 ### Kích thước bằng 0
 # Mong đợi 400 ERR_PAGE_SIZE.
-GET {{baseUrl}}/api/v1/organizations/current/events?page_size=0
+GET {{baseUrl}}/api/v1/organizations/current/events?size=0
 Authorization: Bearer {{accessToken}}
 
 ### Vượt kích thước
 # Mong đợi 400 ERR_PAGE_SIZE.
-GET {{baseUrl}}/api/v1/organizations/current/events?page_size=101
+GET {{baseUrl}}/api/v1/organizations/current/events?size=101
 Authorization: Bearer {{accessToken}}
 
 ### Sai kiểu trang
-# Mong đợi 400 CATALOG_REQUEST_BODY_INVALID.
+# Mong đợi 400 ERR_REQUEST_PARAMETER_TYPE_INVALID.
 GET {{baseUrl}}/api/v1/organizations/current/events?page=abc
 Authorization: Bearer {{accessToken}}
 
 ### Sai enum
-# Mong đợi 400 CATALOG_EVENT_INPUT_INVALID.
+# Mong đợi 400 CATALOG_EVENT_STATUS_INVALID.
 GET {{baseUrl}}/api/v1/organizations/current/events?status=UNKNOWN
 Authorization: Bearer {{accessToken}}
 
@@ -117,7 +117,7 @@ GET {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{checkerToken}}
 
 ### Người không thuộc tổ chức
-# Mong đợi 403 CATALOG_ORGANIZATION_REQUIRED nếu JWT không có orgId.
+# Tài khoản không có vai trò trong tổ chức; mong đợi 403 ERR_FORBIDDEN.
 GET {{baseUrl}}/api/v1/organizations/current/events
 Authorization: Bearer {{otherRoleToken}}
 

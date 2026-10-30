@@ -1,4 +1,4 @@
-{
+﻿{
   "openapi": "3.1.0",
   "info": {
     "title": "Tickeasy organization event pricing and policy APIs",
@@ -32,18 +32,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/GroupDiscount"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/GroupDiscountListApiResponse"
                 },
                 "example": {
                   "data": [
@@ -226,8 +215,15 @@
         "operationId": "deleteOrganizationEventGroupDiscount",
         "summary": "Delete a group discount",
         "responses": {
-          "204": {
-            "description": "Deleted"
+          "200": {
+            "description": "Deleted; the shared response has no data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyApiResponse"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -266,7 +262,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SalesPolicyEnvelope"
+                  "$ref": "#/components/schemas/SalesPolicyApiResponse"
                 },
                 "example": {
                   "data": {
@@ -729,15 +725,31 @@
         }
       },
       "GroupDiscountEnvelope": {
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/GroupDiscount"
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {
+              "data": {"$ref": "#/components/schemas/GroupDiscount"}
+            }
           }
-        }
+        ]
+      },
+      "GroupDiscountListApiResponse": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/GroupDiscount"}
+              }
+            }
+          }
+        ]
       },
       "SalesPolicy": {
         "type": "object",
@@ -767,15 +779,26 @@
         }
       },
       "SalesPolicyEnvelope": {
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/SalesPolicy"
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {"data": {"$ref": "#/components/schemas/SalesPolicy"}}
           }
-        }
+        ]
+      },
+      "SalesPolicyApiResponse": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {
+              "data": {"$ref": "#/components/schemas/SalesPolicy"}
+            }
+          }
+        ]
       },
       "RefundTier": {
         "type": "object",
@@ -879,15 +902,14 @@
         }
       },
       "RefundPolicyEnvelope": {
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/RefundPolicy"
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {"data": {"$ref": "#/components/schemas/RefundPolicy"}}
           }
-        }
+        ]
       },
       "FeeBreakdown": {
         "type": "object",
@@ -1012,60 +1034,60 @@
         }
       },
       "FeePreviewEnvelope": {
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/FeePreview"
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {"data": {"$ref": "#/components/schemas/FeePreview"}}
           }
+        ]
+      },
+      "ApiEnvelope": {
+        "type": "object",
+        "required": ["success", "status", "code", "message", "timestamp"],
+        "properties": {
+          "success": {"type": "boolean"},
+          "status": {"type": "integer"},
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "timestamp": {"type": "string", "format": "date-time"}
         }
+      },
+      "EmptyApiResponse": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ApiEnvelope"},
+          {
+            "type": "object",
+            "properties": {
+              "success": {"const": true},
+              "status": {"const": 200},
+              "code": {"const": "SUCCESS"}
+            }
+          }
+        ]
       },
       "Failure": {
         "type": "object",
-        "required": [
-          "error"
-        ],
+        "required": ["success", "status", "code", "message", "timestamp"],
         "properties": {
-          "error": {
-            "type": "object",
-            "required": [
-              "code",
-              "message",
-              "details"
-            ],
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string"
-              },
-              "details": {
-                "type": "array",
-                "items": {}
-              }
-            }
-          }
+          "success": {"type": "boolean", "const": false},
+          "status": {"type": "integer"},
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "timestamp": {"type": "string", "format": "date-time"}
         }
       }
     },
     "responses": {
       "BadRequest": {
-        "description": "CATALOG_EVENT_ID_INVALID, CATALOG_GROUP_DISCOUNT_ID_INVALID, CATALOG_GROUP_DISCOUNT_INPUT_INVALID, CATALOG_SALES_POLICY_INPUT_INVALID, CATALOG_REFUND_POLICY_INPUT_INVALID or CATALOG_REQUEST_BODY_INVALID",
+        "description": "Dedicated validation codes for event IDs, group discounts, sales policy and refund policy; ERR_REQUEST_BODY_INVALID or ERR_REQUEST_BODY_UNKNOWN_FIELD for malformed JSON",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "CATALOG_GROUP_DISCOUNT_INPUT_INVALID",
-                "message": "Invalid group discount configuration",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 400, "code": "CATALOG_GROUP_DISCOUNT_INPUT_INVALID", "message": "Invalid group discount configuration", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       },
@@ -1076,13 +1098,7 @@
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "ERR_UNAUTHORIZED",
-                "message": "Unauthorized",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 401, "code": "ERR_UNAUTHORIZED", "message": "Unauthorized", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       },
@@ -1093,13 +1109,7 @@
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "ERR_FORBIDDEN",
-                "message": "Access denied",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 403, "code": "ERR_FORBIDDEN", "message": "Access denied", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       },
@@ -1110,13 +1120,7 @@
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "CATALOG_GROUP_DISCOUNT_NOT_FOUND",
-                "message": "Group discount not found",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 404, "code": "CATALOG_GROUP_DISCOUNT_NOT_FOUND", "message": "Group discount not found", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       },
@@ -1127,13 +1131,7 @@
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "CATALOG_EVENT_REVIEW_REQUIRED",
-                "message": "Important changes require approval",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 409, "code": "CATALOG_EVENT_REVIEW_REQUIRED", "message": "Important changes require approval", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       },
@@ -1144,13 +1142,7 @@
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": {
-                "code": "CATALOG_FINANCE_CONFIG_UNAVAILABLE",
-                "message": "Platform finance configuration unavailable",
-                "details": []
-              }
-            }
+            "example": {"success": false, "status": 503, "code": "CATALOG_FINANCE_CONFIG_UNAVAILABLE", "message": "Platform finance configuration unavailable", "timestamp": "2026-10-30T09:00:00Z"}
           }
         }
       }
