@@ -9,6 +9,7 @@
 | # | Quyết định | Trạng thái | Ngày |
 |---|-----------|-----------|------|
 | 0001 | [Dùng SigNoz thay ELK và Prometheus/Grafana](0001-signoz-observability.md) | Accepted | 2026-10-07 |
+| 0002 | [Cache Redis và khóa theo key cho API đọc sự kiện](0002-public-event-redis-cache.md) | Accepted | 2026-10-31 |
 
 ---
 
