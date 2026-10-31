@@ -24,6 +24,14 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-web</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-outbox</artifactId>
+        </dependency>
 
         <!-- JPA + PostgreSQL -->
         <dependency>
@@ -43,12 +51,6 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
             <scope>runtime</scope>
-        </dependency>
-
-        <!-- Kafka -->
-        <dependency>
-            <groupId>org.springframework.kafka</groupId>
-            <artifactId>spring-kafka</artifactId>
         </dependency>
 
         <!-- Mail -->

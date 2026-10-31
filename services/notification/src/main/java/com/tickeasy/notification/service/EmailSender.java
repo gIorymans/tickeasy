@@ -1,0 +1,26 @@
+package com.tickeasy.notification.service;
+
+/** Interface for dispatching emails. */
+public interface EmailSender {
+
+  /**
+   * Sends an email to the recipient.
+   *
+   * @param to recipient email address
+   * @param subject email subject
+   * @param body email body content
+   */
+  void sendEmail(String to, String subject, String body);
+
+  /**
+   * Sends an OTP email to the recipient.
+   *
+   * @param to recipient email address
+   * @param purpose business purpose of the OTP
+   * @param subject email subject
+   * @param body email body content
+   */
+  default void sendOtpEmail(String to, String purpose, String subject, String body) {
+    sendEmail(to, subject, body);
+  }
+}
