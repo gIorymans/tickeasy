@@ -1,67 +1,91 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
-import type { AppLocale } from "@/i18n/routing";
-import { apiRequest } from "@/lib/api/client";
+import { API_PATHS, IS_MOCK_API, WAITING_ROOM_UPDATE_MS } from "@/config/api";
+import { apiEventStream, apiRequest } from "@/lib/api/client";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetWaitingRoomEntry, mockJoinWaitingRoom } from "@/mocks/waiting-room.mock";
 import type { WaitingRoomEntry, WaitingRoomEntryDto } from "@/types/waiting-room";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-function toEntry(dto: WaitingRoomEntryDto, locale: AppLocale): WaitingRoomEntry {
+function entryPath(entryId: string): string {
+  return `${API_PATHS.waitingRoomEntries}/${encodeURIComponent(entryId)}`;
+}
+
+function toEntry(dto: WaitingRoomEntryDto): WaitingRoomEntry {
+  const peopleAhead = dto.status === "WAITING" && dto.position ? dto.position - 1 : 0;
   return {
-    id: dto.id,
+    id: dto.entryId,
+    sessionId: dto.sessionId,
     status: dto.status,
-    peopleAhead: dto.people_ahead,
-    peopleAheadAtJoin: dto.people_ahead_at_join,
-    estimatedWaitSeconds: dto.estimated_wait_seconds,
-    event: { slug: dto.event.slug, name: dto.event.name[locale] },
-    session: { id: dto.session.id, startsAt: dto.session.starts_at },
+    peopleAhead,
+    peopleAheadAtJoin: peopleAhead,
+    estimatedWaitSeconds: dto.estimatedWaitSeconds,
+    remainingTickets: dto.remainingTickets,
+    pass: dto.passId && dto.passExpiresAt ? { id: dto.passId, expiresAt: dto.passExpiresAt } : null,
   };
 }
 
 /**
- * Joins the virtual waiting room of one session. Assumed gateway contract:
- * `POST /api/v1/waiting-room-entries` with `{ session_id }`, idempotent while the account is
- * still waiting for that session, so a second tab or a retry keeps the same place.
+ * Joins the virtual waiting room of one session: `POST /api/v1/waiting-room-entries` with
+ * `{ sessionId }`. Idempotent per account and session while the entry is waiting or holds a valid
+ * pass, so a second tab or a retry keeps the same place. When the room is off the entry comes back
+ * `ADMITTED` at once.
  * @param params.sessionId `event_sessions` id from the URL
  * @param params.signal aborts the request
- * @throws ApiError `CATALOG_SESSION_NOT_FOUND` (404) or any gateway failure
+ * @throws ApiError `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400), `ERR_WAITING_ROOM_UNAVAILABLE` (503)
+ *   or any gateway failure
  */
-export async function joinWaitingRoom(params: {
-  sessionId: string;
-  locale: AppLocale;
-  signal?: AbortSignal;
-}): Promise<WaitingRoomEntry> {
-  const { sessionId, locale, signal } = params;
+export async function joinWaitingRoom(params: { sessionId: string; signal?: AbortSignal }): Promise<WaitingRoomEntry> {
+  const { sessionId, signal } = params;
   const response = IS_MOCK_API
     ? await withMockLatency(() => mockJoinWaitingRoom(sessionId), signal)
     : await apiRequest<WaitingRoomEntryDto>(API_PATHS.waitingRoomEntries, {
         method: "POST",
         headers: JSON_HEADERS,
-        body: JSON.stringify({ session_id: sessionId }),
+        body: JSON.stringify({ sessionId }),
         signal,
       });
-  return toEntry(response.data, locale);
+  return toEntry(response.data);
 }
 
 /**
- * Current position of a queue entry. Assumed gateway contract:
- * `GET /api/v1/waiting-room-entries/{entryId}`. When the entry turns `ADMITTED` the gateway
- * attaches the admission to the session cookie, so booking step 1 needs nothing from here.
+ * Current state of a queue entry: `GET /api/v1/waiting-room-entries/{entryId}`.
  * @param params.entryId id returned by `joinWaitingRoom`
- * @throws ApiError `GATEWAY_QUEUE_ENTRY_EXPIRED` (404) when the place was lost, or any gateway failure
+ * @throws ApiError `ERR_WAITING_ROOM_ENTRY_NOT_FOUND` (404) when the place was lost,
+ *   `ERR_WAITING_ROOM_UNAVAILABLE` (503) or any gateway failure
  */
-export async function fetchWaitingRoomEntry(params: {
-  entryId: string;
-  locale: AppLocale;
-  signal?: AbortSignal;
-}): Promise<WaitingRoomEntry> {
-  const { entryId, locale, signal } = params;
+export async function fetchWaitingRoomEntry(params: { entryId: string; signal?: AbortSignal }): Promise<WaitingRoomEntry> {
+  const { entryId, signal } = params;
   const response = IS_MOCK_API
     ? await withMockLatency(() => mockGetWaitingRoomEntry(entryId), signal)
-    : await apiRequest<WaitingRoomEntryDto>(
-        `${API_PATHS.waitingRoomEntries}/${encodeURIComponent(entryId)}`,
-        { signal },
-      );
-  return toEntry(response.data, locale);
+    : await apiRequest<WaitingRoomEntryDto>(entryPath(entryId), { signal });
+  return toEntry(response.data);
+}
+
+/**
+ * Follows a queue entry over SSE: `GET /api/v1/waiting-room-entries/{entryId}/events`. The gateway
+ * sends the current state first, then one update every `WAITING_ROOM_UPDATE_MS`, and closes the
+ * stream once the entry is admitted, sold out or expired, or after its own timeout.
+ * @param params.onEntry called with every update, in order
+ * @param params.signal closes the stream
+ * @returns once the stream is closed by the gateway
+ * @throws ApiError `ERR_WAITING_ROOM_ENTRY_NOT_FOUND` (404) when the place was lost,
+ *   `CLIENT_NETWORK_ERROR` when the connection drops, or any gateway failure
+ */
+export async function followWaitingRoomEntry(params: {
+  entryId: string;
+  onEntry: (entry: WaitingRoomEntry) => void;
+  signal: AbortSignal;
+}): Promise<void> {
+  const { entryId, onEntry, signal } = params;
+  if (!IS_MOCK_API) {
+    await apiEventStream<WaitingRoomEntryDto>(`${entryPath(entryId)}/events`, (dto) => onEntry(toEntry(dto)), signal);
+    return;
+  }
+  // The mock gateway has no stream; it pushes at the same pace by reading the entry.
+  for (;;) {
+    const entry = toEntry((await withMockLatency(() => mockGetWaitingRoomEntry(entryId), signal)).data);
+    onEntry(entry);
+    if (entry.status !== "WAITING") return;
+    await withMockLatency(() => undefined, signal, WAITING_ROOM_UPDATE_MS);
+  }
 }

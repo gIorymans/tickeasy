@@ -10,6 +10,20 @@ public class GatewayAuthProperties {
   /** Endpoints reachable without a JWT. */
   private List<PublicEndpoint> publicEndpoints = new ArrayList<>();
 
+  /**
+   * Cookie holding the access token for browser clients, read when no {@code Authorization} header
+   * is sent. The web app sends credentials as cookies, which {@code EventSource} also supports.
+   */
+  private String sessionCookieName = "tickeasy_session";
+
+  public String getSessionCookieName() {
+    return sessionCookieName;
+  }
+
+  public void setSessionCookieName(String sessionCookieName) {
+    this.sessionCookieName = sessionCookieName;
+  }
+
   public List<PublicEndpoint> getPublicEndpoints() {
     return publicEndpoints;
   }

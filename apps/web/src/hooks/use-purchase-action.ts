@@ -52,7 +52,7 @@ export function usePurchaseAction(): PurchaseAction {
     const target = isGuest
       ? buildLoginPath(eventSessionPath(slug, selectedSession.id))
       : isWaitingRoomEnabled
-        ? waitingRoomPath(selectedSession.id)
+        ? waitingRoomPath(selectedSession.id, slug)
         : bookingTicketsPath(selectedSession.id);
     startTransition(() => router.push(target));
   };

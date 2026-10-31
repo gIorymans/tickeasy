@@ -32,10 +32,11 @@ export const API_PATHS = {
   categories: "/api/v1/categories",
   cities: "/api/v1/cities",
   /**
-   * Virtual waiting room run by the gateway (system-architecture.md). Not yet specified in
-   * docs/03-architecture; served by mocks until the gateway contract exists.
-   * `POST` with `{ session_id }` joins the queue (idempotent per account and session while the
-   * entry is waiting); one entry is polled at `${waitingRoomEntries}/{entryId}`.
+   * Virtual waiting room served by the gateway itself (ticket-reservation-flow.md 1.1 and 2.1).
+   * `POST` with `{ sessionId }` joins the queue (idempotent per account and session while the entry
+   * waits or holds a valid pass); `${waitingRoomEntries}/{entryId}` reads one entry and
+   * `${waitingRoomEntries}/{entryId}/events` streams its updates over SSE. Once admitted, the pass
+   * is sent as `X-Queue-Pass` on booking step 1.
    */
   waitingRoomEntries: "/api/v1/waiting-room-entries",
   /**
@@ -127,10 +128,10 @@ export const UPCOMING_EVENTS_PAGE_SIZE = 10;
 export const ADMIN_QUEUE_COUNTS_REFRESH_MS = 60_000;
 
 /**
- * How often the waiting room position is refreshed. Polling until the gateway offers a push
- * channel (techstack.md: realtime channel not decided yet).
+ * How often the gateway pushes the waiting room position over SSE (`WAITING_ROOM_EVENT_INTERVAL`
+ * on the gateway); the mock pushes at the same pace.
  */
-export const WAITING_ROOM_POLL_MS = 5_000;
+export const WAITING_ROOM_UPDATE_MS = 5_000;
 
 /** Longest pause between reconnect attempts while the waiting room cannot reach the gateway. */
 export const WAITING_ROOM_RETRY_MAX_DELAY_MS = 10_000;
