@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api/api-error";
+import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import { groupOfferIssues, voucherIssues, voucherStatus } from "@/lib/organization/promotions";
 import type { ApiResponse } from "@/lib/api/types";
 import type { GroupOfferValues, OrgPromotionsDto, OrgVoucherDto, VoucherValues } from "@/types/org-promotions";
@@ -53,7 +53,7 @@ export function mockSaveVoucher(eventId: string, id: string | null, values: Vouc
   if (publish && (event.is_sale_paused || event.status === "CANCELLED")) throw new ApiError("BOOKING_PROMOTIONS_PAUSED", "Sales are paused", 409);
   const code = values.code.trim();
   const all = [...data.vouchers, ...Object.entries(records()).filter(([key]) => key !== eventId).flatMap(([, record]) => record.vouchers)];
-  if (all.some((item) => (item.event_id !== eventId || item.id !== id) && item.code.toLocaleUpperCase() === code.toLocaleUpperCase())) throw new ApiError("BOOKING_VOUCHER_CODE_TAKEN", "Voucher code already exists", 409);
+  if (all.some((item) => (item.event_id !== eventId || item.id !== id) && item.code.toLocaleUpperCase() === code.toLocaleUpperCase())) throw new ApiError(API_ERROR_CODES.orgVoucherCodeTaken, "Voucher code already exists", 409);
   const saved: OrgVoucherDto = { ...values, code, ticket_class_ids: values.scope === "EVENT" ? [] : values.ticket_class_ids, max_discount_amount: values.discount_type === "PERCENTAGE" ? values.max_discount_amount : null, id: id ?? crypto.randomUUID(), event_id: eventId, sponsor_type: "ORGANIZER", currency: "VND", used_count: previous?.used_count ?? 0, publication: publish ? "PUBLISHED" : previous?.publication ?? "DRAFT", is_active: publish ? true : previous?.is_active ?? false };
   persist(eventId, { group_offers: data.group_offers, vouchers: previous ? data.vouchers.map((item) => item.id === id ? saved : item) : [...data.vouchers, saved] });
   return { data: saved, meta: {} };

@@ -8,6 +8,27 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const IS_MOCK_API =
   process.env.NEXT_PUBLIC_API_MOCK === "true" || API_BASE_URL === "";
 
+/** Features whose backend exists and can be switched to the gateway on their own. */
+export type LiveFeature = "vouchers";
+
+// Comma-separated, e.g. "vouchers". Lets one finished backend be used for real while the screens
+// around it still run on mocks because their own services are not built yet.
+const LIVE_FEATURES = new Set(
+  (process.env.NEXT_PUBLIC_API_LIVE_FEATURES ?? "")
+    .split(",")
+    .map((feature) => feature.trim())
+    .filter(Boolean),
+);
+
+/**
+ * True when a feature must call the gateway: always outside mock mode, and in mock mode when it
+ * is listed in `NEXT_PUBLIC_API_LIVE_FEATURES` and a gateway URL is configured.
+ * @param feature feature to check
+ */
+export function usesLiveApi(feature: LiveFeature): boolean {
+  return API_BASE_URL !== "" && (!IS_MOCK_API || LIVE_FEATURES.has(feature));
+}
+
 export const API_PATHS = {
   currentAccount: "/api/v1/accounts/me",
   /** `POST` signs in with email and password; `DELETE ${currentSession}` signs out. */
