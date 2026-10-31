@@ -230,13 +230,13 @@
 - [x] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
 - [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
 - [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
-- [ ] GET api/v1/admin/vouchers
-- [ ] POST api/v1/admin/vouchers
-- [ ] GET api/v1/admin/vouchers/{voucherId}
-- [ ] PATCH api/v1/admin/vouchers/{voucherId}
-- [ ] POST api/v1/admin/vouchers/{voucherId}/pause
-- [ ] POST api/v1/admin/vouchers/{voucherId}/activate
-- [ ] GET api/v1/admin/vouchers/{voucherId}/usages
+- [x] GET api/v1/admin/vouchers
+- [x] POST api/v1/admin/vouchers
+- [x] GET api/v1/admin/vouchers/{voucherId}
+- [x] PATCH api/v1/admin/vouchers/{voucherId}
+- [x] POST api/v1/admin/vouchers/{voucherId}/pause
+- [x] POST api/v1/admin/vouchers/{voucherId}/activate
+- [x] GET api/v1/admin/vouchers/{voucherId}/usages
 - [ ] GET api/v1/payment-methods
 
 </details>
