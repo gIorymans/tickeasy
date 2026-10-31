@@ -10,6 +10,7 @@ import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,7 @@ public class AesGcmEncryptionService {
   private final SecretKey secretKey;
   private final SecureRandom secureRandom;
 
+  @Autowired
   public AesGcmEncryptionService(@Value("${tickeasy.encryption.aes-key}") String encodedKey) {
     this(encodedKey, new SecureRandom());
   }

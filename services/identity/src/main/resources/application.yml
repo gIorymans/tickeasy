@@ -80,6 +80,8 @@ spring:
       on-profile: dev,test
 
 tickeasy:
+  encryption:
+    aes-key: ${IDENTITY_AES_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
   auth:
     otp:
       fixed-code: ${IDENTITY_OTP_FIXED_CODE:}
