@@ -172,7 +172,8 @@ def migration_tree(repository_root: Path, revision: str) -> dict[str, str]:
         if not separator:
             continue
         path = normalize_path(raw_path)
-        if not migration_parts(path):
+        parts = migration_parts(path)
+        if not parts or parts[0] not in POSTGRES_SERVICES:
             continue
         fields = metadata.split()
         if len(fields) >= 3:
