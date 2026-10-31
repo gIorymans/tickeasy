@@ -148,6 +148,7 @@ tickeasy:
       allowed-origins: ${WEB_ALLOWED_ORIGINS:http://localhost:3000}
     auth:
       session-cookie-name: ${SESSION_COOKIE_NAME:tickeasy_session}
+      blacklist-fail-open: ${GATEWAY_AUTH_BLACKLIST_FAIL_OPEN:true}
       # Requests matching these method and path patterns skip JWT validation.
       public-endpoints:
         - method: POST
@@ -178,12 +179,6 @@ tickeasy:
           path: /api/v1/payments/webhook/momo
         - method: POST
           path: /api/v1/internal/waiting-room/trigger
-        - method: POST
-          path: /api/v1/auth/login
-        - method: POST
-          path: /api/v1/auth/register
-        - method: POST
-          path: /api/v1/auth/refresh
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:true}
       # Applied to requests matching none of the policy paths below.
@@ -198,7 +193,6 @@ tickeasy:
           period: 1m
           key-type: IP
           paths:
-            - /api/v1/auth/**
             - /api/v1/registrations/**
             - /api/v1/email-verifications/**
             - /api/v1/sessions/**
