@@ -126,8 +126,9 @@ export type OrgSettlementStatus =
 export interface OrgEventListItemDto extends OrgEventDto {
   banner_url: string | null;
   category_name: LocalizedTextDto;
-  tickets_sold: number;
-  tickets_issued: number;
+  /** Null while the analytics read model is not available to the ledger. */
+  tickets_sold: number | null;
+  tickets_issued: number | null;
   gross_amount: number | null;
   currency: "VND";
   settlement_status: OrgSettlementStatus | null;
@@ -141,8 +142,8 @@ export type OrgEventNextAction =
 export interface OrgEventListItem extends OrgEvent {
   bannerUrl: string | null;
   categoryName: string;
-  ticketsSold: number;
-  ticketsIssued: number;
+  ticketsSold: number | null;
+  ticketsIssued: number | null;
   grossAmount: number | null;
   currency: "VND";
   settlementStatus: OrgSettlementStatus | null;

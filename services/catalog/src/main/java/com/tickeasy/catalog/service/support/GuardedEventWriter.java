@@ -50,6 +50,11 @@ public class GuardedEventWriter {
     commit(event, () -> events.updateSeatMapTemplateIfUnchanged(event, seatMapTemplateId));
   }
 
+  /** Replaces the event's own general admission zones. */
+  public void updateCustomZones(Event event, List<Event.CustomZone> customZones) {
+    commit(event, () -> events.updateCustomZonesIfUnchanged(event, customZones));
+  }
+
   /** Replaces the ticket types and recomputes the lowest and highest price of the event. */
   public void updateTicketClasses(Event event, List<Event.TicketClass> ticketClasses) {
     long min = ticketClasses.stream().mapToLong(Event.TicketClass::getPrice).min().orElse(0L);
@@ -57,9 +62,12 @@ public class GuardedEventWriter {
     commit(event, () -> events.updateTicketClassesIfUnchanged(event, ticketClasses, min, max));
   }
 
-  /** Replaces the buyer-facing sales controls. */
-  public void updateSalesPolicy(Event event, Event.SalesPolicy salesPolicy) {
-    commit(event, () -> events.updateSalesPolicyIfUnchanged(event, salesPolicy));
+  /** Replaces the buyer-facing sales controls and the event sale window. */
+  public void updateSalesPolicy(
+      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt) {
+    commit(
+        event,
+        () -> events.updateSalesPolicyIfUnchanged(event, salesPolicy, saleStartAt, saleEndAt));
   }
 
   /** Replaces the buyer cancellation policy. */

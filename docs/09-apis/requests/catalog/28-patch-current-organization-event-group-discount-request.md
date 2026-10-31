@@ -148,3 +148,10 @@ Content-Type: application/json
 {"minQuantity":3}
 
 # Một request đơn lẻ không xác minh được ghi đồng thời; xung đột revision trả 409 CATALOG_EVENT_CONCURRENT_UPDATE.
+
+### 200: chuyển ưu đãi sang hạng vé khác; 409 CATALOG_GROUP_DISCOUNT_CONFLICT nếu hạng đích đã có ưu đãi nhóm
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/group-discounts/{{groupDiscountId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"ticketTypeId":"{{ticketTypeId}}"}

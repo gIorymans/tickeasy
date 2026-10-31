@@ -17,8 +17,9 @@ import org.springframework.stereotype.Component;
 public class SeatMapMapper {
 
   /** Creates the seat-map document; structural validation is performed by the service. */
-  public SeatMap toEntity(UUID eventId, CreateSeatMapRequest request) {
+  public SeatMap toEntity(UUID organizationId, UUID eventId, CreateSeatMapRequest request) {
     return SeatMap.builder()
+        .orgId(organizationId)
         .eventId(eventId)
         .name(request.getName().trim())
         .zones(toZones(request.getZones()))
@@ -34,6 +35,11 @@ public class SeatMapMapper {
 
   /** Maps a seat-map and its numbered seats into the public response. */
   public SeatMapResponse toResponse(SeatMap entity, List<Seat> seats) {
+    return toResponse(entity, seats, 0);
+  }
+
+  /** Maps a seat-map, its numbered seats and the number of events using it. */
+  public SeatMapResponse toResponse(SeatMap entity, List<Seat> seats, long usedByEventCount) {
     List<SeatMapResponse.ZoneResponse> zones =
         entity.getZones() == null
             ? List.of()
@@ -42,10 +48,11 @@ public class SeatMapMapper {
         seats == null ? List.of() : seats.stream().map(this::toSeatResponse).toList();
     return SeatMapResponse.builder()
         .id(entity.getId().toHexString())
-        .eventId(entity.getEventId().toString())
+        .eventId(entity.getEventId() == null ? null : entity.getEventId().toString())
         .name(entity.getName())
         .zones(zones)
         .locked(entity.isLocked())
+        .usedByEventCount(usedByEventCount)
         .createdAt(entity.getCreatedAt())
         .seats(seatResponses)
         .build();
@@ -65,6 +72,8 @@ public class SeatMapMapper {
                     .row(request.getRow().trim())
                     .col(request.getCol())
                     .label(request.getLabel().trim())
+                    .x(request.getX())
+                    .y(request.getY())
                     .build())
         .toList();
   }
@@ -74,6 +83,7 @@ public class SeatMapMapper {
     List<SeatMap.Zone> zones = source.getZones().stream().map(this::copyZone).toList();
     return SeatMap.builder()
         .id(new ObjectId())
+        .orgId(source.getOrgId())
         .eventId(source.getEventId())
         .name(name.trim())
         .locked(false)
@@ -89,6 +99,7 @@ public class SeatMapMapper {
         .name(template.getName())
         .zones(template.getZones())
         .locked(true)
+        .snapshot(true)
         .createdAt(Instant.now())
         .build();
   }
@@ -105,6 +116,8 @@ public class SeatMapMapper {
                     .row(seat.getRow())
                     .col(seat.getCol())
                     .label(seat.getLabel())
+                    .x(seat.getX())
+                    .y(seat.getY())
                     .build())
         .toList();
   }
@@ -150,6 +163,8 @@ public class SeatMapMapper {
         .row(seat.getRow())
         .col(seat.getCol())
         .label(seat.getLabel())
+        .x(seat.getX())
+        .y(seat.getY())
         .build();
   }
 }

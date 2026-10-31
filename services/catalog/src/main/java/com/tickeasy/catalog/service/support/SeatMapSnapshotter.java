@@ -27,7 +27,7 @@ public class SeatMapSnapshotter {
   private final SeatMapMapper mapper;
 
   /**
-   * Returns a template owned by an undeleted event of the same organization.
+   * Returns a template owned by the event's organization, directly or through an undeleted event.
    *
    * @throws EventException {@code CATALOG_SEAT_MAP_NOT_FOUND} if it is missing or owned elsewhere
    */
@@ -35,8 +35,13 @@ public class SeatMapSnapshotter {
     SeatMap map =
         seatMaps
             .findById(seatMapId)
-            .filter(found -> found.getEventId() != null)
             .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND));
+    if (event.getOrgId().equals(map.getOrgId())) {
+      return map;
+    }
+    if (map.getEventId() == null) {
+      throw new EventException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND);
+    }
     events
         .findByIdAndOrgIdAndDeletedAtIsNull(map.getEventId(), event.getOrgId())
         .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND));

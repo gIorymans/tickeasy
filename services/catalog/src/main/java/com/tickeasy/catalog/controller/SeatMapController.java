@@ -38,7 +38,7 @@ public class SeatMapController {
 
   /** Lists seat maps for events owned by the current organization. */
   @GetMapping
-  @RequireRole(UserRole.ORG_MANAGER)
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ResponseEntity<ApiResponse<List<SeatMapResponse>>> list() {
     UserContext actor = UserContextHolder.requireOrganization();
     return ResponseEntity.ok(ApiResponse.success(seatMaps.list(actor.getOrganizationId())));
@@ -46,7 +46,7 @@ public class SeatMapController {
 
   /** Creates a seat-map template for an event owned by the current organization. */
   @PostMapping
-  @RequireRole(UserRole.ORG_MANAGER)
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ResponseEntity<ApiResponse<SeatMapResponse>> create(
       @Valid @RequestBody CreateSeatMapRequest request) {
     UserContext actor = UserContextHolder.requireOrganization();
@@ -56,7 +56,7 @@ public class SeatMapController {
 
   /** Gets one seat-map template owned by the current organization. */
   @GetMapping("/{seatMapId}")
-  @RequireRole(UserRole.ORG_MANAGER)
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ResponseEntity<ApiResponse<SeatMapResponse>> get(
       @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_SEAT_MAP_ID_INVALID")
           String seatMapId) {
@@ -67,7 +67,7 @@ public class SeatMapController {
 
   /** Replaces one unlocked seat-map template owned by the current organization. */
   @PutMapping("/{seatMapId}")
-  @RequireRole(UserRole.ORG_MANAGER)
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ResponseEntity<ApiResponse<SeatMapResponse>> update(
       @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_SEAT_MAP_ID_INVALID")
           String seatMapId,

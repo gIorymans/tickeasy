@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
     // 75 is the default for posters; 90 keeps the text on partner banners sharp.
     qualities: [75, 90],
     // Event banners are served from object storage (MinIO on the dev host).
-    remotePatterns: [{ protocol: "http", hostname: "tickeasy-dev", port: "9000", pathname: "/**" }],
+    remotePatterns: [
+      { protocol: "http", hostname: "tickeasy-dev", port: "9000", pathname: "/**" },
+      // Local MinIO, the host of the public event fixtures.
+      ...(process.env.NODE_ENV === "development" ? [{ protocol: "http" as const, hostname: "localhost", port: "9000", pathname: "/**" }] : []),
+    ],
     // The dev host resolves to a Tailscale (private) IP, which Next blocks by default against SSRF.
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
   },

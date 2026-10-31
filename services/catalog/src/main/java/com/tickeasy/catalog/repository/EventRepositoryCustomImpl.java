@@ -48,6 +48,11 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
   }
 
   @Override
+  public boolean updateCustomZonesIfUnchanged(Event event, List<Event.CustomZone> customZones) {
+    return apply(event, revised(new Update()).set("customZones", customZones));
+  }
+
+  @Override
   public boolean updateTicketClassesIfUnchanged(
       Event event, List<Event.TicketClass> ticketClasses, long minPrice, long maxPrice) {
     return apply(
@@ -59,8 +64,14 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
   }
 
   @Override
-  public boolean updateSalesPolicyIfUnchanged(Event event, Event.SalesPolicy salesPolicy) {
-    return apply(event, revised(new Update()).set("salesPolicy", salesPolicy));
+  public boolean updateSalesPolicyIfUnchanged(
+      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt) {
+    return apply(
+        event,
+        revised(new Update())
+            .set("salesPolicy", salesPolicy)
+            .set("saleStartAt", saleStartAt)
+            .set("saleEndAt", saleEndAt));
   }
 
   @Override

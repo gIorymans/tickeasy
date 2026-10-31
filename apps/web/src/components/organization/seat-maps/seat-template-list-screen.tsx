@@ -6,7 +6,7 @@ import { Copy, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Link, useRouter } from "@/i18n/navigation";
-import { loadOrgSeatTemplates, saveOrgSeatTemplate } from "@/services/org-seat-template-service";
+import { duplicateOrgSeatTemplate, IS_SEAT_TEMPLATES_MOCKED, loadOrgSeatTemplates } from "@/services/org-seat-template-service";
 import { seatTemplateSummary, type OrgSeatTemplate } from "@/lib/organization/seat-template";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { useOrgWorkspace } from "../org-workspace-context";
@@ -32,9 +32,9 @@ export function SeatTemplateListScreen() {
     setDuplicatingId(template.id); setDuplicateFailed(false);
     try {
       const copy = { ...structuredClone(template), id: crypto.randomUUID(), name: `${template.name} · ${t.copySuffix}`, isLocked: false, usedByEventCount: 0 };
-      await saveOrgSeatTemplate(organizationId, copy);
+      const saved = await duplicateOrgSeatTemplate(organizationId, template.id, copy);
       await queryClient.invalidateQueries({ queryKey: ["org-seat-templates", organizationId] });
-      router.push(`/org/seat-maps/${encodeURIComponent(copy.id)}`);
+      router.push(`/org/seat-maps/${encodeURIComponent(saved.data.id)}`);
     } catch { setDuplicateFailed(true); } finally { setDuplicatingId(null); }
   };
   const name = (template: OrgSeatTemplate) => <Link href={`/org/seat-maps/${encodeURIComponent(template.id)}`} className="inline-flex min-h-tap-min items-center break-words text-label-md underline-offset-4 hover:underline">{template.name}</Link>;
@@ -54,6 +54,6 @@ export function SeatTemplateListScreen() {
     {query.isError && <div role="alert" className="flex flex-col items-start gap-lg bg-danger-surface p-xl"><p>{t.loadError}</p><Button variant="secondary" size="compact" disabled={query.isFetching} onClick={() => void query.refetch()}>{t.retry}</Button></div>}
     {query.isSuccess && (query.data.data.length ? <DataTable caption={t.title} columns={columns} rows={query.data.data} getRowKey={(row) => row.id} phoneLayout={{ type: "stack", title: name, status, figureColumnIds: ["zones", "seats", "general", "usage", "actions"] }} stickyTopClassName="top-header-height" /> : <p className="bg-surface p-xl text-body-md">{t.empty}</p>)}
     {duplicateFailed && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.duplicateError}</p>}
-    <p className="text-body-sm text-ink-subtle">{t.local}</p>
+    {IS_SEAT_TEMPLATES_MOCKED && <p className="text-body-sm text-ink-subtle">{t.local}</p>}
   </OrgPageContainer></OrgCapabilityGate>;
 }

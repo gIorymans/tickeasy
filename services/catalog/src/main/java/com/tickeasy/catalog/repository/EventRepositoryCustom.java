@@ -31,12 +31,16 @@ public interface EventRepositoryCustom {
   /** Selects the seat-map template; false if the event changed concurrently. */
   boolean updateSeatMapTemplateIfUnchanged(Event event, ObjectId seatMapTemplateId);
 
+  /** Replaces the event's own general admission zones; false if changed concurrently. */
+  boolean updateCustomZonesIfUnchanged(Event event, List<Event.CustomZone> customZones);
+
   /** Replaces the ticket types and the derived price bounds; false if changed concurrently. */
   boolean updateTicketClassesIfUnchanged(
       Event event, List<Event.TicketClass> ticketClasses, long minPrice, long maxPrice);
 
   /** Replaces the sales policy; false if the event changed concurrently. */
-  boolean updateSalesPolicyIfUnchanged(Event event, Event.SalesPolicy salesPolicy);
+  boolean updateSalesPolicyIfUnchanged(
+      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt);
 
   /** Replaces the refund policy; false if the event changed concurrently. */
   boolean updateRefundPolicyIfUnchanged(Event event, Event.RefundPolicy refundPolicy);

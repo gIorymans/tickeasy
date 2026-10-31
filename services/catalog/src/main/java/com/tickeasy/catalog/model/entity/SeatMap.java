@@ -19,6 +19,11 @@ import org.springframework.data.mongodb.core.mapping.Field;
 public class SeatMap {
   @Id private ObjectId id;
 
+  /** Owner of an organization template; absent on maps created before templates had an owner. */
+  @Field("orgId")
+  private UUID orgId;
+
+  /** Optional for templates, which an organization builds before any event exists. */
   @Field("eventId")
   private UUID eventId;
 
@@ -30,6 +35,10 @@ public class SeatMap {
 
   @Field("isLocked")
   private boolean locked;
+
+  /** True for the per-session copy of a template; such a copy is never listed as a template. */
+  @Field("isSnapshot")
+  private boolean snapshot;
 
   @CreatedDate
   @Field("createdAt")

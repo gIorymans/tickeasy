@@ -19,7 +19,7 @@ export function EventLedgerRow({ event, now }: { event: OrgEventListItem; now: D
   const { describeDate, formatMoney, formatQuantityOf } = useOrgFormatters();
   const session = pickStubSession(event, now);
   const sessionCount = countActiveSessions(event);
-  const progress = event.ticketsIssued > 0 ? Math.min(event.ticketsSold / event.ticketsIssued * 100, 100) : 0;
+  const progress = event.ticketsSold !== null && event.ticketsIssued ? Math.min(event.ticketsSold / event.ticketsIssued * 100, 100) : 0;
   const showGross = membership.role === "ORG_MANAGER" || membership.role === "EVENT_MANAGER";
   const nextAction = event.nextAction && (
     !event.nextAction.code.startsWith("SETTLEMENT") || can("viewFinance")
@@ -48,12 +48,14 @@ export function EventLedgerRow({ event, now }: { event: OrgEventListItem; now: D
       <div className="col-span-2 col-start-1 row-start-3 flex min-w-0 flex-wrap gap-lg md:col-span-1 md:col-start-3 md:row-start-2 xl:contents">
         <div className="flex min-w-0 flex-1 flex-col gap-sm xl:pt-xs xl:text-right">
           <p className="text-label-sm text-ink-subtle">{t("ticketsSold")}</p>
-          <p className="text-table-cell whitespace-nowrap text-ink">{formatQuantityOf(event.ticketsSold, event.ticketsIssued, t("tickets"))}</p>
+          {event.ticketsSold === null || event.ticketsIssued === null
+            ? <p className="text-table-cell whitespace-nowrap text-ink">{t("notAvailable")}</p>
+            : <><p className="text-table-cell whitespace-nowrap text-ink">{formatQuantityOf(event.ticketsSold, event.ticketsIssued, t("tickets"))}</p>
           <div role="meter" aria-label={t("ticketsSold")} aria-valuemin={0} aria-valuemax={Math.max(event.ticketsIssued, 1)}
             aria-valuenow={event.ticketsSold} aria-valuetext={formatQuantityOf(event.ticketsSold, event.ticketsIssued, t("tickets"))}
             className="h-[6px] w-full rounded-full bg-border">
             <div className="h-full rounded-full bg-ink" style={{ width: `${progress}%` }} />
-          </div>
+          </div></>}
         </div>
         {showGross && <div className="flex min-w-0 flex-col gap-sm xl:pt-xs xl:text-right">
           <p className="text-label-sm text-ink-subtle">{t("grossRevenue")}</p>

@@ -8,6 +8,19 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const IS_MOCK_API =
   process.env.NEXT_PUBLIC_API_MOCK === "true" || API_BASE_URL === "";
 
+/** Business areas that call the real gateway while the rest of the app stays in mock mode. */
+export type ApiDomain = "categories" | "seat-maps" | "org-events" | "public-events";
+
+const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
+
+/**
+ * Per-domain switch for moving to the real API piece by piece. Without a global mock it is always
+ * false, so the switch and its env key can be deleted once every domain has a backend.
+ */
+export function isMockApiDomain(domain: ApiDomain): boolean {
+  return IS_MOCK_API && (API_BASE_URL === "" || !REAL_API_DOMAINS.has(domain));
+}
+
 export const API_PATHS = {
   currentAccount: "/api/v1/accounts/me",
   /** `POST` signs in with email and password; `DELETE ${currentSession}` signs out. */
@@ -84,6 +97,8 @@ export const API_PATHS = {
    */
   currentMembership: "/api/v1/memberships/current",
   orgEvents: "/api/v1/organizations/current/events",
+  /** Seat-map templates of the organization in the access token; one is read at `${orgSeatMaps}/{id}`. */
+  orgSeatMaps: "/api/v1/organizations/current/seat-maps",
   /** Analytics statement projection; mocked until the Gateway REST contract is available. */
   orgSettlements: "/api/v1/organizations/current/settlements",
   /**

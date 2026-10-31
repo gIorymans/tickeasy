@@ -18,11 +18,11 @@ public record UpdateRefundPolicyRequest(
             enumClass = RefundPolicyType.class,
             message = "CATALOG_REFUND_POLICY_TYPE_INVALID")
         String type,
-    @NotNull(message = "CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED") @Valid Description description,
+    @Valid Description description,
     @Size(max = 20, message = "CATALOG_REFUND_POLICY_TIERS_INVALID")
         List<@NotNull(message = "CATALOG_REFUND_POLICY_TIER_REQUIRED") @Valid Tier> tiers) {
 
-  /** Localized policy explanation shown to buyers. */
+  /** Optional localized explanation; buyers otherwise see the policy built from its tiers. */
   public record Description(
       @NotBlank(message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
           @Size(max = 2000, message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")

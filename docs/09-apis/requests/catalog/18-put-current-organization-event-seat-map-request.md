@@ -140,3 +140,14 @@ Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {"seatMapId":"{{seatMapId}}"}
+
+### 200: bỏ mẫu sơ đồ đã chọn và bản sao của các suất; lặp lại không đổi gì
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/seat-map
+Authorization: Bearer {{organizerToken}}
+
+### 200: thay toàn bộ phân khu không đánh số riêng của sự kiện; trùng id với phân khu mẫu thì ghi đè cho sự kiện này
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/custom-zones
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"zones":[{"id":"standing","name":"Khu đứng","color":"#336699","capacity":100}]}

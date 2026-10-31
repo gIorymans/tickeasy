@@ -43,23 +43,39 @@ public class TicketTypeRules {
     if (startsBeforeEvent || endsAfterEvent) {
       throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_SALE_OUTSIDE_EVENT_WINDOW);
     }
-    if (event.getSeatMapTemplateId() != null) {
-      validateAgainstSeatMap(ticket, event);
+    boolean hasCustomZones = event.getCustomZones() != null && !event.getCustomZones().isEmpty();
+    if (event.getSeatMapTemplateId() != null || hasCustomZones) {
+      validateAgainstZones(ticket, event);
     }
   }
 
-  private void validateAgainstSeatMap(Event.TicketClass ticket, Event event) {
-    SeatMap map =
-        seatMaps
-            .findById(event.getSeatMapTemplateId())
-            .filter(found -> found.getZones() != null)
-            .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND));
+  /** The event's own zones take precedence over a template zone with the same ID. */
+  private void validateAgainstZones(Event.TicketClass ticket, Event event) {
+    List<SeatMap.Zone> templateZones =
+        event.getSeatMapTemplateId() == null
+            ? List.of()
+            : seatMaps
+                .findById(event.getSeatMapTemplateId())
+                .filter(found -> found.getZones() != null)
+                .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND))
+                .getZones();
+    List<Event.CustomZone> customZones =
+        event.getCustomZones() == null ? List.of() : event.getCustomZones();
     SeatMap.Zone.Type expectedType =
         ticket.getSeatType() == SeatType.GA ? SeatMap.Zone.Type.GA : SeatMap.Zone.Type.SEATED;
     long capacity = 0;
     for (String zoneId : ticket.getZones()) {
+      Event.CustomZone custom =
+          customZones.stream().filter(item -> zoneId.equals(item.getId())).findFirst().orElse(null);
+      if (custom != null) {
+        if (expectedType != SeatMap.Zone.Type.GA) {
+          throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_ZONE_TYPE_MISMATCH);
+        }
+        capacity += custom.getCapacity();
+        continue;
+      }
       SeatMap.Zone zone =
-          map.getZones().stream()
+          templateZones.stream()
               .filter(item -> zoneId.equals(item.getId()))
               .findFirst()
               .orElseThrow(() -> new EventException(ErrorCode.CATALOG_TICKET_TYPE_ZONE_NOT_FOUND));

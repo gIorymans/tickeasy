@@ -35,6 +35,9 @@ public interface EventRepository extends MongoRepository<Event, UUID>, EventRepo
   /** One undeleted event of the organization; foreign or missing events are indistinguishable. */
   Optional<Event> findByIdAndOrgIdAndDeletedAtIsNull(UUID id, UUID orgId);
 
+  /** Undeleted events that selected a seat-map template. */
+  long countBySeatMapTemplateIdAndDeletedAtIsNull(ObjectId seatMapTemplateId);
+
   List<Event> findByCategoryId(ObjectId categoryId);
 
   List<Event> findByStatus(EventStatus status);

@@ -211,7 +211,14 @@ public class TicketTypeServiceImpl implements TicketTypeService {
       Event.PriceTier tier, PatchPriceTierRequest request, Event.TicketClass ticket) {
     Set<String> fields = request.getSuppliedFields();
     if (fields.contains("type")) {
-      tier.setType(PriceTierType.valueOf(request.getType()));
+      PriceTierType type = PriceTierType.valueOf(request.getType());
+      if (type != tier.getType()) {
+        // A type switch must not keep the previous type's condition.
+        tier.setStartsAt(null);
+        tier.setEndsAt(null);
+        tier.setQuantity(null);
+      }
+      tier.setType(type);
     }
     if (fields.contains("price")) {
       tier.setPrice(request.getPrice());

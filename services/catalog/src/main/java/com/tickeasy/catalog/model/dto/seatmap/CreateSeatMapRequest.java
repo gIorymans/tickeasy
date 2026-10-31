@@ -13,7 +13,7 @@ import lombok.Data;
 /** Request payload for creating an organization-owned seat-map template. */
 @Data
 public class CreateSeatMapRequest {
-  @NotBlank(message = "CATALOG_EVENT_ID_REQUIRED")
+  /** Optional: a template belongs to the organization and may exist before any event. */
   @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
   private String eventId;
 

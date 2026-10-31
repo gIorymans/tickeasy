@@ -2,6 +2,7 @@ package com.tickeasy.catalog.service.impl;
 
 import com.tickeasy.catalog.cache.PublicEventCache;
 import com.tickeasy.catalog.exception.EventException;
+import com.tickeasy.catalog.model.dto.event.LocalizedText;
 import com.tickeasy.catalog.model.dto.event.PublicEventDetailResponse;
 import com.tickeasy.catalog.model.dto.event.PublicEventQuery;
 import com.tickeasy.catalog.model.dto.event.PublicEventSuggestionRequest;
@@ -43,6 +44,9 @@ public class PublicEventServiceImpl implements PublicEventService {
   static final Set<EventStatus> DETAIL_STATUSES =
       Set.of(EventStatus.PUBLISHED, EventStatus.COMPLETED, EventStatus.CANCELLED);
 
+  /** Upper bound of the city picker, well above the number of cities in Vietnam. */
+  private static final int MAX_CITIES = 100;
+
   private final EventSearchClient search;
   private final PublicEventCache cache;
   private final PublicEventMapper mapper;
@@ -68,6 +72,16 @@ public class PublicEventServiceImpl implements PublicEventService {
     Instant now = Instant.now();
     EventSearchClient.Result result = search.suggest(text, request.getLimit(), now);
     return result.items().stream().map(mapper::toSuggestion).toList();
+  }
+
+  @Override
+  public List<PublicEventSummaryResponse.City> cities() {
+    return search.cities(MAX_CITIES, Instant.now()).items().stream()
+        .map(
+            doc ->
+                new PublicEventSummaryResponse.City(
+                    doc.getCityCode(), new LocalizedText(doc.getCityNameVi(), doc.getCityNameEn())))
+        .toList();
   }
 
   @Override

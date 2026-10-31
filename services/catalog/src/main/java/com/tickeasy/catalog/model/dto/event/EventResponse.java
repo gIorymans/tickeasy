@@ -15,6 +15,8 @@ public record EventResponse(
     Venue venue,
     LocalizedText description,
     String bannerUrl,
+    String seatMapTemplateId,
+    List<CustomZone> customZones,
     LocalizedText rules,
     List<Faq> faqs,
     EventStatus status,
@@ -24,7 +26,11 @@ public record EventResponse(
     UUID createdBy,
     Instant createdAt,
     Instant updatedAt,
-    Long revision) {
+    Long revision,
+    String rejectionNote) {
+
+  /** General admission zone of this event, added to or overriding those of its template. */
+  public record CustomZone(String id, String name, String color, Integer capacity) {}
 
   /** Place where the event is held. */
   public record Venue(

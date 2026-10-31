@@ -61,8 +61,10 @@ public class RefundPolicyServiceImpl implements RefundPolicyService {
             .version(null)
             .configVersion(config.getRefundPolicyConfigVersion())
             .description(
-                new com.tickeasy.catalog.model.entity.Category.LocalizedString(
-                    request.description().vi().trim(), request.description().en().trim()))
+                request.description() == null
+                    ? null
+                    : new com.tickeasy.catalog.model.entity.Category.LocalizedString(
+                        request.description().vi().trim(), request.description().en().trim()))
             .tiers(tiers)
             .build();
     writer.updateRefundPolicy(event, policy);

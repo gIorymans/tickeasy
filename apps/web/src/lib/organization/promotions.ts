@@ -6,7 +6,7 @@ export function emptyVoucher(): VoucherValues {
   return { code: "", discount_type: "PERCENTAGE", discount_value: null, max_discount_amount: null, valid_from: null, valid_until: null, max_usage: null, per_account_limit: 1, minimum_order_amount: 0, scope: "EVENT", ticket_class_ids: [], exclude_automatic_offers: false };
 }
 
-export type PromotionIssue = "codeRequired" | "dateRequired" | "positive" | "percentage" | "nonnegative" | "interval" | "classes" | "usage" | "quantity";
+export type PromotionIssue = "codeRequired" | "dateRequired" | "positive" | "percentage" | "nonnegative" | "interval" | "classes" | "usage" | "quantity" | "groupPercentage";
 const positive = (value: number | null): value is number => value !== null && Number.isSafeInteger(value) && value > 0;
 const nonnegative = (value: number | null): value is number => value !== null && Number.isSafeInteger(value) && value >= 0;
 
@@ -53,6 +53,6 @@ export function groupOfferIssues(value: GroupOfferValues, maxPerOrder: number): 
   if (!value.ticket_class_id) issues.ticket_class_id = "classes";
   if (!positive(value.minimum_quantity) || value.minimum_quantity < 2 || value.minimum_quantity > maxPerOrder) issues.minimum_quantity = "quantity";
   if (!positive(value.discount_value)) issues.discount_value = "positive";
-  else if (value.discount_type === "PERCENTAGE" && value.discount_value > 100) issues.discount_value = "percentage";
+  else if (value.discount_type === "PERCENTAGE" && value.discount_value >= 100) issues.discount_value = "groupPercentage";
   return issues;
 }

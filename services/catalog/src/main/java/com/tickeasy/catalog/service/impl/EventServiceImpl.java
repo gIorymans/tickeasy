@@ -9,9 +9,11 @@ import com.tickeasy.catalog.model.dto.event.EventSummaryResponse;
 import com.tickeasy.catalog.model.dto.event.ListEventsRequest;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.catalog.model.entity.EventSession;
 import com.tickeasy.catalog.model.mapper.EventMapper;
 import com.tickeasy.catalog.repository.CategoryRepository;
 import com.tickeasy.catalog.repository.EventRepository;
+import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.security.OrganizationAccessGuard;
 import com.tickeasy.catalog.service.EventService;
 import com.tickeasy.catalog.service.support.SlugGenerator;
@@ -19,7 +21,9 @@ import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
@@ -36,6 +40,7 @@ public class EventServiceImpl implements EventService {
       Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
   private final EventRepository events;
+  private final EventSessionRepository sessions;
   private final CategoryRepository categories;
   private final OrganizationAccessGuard guard;
   private final OrganizationEventAccessAdapter identity;
@@ -52,7 +57,16 @@ public class EventServiceImpl implements EventService {
             ? events.findByOrgIdAndDeletedAtIsNull(organizationId, pageable)
             : events.findByOrgIdAndStatusAndDeletedAtIsNull(
                 organizationId, EventStatus.valueOf(request.getStatus()), pageable);
-    List<EventSummaryResponse> content = page.getContent().stream().map(mapper::toSummary).toList();
+    Map<UUID, List<EventSession>> sessionsByEvent =
+        sessions.findByEventIdIn(page.getContent().stream().map(Event::getId).toList()).stream()
+            .filter(session -> session.getDeletedAt() == null)
+            .collect(Collectors.groupingBy(EventSession::getEventId));
+    List<EventSummaryResponse> content =
+        page.getContent().stream()
+            .map(
+                event ->
+                    mapper.toSummary(event, sessionsByEvent.getOrDefault(event.getId(), List.of())))
+            .toList();
     return PageResponse.of(content, request.getPage(), request.getSize(), page.getTotalElements());
   }
 

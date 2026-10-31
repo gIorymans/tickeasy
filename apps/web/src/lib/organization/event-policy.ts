@@ -7,7 +7,7 @@ const refundTierSchema = z.object({
   refundRateBp: z.number().nullable(),
 });
 
-/** Draft-only sales options; catalog does not yet define persistence for these optional settings. */
+/** Sales options saved through the catalog sales policy; a null limit means the platform default. */
 export const salesPolicySchema = z.object({
   maxTicketsPerAccount: z.number().nullable(),
   waitingRoomEnabled: z.boolean(),
@@ -23,10 +23,18 @@ export const refundPolicySchema = z.object({
 export type DraftRefundPolicy = z.infer<typeof refundPolicySchema>;
 export type DraftRefundTier = DraftRefundPolicy["tiers"][number];
 
+export interface TicketFeeEstimate { price: number; platform: number; gateway: number; net: number }
+export interface TicketFeePreview { id: string; name: { vi: string; en: string }; estimate: TicketFeeEstimate | null }
+
 export interface EventPolicyConfig {
   buyerCancellationMaxRefundRateBp: number;
   refundPolicyConfigVersion: string;
-  fees: { estimatedFeeRateBp: number; gatewayPaymentFeeRateBp: number } | null;
+  fees: {
+    estimatedFeeRateBp: number;
+    gatewayPaymentFeeRateBp: number;
+    /** Split computed by the catalog for the saved ticket classes; null while simulated. */
+    ticketTypes: TicketFeePreview[] | null;
+  } | null;
   currency: "VND";
 }
 
@@ -40,6 +48,10 @@ export interface PolicyValues {
 export type PolicyIssueKey = "required" | "saleOrder" | "accountInteger" | "tierRequired" | "daysInteger" | "rateRange" | "tierOrder" | "rateOrder" | "ticketWindow";
 export type PolicyIssue = { field: string; key: PolicyIssueKey };
 
+/** Account limit an organizer may set (booking-reservation-business 2.1). */
+const MIN_TICKETS_PER_ACCOUNT = 2;
+const MAX_TICKETS_PER_ACCOUNT = 4;
+
 /** Checks required windows and decreasing refund tiers without silently sorting user input. */
 export function getPolicyIssues(values: PolicyValues, maxRefundRateBp: number | null): PolicyIssue[] {
   const issues: PolicyIssue[] = [];
@@ -47,7 +59,7 @@ export function getPolicyIssues(values: PolicyValues, maxRefundRateBp: number | 
   if (!values.saleEndAt) issues.push({ field: "saleEndAt", key: "required" });
   if (values.saleStartAt && values.saleEndAt && Date.parse(values.saleEndAt) <= Date.parse(values.saleStartAt)) issues.push({ field: "saleEndAt", key: "saleOrder" });
   const limit = values.salesPolicy.maxTicketsPerAccount;
-  if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) issues.push({ field: "salesPolicy.maxTicketsPerAccount", key: "accountInteger" });
+  if (limit !== null && (!Number.isSafeInteger(limit) || limit < MIN_TICKETS_PER_ACCOUNT || limit > MAX_TICKETS_PER_ACCOUNT)) issues.push({ field: "salesPolicy.maxTicketsPerAccount", key: "accountInteger" });
   if (values.refundPolicy.type !== "TIERED") return issues;
   if (!values.refundPolicy.tiers.length) issues.push({ field: "refundPolicy.tiers", key: "tierRequired" });
   values.refundPolicy.tiers.forEach((tier, index, tiers) => {
@@ -72,7 +84,7 @@ export function toBuyerRefundPolicy(policy: DraftRefundPolicy): RefundPolicy {
 }
 
 /** Integer VND fee estimate; final gateway fees are recorded from the payment provider. */
-export function estimateTicketFees(price: number, fees: NonNullable<EventPolicyConfig["fees"]>) {
+export function estimateTicketFees(price: number, fees: NonNullable<EventPolicyConfig["fees"]>): TicketFeeEstimate {
   const platform = Math.round(price * fees.estimatedFeeRateBp / 10_000);
   const gateway = Math.round(price * fees.gatewayPaymentFeeRateBp / 10_000);
   return { price, platform, gateway, net: price - platform - gateway };

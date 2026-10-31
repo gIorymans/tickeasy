@@ -48,18 +48,24 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     // Never trust identity headers sent by the client; only values derived from the JWT pass.
     request =
-        request.mutate().headers(headers -> {
-          headers.remove(ORGANIZATION_ID_HEADER);
-          headers.remove("X-User-Id");
-          headers.remove("X-User-Role");
-          headers.remove("X-User-Roles");
-        }).build();
+        request
+            .mutate()
+            .headers(
+                headers -> {
+                  headers.remove(ORGANIZATION_ID_HEADER);
+                  headers.remove("X-User-Id");
+                  headers.remove("X-User-Role");
+                  headers.remove("X-User-Roles");
+                })
+            .build();
     exchange = exchange.mutate().request(request).build();
 
     // 1. Check if route is open
     boolean publicCategories =
         HttpMethod.GET.equals(request.getMethod())
-            && (path.equals("/api/v1/categories") || path.equals("/api/v1/categories/"));
+            && (path.equals("/api/v1/categories")
+                || path.equals("/api/v1/categories/")
+                || path.equals("/api/v1/cities"));
     // Event list, suggestions and one-segment slug detail only; nested resources stay protected.
     boolean publicEvents =
         HttpMethod.GET.equals(request.getMethod()) && PUBLIC_EVENT_PATH.matcher(path).matches();
