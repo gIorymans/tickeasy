@@ -42,6 +42,17 @@ public class ApiResponse<T> {
         .build();
   }
 
+  /** Body of a {@code 201 Created} response. */
+  public static <T> ApiResponse<T> created(T data, String message) {
+    return ApiResponse.<T>builder()
+        .success(true)
+        .status(201)
+        .code("SUCCESS")
+        .message(message)
+        .data(data)
+        .build();
+  }
+
   public static <T> ApiResponse<T> error(int status, String code, String message) {
     return ApiResponse.<T>builder()
         .success(false)
