@@ -292,6 +292,7 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <configuration>
+                        <jvmArguments>-Duser.timezone=UTC</jvmArguments>
                         <excludes>
                             <exclude>
                                 <groupId>org.projectlombok</groupId>
@@ -326,6 +327,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                        <argLine>-Duser.timezone=UTC</argLine>
                     </configuration>
                 </plugin>
             </plugins>
