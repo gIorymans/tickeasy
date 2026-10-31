@@ -464,7 +464,86 @@ public enum ErrorCode {
   // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),
-  INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported");
+  INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported"),
+
+  // Identity service
+  AUTH_EMAIL_ALREADY_EXISTS("AUTH_EMAIL_ALREADY_EXISTS", 409, "Email is already registered"),
+  AUTH_INVALID_CREDENTIALS("AUTH_INVALID_CREDENTIALS", 401, "Invalid email or password"),
+  AUTH_ACCOUNT_LOCKED("AUTH_ACCOUNT_LOCKED", 403, "Account is locked"),
+  AUTH_LOGIN_RATE_LIMITED(
+      "AUTH_LOGIN_RATE_LIMITED", 429, "Too many failed login attempts, please try again later"),
+  AUTH_OTP_INVALID_OR_EXPIRED("AUTH_OTP_INVALID_OR_EXPIRED", 400, "OTP is invalid or has expired"),
+  AUTH_OTP_MAX_ATTEMPTS("AUTH_OTP_MAX_ATTEMPTS", 429, "Maximum OTP verification attempts exceeded"),
+  AUTH_REFRESH_TOKEN_INVALID(
+      "AUTH_REFRESH_TOKEN_INVALID", 401, "Refresh token is invalid or revoked"),
+  AUTH_TERMS_NOT_ACCEPTED(
+      "AUTH_TERMS_NOT_ACCEPTED", 400, "Terms and privacy policy must be accepted"),
+
+  ACCOUNT_CURRENT_PASSWORD_INCORRECT(
+      "ACCOUNT_CURRENT_PASSWORD_INCORRECT", 400, "Current password is incorrect"),
+  ACCOUNT_DELETION_NOT_ELIGIBLE(
+      "ACCOUNT_DELETION_NOT_ELIGIBLE", 409, "Account cannot be deleted due to active constraints"),
+  ACCOUNT_STEPUP_REQUIRED(
+      "ACCOUNT_STEPUP_REQUIRED", 403, "Step-up verification token is required or expired"),
+  ACCOUNT_CONSTRAINT_CHECK_UNAVAILABLE(
+      "ACCOUNT_CONSTRAINT_CHECK_UNAVAILABLE",
+      503,
+      "Account constraints cannot be checked right now"),
+
+  ORG_APP_PLATFORM_STAFF_FORBIDDEN(
+      "ORG_APP_PLATFORM_STAFF_FORBIDDEN", 403, "Platform staff cannot register an organization"),
+  ORG_APP_ALREADY_IN_ORGANIZATION(
+      "ORG_APP_ALREADY_IN_ORGANIZATION",
+      409,
+      "Account already belongs to an organization or has an active application"),
+  ORG_APP_TAX_CODE_EXISTS(
+      "ORG_APP_TAX_CODE_EXISTS",
+      409,
+      "Tax code is already registered by another organization or pending application"),
+  ORG_APP_INVALID_STATE(
+      "ORG_APP_INVALID_STATE",
+      409,
+      "Application cannot be modified or submitted in its current state"),
+  ORG_APP_FIELD_LOCKED(
+      "ORG_APP_FIELD_LOCKED",
+      400,
+      "Only requested supplement fields can be modified in NEED_INFO state"),
+  ORG_APP_INCOMPLETE(
+      "ORG_APP_INCOMPLETE", 400, "Application is missing required legal, bank, or document fields"),
+
+  ORG_NOT_MEMBER("ORG_NOT_MEMBER", 403, "Account is not an active member of any organization"),
+  ORG_REPRESENTATIVE_REQUIRED(
+      "ORG_REPRESENTATIVE_REQUIRED",
+      403,
+      "Only the organization representative can perform this action"),
+  ORG_REPRESENTATIVE_CANNOT_LEAVE(
+      "ORG_REPRESENTATIVE_CANNOT_LEAVE",
+      409,
+      "Representative must transfer representative status before leaving"),
+  ORG_TAX_CODE_CHANGE_FORBIDDEN(
+      "ORG_TAX_CODE_CHANGE_FORBIDDEN",
+      400,
+      "Tax code cannot be changed; a new legal entity must register a new organization"),
+  ORG_CHANGE_REQUEST_PENDING(
+      "ORG_CHANGE_REQUEST_PENDING",
+      409,
+      "Another change request is already pending for this organization"),
+  ORG_TRANSFER_TARGET_INVALID(
+      "ORG_TRANSFER_TARGET_INVALID",
+      400,
+      "Target member must be an active ORG_MANAGER in the same organization"),
+  ORG_TRANSFER_INVALID_OR_EXPIRED(
+      "ORG_TRANSFER_INVALID_OR_EXPIRED",
+      400,
+      "Representative transfer request is invalid or expired"),
+  ORG_CLOSURE_NOT_ELIGIBLE(
+      "ORG_CLOSURE_NOT_ELIGIBLE",
+      409,
+      "Organization cannot be closed due to active events, unsettled payouts, or unpaid debts"),
+  ORG_CONSTRAINT_CHECK_UNAVAILABLE(
+      "ORG_CONSTRAINT_CHECK_UNAVAILABLE",
+      503,
+      "Organization constraints cannot be checked right now");
 
   private final String code;
   private final int status;
