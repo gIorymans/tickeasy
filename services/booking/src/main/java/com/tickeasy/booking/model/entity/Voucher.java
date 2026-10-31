@@ -1,11 +1,23 @@
 package com.tickeasy.booking.model.entity;
 
-import jakarta.persistence.*;
+import com.tickeasy.common.enums.VoucherStatus;
+import com.tickeasy.common.model.AuditableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -16,7 +28,7 @@ import org.hibernate.type.SqlTypes;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Voucher {
+public class Voucher extends AuditableEntity {
   public enum SponsorType {
     ORGANIZER,
     PLATFORM
@@ -27,19 +39,14 @@ public class Voucher {
     FIXED_AMOUNT
   }
 
-  /** Stored lifecycle; exhausted and expired are derived from usage and validity. */
-  public enum Status {
-    DRAFT,
-    ACTIVE,
-    PAUSED
+  /** Where a platform voucher applies (discount-promotion-business 2.2). */
+  public enum TargetType {
+    ALL,
+    CATEGORY,
+    EVENT
   }
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  @Column(nullable = false, updatable = false)
-  private UUID id;
-
-  /** Catalog event id (MongoDB ObjectId); null for a platform-wide voucher. */
+  /** Catalog event id (MongoDB ObjectId) of an organizer voucher; null for platform vouchers. */
   @Column(name = "event_id", length = 24)
   private String eventId;
 
@@ -92,42 +99,30 @@ public class Voucher {
   @Column(name = "exclude_automatic_offers", nullable = false)
   private boolean excludeAutomaticOffers;
 
+  /** Scope of a platform voucher; null for organizer vouchers, which use {@link #eventId}. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "target_type", length = 20)
+  private TargetType targetType;
+
+  /** Catalog category or event ids of a {@code CATEGORY} or {@code EVENT} platform voucher. */
+  @Builder.Default
+  @JdbcTypeCode(SqlTypes.ARRAY)
+  @Column(name = "target_ids", nullable = false, columnDefinition = "varchar(24)[]")
+  private List<String> targetIds = new ArrayList<>();
+
   @Column(name = "valid_from")
   private Instant validFrom;
 
   @Column(name = "valid_until")
   private Instant validUntil;
 
+  /** Only {@code DRAFT}, {@code ACTIVE} and {@code PAUSED} are stored. */
   @Builder.Default
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20)
-  private Status status = Status.DRAFT;
-
-  @Column(name = "created_by", updatable = false)
-  private UUID createdBy;
-
-  @Column(name = "updated_by")
-  private UUID updatedBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
+  private VoucherStatus status = VoucherStatus.DRAFT;
 
   @Version
   @Column(nullable = false)
   private long version;
-
-  @PrePersist
-  void onCreate() {
-    Instant now = Instant.now();
-    createdAt = now;
-    updatedAt = now;
-  }
-
-  @PreUpdate
-  void onUpdate() {
-    updatedAt = Instant.now();
-  }
 }

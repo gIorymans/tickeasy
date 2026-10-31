@@ -1,8 +1,8 @@
 package com.tickeasy.catalog.model.mapper;
 
 import com.tickeasy.catalog.model.dto.seatmap.CreateSeatMapRequest;
-import com.tickeasy.catalog.model.dto.seatmap.SeatRequest;
 import com.tickeasy.catalog.model.dto.seatmap.SeatMapResponse;
+import com.tickeasy.catalog.model.dto.seatmap.SeatRequest;
 import com.tickeasy.catalog.model.dto.seatmap.ZoneRequest;
 import com.tickeasy.catalog.model.entity.Seat;
 import com.tickeasy.catalog.model.entity.SeatMap;

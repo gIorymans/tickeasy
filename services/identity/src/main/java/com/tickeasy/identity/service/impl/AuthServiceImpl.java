@@ -49,7 +49,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     String role = UserRole.ROLE_USER.name();
-    String accessToken = tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
+    String accessToken =
+        tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
     String refreshToken = tokenProvider.generateRefreshToken(account.getId());
 
     // Store refresh token in Redis
@@ -81,7 +82,8 @@ public class AuthServiceImpl implements AuthService {
       }
 
       String role = UserRole.ROLE_USER.name();
-      String newAccessToken = tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
+      String newAccessToken =
+          tokenProvider.generateAccessToken(account.getId(), role, activeOrgId(account.getId()));
       String newRefreshToken = tokenProvider.generateRefreshToken(account.getId());
 
       redisService.setWithTTL(
