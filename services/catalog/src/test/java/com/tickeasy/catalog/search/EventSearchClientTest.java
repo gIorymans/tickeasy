@@ -106,6 +106,17 @@ class EventSearchClientTest {
     assertThat(query.getSortOptions().getLast().field().field()).isEqualTo("eventId");
   }
 
+  @Test
+  void citiesCollapseUpcomingEventsByCity() {
+    client.cities(100, NOW);
+    NativeQuery query = capturedQuery();
+    assertThat(query.getFieldCollapse().field()).isEqualTo("cityCode");
+    assertThat(query.getQuery().bool().filter().getFirst().range().date().gte())
+        .isEqualTo(NOW.toString());
+    assertThat(query.getSourceFilter().getIncludes())
+        .containsExactly("cityCode", "cityNameVi", "cityNameEn");
+  }
+
   private NativeQuery capturedQuery() {
     ArgumentCaptor<NativeQuery> captor = ArgumentCaptor.forClass(NativeQuery.class);
     verify(elasticsearch).search(captor.capture(), eq(EventSearchDocument.class));

@@ -11,6 +11,18 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+/** Error shape the services actually send (`ApiResponse` in tickeasy-common): `{ success, code, message }`. */
+function isServiceErrorBody(value: unknown): value is { code: string; message?: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "success" in value &&
+    value.success === false &&
+    "code" in value &&
+    typeof value.code === "string"
+  );
+}
+
 function isSuccessBody<TData, TMeta>(value: unknown): value is ApiResponse<TData, TMeta> {
   return typeof value === "object" && value !== null && "data" in value;
 }
@@ -58,6 +70,9 @@ export async function apiRequest<TData, TMeta = Record<string, never>>(
         response.status,
         body.error.details,
       );
+    }
+    if (isServiceErrorBody(body)) {
+      throw new ApiError(body.code, body.message ?? response.statusText, response.status);
     }
     throw new ApiError(API_ERROR_CODES.invalidResponse, response.statusText, response.status);
   }

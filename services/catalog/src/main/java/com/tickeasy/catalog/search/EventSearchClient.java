@@ -10,6 +10,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.NumberRangeQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
+import co.elastic.clients.elasticsearch.core.search.FieldCollapse;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
@@ -40,6 +41,7 @@ public class EventSearchClient {
       List.of("nameVi^3", "nameEn^3", "venueNameVi", "venueNameEn");
   private static final List<String> SUGGEST_FIELDS = List.of("nameVi", "nameEn");
   private static final String[] SUGGEST_SOURCE = {"eventId", "slug", "nameVi", "nameEn"};
+  private static final String[] CITY_SOURCE = {"cityCode", "cityNameVi", "cityNameEn"};
 
   private final ElasticsearchOperations elasticsearch;
 
@@ -142,6 +144,24 @@ public class EventSearchClient {
     queryBuilder.withSort(sortOptions);
     queryBuilder.withPageable(PageRequest.of(0, limit));
     queryBuilder.withSourceFilter(new FetchSourceFilter(true, SUGGEST_SOURCE, null));
+    NativeQuery query = queryBuilder.build();
+    return execute(query);
+  }
+
+  /** One document per city that has a published upcoming event, for the public city picker. */
+  public Result cities(int limit, Instant now) {
+    DateRangeQuery.Builder sessionRange = new DateRangeQuery.Builder();
+    sessionRange.field("sessionStartsAt");
+    sessionRange.gte(format(now));
+    DateRangeQuery dateRange = sessionRange.build();
+    BoolQuery.Builder bool = new BoolQuery.Builder();
+    bool.filter(f -> f.range(r -> r.date(dateRange)));
+    NativeQueryBuilder queryBuilder = new NativeQueryBuilder();
+    queryBuilder.withQuery(bool.build()._toQuery());
+    queryBuilder.withFieldCollapse(FieldCollapse.of(c -> c.field("cityCode")));
+    queryBuilder.withSort(List.of(SortOptions.of(s -> s.field(f -> f.field("cityCode")))));
+    queryBuilder.withPageable(PageRequest.of(0, limit));
+    queryBuilder.withSourceFilter(new FetchSourceFilter(true, CITY_SOURCE, null));
     NativeQuery query = queryBuilder.build();
     return execute(query);
   }

@@ -1,4 +1,4 @@
-import { API_PATHS, FEATURED_EVENTS_LIMIT, IS_MOCK_API, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
+import { API_PATHS, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
 import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
@@ -23,6 +23,10 @@ import type {
   EventSummary,
   EventSummaryDto,
   KeywordSuggestion,
+  PublicEventPageDto,
+  PublicEventSuggestionDto,
+  PublicEventSummaryDto,
+  PublicLocalizedTextDto,
 } from "@/types/catalog";
 import type { EventSearchCriteria, SearchFilters } from "@/types/search";
 
@@ -56,11 +60,57 @@ function toEventSummary(dto: EventSummaryDto, locale: AppLocale): EventSummary {
   };
 }
 
+/** True while the public event APIs are simulated, with no request to the gateway. */
+const IS_PUBLIC_EVENTS_MOCKED = isMockApiDomain("public-events");
+
+/** The current language, or the other one when the organizer left it empty. */
+export function toLocalizedText(text: PublicLocalizedTextDto | null | undefined, locale: AppLocale): string {
+  return text?.[locale] ?? text?.vi ?? text?.en ?? "";
+}
+
+/** Sold out is not reported: the catalog does not own ticket inventory. */
+function toPublicEventSummary(dto: PublicEventSummaryDto, locale: AppLocale): EventSummary {
+  return {
+    id: dto.id,
+    slug: dto.slug,
+    name: toLocalizedText(dto.name, locale),
+    categoryName: toLocalizedText(dto.category?.name, locale),
+    venueName: toLocalizedText(dto.venue.name, locale),
+    cityName: toLocalizedText(dto.venue.city.name, locale),
+    bannerUrl: dto.bannerUrl ?? "",
+    minPrice: dto.minPrice,
+    saleState: dto.salePaused ? "SALE_PAUSED" : "ON_SALE",
+    nextSessionStartsAt: dto.nextSessionStartsAt,
+    extraSessionCount: Math.max(dto.upcomingSessionCount - 1, 0),
+  };
+}
+
+/**
+ * Reads one page of `GET /api/v1/events`.
+ * @param page 1-based page number used by the screens; the API counts from zero
+ */
+async function fetchPublicEventPage(params: {
+  locale: AppLocale;
+  query: URLSearchParams;
+  page: number;
+  pageSize: number;
+  signal?: AbortSignal;
+}): Promise<EventSummaryPage> {
+  const { locale, query, page, pageSize, signal } = params;
+  query.set("page", String(page - 1));
+  query.set("size", String(pageSize));
+  const { data } = await apiRequest<PublicEventPageDto>(`${API_PATHS.events}?${query}`, { signal });
+  return {
+    items: data.content.map((dto) => toPublicEventSummary(dto, locale)),
+    meta: { total: data.totalElements, page, page_size: data.size, has_next: page < data.totalPages },
+  };
+}
+
 function toCity(dto: CityDto, locale: AppLocale): City {
   return { code: dto.code, name: dto.name[locale] };
 }
 
-function toCategory(dto: CategoryDto, locale: AppLocale): Category {
+function toCategory(dto: Pick<CategoryDto, "id" | "slug" | "name">, locale: AppLocale): Category {
   return { id: dto.id, slug: dto.slug, name: dto.name[locale] };
 }
 
@@ -69,21 +119,30 @@ function toCategory(dto: CategoryDto, locale: AppLocale): Category {
  * @throws ApiError when the request fails
  */
 export async function fetchCategories(locale: AppLocale): Promise<Category[]> {
-  const response = IS_MOCK_API
+  const response = isMockApiDomain("categories")
     ? await withMockLatency(mockGetCategories)
-    : await apiRequest<CategoryDto[]>(`${API_PATHS.categories}?active=true`);
+    : await apiRequest<Pick<CategoryDto, "id" | "slug" | "name">[]>(API_PATHS.categories);
   return response.data.map((dto) => toCategory(dto, locale));
 }
 
 /**
- * Cities that have published events, for the city picker.
+ * Every city an organizer can pick in the event creator. The gateway has no such list yet: its
+ * `cities` endpoint only answers cities that already have events (see {@link fetchEventCities}).
  * @throws ApiError when the request fails
  */
 export async function fetchCities(locale: AppLocale): Promise<City[]> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(mockGetCities)
-    : await apiRequest<CityDto[]>(API_PATHS.cities);
+  const response = await withMockLatency(mockGetCities);
   return response.data.map((dto) => toCity(dto, locale));
+}
+
+/**
+ * Cities that have published upcoming events, for the buyer city picker.
+ * @throws ApiError when the request fails
+ */
+export async function fetchEventCities(locale: AppLocale): Promise<City[]> {
+  if (IS_PUBLIC_EVENTS_MOCKED) return fetchCities(locale);
+  const response = await apiRequest<{ code: string; name: PublicLocalizedTextDto }[]>(API_PATHS.cities);
+  return response.data.map((dto) => ({ code: dto.code, name: toLocalizedText(dto.name, locale) }));
 }
 
 /**
@@ -92,11 +151,11 @@ export async function fetchCities(locale: AppLocale): Promise<City[]> {
  */
 export async function fetchFeaturedEvents(locale: AppLocale): Promise<EventSummary[]> {
   const pageSize = FEATURED_EVENTS_LIMIT;
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetFeaturedEvents(pageSize))
-    : await apiRequest<EventSummaryDto[], PaginationMeta>(
-        `${API_PATHS.events}?featured=true&page=1&page_size=${pageSize}`,
-      );
+  if (!IS_PUBLIC_EVENTS_MOCKED) {
+    const query = new URLSearchParams({ featured: "true" });
+    return (await fetchPublicEventPage({ locale, query, page: 1, pageSize })).items;
+  }
+  const response = await withMockLatency(() => mockGetFeaturedEvents(pageSize));
   return response.data.map((dto) => toEventSummary(dto, locale));
 }
 
@@ -113,17 +172,13 @@ export async function fetchUpcomingEvents(params: {
 }): Promise<EventSummaryPage> {
   const { locale, cityCode, page } = params;
   const pageSize = UPCOMING_EVENTS_PAGE_SIZE;
-  const query = new URLSearchParams({
-    upcoming: "true",
-    sort: "next_session_starts_at",
-    page: String(page),
-    page_size: String(pageSize),
-  });
-  if (cityCode) query.set("city", cityCode);
+  if (!IS_PUBLIC_EVENTS_MOCKED) {
+    const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt" });
+    if (cityCode) query.set("city", cityCode);
+    return fetchPublicEventPage({ locale, query, page, pageSize });
+  }
 
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetUpcomingEvents(cityCode, page, pageSize))
-    : await apiRequest<EventSummaryDto[], PaginationMeta>(`${API_PATHS.events}?${query}`);
+  const response = await withMockLatency(() => mockGetUpcomingEvents(cityCode, page, pageSize));
   return {
     items: response.data.map((dto) => toEventSummary(dto, locale)),
     meta: response.meta,
@@ -150,27 +205,23 @@ function toSearchCriteria(filters: SearchFilters, now: Date): EventSearchCriteri
   };
 }
 
-function toSearchParams(query: EventSearchCriteria, page: number, pageSize: number): URLSearchParams {
+function toSearchParams(query: EventSearchCriteria): URLSearchParams {
   const params = new URLSearchParams({
     upcoming: "true",
-    sort: query.sort,
-    page: String(page),
-    page_size: String(pageSize),
+    sort: query.sort === "min_price" ? "minPrice" : "nextSessionStartsAt",
   });
   if (query.keyword) params.set("q", query.keyword);
   if (query.cityCode) params.set("city", query.cityCode);
   if (query.categorySlug) params.set("category", query.categorySlug);
-  if (query.startsFrom) params.set("starts_from", query.startsFrom);
-  if (query.startsTo) params.set("starts_to", query.startsTo);
-  if (query.priceMin !== null) params.set("price_min", String(query.priceMin));
-  if (query.priceMax !== null) params.set("price_max", String(query.priceMax));
+  if (query.startsFrom) params.set("startsFrom", query.startsFrom);
+  if (query.startsTo) params.set("startsTo", query.startsTo);
+  if (query.priceMin !== null) params.set("priceMin", String(query.priceMin));
+  if (query.priceMax !== null) params.set("priceMax", String(query.priceMax));
   return params;
 }
 
 /**
  * Upcoming events matching the search filters (FR20), one page at a time.
- * Assumed gateway contract: the list endpoint of the home page plus filter parameters;
- * the search API is not yet described in the architecture docs.
  * @param params.filters filters read from the URL
  * @param params.page 1-based page number
  * @param params.signal cancels the request when a newer search replaces it
@@ -188,12 +239,11 @@ export async function fetchSearchEvents(params: {
   const pageSize = SEARCH_PAGE_SIZE;
   const query = toSearchCriteria(filters, now);
 
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockSearchEvents(query, page, pageSize), signal)
-    : await apiRequest<EventSummaryDto[], PaginationMeta>(
-        `${API_PATHS.events}?${toSearchParams(query, page, pageSize)}`,
-        { signal },
-      );
+  if (!IS_PUBLIC_EVENTS_MOCKED) {
+    return fetchPublicEventPage({ locale, query: toSearchParams(query), page, pageSize, signal });
+  }
+
+  const response = await withMockLatency(() => mockSearchEvents(query, page, pageSize), signal);
   return {
     items: response.data.map((dto) => toEventSummary(dto, locale)),
     meta: response.meta,
@@ -214,8 +264,10 @@ export async function fetchKeywordSuggestions(params: {
   const { locale, keyword, signal } = params;
   const query = new URLSearchParams({ q: keyword, limit: String(SUGGESTION_LIMIT) });
 
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetEventSuggestions(keyword, SUGGESTION_LIMIT), signal)
-    : await apiRequest<EventSuggestionDto[]>(`${API_PATHS.eventSuggestions}?${query}`, { signal });
-  return response.data.map((dto) => ({ id: dto.id, text: dto.name[locale] }));
+  if (!IS_PUBLIC_EVENTS_MOCKED) {
+    const response = await apiRequest<PublicEventSuggestionDto[]>(`${API_PATHS.eventSuggestions}?${query}`, { signal });
+    return response.data.map((dto) => ({ id: dto.id, text: toLocalizedText(dto.name, locale) }));
+  }
+  const response = await withMockLatency(() => mockGetEventSuggestions(keyword, SUGGESTION_LIMIT), signal);
+  return response.data.map((dto: EventSuggestionDto) => ({ id: dto.id, text: dto.name[locale] }));
 }

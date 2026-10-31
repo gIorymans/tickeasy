@@ -4,7 +4,7 @@ import type { EventDetail, EventSession, TicketClass } from "@/types/event-detai
 // computes them once per request and the client renders the same result after hydration.
 
 /** What the buyer sees for one session, most final state first. */
-export type SessionSaleState = "CANCELLED" | "SALE_PAUSED" | "SOLD_OUT" | "LOW_STOCK" | "AVAILABLE";
+export type SessionSaleState = "CANCELLED" | "SALE_PAUSED" | "SOLD_OUT" | "LOW_STOCK" | "AVAILABLE" | "UNKNOWN";
 
 export interface SessionOption {
   id: string;
@@ -55,7 +55,7 @@ export function listUpcomingSessions(event: EventDetail, now: number): SessionOp
         startsAt: session.startsAt,
         endsAt: session.endsAt,
         state,
-        isSelectable: state === "AVAILABLE" || state === "LOW_STOCK",
+        isSelectable: state === "AVAILABLE" || state === "LOW_STOCK" || state === "UNKNOWN",
       };
     });
 }

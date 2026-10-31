@@ -178,6 +178,24 @@
         }
       }
     },
+    "/api/v1/cities": {
+      "get": {
+        "operationId": "listPublicCities",
+        "summary": "List cities with upcoming events",
+        "description": "Cities that have a published event with an upcoming session, ordered by code. Served from Elasticsearch.",
+        "tags": ["Public Catalog"],
+        "responses": {
+          "200": {
+            "description": "OK; empty data when nothing is published",
+            "content": {"application/json": {"example": {"success": true, "status": 200, "code": "SUCCESS", "message": "Request successful", "data": [{"code": "HCM", "name": {"vi": "TP. Hồ Chí Minh", "en": "Ho Chi Minh City"}}], "timestamp": "2026-10-30T09:00:00Z"}}}
+          },
+          "503": {
+            "description": "CATALOG_EVENT_SEARCH_UNAVAILABLE when Elasticsearch fails",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Failure"}}}
+          }
+        }
+      }
+    },
     "/api/v1/events/suggestions": {
       "get": {
         "operationId": "suggestPublicEvents",

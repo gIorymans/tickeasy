@@ -14,6 +14,8 @@ public interface EventSessionRepository extends MongoRepository<EventSession, Ob
 
   List<EventSession> findByEventId(UUID eventId);
 
+  List<EventSession> findByEventIdIn(List<UUID> eventIds);
+
   /** Public read: sessions in schedule order, excluding soft-deleted drafts. */
   List<EventSession> findByEventIdAndDeletedAtIsNullOrderByStartsAtAscSessionNoAsc(UUID eventId);
 

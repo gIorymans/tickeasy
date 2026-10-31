@@ -294,7 +294,7 @@
       "put": {
         "operationId": "putOrganizationEventSalesPolicy",
         "summary": "Replace the sales policy",
-        "description": "All three fields are required. Allowed while the event is DRAFT, REJECTED, APPROVED or PUBLISHED; other states return CATALOG_EVENT_STATE_CONFLICT. Repeating the same body returns the same result.",
+        "description": "maxTicketsPerAccount, waitingRoomEnabled and recipientIdentityRequired are required. saleStartAt and saleEndAt are optional: omit both to keep the stored window, send both to replace it. Allowed while the event is DRAFT, REJECTED, APPROVED or PUBLISHED; other states return CATALOG_EVENT_STATE_CONFLICT. Repeating the same body returns the same result.",
         "requestBody": {
           "required": true,
           "content": {
@@ -412,7 +412,7 @@
       "put": {
         "operationId": "putOrganizationEventRefundPolicy",
         "summary": "Replace the refund policy of an unapproved event",
-        "description": "type and description are required. NON_REFUNDABLE forbids tiers. TIERED needs 1-20 tiers with unique minHoursBeforeSession >= 0 and refundRateBp between 0 and the platform ceiling; the rate must not increase as the session gets closer. Tiers are returned sorted from the farthest to the nearest session. version stays null until approval. Returns 503 CATALOG_FINANCE_CONFIG_UNAVAILABLE when the platform ceiling is not configured.",
+        "description": "type is required; description is optional. NON_REFUNDABLE forbids tiers. TIERED needs 1-20 tiers with unique minHoursBeforeSession >= 0 and refundRateBp between 0 and the platform ceiling; the rate must not increase as the session gets closer. Tiers are returned sorted from the farthest to the nearest session. version stays null until approval. Returns 503 CATALOG_FINANCE_CONFIG_UNAVAILABLE when the platform ceiling is not configured.",
         "requestBody": {
           "required": true,
           "content": {
@@ -760,6 +760,8 @@
           "recipientIdentityRequired"
         ],
         "properties": {
+          "saleStartAt": {"type": ["string", "null"], "format": "date-time"},
+          "saleEndAt": {"type": ["string", "null"], "format": "date-time"},
           "maxTicketsPerAccount": {
             "type": [
               "integer",

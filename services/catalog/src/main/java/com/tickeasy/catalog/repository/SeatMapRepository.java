@@ -16,5 +16,6 @@ public interface SeatMapRepository extends MongoRepository<SeatMap, ObjectId> {
 
   List<SeatMap> findByEventId(UUID eventId);
 
-  List<SeatMap> findByEventIdInOrderByCreatedAtDesc(List<UUID> eventIds);
+  /** Maps owned by the organization directly or through one of its events. */
+  List<SeatMap> findByOrgIdOrEventIdInOrderByCreatedAtDesc(UUID orgId, List<UUID> eventIds);
 }

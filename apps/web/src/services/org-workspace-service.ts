@@ -1,11 +1,12 @@
 import { API_PATHS, IS_MOCK_API } from "@/config/api";
+import { fetchOrgEventDetail, fetchOrgEventLedger, IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
 import { toOrgEventState } from "@/lib/organization/event-state";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetCurrentMembership, mockGetOrgEvent } from "@/mocks/org-workspace.mock";
 import { mockGetOrgEventList } from "@/mocks/org-event-list.mock";
-import type { OrgEventListItem, OrgEventListItemDto } from "@/types/organization";
+import type { OrgEventListItem } from "@/types/organization";
 import type { OrgEvent, OrgEventDto, OrgMembership, OrgMembershipDto } from "@/types/organization";
 
 function toMembership(dto: OrgMembershipDto): OrgMembership {
@@ -74,22 +75,17 @@ export async function fetchOrgEvent(
   locale: AppLocale,
   signal?: AbortSignal,
 ): Promise<OrgEvent> {
-  const response = IS_MOCK_API
+  const response = IS_ORG_EVENTS_MOCKED
     ? await withMockLatency(() => mockGetOrgEvent(eventId), signal)
-    : await apiRequest<OrgEventDto>(`${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}`, {
-        signal,
-        headers: { "Accept-Language": locale },
-      });
+    : { data: await fetchOrgEventDetail(eventId, signal) };
   return toOrgEvent(response.data, locale);
 }
 
 /** Loads the authorized event ledger; catalog and analytics are composed by the Gateway. */
 export async function fetchOrgEventList(locale: AppLocale, signal?: AbortSignal): Promise<OrgEventListItem[]> {
-  const response = IS_MOCK_API
+  const response = IS_ORG_EVENTS_MOCKED
     ? await withMockLatency(mockGetOrgEventList, signal)
-    : await apiRequest<OrgEventListItemDto[]>(API_PATHS.orgEvents, {
-        signal, headers: { "Accept-Language": locale },
-      });
+    : { data: await fetchOrgEventLedger(locale, signal) };
   return response.data.map((dto) => ({
     ...toOrgEvent(dto, locale),
     bannerUrl: dto.banner_url,

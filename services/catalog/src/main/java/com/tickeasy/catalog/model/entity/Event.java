@@ -118,6 +118,10 @@ public class Event {
   @Field("faqs")
   private List<Faq> faqs;
 
+  /** General admission zones of this event, added to or overriding those of its template. */
+  @Field("customZones")
+  private List<CustomZone> customZones;
+
   @Field("ticketClasses")
   private List<TicketClass> ticketClasses;
 
@@ -248,6 +252,26 @@ public class Event {
 
     @Field("answer")
     private Category.LocalizedString answer;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class CustomZone {
+
+    @Field("id")
+    private String id;
+
+    @Field("name")
+    private String name;
+
+    @Field("color")
+    private String color;
+
+    @Field("capacity")
+    private Integer capacity;
   }
 
   @Getter

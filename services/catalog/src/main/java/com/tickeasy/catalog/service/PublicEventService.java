@@ -32,6 +32,13 @@ public interface PublicEventService {
   List<PublicEventSuggestionResponse> suggest(PublicEventSuggestionRequest request);
 
   /**
+   * Lists the cities that have published upcoming events, ordered by city code.
+   *
+   * @throws com.tickeasy.catalog.exception.EventException if the search index is unavailable
+   */
+  List<PublicEventSummaryResponse.City> cities();
+
+  /**
    * Returns the public detail of an event, served from Redis after the first read.
    *
    * @param slug event slug

@@ -104,7 +104,7 @@ Content-Type: application/json
 
 {"type":"FULL_REFUND","description":{"vi":"Sai loại","en":"Wrong type"}}
 
-### 400 CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED: thiếu description
+### 200: description là tùy chọn; không gửi thì lưu null
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
@@ -132,7 +132,7 @@ Content-Type: application/json
 
 {"type":"TIERED","description":{"vi":"Sai kiểu","en":"Wrong shape"},"tiers":"72"}
 
-### 400 CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED: body rỗng
+### 400 CATALOG_REFUND_POLICY_TYPE_REQUIRED: body rỗng
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
 Authorization: Bearer {{organizerToken}}
 Content-Type: application/json

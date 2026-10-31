@@ -1,6 +1,7 @@
 ﻿# Chuyển language mode sang HTTP để dùng Send Request.
 # Cần eventId của tổ chức. PUT thay toàn bộ chính sách và ghi dữ liệu; phải gửi đủ cả ba trường.
 # maxTicketsPerAccount là null (dùng mặc định nền tảng) hoặc số nguyên từ 2 đến 4.
+# saleStartAt và saleEndAt là tùy chọn: bỏ cả hai thì giữ khung bán đang lưu; gửi thì phải đủ hai đầu và kết thúc sau khi mở (CATALOG_SALES_POLICY_SALE_WINDOW_INVALID).
 # publishedEventId là event đã duyệt/mở bán (cùng dữ liệu file 11, 18, 20): chính sách bán vé vẫn sửa được, không cần duyệt lại.
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
@@ -32,6 +33,20 @@ Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"maxTicketsPerAccount":4,"waitingRoomEnabled":true,"recipientIdentityRequired":false}
+
+### 200: lưu kèm khung bán của sự kiện
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"maxTicketsPerAccount":4,"waitingRoomEnabled":true,"recipientIdentityRequired":false,"saleStartAt":"2027-01-01T00:00:00Z","saleEndAt":"2027-11-30T00:00:00Z"}
+
+### 400 CATALOG_SALES_POLICY_SALE_WINDOW_INVALID: chỉ gửi một đầu
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"maxTicketsPerAccount":4,"waitingRoomEnabled":true,"recipientIdentityRequired":false,"saleStartAt":"2027-01-01T00:00:00Z"}
 
 ### 200: biên dưới của giới hạn tài khoản (2)
 PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sales-policy

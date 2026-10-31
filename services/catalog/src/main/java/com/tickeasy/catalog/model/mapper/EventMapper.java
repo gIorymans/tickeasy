@@ -9,6 +9,7 @@ import com.tickeasy.catalog.model.dto.event.EventVenueRequest;
 import com.tickeasy.catalog.model.dto.event.GeoPointRequest;
 import com.tickeasy.catalog.model.dto.event.PatchEventRequest;
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.catalog.model.entity.EventSession;
 import com.tickeasy.common.enums.EventStatus;
 import java.util.List;
 import java.util.UUID;
@@ -73,13 +74,23 @@ public class EventMapper {
   }
 
   /** Projects only fields visible to every active organization member. */
-  public EventSummaryResponse toSummary(Event event) {
+  public EventSummaryResponse toSummary(Event event, List<EventSession> sessions) {
+    EventResponse.Venue venue = toVenueResponse(event.getVenue());
     return new EventSummaryResponse(
         event.getId(),
         event.getSlug(),
         texts.toResponse(event.getName()),
         event.getBannerUrl(),
-        event.getStatus());
+        event.getStatus(),
+        event.isSalePaused(),
+        event.getCategoryId() == null ? null : event.getCategoryId().toHexString(),
+        venue == null ? null : new EventSummaryResponse.Venue(venue.name(), venue.city()),
+        sessions.stream()
+            .map(
+                session ->
+                    new EventSummaryResponse.Session(
+                        session.getId().toHexString(), session.getStartsAt(), session.getStatus()))
+            .toList());
   }
 
   /** Converts identifiers explicitly rather than serializing BSON objects. */
@@ -93,6 +104,15 @@ public class EventMapper {
         toVenueResponse(event.getVenue()),
         texts.toResponse(event.getDescription()),
         event.getBannerUrl(),
+        event.getSeatMapTemplateId() == null ? null : event.getSeatMapTemplateId().toHexString(),
+        event.getCustomZones() == null
+            ? List.of()
+            : event.getCustomZones().stream()
+                .map(
+                    zone ->
+                        new EventResponse.CustomZone(
+                            zone.getId(), zone.getName(), zone.getColor(), zone.getCapacity()))
+                .toList(),
         texts.toResponse(event.getRules()),
         event.getFaqs() == null
             ? List.of()
@@ -109,7 +129,10 @@ public class EventMapper {
         event.getCreatedBy(),
         event.getCreatedAt(),
         event.getUpdatedAt(),
-        event.getRevision());
+        event.getRevision(),
+        event.getStatus() == EventStatus.REJECTED && event.getApproval() != null
+            ? event.getApproval().getReviewNote()
+            : null);
   }
 
   private Event.Venue toVenue(EventVenueRequest request) {

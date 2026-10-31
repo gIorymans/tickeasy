@@ -185,6 +185,10 @@ public enum ErrorCode {
       "CATALOG_SALES_POLICY_MAX_TICKETS_INVALID",
       400,
       "Maximum tickets per account must be between 2 and 4"),
+  CATALOG_SALES_POLICY_SALE_WINDOW_INVALID(
+      "CATALOG_SALES_POLICY_SALE_WINDOW_INVALID",
+      400,
+      "Sale window needs both ends and must close after it opens"),
   CATALOG_SALES_POLICY_WAITING_ROOM_REQUIRED(
       "CATALOG_SALES_POLICY_WAITING_ROOM_REQUIRED", 400, "Waiting-room setting is required"),
   CATALOG_SALES_POLICY_RECIPIENT_IDENTITY_REQUIRED(
@@ -231,12 +235,14 @@ public enum ErrorCode {
       "CATALOG_SESSION_CHECKIN_CLOSES_AT_REQUIRED", 400, "Check-in closing time is required"),
   CATALOG_SESSION_PATCH_EMPTY(
       "CATALOG_SESSION_PATCH_EMPTY", 400, "Session patch must contain at least one field"),
+  CATALOG_SESSION_START_IN_PAST(
+      "CATALOG_SESSION_START_IN_PAST", 400, "Session start time must be in the future"),
   CATALOG_SESSION_END_BEFORE_START(
       "CATALOG_SESSION_END_BEFORE_START", 400, "Session end time must be after its start time"),
   CATALOG_SESSION_CHECKIN_WINDOW_INVALID(
       "CATALOG_SESSION_CHECKIN_WINDOW_INVALID",
       400,
-      "Check-in closing time must be after its opening time"),
+      "Check-in must open by the session start and close after it, at most 24 hours past the end"),
   CATALOG_SESSION_STATE_CONFLICT(
       "CATALOG_SESSION_STATE_CONFLICT", 409, "Session status does not allow this operation"),
   CATALOG_BANNER_REQUIRED("CATALOG_BANNER_REQUIRED", 400, "Banner file is required"),
@@ -287,6 +293,8 @@ public enum ErrorCode {
   CATALOG_ZONE_COLOR_REQUIRED("CATALOG_ZONE_COLOR_REQUIRED", 400, "Zone color is required"),
   CATALOG_ZONE_COLOR_INVALID(
       "CATALOG_ZONE_COLOR_INVALID", 400, "Zone color must be a six-digit hex color"),
+  CATALOG_ZONE_CAPACITY_INVALID(
+      "CATALOG_ZONE_CAPACITY_INVALID", 400, "Zone capacity must be a positive integer"),
   CATALOG_ZONE_TYPE_REQUIRED("CATALOG_ZONE_TYPE_REQUIRED", 400, "Zone type is required"),
   CATALOG_ZONE_TYPE_INVALID("CATALOG_ZONE_TYPE_INVALID", 400, "Zone type must be SEATED or GA"),
   CATALOG_SEATED_CAPACITY_NOT_ALLOWED(
@@ -308,6 +316,8 @@ public enum ErrorCode {
   CATALOG_SEAT_LABEL_TOO_LONG(
       "CATALOG_SEAT_LABEL_TOO_LONG", 400, "Seat label must not exceed 64 characters"),
   CATALOG_SEAT_LABEL_DUPLICATED("CATALOG_SEAT_LABEL_DUPLICATED", 400, "Seat labels must be unique"),
+  CATALOG_SEAT_POSITION_INVALID(
+      "CATALOG_SEAT_POSITION_INVALID", 400, "Seat canvas position must not be negative"),
   CATALOG_SEAT_POSITION_DUPLICATED(
       "CATALOG_SEAT_POSITION_DUPLICATED", 400, "Seat positions must be unique"),
   CATALOG_ORGANIZATION_REQUIRED(

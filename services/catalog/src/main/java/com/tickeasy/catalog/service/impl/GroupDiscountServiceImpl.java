@@ -63,7 +63,7 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
     return mapper.toResponse(ticket.getId().toHexString(), discount);
   }
 
-  /** Updates supplied fields; the owning ticket type cannot change. */
+  /** Updates supplied fields; a new ticket type must not already have a group discount. */
   @Override
   public GroupDiscountResponse patch(
       UUID organizationId,
@@ -78,9 +78,24 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
     Event.TicketClass ticket = owner(classes, id);
     Event.GroupDiscount discount = discount(ticket, id);
     apply(discount, request);
-    validateFits(ticket, discount);
+    Event.TicketClass target =
+        request.getSuppliedFields().contains("ticketTypeId")
+            ? ticket(classes, request.getTicketTypeId())
+            : ticket;
+    validateFits(target, discount);
+    if (target != ticket) {
+      if (!discounts(target).isEmpty()) {
+        throw new EventException(ErrorCode.CATALOG_GROUP_DISCOUNT_CONFLICT);
+      }
+      List<Event.GroupDiscount> remaining = discounts(ticket);
+      remaining.remove(discount);
+      ticket.setGroupDiscounts(remaining);
+      List<Event.GroupDiscount> moved = discounts(target);
+      moved.add(discount);
+      target.setGroupDiscounts(moved);
+    }
     writer.updateTicketClasses(event, classes);
-    return mapper.toResponse(ticket.getId().toHexString(), discount);
+    return mapper.toResponse(target.getId().toHexString(), discount);
   }
 
   /** Removes a group discount from its ticket type. */

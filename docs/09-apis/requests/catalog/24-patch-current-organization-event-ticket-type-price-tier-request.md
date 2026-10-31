@@ -59,3 +59,10 @@ Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"price":190000}
+
+### 200: đổi loại TIME/QUANTITY; điều kiện của loại cũ bị xóa, phải gửi đủ điều kiện của loại mới
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"type":"QUANTITY","quantity":10}

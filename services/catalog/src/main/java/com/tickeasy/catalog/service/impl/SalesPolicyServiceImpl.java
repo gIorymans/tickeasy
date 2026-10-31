@@ -8,6 +8,7 @@ import com.tickeasy.catalog.service.SalesPolicyService;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.catalog.service.support.EventEditPolicy;
 import com.tickeasy.catalog.service.support.GuardedEventWriter;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,8 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
   /** Returns the stored policy for any role that can read the event. */
   @Override
   public SalesPolicyResponse get(UUID organizationId, UUID actorId, UUID eventId) {
-    return mapper.toResponse(loader.load(organizationId, actorId, eventId, false).getSalesPolicy());
+    Event event = loader.load(organizationId, actorId, eventId, false);
+    return mapper.toResponse(event.getSalesPolicy(), event.getSaleStartAt(), event.getSaleEndAt());
   }
 
   /** Replaces the policy; all three fields are required and the limit may be null. */
@@ -38,7 +40,11 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
             request.maxTicketsPerAccount(),
             request.waitingRoomEnabled(),
             request.recipientIdentityRequired());
-    writer.updateSalesPolicy(event, policy);
-    return mapper.toResponse(policy);
+    // Clients that do not manage the sale window omit it; the stored window then stays as it is.
+    boolean keepWindow = request.saleStartAt() == null;
+    Instant saleStartAt = keepWindow ? event.getSaleStartAt() : request.saleStartAt();
+    Instant saleEndAt = keepWindow ? event.getSaleEndAt() : request.saleEndAt();
+    writer.updateSalesPolicy(event, policy, saleStartAt, saleEndAt);
+    return mapper.toResponse(policy, saleStartAt, saleEndAt);
   }
 }
