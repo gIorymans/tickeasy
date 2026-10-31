@@ -1218,13 +1218,11 @@
   },
   "WaitingRoom": {
     "eyebrow": "Phòng chờ ảo",
-    "sessionLabel": "Suất diễn",
     "joining": "Đang vào hàng chờ",
     "joiningRetry": "Chưa kết nối được với hàng chờ. Đang thử lại...",
-    "positionHeading": "Vị trí của bạn trong hàng chờ",
     "peopleAhead": "{count, plural, other {người trước bạn}}",
-    "nextInLine": "Bạn là người tiếp theo",
-    "progressLabel": "Tiến độ hàng chờ",
+    "nextInLine": "Bạn là người tiếp theo!",
+    "progressLabel": "Tiến trình xếp hàng",
     "progressValue": "Đã qua {percent} hàng chờ",
     "etaLabel": "Thời gian chờ ước tính",
     "eta": {
@@ -1234,8 +1232,7 @@
       "hours": "Khoảng {hours} giờ {minutes} phút",
       "hoursOnly": "Khoảng {hours} giờ"
     },
-    "keepOpen": "Giữ trang này mở. Tải lại trang có thể làm bạn mất lượt.",
-    "autoRefresh": "Vị trí và thời gian chờ tự cập nhật mỗi {seconds} giây.",
+    "keepOpen": "Vui lòng không đóng trình duyệt hoặc tải lại trang để tránh mất vị trí.",
     "announcePosition": "{count, plural, other {# người trước bạn}}. Thời gian chờ ước tính: {eta}.",
     "announceNextInLine": "Bạn là người tiếp theo. Thời gian chờ ước tính: {eta}.",
     "reconnecting": {
@@ -1280,7 +1277,20 @@
       "title": "Không tìm thấy suất diễn",
       "body": "Suất diễn này không tồn tại hoặc đã bị gỡ. Tìm sự kiện khác trên trang chủ."
     },
-    "backHome": "Về trang chủ"
+    "backHome": "Về trang chủ",
+    "statusWaiting": "Đang trong hàng chờ",
+    "almostThere": "Bạn chuẩn bị đến lượt!",
+    "positionLabel": "Vị trí của bạn",
+    "etaClock": "~ {clock}",
+    "etaClockUnit": "phút : giây",
+    "etaClockUnitHours": "giờ : phút : giây",
+    "saleOpensAt": "Mở bán: {time} - {date}",
+    "entryIdLabel": "Mã lượt chờ:",
+    "connection": {
+      "stable": "Kết nối ổn định",
+      "reconnecting": "Đang kết nối lại",
+      "restored": "Đã kết nối lại"
+    }
   },
   "Booking": {
     "steps": {

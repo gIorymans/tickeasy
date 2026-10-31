@@ -1,6 +1,7 @@
 import { API_PATHS, IS_MOCK_API } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
+import { forgetQueuePass, readQueuePassId } from "@/lib/waiting-room/entry-storage";
 import {
   mockCreateReservation,
   mockGetReservation,
@@ -108,6 +109,15 @@ function toReservation(dto: ReservationDto, meta: ServerTimeMeta): Reservation {
 }
 
 /**
+ * Header with the waiting room queue pass of a session (ticket-reservation-flow.md 2.1), sent on
+ * every booking step 1 call; empty when the buyer did not go through the waiting room.
+ */
+function queuePassHeaders(sessionId: string): Record<string, string> {
+  const passId = readQueuePassId(sessionId);
+  return passId ? { "X-Queue-Pass": passId } : {};
+}
+
+/**
  * Everything booking step 1 needs for one session. Assumed gateway contract:
  * `GET /api/v1/event-sessions/{sessionId}/booking-context`.
  * @throws ApiError `CATALOG_SESSION_NOT_FOUND` (404), `GATEWAY_ADMISSION_REQUIRED` (403) when the
@@ -121,7 +131,10 @@ export async function fetchSessionBooking(params: {
   const { sessionId, locale, signal } = params;
   const response = IS_MOCK_API
     ? await withMockLatency(() => mockGetSessionBooking(sessionId), signal)
-    : await apiRequest<SessionBookingDto, ServerTimeMeta>(`${sessionPath(sessionId)}/booking-context`, { signal });
+    : await apiRequest<SessionBookingDto, ServerTimeMeta>(`${sessionPath(sessionId)}/booking-context`, {
+        headers: queuePassHeaders(sessionId),
+        signal,
+      });
   return toSessionBooking(response.data, response.meta, locale);
 }
 
@@ -155,9 +168,11 @@ export async function createReservation(request: CreateReservationRequestDto): P
     ? await withMockLatency(() => mockCreateReservation(request))
     : await apiRequest<ReservationDto, ServerTimeMeta>(API_PATHS.reservations, {
         method: "POST",
-        headers: JSON_HEADERS,
+        headers: { ...JSON_HEADERS, ...queuePassHeaders(request.session_id) },
         body: JSON.stringify(request),
       });
+  // The gateway consumes the pass with the first successful hold.
+  forgetQueuePass(request.session_id);
   return toReservation(response.data, response.meta);
 }
 

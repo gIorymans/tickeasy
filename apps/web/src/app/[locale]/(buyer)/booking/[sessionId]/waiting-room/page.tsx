@@ -17,7 +17,7 @@ export default async function WaitingRoomPage() {
     <Suspense
       fallback={
         <Container className="py-2xl md:py-3xl">
-          <div className="mx-auto w-full max-w-reading-max">
+          <div className="mx-auto w-full max-w-[36rem] rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
             <WaitingRoomSkeleton />
           </div>
         </Container>

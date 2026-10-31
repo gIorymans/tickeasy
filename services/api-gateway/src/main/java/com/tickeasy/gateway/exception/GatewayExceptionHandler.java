@@ -15,8 +15,11 @@ import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.support.WebExchangeBindException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 
 @Slf4j
@@ -50,6 +53,19 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
       status = HttpStatus.NOT_FOUND;
       errorCode = notFoundEx.getErrorCode();
       message = notFoundEx.getMessage();
+    } else if (ex instanceof WebExchangeBindException bindEx) {
+      // Constraint messages carry the ErrorCode name, as in the servlet services.
+      FieldError fieldError = bindEx.getFieldError();
+      errorCode = resolveErrorCode(fieldError == null ? null : fieldError.getDefaultMessage());
+      status = HttpStatus.valueOf(errorCode.getStatus());
+      message =
+          errorCode == ErrorCode.VALIDATION_ERROR && fieldError != null
+              ? "Invalid value for field " + fieldError.getField()
+              : errorCode.getMessage();
+    } else if (ex instanceof ServerWebInputException) {
+      errorCode = ErrorCode.MALFORMED_REQUEST;
+      status = HttpStatus.valueOf(errorCode.getStatus());
+      message = errorCode.getMessage();
     } else if (ex instanceof ResponseStatusException responseStatusEx) {
       status = HttpStatus.valueOf(responseStatusEx.getStatusCode().value());
       if (status == HttpStatus.NOT_FOUND) {
@@ -76,6 +92,17 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
     } catch (JsonProcessingException e) {
       log.error("Error serializing response: ", e);
       return Mono.error(e);
+    }
+  }
+
+  private static ErrorCode resolveErrorCode(String name) {
+    if (name == null) {
+      return ErrorCode.VALIDATION_ERROR;
+    }
+    try {
+      return ErrorCode.valueOf(name);
+    } catch (IllegalArgumentException e) {
+      return ErrorCode.VALIDATION_ERROR;
     }
   }
 }
