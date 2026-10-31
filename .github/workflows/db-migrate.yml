@@ -150,6 +150,16 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
+      - name: Verify PostgreSQL host reachability
+        run: |
+          set -euo pipefail
+          echo "Checking connectivity to $POSTGRES_HOST:$POSTGRES_PORT..."
+          if ! nc -z -w 5 "$POSTGRES_HOST" "$POSTGRES_PORT"; then
+            echo "::error::Cannot reach PostgreSQL at $POSTGRES_HOST:$POSTGRES_PORT. Ensure dev server is running and Tailscale is connected." >&2
+            exit 1
+          fi
+          echo "PostgreSQL port is reachable."
+
       - name: Run Flyway migrations
         run: |
           set -euo pipefail
@@ -166,7 +176,7 @@ jobs:
               --env "FLYWAY_USER=$POSTGRES_USER" \
               --env "FLYWAY_PASSWORD=$POSTGRES_PASSWORD" \
               "$FLYWAY_IMAGE" \
-              -connectRetries=10 \
+              -connectRetries=3 \
               -locations=filesystem:/flyway/sql \
               "$command"
           }
