@@ -2,5 +2,7 @@ package com.tickeasy.identity.model.enums;
 
 public enum AccountStatus {
   ACTIVE,
-  INACTIVE
+  INACTIVE,
+  LOCKED,
+  DELETED
 }
