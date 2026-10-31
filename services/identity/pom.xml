@@ -48,6 +48,24 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-storage</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-outbox</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-grpc</artifactId>
+        </dependency>
+
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
 
         <!-- Security & JWT -->
         <dependency>

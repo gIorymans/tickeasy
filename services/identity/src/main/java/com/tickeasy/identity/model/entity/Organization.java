@@ -9,14 +9,22 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+/**
+ * An organization. The same row stores the organizer application from the first DRAFT until it is
+ * APPROVED, so most profile columns are nullable until the application is submitted.
+ */
 @Entity
 @Table(name = "organizations")
 @Getter
@@ -29,20 +37,20 @@ public class Organization extends BaseEntity {
   @Column(name = "owner_account_id", nullable = false)
   private UUID ownerAccountId;
 
-  @Column(name = "display_name", nullable = false)
+  @Column(name = "display_name")
   private String displayName;
 
   @Column(name = "logo_key")
   private String logoKey;
 
-  @Column(name = "description")
+  @Column(name = "description", columnDefinition = "text")
   private String description;
 
-  @Column(name = "org_type", nullable = false)
+  @Column(name = "org_type")
   @Enumerated(EnumType.STRING)
   private OrganizationType orgType;
 
-  @Column(name = "legal_name", nullable = false)
+  @Column(name = "legal_name")
   private String legalName;
 
   @Column(name = "tax_code")
@@ -51,6 +59,13 @@ public class Organization extends BaseEntity {
   @Column(name = "address")
   private String address;
 
+  @Column(name = "city_code")
+  private String cityCode;
+
+  @Column(name = "legal_representative_name")
+  private String legalRepresentativeName;
+
+  /** AES-256-GCM encrypted national id number. */
   @Column(name = "id_card_number_enc")
   private String idCardNumberEnc;
 
@@ -63,9 +78,13 @@ public class Organization extends BaseEntity {
   @Column(name = "business_license_key")
   private String businessLicenseKey;
 
+  @Column(name = "bank_code")
+  private String bankCode;
+
   @Column(name = "bank_name")
   private String bankName;
 
+  /** AES-256-GCM encrypted bank account number. */
   @Column(name = "bank_account_no_enc")
   private String bankAccountNoEnc;
 
@@ -91,13 +110,36 @@ public class Organization extends BaseEntity {
   @Column(name = "contact_phone")
   private String contactPhone;
 
+  @Column(name = "contract_version")
+  private String contractVersion;
+
+  @Column(name = "contract_accepted_at")
+  private Instant contractAcceptedAt;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "verification_status", nullable = false)
   @Builder.Default
-  private VerificationStatus verificationStatus = VerificationStatus.PENDING;
+  private VerificationStatus verificationStatus = VerificationStatus.DRAFT;
 
-  @Column(name = "verification_note")
+  @Column(name = "verification_note", columnDefinition = "text")
   private String verificationNote;
+
+  /** Field names the owner may edit while the application is in NEED_INFO. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "supplement_fields", columnDefinition = "jsonb")
+  private List<String> supplementFields;
+
+  @Column(name = "supplement_deadline_at")
+  private Instant supplementDeadlineAt;
+
+  @Column(name = "submitted_at")
+  private Instant submittedAt;
+
+  @Column(name = "claimed_by")
+  private UUID claimedBy;
+
+  @Column(name = "claimed_at")
+  private Instant claimedAt;
 
   @Column(name = "verified_by")
   private UUID verifiedBy;
@@ -108,5 +150,9 @@ public class Organization extends BaseEntity {
   @Enumerated(EnumType.STRING)
   @Column(name = "status", nullable = false)
   @Builder.Default
-  private OrganizationStatus status = OrganizationStatus.ACTIVE;
+  private OrganizationStatus status = OrganizationStatus.INACTIVE;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 }
