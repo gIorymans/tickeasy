@@ -95,6 +95,7 @@ spring:
                   /api/v1/organizations/current/legal-profile/**,
                   /api/v1/organizations/current/documents/**,
                   /api/v1/organizations/current/change-requests/**,
+                  /api/v1/organizations/current/representative-transfers,
                   /api/v1/organizations/current/representative-transfers/**,
                   /api/v1/organizations/current/closure-eligibility/**,
                   /api/v1/organizations/current/closure-requests/**,

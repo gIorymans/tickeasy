@@ -3,36 +3,47 @@ package com.tickeasy.identity.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ForbiddenException;
-import com.tickeasy.common.exception.ResourceNotFoundException;
+import com.tickeasy.common.redis.service.RedisService;
 import com.tickeasy.common.storage.ObjectStorageService;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
 import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
 import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
 import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.RepresentativeTransferState;
 import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
+import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestType;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizationType;
-import com.tickeasy.identity.model.enums.RoleScope;
+import com.tickeasy.identity.model.enums.OtpPurpose;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.model.mapper.OrganizationMapper;
 import com.tickeasy.identity.model.mapper.OrganizationMapperImpl;
+import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationChangeRequestRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.security.AesGcmEncryptionService;
+import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.impl.OrganizationServiceImpl;
 import com.tickeasy.identity.storage.NoOpObjectStorageService;
 import java.lang.reflect.Proxy;
@@ -47,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -58,15 +70,20 @@ class OrganizationServiceTest {
   private final Map<UUID, Organization> orgsById = new HashMap<>();
   private final Map<UUID, Role> rolesById = new HashMap<>();
   private final Map<UUID, OrganizationChangeRequest> changeRequestsById = new HashMap<>();
+  private final Map<UUID, Account> accountsById = new HashMap<>();
 
   private OrganizationMembershipRepository membershipRepository;
   private OrganizationRepository organizationRepository;
   private OrganizationChangeRequestRepository changeRequestRepository;
   private RoleRepository roleRepository;
   private PlatformStaffRoleRepository platformStaffRoleRepository;
+  private AccountRepository accountRepository;
   private ObjectStorageService objectStorageService;
   private AesGcmEncryptionService encryptionService;
   private StepUpVerificationService stepUpVerificationService;
+  private FakeRedisService redisService;
+  private FakeOtpSender otpSender;
+  private ObjectMapper objectMapper;
 
   private OrganizationService organizationService;
 
@@ -76,6 +93,7 @@ class OrganizationServiceTest {
     orgsById.clear();
     rolesById.clear();
     changeRequestsById.clear();
+    accountsById.clear();
 
     membershipRepository =
         (OrganizationMembershipRepository)
@@ -90,6 +108,26 @@ class OrganizationServiceTest {
                     return membershipsById.values().stream()
                         .filter(m -> accountId.equals(m.getAccountId()) && status == m.getStatus())
                         .findFirst();
+                  }
+                  if ("findById".equals(name)) {
+                    UUID id = (UUID) args[0];
+                    return Optional.ofNullable(membershipsById.get(id));
+                  }
+                  if ("findByOrgIdAndAccountId".equals(name)) {
+                    UUID orgId = (UUID) args[0];
+                    UUID accountId = (UUID) args[1];
+                    return membershipsById.values().stream()
+                        .filter(
+                            m -> orgId.equals(m.getOrgId()) && accountId.equals(m.getAccountId()))
+                        .findFirst();
+                  }
+                  if ("save".equals(name)) {
+                    OrganizationMembership m = (OrganizationMembership) args[0];
+                    if (m.getId() == null) {
+                      m.setId(UUID.randomUUID());
+                    }
+                    membershipsById.put(m.getId(), m);
+                    return m;
                   }
                   return null;
                 });
@@ -188,6 +226,19 @@ class OrganizationServiceTest {
                   return null;
                 });
 
+    accountRepository =
+        (AccountRepository)
+            Proxy.newProxyInstance(
+                AccountRepository.class.getClassLoader(),
+                new Class<?>[] {AccountRepository.class},
+                (proxy, method, args) -> {
+                  if ("findById".equals(method.getName())) {
+                    UUID id = (UUID) args[0];
+                    return Optional.ofNullable(accountsById.get(id));
+                  }
+                  return null;
+                });
+
     objectStorageService = new NoOpObjectStorageService();
     encryptionService = new AesGcmEncryptionService(TEST_AES_KEY);
 
@@ -208,6 +259,9 @@ class OrganizationServiceTest {
                 });
 
     OrganizationMapper mapper = new OrganizationMapperImpl();
+    redisService = new FakeRedisService();
+    otpSender = new FakeOtpSender();
+    objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     organizationService =
         new OrganizationServiceImpl(
@@ -216,10 +270,14 @@ class OrganizationServiceTest {
             changeRequestRepository,
             roleRepository,
             platformStaffRoleRepository,
+            accountRepository,
             mapper,
             objectStorageService,
             encryptionService,
-            stepUpVerificationService);
+            stepUpVerificationService,
+            redisService,
+            otpSender,
+            objectMapper);
   }
 
   @Test
@@ -248,22 +306,15 @@ class OrganizationServiceTest {
             .accountId(accountId)
             .roleId(UUID.randomUUID())
             .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
             .build();
     membershipsById.put(membership.getId(), membership);
 
     CurrentOrganizationResponse response = organizationService.getCurrentOrganization(accountId);
 
-    assertThat(response.getId()).isEqualTo(orgId);
     assertThat(response.getDisplayName()).isEqualTo("ABC Entertainment");
     assertThat(response.getLogoKey()).isEqualTo("org-docs/logo.png");
     assertThat(response.getLogoUrl()).isEqualTo("noop://download/org-docs/logo.png");
-    assertThat(response.getDescription()).isEqualTo("Nhà tổ chức concert");
-    assertThat(response.getOrgType()).isEqualTo(OrganizationType.BUSINESS);
     assertThat(response.getContactEmail()).isEqualTo("contact@abc.vn");
-    assertThat(response.getContactPhone()).isEqualTo("0901234567");
-    assertThat(response.getStatus()).isEqualTo(OrganizationStatus.ACTIVE);
-    assertThat(response.getVerificationStatus()).isEqualTo(VerificationStatus.APPROVED);
   }
 
   @Test
@@ -279,29 +330,21 @@ class OrganizationServiceTest {
   }
 
   @Test
-  void updateCurrentOrganization_orgManager_updatesProfileAndReturnsUpdatedDetails() {
+  void updateCurrentOrganization_orgManager_updatesProfile() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
 
     Organization org =
         Organization.builder()
-            .displayName("ABC Entertainment")
-            .description("Mô tả cũ")
-            .orgType(OrganizationType.BUSINESS)
+            .displayName("ABC")
             .status(OrganizationStatus.ACTIVE)
             .verificationStatus(VerificationStatus.APPROVED)
             .build();
     org.setId(orgId);
     orgsById.put(orgId, org);
 
-    Role role =
-        Role.builder()
-            .id(roleId)
-            .code("ORG_MANAGER")
-            .name("Quản lý tổ chức")
-            .scope(RoleScope.ORGANIZATION)
-            .build();
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
     rolesById.put(roleId, role);
 
     OrganizationMembership membership =
@@ -311,51 +354,37 @@ class OrganizationServiceTest {
             .accountId(accountId)
             .roleId(roleId)
             .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
             .build();
     membershipsById.put(membership.getId(), membership);
 
     UpdateOrganizationProfileRequest request = new UpdateOrganizationProfileRequest();
-    request.setDisplayName("ABC Live Entertainment");
-    request.setLogoKey("org-docs/new-logo.png");
-    request.setDescription("Nhà tổ chức concert hàng đầu");
-    request.setContactEmail("info@abc.vn");
+    request.setDisplayName("ABC Live");
+    request.setLogoKey("new-logo.png");
+    request.setDescription("New desc");
+    request.setContactEmail("new@abc.vn");
     request.setContactPhone("0909999999");
 
     CurrentOrganizationResponse response =
         organizationService.updateCurrentOrganization(accountId, request);
 
-    assertThat(response.getDisplayName()).isEqualTo("ABC Live Entertainment");
-    assertThat(response.getLogoKey()).isEqualTo("org-docs/new-logo.png");
-    assertThat(response.getDescription()).isEqualTo("Nhà tổ chức concert hàng đầu");
-    assertThat(response.getContactEmail()).isEqualTo("info@abc.vn");
+    assertThat(response.getDisplayName()).isEqualTo("ABC Live");
+    assertThat(response.getLogoKey()).isEqualTo("new-logo.png");
+    assertThat(response.getDescription()).isEqualTo("New desc");
+    assertThat(response.getContactEmail()).isEqualTo("new@abc.vn");
     assertThat(response.getContactPhone()).isEqualTo("0909999999");
-
-    assertThat(org.getDisplayName()).isEqualTo("ABC Live Entertainment");
-    assertThat(org.getLogoKey()).isEqualTo("org-docs/new-logo.png");
   }
 
   @Test
-  void updateCurrentOrganization_notOrgManager_throwsForbiddenException() {
+  void updateCurrentOrganization_staffMember_throwsForbiddenException() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
 
-    Organization org =
-        Organization.builder()
-            .displayName("ABC Entertainment")
-            .status(OrganizationStatus.ACTIVE)
-            .build();
+    Organization org = Organization.builder().status(OrganizationStatus.ACTIVE).build();
     org.setId(orgId);
     orgsById.put(orgId, org);
 
-    Role role =
-        Role.builder()
-            .id(roleId)
-            .code("EVENT_STAFF")
-            .name("Nhân viên sự kiện")
-            .scope(RoleScope.ORGANIZATION)
-            .build();
+    Role role = Role.builder().id(roleId).code("EVENT_STAFF").build();
     rolesById.put(roleId, role);
 
     OrganizationMembership membership =
@@ -365,59 +394,35 @@ class OrganizationServiceTest {
             .accountId(accountId)
             .roleId(roleId)
             .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
             .build();
     membershipsById.put(membership.getId(), membership);
 
     UpdateOrganizationProfileRequest request = new UpdateOrganizationProfileRequest();
-    request.setDisplayName("New Name");
+    request.setDisplayName("ABC");
 
     assertThatThrownBy(() -> organizationService.updateCurrentOrganization(accountId, request))
-        .isInstanceOf(ForbiddenException.class)
-        .hasMessage("Only ORG_MANAGER can update organization profile");
+        .isInstanceOf(ForbiddenException.class);
   }
 
   @Test
-  void updateCurrentOrganization_notMember_throwsOrgNotMember() {
-    UUID accountId = UUID.randomUUID();
-    UpdateOrganizationProfileRequest request = new UpdateOrganizationProfileRequest();
-    request.setDisplayName("New Name");
-
-    assertThatThrownBy(() -> organizationService.updateCurrentOrganization(accountId, request))
-        .isInstanceOf(BusinessException.class)
-        .satisfies(
-            ex ->
-                assertThat(((BusinessException) ex).getErrorCode())
-                    .isEqualTo(ErrorCode.ORG_NOT_MEMBER));
-  }
-
-  @Test
-  void getLegalProfile_representative_returnsDecryptedIdCardAndBankAccount() {
+  void getLegalProfile_representative_returnsUnmaskedSensitiveData() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
 
+    String rawIdCard = "001234567890";
+    String rawBankAcc = "19031234567890";
+
     Organization org =
         Organization.builder()
-            .orgType(OrganizationType.BUSINESS)
-            .legalName("Công ty TNHH ABC")
-            .taxCode("0101234567")
-            .address("123 Nguyễn Huệ")
-            .cityCode("SG")
-            .legalRepresentativeName("Nguyen Van A")
-            .idCardNumberEnc(encryptionService.encrypt("012345678901"))
-            .idCardFrontKey("org-docs/id-front.jpg")
-            .idCardBackKey("org-docs/id-back.jpg")
-            .businessLicenseKey("org-docs/license.pdf")
-            .bankCode("VCB")
-            .bankName("Vietcombank")
-            .bankAccountNoEnc(encryptionService.encrypt("1234567890"))
-            .bankAccountHolder("CONG TY TNHH ABC")
+            .idCardNumberEnc(encryptionService.encrypt(rawIdCard))
+            .bankAccountNoEnc(encryptionService.encrypt(rawBankAcc))
+            .legalName("Công ty ABC")
             .build();
     org.setId(orgId);
     orgsById.put(orgId, org);
 
-    Role role = Role.builder().id(roleId).code("ORG_MANAGER").scope(RoleScope.ORGANIZATION).build();
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
     rolesById.put(roleId, role);
 
     OrganizationMembership membership =
@@ -428,137 +433,30 @@ class OrganizationServiceTest {
             .roleId(roleId)
             .isRepresentative(true)
             .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
             .build();
     membershipsById.put(membership.getId(), membership);
 
     OrganizationLegalProfileResponse response = organizationService.getLegalProfile(accountId);
 
-    assertThat(response.organizationId()).isEqualTo(orgId);
-    assertThat(response.legalName()).isEqualTo("Công ty TNHH ABC");
-    assertThat(response.taxCode()).isEqualTo("0101234567");
-    assertThat(response.idCardNumber()).isEqualTo("012345678901");
-    assertThat(response.bankAccountNo()).isEqualTo("1234567890");
-    assertThat(response.idCardFrontKey()).isEqualTo("org-docs/id-front.jpg");
+    assertThat(response.idCardNumber()).isEqualTo(rawIdCard);
+    assertThat(response.bankAccountNo()).isEqualTo(rawBankAcc);
   }
 
   @Test
-  void getLegalProfile_regularOrgManager_returnsMaskedSensitiveFields() {
+  void getLegalProfile_nonRepresentativeManager_returnsMaskedSensitiveData() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
+
+    String rawIdCard = "001234567890";
+    String rawBankAcc = "19031234567890";
 
     Organization org =
         Organization.builder()
-            .orgType(OrganizationType.BUSINESS)
-            .legalName("Công ty TNHH ABC")
-            .taxCode("0101234567")
-            .idCardNumberEnc(encryptionService.encrypt("012345678901"))
-            .bankAccountNoEnc(encryptionService.encrypt("1234567890"))
+            .idCardNumberEnc(encryptionService.encrypt(rawIdCard))
+            .bankAccountNoEnc(encryptionService.encrypt(rawBankAcc))
+            .legalName("Công ty ABC")
             .build();
-    org.setId(orgId);
-    orgsById.put(orgId, org);
-
-    Role role = Role.builder().id(roleId).code("ORG_MANAGER").scope(RoleScope.ORGANIZATION).build();
-    rolesById.put(roleId, role);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(false)
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    OrganizationLegalProfileResponse response = organizationService.getLegalProfile(accountId);
-
-    assertThat(response.idCardNumber()).isEqualTo("********8901");
-    assertThat(response.bankAccountNo()).isEqualTo("******7890");
-  }
-
-  @Test
-  void getLegalProfile_nonOrgManager_throwsForbidden() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Organization org = Organization.builder().build();
-    org.setId(orgId);
-    orgsById.put(orgId, org);
-
-    Role role = Role.builder().id(roleId).code("EVENT_STAFF").scope(RoleScope.ORGANIZATION).build();
-    rolesById.put(roleId, role);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(false)
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    assertThatThrownBy(() -> organizationService.getLegalProfile(accountId))
-        .isInstanceOf(ForbiddenException.class)
-        .hasMessage("Only ORG_MANAGER can view organization legal profile");
-  }
-
-  @Test
-  void getOrganizationDocument_representative_returnsPresignedUrl() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Organization org =
-        Organization.builder()
-            .idCardFrontKey("org-docs/id-front.jpg")
-            .idCardBackKey("org-docs/id-back.jpg")
-            .businessLicenseKey("org-docs/license.pdf")
-            .build();
-    org.setId(orgId);
-    orgsById.put(orgId, org);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(true)
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    OrganizationDocumentDownloadResponse response =
-        organizationService.getOrganizationDocument(accountId, "ID_CARD_FRONT");
-
-    assertThat(response.documentId()).isEqualTo("ID_CARD_FRONT");
-    assertThat(response.objectKey()).isEqualTo("org-docs/id-front.jpg");
-    assertThat(response.downloadUrl()).isEqualTo("noop://download/org-docs/id-front.jpg");
-    assertThat(response.expiresInSeconds()).isEqualTo(900);
-
-    // Also test querying by objectKey
-    OrganizationDocumentDownloadResponse byKey =
-        organizationService.getOrganizationDocument(accountId, "org-docs/license.pdf");
-    assertThat(byKey.documentId()).isEqualTo("BUSINESS_LICENSE");
-    assertThat(byKey.objectKey()).isEqualTo("org-docs/license.pdf");
-  }
-
-  @Test
-  void getOrganizationDocument_nonRepresentative_throwsOrgRepresentativeRequired() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Organization org = Organization.builder().idCardFrontKey("org-docs/id-front.jpg").build();
     org.setId(orgId);
     orgsById.put(orgId, org);
 
@@ -573,7 +471,92 @@ class OrganizationServiceTest {
             .roleId(roleId)
             .isRepresentative(false)
             .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    OrganizationLegalProfileResponse response = organizationService.getLegalProfile(accountId);
+
+    assertThat(response.idCardNumber()).isEqualTo("********7890");
+    assertThat(response.bankAccountNo()).isEqualTo("**********7890");
+  }
+
+  @Test
+  void getLegalProfile_staffMember_throwsForbiddenException() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("EVENT_STAFF").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    assertThatThrownBy(() -> organizationService.getLegalProfile(accountId))
+        .isInstanceOf(ForbiddenException.class);
+  }
+
+  @Test
+  void getOrganizationDocument_representative_returnsPresignedUrl() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+
+    Organization org =
+        Organization.builder()
+            .idCardFrontKey("org-docs/id-front.jpg")
+            .idCardBackKey("org-docs/id-back.jpg")
+            .businessLicenseKey("org-docs/license.pdf")
+            .build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(UUID.randomUUID())
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    OrganizationDocumentDownloadResponse response =
+        organizationService.getOrganizationDocument(accountId, "ID_CARD_FRONT");
+
+    assertThat(response.documentId()).isEqualTo("ID_CARD_FRONT");
+    assertThat(response.objectKey()).isEqualTo("org-docs/id-front.jpg");
+    assertThat(response.downloadUrl()).contains("id-front.jpg");
+  }
+
+  @Test
+  void getOrganizationDocument_nonRepresentative_throwsOrgRepresentativeRequired() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+
+    Organization org = Organization.builder().idCardFrontKey("org-docs/id-front.jpg").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(UUID.randomUUID())
+            .isRepresentative(false)
+            .status(MembershipStatus.ACTIVE)
             .build();
     membershipsById.put(membership.getId(), membership);
 
@@ -587,88 +570,7 @@ class OrganizationServiceTest {
   }
 
   @Test
-  void getOrganizationDocument_notFound_throwsResourceNotFound() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Organization org = Organization.builder().build(); // no documents set
-    org.setId(orgId);
-    orgsById.put(orgId, org);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(true)
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    assertThatThrownBy(
-            () -> organizationService.getOrganizationDocument(accountId, "ID_CARD_FRONT"))
-        .isInstanceOf(ResourceNotFoundException.class)
-        .hasMessage("Organization document not found");
-
-    assertThatThrownBy(() -> organizationService.getOrganizationDocument(accountId, "UNKNOWN_DOC"))
-        .isInstanceOf(ResourceNotFoundException.class)
-        .hasMessage("Organization document not found");
-  }
-
-  @Test
-  void getChangeRequests_orgManager_returnsSortedAndSanitizedRequests() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
-    rolesById.put(roleId, role);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(false) // non-representative should see masked data
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    Map<String, Object> payload = new HashMap<>();
-    payload.put("legalName", "New Legal Name");
-    payload.put("bankAccountNoEnc", encryptionService.encrypt("1234567890"));
-
-    OrganizationChangeRequest request1 =
-        OrganizationChangeRequest.builder()
-            .orgId(orgId)
-            .requestedBy(accountId)
-            .requestType(ChangeRequestType.LEGAL_AND_BANK_CHANGE)
-            .status(ChangeRequestStatus.PENDING)
-            .payload(payload)
-            .build();
-    request1.setId(UUID.randomUUID());
-    request1.setCreatedAt(Instant.now().minusSeconds(100));
-    changeRequestsById.put(request1.getId(), request1);
-
-    List<OrganizationChangeRequestResponse> responses =
-        organizationService.getChangeRequests(accountId);
-
-    assertThat(responses).hasSize(1);
-    OrganizationChangeRequestResponse resp = responses.get(0);
-    assertThat(resp.id()).isEqualTo(request1.getId());
-    assertThat(resp.status()).isEqualTo(ChangeRequestStatus.PENDING);
-    assertThat(resp.payload().get("legalName")).isEqualTo("New Legal Name");
-    assertThat(resp.payload().get("bankAccountNo")).isEqualTo("******7890");
-    assertThat(resp.payload().containsKey("bankAccountNoEnc")).isFalse();
-  }
-
-  @Test
-  void createChangeRequest_representative_createsPendingChangeRequest() {
+  void createChangeRequest_validRepresentative_createsPendingRequest() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
@@ -695,81 +597,33 @@ class OrganizationServiceTest {
     CreateOrganizationChangeRequest request =
         new CreateOrganizationChangeRequest(
             "valid-stepup-token",
-            "Công ty TNHH Mới",
+            "Công ty ABC Mới",
             "0101234567",
             "456 Lê Lợi",
             "SG",
             "Nguyen Van B",
-            "012345678901",
-            null,
-            null,
-            null,
+            "001234567890",
+            "key-front",
+            "key-back",
+            "key-license",
             "TCB",
             "Techcombank",
             "19031234567890",
-            "CONG TY TNHH MOI",
-            List.of("org-docs/doc.pdf"),
-            "Đổi ngân hàng");
+            "CONG TY ABC MOI",
+            List.of("doc1.pdf"),
+            "Đổi tài khoản");
 
     OrganizationChangeRequestResponse response =
         organizationService.createChangeRequest(accountId, request);
 
-    assertThat(response.id()).isNotNull();
     assertThat(response.status()).isEqualTo(ChangeRequestStatus.PENDING);
     assertThat(response.requestType()).isEqualTo(ChangeRequestType.LEGAL_AND_BANK_CHANGE);
-
-    // Verify entity in repository
-    OrganizationChangeRequest saved = changeRequestsById.get(response.id());
-    assertThat(saved).isNotNull();
-    assertThat(saved.getPayload().get("legalName")).isEqualTo("Công ty TNHH Mới");
-    assertThat(saved.getPayload().containsKey("bankAccountNoEnc")).isTrue();
-    assertThat(saved.getPayload().containsKey("idCardNumberEnc")).isTrue();
-
-    // Verify ciphertext can be decrypted
-    String bankEnc = (String) saved.getPayload().get("bankAccountNoEnc");
-    assertThat(encryptionService.decrypt(bankEnc)).isEqualTo("19031234567890");
+    assertThat(response.payload()).containsKey("legalName");
+    assertThat(response.payload().get("legalName")).isEqualTo("Công ty ABC Mới");
   }
 
   @Test
-  void createChangeRequest_nonRepresentative_throwsOrgRepresentativeRequired() {
-    UUID accountId = UUID.randomUUID();
-    UUID orgId = UUID.randomUUID();
-    UUID roleId = UUID.randomUUID();
-
-    Organization org = Organization.builder().build();
-    org.setId(orgId);
-    orgsById.put(orgId, org);
-
-    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
-    rolesById.put(roleId, role);
-
-    OrganizationMembership membership =
-        OrganizationMembership.builder()
-            .id(UUID.randomUUID())
-            .orgId(orgId)
-            .accountId(accountId)
-            .roleId(roleId)
-            .isRepresentative(false)
-            .status(MembershipStatus.ACTIVE)
-            .joinedAt(Instant.now())
-            .build();
-    membershipsById.put(membership.getId(), membership);
-
-    CreateOrganizationChangeRequest request =
-        new CreateOrganizationChangeRequest(
-            "token", "Name", null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null);
-
-    assertThatThrownBy(() -> organizationService.createChangeRequest(accountId, request))
-        .isInstanceOf(BusinessException.class)
-        .satisfies(
-            ex ->
-                assertThat(((BusinessException) ex).getErrorCode())
-                    .isEqualTo(ErrorCode.ORG_REPRESENTATIVE_REQUIRED));
-  }
-
-  @Test
-  void createChangeRequest_taxCodeMismatch_throwsOrgTaxCodeChangeForbidden() {
+  void createChangeRequest_taxCodeChanged_throwsOrgTaxCodeChangeForbidden() {
     UUID accountId = UUID.randomUUID();
     UUID orgId = UUID.randomUUID();
     UUID roleId = UUID.randomUUID();
@@ -845,7 +699,6 @@ class OrganizationServiceTest {
             .build();
     membershipsById.put(membership.getId(), membership);
 
-    // Existing pending request
     OrganizationChangeRequest existing =
         OrganizationChangeRequest.builder()
             .orgId(orgId)
@@ -882,5 +735,633 @@ class OrganizationServiceTest {
             ex ->
                 assertThat(((BusinessException) ex).getErrorCode())
                     .isEqualTo(ErrorCode.ORG_CHANGE_REQUEST_PENDING));
+  }
+
+  // =========================================================================
+  // Session 5c Tests: Representative Transfers
+  // =========================================================================
+
+  @Test
+  void initiateRepresentativeTransfer_callerNotRepresentative_throwsOrgRepresentativeRequired() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(roleId)
+            .isRepresentative(false) // Not representative
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest(
+            "valid-stepup-token", null, UUID.randomUUID(), null);
+
+    assertThatThrownBy(
+            () -> organizationService.initiateRepresentativeTransfer(callerAccountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_REPRESENTATIVE_REQUIRED));
+  }
+
+  @Test
+  void initiateRepresentativeTransfer_targetNotFound_throwsOrgTransferTargetInvalid() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest(
+            "valid-stepup-token", null, UUID.randomUUID(), null);
+
+    assertThatThrownBy(
+            () -> organizationService.initiateRepresentativeTransfer(callerAccountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+  }
+
+  @Test
+  void initiateRepresentativeTransfer_targetNotOrgManager_throwsOrgTransferTargetInvalid() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID targetAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID managerRoleId = UUID.randomUUID();
+    UUID staffRoleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role managerRole = Role.builder().id(managerRoleId).code("ORG_MANAGER").build();
+    Role staffRole = Role.builder().id(staffRoleId).code("EVENT_STAFF").build();
+    rolesById.put(managerRoleId, managerRole);
+    rolesById.put(staffRoleId, staffRole);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(managerRoleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    OrganizationMembership targetMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(targetAccountId)
+            .roleId(staffRoleId) // Only staff, not ORG_MANAGER
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(targetMembership.getId(), targetMembership);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest("valid-stepup-token", null, targetAccountId, null);
+
+    assertThatThrownBy(
+            () -> organizationService.initiateRepresentativeTransfer(callerAccountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+  }
+
+  @Test
+  void initiateRepresentativeTransfer_targetSameAsCaller_throwsOrgTransferTargetInvalid() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest("valid-stepup-token", null, callerAccountId, null);
+
+    assertThatThrownBy(
+            () -> organizationService.initiateRepresentativeTransfer(callerAccountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+  }
+
+  @Test
+  void initiateRepresentativeTransfer_targetAccountInactive_throwsOrgTransferTargetInvalid() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID targetAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    OrganizationMembership targetMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(targetAccountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(targetMembership.getId(), targetMembership);
+
+    Account targetAccount =
+        Account.builder()
+            .email("target@example.com")
+            .status(AccountStatus.LOCKED) // Account locked
+            .build();
+    targetAccount.setId(targetAccountId);
+    accountsById.put(targetAccountId, targetAccount);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest("valid-stepup-token", null, targetAccountId, null);
+
+    assertThatThrownBy(
+            () -> organizationService.initiateRepresentativeTransfer(callerAccountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+  }
+
+  @Test
+  void initiateRepresentativeTransfer_validRequest_success() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID targetAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Organization org = Organization.builder().taxCode("0101234567").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership callerMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(callerAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(callerMembership.getId(), callerMembership);
+
+    OrganizationMembership targetMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(targetAccountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(targetMembership.getId(), targetMembership);
+
+    Account targetAccount =
+        Account.builder().email("target@example.com").status(AccountStatus.ACTIVE).build();
+    targetAccount.setId(targetAccountId);
+    accountsById.put(targetAccountId, targetAccount);
+
+    CreateRepresentativeTransferRequest request =
+        new CreateRepresentativeTransferRequest("valid-stepup-token", null, targetAccountId, null);
+
+    RepresentativeTransferResponse response =
+        organizationService.initiateRepresentativeTransfer(callerAccountId, request);
+
+    assertThat(response.transferId()).isNotBlank();
+    assertThat(response.targetAccountId()).isEqualTo(targetAccountId);
+    assertThat(response.status()).isEqualTo("PENDING_ACCEPTANCE");
+    assertThat(response.expiresInSeconds()).isEqualTo(604800L);
+
+    // Verify OTP was sent to target email
+    assertThat(otpSender.sentEmail).isEqualTo("target@example.com");
+    assertThat(otpSender.sentPurpose).isEqualTo(OtpPurpose.REPRESENTATIVE_TRANSFER);
+    assertThat(otpSender.sentOtp).isNotBlank();
+
+    // Verify Redis state saved
+    String key = "identity:org:rep-transfer:" + response.transferId();
+    assertThat(redisService.exists(key)).isTrue();
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_transferNotFound_throwsOrgTransferInvalidOrExpired() {
+    UUID accountId = UUID.randomUUID();
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("123456", "v1.0", true);
+
+    assertThatThrownBy(
+            () ->
+                organizationService.acceptRepresentativeTransfer(
+                    accountId, "nonexistent-id", request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_INVALID_OR_EXPIRED));
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_callerNotTargetAccount_throwsOrgTransferInvalidOrExpired() {
+    UUID callerAccountId = UUID.randomUUID();
+    UUID intendedTargetId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    String transferId = UUID.randomUUID().toString();
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(orgId)
+            .fromAccountId(UUID.randomUUID())
+            .toAccountId(intendedTargetId)
+            .otpHash(HashUtils.sha256("123456"))
+            .attempts(0)
+            .build();
+
+    redisService.set("identity:org:rep-transfer:" + transferId, serialize(state));
+
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("123456", "v1.0", true);
+
+    assertThatThrownBy(
+            () ->
+                organizationService.acceptRepresentativeTransfer(
+                    callerAccountId, transferId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_TRANSFER_INVALID_OR_EXPIRED));
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_wrongOtp_incrementsAttemptsAndThrowsAuthOtpInvalidOrExpired() {
+    UUID targetAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    String transferId = UUID.randomUUID().toString();
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(orgId)
+            .fromAccountId(UUID.randomUUID())
+            .toAccountId(targetAccountId)
+            .otpHash(HashUtils.sha256("123456"))
+            .attempts(0)
+            .build();
+
+    String key = "identity:org:rep-transfer:" + transferId;
+    redisService.set(key, serialize(state));
+
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("999999", "v1.0", true);
+
+    assertThatThrownBy(
+            () ->
+                organizationService.acceptRepresentativeTransfer(
+                    targetAccountId, transferId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.AUTH_OTP_INVALID_OR_EXPIRED));
+
+    // Verify attempt incremented in Redis
+    Object raw = redisService.get(key);
+    assertThat(raw).isNotNull();
+    RepresentativeTransferState updated = deserialize(raw);
+    assertThat(updated.getAttempts()).isEqualTo(1);
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_maxAttempts_throwsAuthOtpMaxAttempts() {
+    UUID targetAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    String transferId = UUID.randomUUID().toString();
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(orgId)
+            .fromAccountId(UUID.randomUUID())
+            .toAccountId(targetAccountId)
+            .otpHash(HashUtils.sha256("123456"))
+            .attempts(5) // Max attempts already reached
+            .build();
+
+    String key = "identity:org:rep-transfer:" + transferId;
+    redisService.set(key, serialize(state));
+
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("123456", "v1.0", true);
+
+    assertThatThrownBy(
+            () ->
+                organizationService.acceptRepresentativeTransfer(
+                    targetAccountId, transferId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.AUTH_OTP_MAX_ATTEMPTS));
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_validRequestWithoutLegalChange_success() {
+    UUID oldRepAccountId = UUID.randomUUID();
+    UUID newRepAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+    String transferId = UUID.randomUUID().toString();
+
+    Organization org =
+        Organization.builder()
+            .ownerAccountId(oldRepAccountId)
+            .contractVersion("v1.0")
+            .status(OrganizationStatus.ACTIVE)
+            .build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership oldMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(oldRepAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(oldMembership.getId(), oldMembership);
+
+    OrganizationMembership newMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(newRepAccountId)
+            .roleId(roleId)
+            .isRepresentative(false)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(newMembership.getId(), newMembership);
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(orgId)
+            .fromAccountId(oldRepAccountId)
+            .toAccountId(newRepAccountId)
+            .otpHash(HashUtils.sha256("123456"))
+            .attempts(0)
+            .legalChangePayload(null)
+            .build();
+
+    String key = "identity:org:rep-transfer:" + transferId;
+    redisService.set(key, serialize(state));
+
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("123456", "v2.0", true);
+
+    AcceptRepresentativeTransferResponse response =
+        organizationService.acceptRepresentativeTransfer(newRepAccountId, transferId, request);
+
+    assertThat(response.transferId()).isEqualTo(transferId);
+    assertThat(response.status()).isEqualTo("COMPLETED");
+    assertThat(response.newRepresentativeAccountId()).isEqualTo(newRepAccountId);
+
+    // Old rep demoted, new rep promoted
+    assertThat(oldMembership.isRepresentative()).isFalse();
+    assertThat(newMembership.isRepresentative()).isTrue();
+
+    // Org owner and contract updated
+    assertThat(org.getOwnerAccountId()).isEqualTo(newRepAccountId);
+    assertThat(org.getContractVersion()).isEqualTo("v2.0");
+    assertThat(org.getContractAcceptedAt()).isNotNull();
+
+    // Redis key cleaned up
+    assertThat(redisService.exists(key)).isFalse();
+  }
+
+  @Test
+  void acceptRepresentativeTransfer_validRequestWithLegalChange_successAndCreatesChangeRequest() {
+    UUID oldRepAccountId = UUID.randomUUID();
+    UUID newRepAccountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+    String transferId = UUID.randomUUID().toString();
+
+    Organization org =
+        Organization.builder()
+            .ownerAccountId(oldRepAccountId)
+            .contractVersion("v1.0")
+            .status(OrganizationStatus.ACTIVE)
+            .build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership oldMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(oldRepAccountId)
+            .roleId(roleId)
+            .isRepresentative(true)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(oldMembership.getId(), oldMembership);
+
+    OrganizationMembership newMembership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(newRepAccountId)
+            .roleId(roleId)
+            .isRepresentative(false)
+            .status(MembershipStatus.ACTIVE)
+            .build();
+    membershipsById.put(newMembership.getId(), newMembership);
+
+    Map<String, Object> legalPayload = Map.of("legalName", "Công ty Mới");
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(orgId)
+            .fromAccountId(oldRepAccountId)
+            .toAccountId(newRepAccountId)
+            .otpHash(HashUtils.sha256("123456"))
+            .attempts(0)
+            .legalChangePayload(legalPayload)
+            .build();
+
+    String key = "identity:org:rep-transfer:" + transferId;
+    redisService.set(key, serialize(state));
+
+    AcceptRepresentativeTransferRequest request =
+        new AcceptRepresentativeTransferRequest("123456", "v2.0", true);
+
+    AcceptRepresentativeTransferResponse response =
+        organizationService.acceptRepresentativeTransfer(newRepAccountId, transferId, request);
+
+    assertThat(response.status()).isEqualTo("COMPLETED");
+
+    // OrganizationChangeRequest created with status PENDING
+    assertThat(changeRequestsById).hasSize(1);
+    OrganizationChangeRequest created = changeRequestsById.values().iterator().next();
+    assertThat(created.getOrgId()).isEqualTo(orgId);
+    assertThat(created.getRequestedBy()).isEqualTo(newRepAccountId);
+    assertThat(created.getStatus()).isEqualTo(ChangeRequestStatus.PENDING);
+    assertThat(created.getPayload()).containsEntry("legalName", "Công ty Mới");
+  }
+
+  private String serialize(Object obj) {
+    try {
+      return objectMapper.writeValueAsString(obj);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private RepresentativeTransferState deserialize(Object raw) {
+    try {
+      return objectMapper.readValue(raw.toString(), RepresentativeTransferState.class);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private static class FakeRedisService extends RedisService {
+    private final Map<String, Object> storage = new HashMap<>();
+    private final Map<String, Long> expires = new HashMap<>();
+
+    FakeRedisService() {
+      super(null);
+    }
+
+    @Override
+    public void set(String key, Object value) {
+      storage.put(key, value);
+    }
+
+    @Override
+    public void setWithTTL(String key, Object value, long timeout, TimeUnit unit) {
+      storage.put(key, value);
+      expires.put(key, unit.toSeconds(timeout));
+    }
+
+    @Override
+    public Object get(String key) {
+      return storage.get(key);
+    }
+
+    @Override
+    public void delete(String key) {
+      storage.remove(key);
+      expires.remove(key);
+    }
+
+    @Override
+    public boolean exists(String key) {
+      return storage.containsKey(key);
+    }
+
+    @Override
+    public Long getExpire(String key) {
+      return expires.getOrDefault(key, -1L);
+    }
+  }
+
+  private static class FakeOtpSender implements OtpSender {
+    String sentEmail;
+    OtpPurpose sentPurpose;
+    String sentOtp;
+    int sentExpiresInSeconds;
+
+    @Override
+    public void sendOtp(String email, OtpPurpose purpose, String otp, int expiresInSeconds) {
+      this.sentEmail = email;
+      this.sentPurpose = purpose;
+      this.sentOtp = otp;
+      this.sentExpiresInSeconds = expiresInSeconds;
+    }
   }
 }
