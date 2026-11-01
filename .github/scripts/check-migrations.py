@@ -67,7 +67,7 @@ def migration_parts(path: str) -> tuple[str, str] | None:
     match = MIGRATION_PATH_PATTERN.fullmatch(normalize_path(path))
     if not match:
         return None
-    if match.group(2) == ".gitkeep":
+    if match.group(2) == ".gitkeep" or match.group(1) not in POSTGRES_SERVICES:
         return None
     return match.group(1), match.group(2)
 
