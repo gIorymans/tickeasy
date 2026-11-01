@@ -1,10 +1,13 @@
 package com.tickeasy.identity.repository;
 
 import com.tickeasy.identity.model.entity.Organization;
+import com.tickeasy.identity.model.enums.OrganizationStatus;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -13,4 +16,9 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
   List<Organization> findByOwnerAccountId(UUID ownerAccountId);
 
   Optional<Organization> findByDisplayName(String displayName);
+
+  boolean existsByOwnerAccountIdAndStatusNot(UUID accountId, OrganizationStatus status);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  List<Organization> findByOwnerAccountIdAndStatusNot(UUID accountId, OrganizationStatus status);
 }
