@@ -49,9 +49,12 @@ import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.security.AesGcmEncryptionService;
 import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.impl.OrganizationServiceImpl;
+import com.tickeasy.identity.storage.AvatarStorage;
 import com.tickeasy.identity.storage.NoOpObjectStorageService;
+import com.tickeasy.identity.storage.OrganizationDocumentStorage;
 import io.grpc.Status;
 import java.lang.reflect.Proxy;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -59,9 +62,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -280,6 +285,8 @@ class OrganizationServiceTest {
             accountRepository,
             mapper,
             objectStorageService,
+            new AvatarStorage(objectStorageService, Duration.ofMinutes(15)),
+            new OrganizationDocumentStorage(objectStorageService),
             encryptionService,
             stepUpVerificationService,
             redisService,
@@ -618,7 +625,7 @@ class OrganizationServiceTest {
             "Techcombank",
             "19031234567890",
             "CONG TY ABC MOI",
-            List.of("doc1.pdf"),
+            List.of("org-docs/" + orgId + "/supporting-document-test.pdf"),
             "Đổi tài khoản");
 
     OrganizationChangeRequestResponse response =
@@ -1745,6 +1752,7 @@ class OrganizationServiceTest {
   private static class FakeRedisService extends RedisService {
     private final Map<String, Object> storage = new HashMap<>();
     private final Map<String, Long> expires = new HashMap<>();
+    private final Map<String, Set<Object>> sets = new HashMap<>();
 
     FakeRedisService() {
       super(null);
@@ -1770,6 +1778,7 @@ class OrganizationServiceTest {
     public void delete(String key) {
       storage.remove(key);
       expires.remove(key);
+      sets.remove(key);
     }
 
     @Override
@@ -1780,6 +1789,43 @@ class OrganizationServiceTest {
     @Override
     public Long getExpire(String key) {
       return expires.getOrDefault(key, -1L);
+    }
+
+    @Override
+    public Long sAdd(String key, Object... values) {
+      Set<Object> members = sets.computeIfAbsent(key, ignored -> new HashSet<>());
+      long originalSize = members.size();
+      Collections.addAll(members, values);
+      return (long) members.size() - originalSize;
+    }
+
+    @Override
+    public Long sRem(String key, Object... values) {
+      Set<Object> members = sets.get(key);
+      if (members == null) {
+        return 0L;
+      }
+      long removed = 0;
+      for (Object value : values) {
+        if (members.remove(value)) {
+          removed++;
+        }
+      }
+      return removed;
+    }
+
+    @Override
+    public Set<Object> sMembers(String key) {
+      return sets.getOrDefault(key, Collections.emptySet());
+    }
+
+    @Override
+    public Boolean expire(String key, long timeout, TimeUnit unit) {
+      if (!storage.containsKey(key) && !sets.containsKey(key)) {
+        return false;
+      }
+      expires.put(key, unit.toSeconds(timeout));
+      return true;
     }
   }
 

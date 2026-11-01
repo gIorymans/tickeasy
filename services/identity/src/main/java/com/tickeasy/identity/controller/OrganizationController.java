@@ -15,14 +15,19 @@ import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestRespons
 import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
+import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
+import com.tickeasy.identity.model.enums.OrganizationUploadDocumentType;
 import com.tickeasy.identity.service.OrganizationService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -30,7 +35,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/organizations/current")
@@ -71,6 +79,25 @@ public class OrganizationController {
             organizationService.getOrganizationDocument(currentAccountId(), documentId)));
   }
 
+  /** Uploads a logo or supporting document under the current organization's namespace. */
+  @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<ApiResponse<OrganizationDocumentUploadResponse>> uploadDocument(
+      @RequestPart("file") MultipartFile file,
+      @RequestParam("documentType") OrganizationUploadDocumentType documentType) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(
+            ApiResponse.success(
+                organizationService.uploadOrganizationDocument(
+                    currentAccountId(), documentType, file)));
+  }
+
+  /** Returns members used by the organization profile and representative transfer flow. */
+  @GetMapping("/members")
+  public ResponseEntity<ApiResponse<List<OrganizationMemberResponse>>> getMembers() {
+    return ResponseEntity.ok(
+        ApiResponse.success(organizationService.getOrganizationMembers(currentAccountId())));
+  }
+
   /** Returns legal and bank change requests of the current organization. */
   @GetMapping("/change-requests")
   public ResponseEntity<ApiResponse<List<OrganizationChangeRequestResponse>>> getChangeRequests() {
@@ -108,6 +135,15 @@ public class OrganizationController {
         ApiResponse.success(
             organizationService.acceptRepresentativeTransfer(
                 currentAccountId(), transferId, request)));
+  }
+
+  /** Returns the current account's outgoing or incoming pending representative transfer. */
+  @GetMapping("/representative-transfers/pending")
+  public ResponseEntity<ApiResponse<PendingRepresentativeTransferResponse>>
+      getPendingRepresentativeTransfer() {
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            organizationService.getPendingRepresentativeTransfer(currentAccountId())));
   }
 
   /** Checks eligibility criteria for closing the current organization. */

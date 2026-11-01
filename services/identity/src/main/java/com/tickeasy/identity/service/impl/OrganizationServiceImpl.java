@@ -22,7 +22,10 @@ import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityRe
 import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
+import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
@@ -33,6 +36,7 @@ import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestType;
 import com.tickeasy.identity.model.enums.MembershipStatus;
+import com.tickeasy.identity.model.enums.OrganizationUploadDocumentType;
 import com.tickeasy.identity.model.enums.OtpPurpose;
 import com.tickeasy.identity.model.enums.StepUpAction;
 import com.tickeasy.identity.model.mapper.OrganizationMapper;
@@ -47,15 +51,21 @@ import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.OrganizationService;
 import com.tickeasy.identity.service.OtpSender;
 import com.tickeasy.identity.service.StepUpVerificationService;
+import com.tickeasy.identity.storage.AvatarStorage;
+import com.tickeasy.identity.storage.OrganizationDocumentStorage;
 import io.grpc.StatusRuntimeException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +73,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -71,6 +84,7 @@ import org.springframework.util.StringUtils;
 public class OrganizationServiceImpl implements OrganizationService {
 
   private static final String TRANSFER_PREFIX = "identity:org:rep-transfer:";
+  private static final String TRANSFER_ACCOUNT_INDEX_PREFIX = "identity:org:rep-transfer-account:";
   private static final long TRANSFER_EXPIRY_SECONDS = 7 * 24 * 3600L;
   private static final int MAX_OTP_ATTEMPTS = 5;
 
@@ -82,6 +96,8 @@ public class OrganizationServiceImpl implements OrganizationService {
   private final AccountRepository accountRepository;
   private final OrganizationMapper organizationMapper;
   private final ObjectStorageService objectStorageService;
+  private final AvatarStorage avatarStorage;
+  private final OrganizationDocumentStorage organizationDocumentStorage;
   private final AesGcmEncryptionService encryptionService;
   private final StepUpVerificationService stepUpVerificationService;
   private final RedisService redisService;
@@ -219,6 +235,63 @@ public class OrganizationServiceImpl implements OrganizationService {
 
   @Override
   @Transactional(readOnly = true)
+  public OrganizationDocumentUploadResponse uploadOrganizationDocument(
+      UUID accountId, OrganizationUploadDocumentType documentType, MultipartFile file) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    assertOrgManager(membership, "Only ORG_MANAGER can upload organization documents");
+    if (documentType == OrganizationUploadDocumentType.SUPPORTING_DOCUMENT
+        && !membership.isRepresentative()) {
+      throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+
+    String documentKey =
+        organizationDocumentStorage.upload(membership.getOrgId(), documentType, file);
+    return new OrganizationDocumentUploadResponse(documentKey, documentType);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<OrganizationMemberResponse> getOrganizationMembers(UUID accountId) {
+    OrganizationMembership callerMembership = getActiveMembership(accountId);
+    assertOrgManager(callerMembership, "Only ORG_MANAGER can view organization members");
+
+    List<OrganizationMembership> memberships =
+        organizationMembershipRepository.findByOrgId(callerMembership.getOrgId());
+    Set<UUID> accountIds = new HashSet<>();
+    Set<UUID> roleIds = new HashSet<>();
+    memberships.forEach(
+        membership -> {
+          accountIds.add(membership.getAccountId());
+          roleIds.add(membership.getRoleId());
+        });
+
+    Map<UUID, Account> accountsById = new HashMap<>();
+    accountRepository
+        .findAllById(accountIds)
+        .forEach(account -> accountsById.put(account.getId(), account));
+    Map<UUID, Role> rolesById = new HashMap<>();
+    roleRepository.findAllById(roleIds).forEach(role -> rolesById.put(role.getId(), role));
+
+    return memberships.stream()
+        .sorted(Comparator.comparing(OrganizationMembership::getJoinedAt))
+        .map(
+            membership -> {
+              Account account = accountsById.get(membership.getAccountId());
+              Role role = rolesById.get(membership.getRoleId());
+              if (account == null || role == null) {
+                throw new ResourceNotFoundException("Organization member data not found");
+              }
+              return organizationMapper.toOrganizationMemberResponse(
+                  membership,
+                  account,
+                  role,
+                  avatarStorage.createDownloadUrl(account.getAvatarKey()));
+            })
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<OrganizationChangeRequestResponse> getChangeRequests(UUID accountId) {
     OrganizationMembership membership = getActiveMembership(accountId);
     assertOrgManager(membership, "Only ORG_MANAGER can view organization change requests");
@@ -240,6 +313,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     if (!membership.isRepresentative()) {
       throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
     }
+    organizationDocumentStorage.validateSupportingDocumentKeys(
+        membership.getOrgId(), request.supportingDocumentKeys());
 
     stepUpVerificationService.consumeToken(
         accountId, StepUpAction.LEGAL_CHANGE, request.verificationToken());
@@ -336,6 +411,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     OrganizationMembership membership = getActiveMembership(accountId);
     if (!membership.isRepresentative()) {
       throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+    if (request.legalChangePayload() != null) {
+      validateSupportingDocumentPayload(membership.getOrgId(), request.legalChangePayload());
     }
 
     stepUpVerificationService.consumeToken(
@@ -442,8 +520,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             .createdAt(Instant.now())
             .build();
 
-    String transferKey = TRANSFER_PREFIX + transferId;
-    saveValue(transferKey, state, TRANSFER_EXPIRY_SECONDS);
+    saveTransferState(state);
+    registerInitiationRollbackCleanup(state);
 
     try {
       otpSender.sendOtp(
@@ -452,7 +530,7 @@ public class OrganizationServiceImpl implements OrganizationService {
           otp,
           (int) TRANSFER_EXPIRY_SECONDS);
     } catch (RuntimeException exception) {
-      redisService.delete(transferKey);
+      deleteTransferStateQuietly(state);
       throw exception;
     }
 
@@ -555,7 +633,7 @@ public class OrganizationServiceImpl implements OrganizationService {
       organizationChangeRequestRepository.save(changeRequest);
     }
 
-    redisService.delete(transferKey);
+    registerAcceptedTransferCleanup(state);
 
     log.info(
         "Completed representative transfer {} for org {}: new representative is account {}",
@@ -564,6 +642,96 @@ public class OrganizationServiceImpl implements OrganizationService {
         accountId);
 
     return new AcceptRepresentativeTransferResponse(transferId, "COMPLETED", accountId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PendingRepresentativeTransferResponse getPendingRepresentativeTransfer(UUID accountId) {
+    OrganizationMembership callerMembership = getActiveMembership(accountId);
+    assertOrgManager(callerMembership, "Only ORG_MANAGER can view representative transfers");
+
+    String accountIndexKey = transferAccountIndexKey(accountId);
+    Set<Object> indexedTransferIds = redisService.sMembers(accountIndexKey);
+    if (indexedTransferIds == null || indexedTransferIds.isEmpty()) {
+      return null;
+    }
+
+    List<PendingTransfer> pendingTransfers =
+        indexedTransferIds.stream()
+            .map(Object::toString)
+            .map(transferId -> readIndexedTransfer(accountId, callerMembership, transferId))
+            .filter(Objects::nonNull)
+            .sorted(
+                Comparator.comparing(
+                        (PendingTransfer candidate) -> candidate.state().getCreatedAt())
+                    .reversed())
+            .toList();
+    return pendingTransfers.stream()
+        .map(this::toPendingTransferResponse)
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
+  }
+
+  private PendingRepresentativeTransferResponse toPendingTransferResponse(
+      PendingTransfer pendingTransfer) {
+    RepresentativeTransferState state = pendingTransfer.state();
+    Organization organization =
+        organizationRepository
+            .findById(state.getOrgId())
+            .orElseGet(
+                () -> {
+                  deleteTransferStateQuietly(state);
+                  return null;
+                });
+    if (organization == null) {
+      return null;
+    }
+
+    List<OrganizationMembership> transferMemberships =
+        organizationMembershipRepository.findByOrgId(state.getOrgId()).stream()
+            .filter(
+                membership ->
+                    membership.getAccountId().equals(state.getFromAccountId())
+                        || membership.getAccountId().equals(state.getToAccountId()))
+            .toList();
+    Map<UUID, OrganizationMembership> membershipsByAccountId = new HashMap<>();
+    transferMemberships.forEach(
+        membership -> membershipsByAccountId.put(membership.getAccountId(), membership));
+
+    Map<UUID, Account> accountsById = new HashMap<>();
+    accountRepository
+        .findAllById(List.of(state.getFromAccountId(), state.getToAccountId()))
+        .forEach(account -> accountsById.put(account.getId(), account));
+
+    OrganizationMembership fromMembership = membershipsByAccountId.get(state.getFromAccountId());
+    OrganizationMembership toMembership = membershipsByAccountId.get(state.getToAccountId());
+    Account fromAccount = accountsById.get(state.getFromAccountId());
+    Account toAccount = accountsById.get(state.getToAccountId());
+    if (fromMembership == null
+        || toMembership == null
+        || fromAccount == null
+        || toAccount == null) {
+      deleteTransferStateQuietly(state);
+      return null;
+    }
+
+    return new PendingRepresentativeTransferResponse(
+        state.getTransferId(),
+        organization.getId(),
+        organization.getDisplayName(),
+        state.getFromAccountId(),
+        fromMembership.getId(),
+        accountDisplayName(fromAccount),
+        fromAccount.getEmail(),
+        state.getToAccountId(),
+        toMembership.getId(),
+        accountDisplayName(toAccount),
+        toAccount.getEmail(),
+        "PENDING_ACCEPTANCE",
+        state.getLegalChangePayload() != null && !state.getLegalChangePayload().isEmpty(),
+        state.getCreatedAt(),
+        pendingTransfer.expiresInSeconds());
   }
 
   @Override
@@ -756,6 +924,136 @@ public class OrganizationServiceImpl implements OrganizationService {
     return String.format("%06d", secureRandom.nextInt(1_000_000));
   }
 
+  private void validateSupportingDocumentPayload(
+      UUID organizationId, Map<String, Object> legalChangePayload) {
+    Object supportingDocumentKeys = legalChangePayload.get("supportingDocumentKeys");
+    if (supportingDocumentKeys == null) {
+      return;
+    }
+    if (!(supportingDocumentKeys instanceof List<?> keys)) {
+      throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+    }
+    organizationDocumentStorage.validateSupportingDocumentKeys(organizationId, keys);
+  }
+
+  private void saveTransferState(RepresentativeTransferState state) {
+    String transferKey = TRANSFER_PREFIX + state.getTransferId();
+    String fromIndexKey = transferAccountIndexKey(state.getFromAccountId());
+    String toIndexKey = transferAccountIndexKey(state.getToAccountId());
+    try {
+      saveValue(transferKey, state, TRANSFER_EXPIRY_SECONDS);
+      redisService.sAdd(fromIndexKey, state.getTransferId());
+      redisService.sAdd(toIndexKey, state.getTransferId());
+      Boolean fromExpiry =
+          redisService.expire(fromIndexKey, TRANSFER_EXPIRY_SECONDS, TimeUnit.SECONDS);
+      Boolean toExpiry = redisService.expire(toIndexKey, TRANSFER_EXPIRY_SECONDS, TimeUnit.SECONDS);
+      if (!Boolean.TRUE.equals(fromExpiry) || !Boolean.TRUE.equals(toExpiry)) {
+        throw new IllegalStateException("Failed to expire representative transfer indexes");
+      }
+    } catch (RuntimeException exception) {
+      deleteTransferStateQuietly(state);
+      throw exception;
+    }
+  }
+
+  private PendingTransfer readIndexedTransfer(
+      UUID accountId, OrganizationMembership callerMembership, String transferId) {
+    String transferKey = TRANSFER_PREFIX + transferId;
+    Object rawState = redisService.get(transferKey);
+    if (rawState == null) {
+      redisService.sRem(transferAccountIndexKey(accountId), transferId);
+      return null;
+    }
+
+    RepresentativeTransferState state;
+    try {
+      state = deserialize(rawState, RepresentativeTransferState.class);
+    } catch (RuntimeException exception) {
+      log.warn("Discarding malformed representative transfer index entry {}", transferId);
+      redisService.delete(transferKey);
+      redisService.sRem(transferAccountIndexKey(accountId), transferId);
+      return null;
+    }
+
+    boolean accountIsParticipant =
+        accountId.equals(state.getFromAccountId()) || accountId.equals(state.getToAccountId());
+    Long remainingTtl = redisService.getExpire(transferKey);
+    if (!accountIsParticipant
+        || !callerMembership.getOrgId().equals(state.getOrgId())
+        || remainingTtl == null
+        || remainingTtl <= 0
+        || state.getCreatedAt() == null) {
+      deleteTransferStateQuietly(state);
+      return null;
+    }
+    return new PendingTransfer(state, remainingTtl);
+  }
+
+  private void registerInitiationRollbackCleanup(RepresentativeTransferState state) {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCompletion(int status) {
+            if (status == STATUS_ROLLED_BACK) {
+              deleteTransferStateQuietly(state);
+            }
+          }
+        });
+  }
+
+  private void registerAcceptedTransferCleanup(RepresentativeTransferState state) {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      deleteTransferStateQuietly(state);
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            deleteTransferStateQuietly(state);
+          }
+        });
+  }
+
+  private void deleteTransferStateQuietly(RepresentativeTransferState state) {
+    try {
+      redisService.delete(TRANSFER_PREFIX + state.getTransferId());
+    } catch (RuntimeException exception) {
+      log.warn(
+          "Failed to delete representative transfer state {}", state.getTransferId(), exception);
+    }
+    try {
+      redisService.sRem(transferAccountIndexKey(state.getFromAccountId()), state.getTransferId());
+    } catch (RuntimeException exception) {
+      log.warn(
+          "Failed to delete representative transfer sender index {}",
+          state.getTransferId(),
+          exception);
+    }
+    try {
+      redisService.sRem(transferAccountIndexKey(state.getToAccountId()), state.getTransferId());
+    } catch (RuntimeException exception) {
+      log.warn(
+          "Failed to delete representative transfer recipient index {}",
+          state.getTransferId(),
+          exception);
+    }
+  }
+
+  private String transferAccountIndexKey(UUID accountId) {
+    return TRANSFER_ACCOUNT_INDEX_PREFIX + accountId;
+  }
+
+  private String accountDisplayName(Account account) {
+    if (StringUtils.hasText(account.getFullName())) {
+      return account.getFullName();
+    }
+    return account.getDisplayName();
+  }
+
   private void saveValue(String key, Object value, long ttlSeconds) {
     try {
       String json = objectMapper.writeValueAsString(value);
@@ -794,4 +1092,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
     return objectStorageService.createPresignedDownloadUrl(logoKey, presignedUrlExpiry);
   }
+
+  private record PendingTransfer(RepresentativeTransferState state, long expiresInSeconds) {}
 }
