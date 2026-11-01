@@ -6,6 +6,7 @@ import com.tickeasy.common.dto.ApiResponse;
 import com.tickeasy.common.exception.UnauthorizedException;
 import com.tickeasy.identity.model.dto.OrganizerApplicationRequest;
 import com.tickeasy.identity.model.dto.OrganizerApplicationResponse;
+import com.tickeasy.identity.model.dto.OrganizerApplicationSubmitRequest;
 import com.tickeasy.identity.model.dto.OrganizerDocumentResponse;
 import com.tickeasy.identity.model.enums.OrganizerDocumentType;
 import com.tickeasy.identity.service.OrganizerApplicationService;
@@ -58,6 +59,15 @@ public class OrganizerApplicationController {
     return ResponseEntity.ok(
         ApiResponse.success(
             organizerApplicationService.updateCurrent(currentAccountId(), request)));
+  }
+
+  /** Submits a complete organizer application and records electronic contract acceptance. */
+  @PostMapping("/current/submit")
+  public ResponseEntity<ApiResponse<OrganizerApplicationResponse>> submitCurrentApplication(
+      @Valid @RequestBody OrganizerApplicationSubmitRequest request) {
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            organizerApplicationService.submitCurrent(currentAccountId(), request)));
   }
 
   /** Stores a validated organizer application document and attaches it to an editable draft. */

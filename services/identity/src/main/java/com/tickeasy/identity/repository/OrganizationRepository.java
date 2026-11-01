@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -23,8 +24,18 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
   boolean existsByOwnerAccountIdAndVerificationStatusIn(
       UUID ownerAccountId, List<VerificationStatus> verificationStatuses);
 
+  boolean existsByTaxCodeAndVerificationStatusInAndStatusNotAndIdNot(
+      String taxCode,
+      List<VerificationStatus> verificationStatuses,
+      OrganizationStatus status,
+      UUID id);
+
   boolean existsByOwnerAccountIdAndStatusNot(UUID accountId, OrganizationStatus status);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   List<Organization> findByOwnerAccountIdAndStatusNot(UUID accountId, OrganizationStatus status);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select organization from Organization organization where organization.id = :id")
+  Optional<Organization> findByIdForUpdate(UUID id);
 }
