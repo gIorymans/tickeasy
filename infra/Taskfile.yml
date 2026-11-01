@@ -55,6 +55,11 @@ tasks:
     cmds:
       - "{{.INFRA}} secrets"
 
+  cost:
+    desc: "Show AWS cost and credits used since 2026-09-01, e.g. task cost -- 2026-10-01"
+    cmds:
+      - "{{.INFRA}} cost {{.CLI_ARGS}}"
+
   local:up:
     desc: Run the stack on this machine with Docker Desktop
     dir: "{{.TASKFILE_DIR}}/compose"

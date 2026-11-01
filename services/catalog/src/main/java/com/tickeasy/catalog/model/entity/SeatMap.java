@@ -2,6 +2,7 @@ package com.tickeasy.catalog.model.entity;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.*;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.CreatedDate;
@@ -18,8 +19,13 @@ import org.springframework.data.mongodb.core.mapping.Field;
 public class SeatMap {
   @Id private ObjectId id;
 
+  /** Owner of an organization template; absent on maps created before templates had an owner. */
+  @Field("orgId")
+  private UUID orgId;
+
+  /** Optional for templates, which an organization builds before any event exists. */
   @Field("eventId")
-  private ObjectId eventId;
+  private UUID eventId;
 
   @Field("name")
   private String name;
@@ -29,6 +35,10 @@ public class SeatMap {
 
   @Field("isLocked")
   private boolean locked;
+
+  /** True for the per-session copy of a template; such a copy is never listed as a template. */
+  @Field("isSnapshot")
+  private boolean snapshot;
 
   @CreatedDate
   @Field("createdAt")

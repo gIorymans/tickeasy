@@ -8,25 +8,17 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const IS_MOCK_API =
   process.env.NEXT_PUBLIC_API_MOCK === "true" || API_BASE_URL === "";
 
-/** Features whose backend exists and can be switched to the gateway on their own. */
-export type LiveFeature = "vouchers";
+/** Business areas that call the real gateway while the rest of the app stays in mock mode. */
+export type ApiDomain = "categories" | "seat-maps" | "org-events" | "public-events" | "vouchers";
 
-// Comma-separated, e.g. "vouchers". Lets one finished backend be used for real while the screens
-// around it still run on mocks because their own services are not built yet.
-const LIVE_FEATURES = new Set(
-  (process.env.NEXT_PUBLIC_API_LIVE_FEATURES ?? "")
-    .split(",")
-    .map((feature) => feature.trim())
-    .filter(Boolean),
-);
+const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
 /**
- * True when a feature must call the gateway: always outside mock mode, and in mock mode when it
- * is listed in `NEXT_PUBLIC_API_LIVE_FEATURES` and a gateway URL is configured.
- * @param feature feature to check
+ * Per-domain switch for moving to the real API piece by piece. Without a global mock it is always
+ * false, so the switch and its env key can be deleted once every domain has a backend.
  */
-export function usesLiveApi(feature: LiveFeature): boolean {
-  return API_BASE_URL !== "" && (!IS_MOCK_API || LIVE_FEATURES.has(feature));
+export function isMockApiDomain(domain: ApiDomain): boolean {
+  return IS_MOCK_API && (API_BASE_URL === "" || !REAL_API_DOMAINS.has(domain));
 }
 
 export const API_PATHS = {
@@ -106,6 +98,8 @@ export const API_PATHS = {
    */
   currentMembership: "/api/v1/memberships/current",
   orgEvents: "/api/v1/organizations/current/events",
+  /** Seat-map templates of the organization in the access token; one is read at `${orgSeatMaps}/{id}`. */
+  orgSeatMaps: "/api/v1/organizations/current/seat-maps",
   /** Analytics statement projection; mocked until the Gateway REST contract is available. */
   orgSettlements: "/api/v1/organizations/current/settlements",
   /**

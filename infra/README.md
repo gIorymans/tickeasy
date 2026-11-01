@@ -46,6 +46,9 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 
 ## Bẫy đã gặp
 
+- Catalog dùng transaction nhiều document cho suất diễn và bản sao sơ đồ ghế, cần MongoDB replica set. Compose cấu hình `rs0` một nút, key nội bộ được tạo và giữ trong volume `mongodb-config`; `init-data.sh` khởi tạo replica set nếu chưa có và chờ PRIMARY. Khi áp dụng cấu hình này cho dev hiện có, sao lưu MongoDB trước, rồi chạy `task deploy` theo quy trình vận hành; không xóa volume `mongodb-data`. MongoDB sẽ gián đoạn ngắn khi container được tạo lại. Không tự deploy nếu chưa được yêu cầu.
+- Client ngoài Docker kết nối MongoDB qua `tickeasy-dev:27017` (local dùng `localhost`) với `replicaSet=rs0&directConnection=true` vì member dùng hostname nội bộ `mongodb:27017`. Client trong cùng mạng Compose có thể dùng `mongodb:27017`. Sau khi dựng Compose thủ công, chạy `bash ../scripts/init-data.sh` từ `infra/compose` để hoàn tất khởi tạo; kiểm tra ping đơn thuần chưa bảo đảm node đã PRIMARY. Replica set một nút chỉ dành cho dev, không cung cấp dự phòng.
+
 - MongoDB 8.0 không khởi động trên Linux kernel từ 6.19 (SERVER-121912). `compose.yaml` đặt `GLIBC_TUNABLES=glibc.pthread.rseq=1` cho mongodb; giá trị `=0` **không** hoạt động.
 - MinIO đã gỡ image chính thức khỏi Docker Hub. Dùng fork `pgsty/minio` qua biến `MINIO_IMAGE`.
 - Kafka phải truy cập bằng tên `tickeasy-dev:9094`, không dùng IP, vì broker trả địa chỉ advertised cho client.

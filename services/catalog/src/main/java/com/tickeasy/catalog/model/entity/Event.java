@@ -1,7 +1,14 @@
 package com.tickeasy.catalog.model.entity;
 
+import com.tickeasy.common.enums.DiscountType;
+import com.tickeasy.common.enums.EventStatus;
+import com.tickeasy.common.enums.FeeSource;
+import com.tickeasy.common.enums.PriceTierType;
+import com.tickeasy.common.enums.RefundPolicyType;
+import com.tickeasy.common.enums.SeatType;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,41 +30,15 @@ import org.springframework.data.mongodb.core.mapping.Field;
 @Builder
 public class Event {
 
-  public enum Status {
-    DRAFT,
-    PENDING_APPROVAL,
-    APPROVED,
-    REJECTED,
-    PUBLISHED,
-    COMPLETED,
-    CANCELLED
-  }
-
-  public enum FeeSource {
-    EVENT_OVERRIDE,
-    ORGANIZATION_OVERRIDE,
-    PLATFORM_DEFAULT
-  }
-
-  public enum RefundPolicyType {
-    NON_REFUNDABLE,
-    TIERED
-  }
-
-  public enum SeatType {
-    NUMBERED,
-    GA
-  }
-
   public enum ApprovalStatus {
     APPROVED,
     REJECTED
   }
 
-  @Id private ObjectId id;
+  @Id private UUID id;
 
   @Field("orgId")
-  private ObjectId orgId;
+  private UUID orgId;
 
   @Field("categoryId")
   private ObjectId categoryId;
@@ -78,6 +59,9 @@ public class Event {
   @Field("bannerUrl")
   private String bannerUrl;
 
+  @Field("seatMapTemplateId")
+  private ObjectId seatMapTemplateId;
+
   @Field("saleStartAt")
   private Instant saleStartAt;
 
@@ -85,7 +69,7 @@ public class Event {
   private Instant saleEndAt;
 
   @Field("status")
-  private Status status;
+  private EventStatus status;
 
   @Field("isSalePaused")
   @Builder.Default
@@ -128,8 +112,15 @@ public class Event {
   @Field("refundPolicy")
   private RefundPolicy refundPolicy;
 
+  @Field("salesPolicy")
+  private SalesPolicy salesPolicy;
+
   @Field("faqs")
   private List<Faq> faqs;
+
+  /** General admission zones of this event, added to or overriding those of its template. */
+  @Field("customZones")
+  private List<CustomZone> customZones;
 
   @Field("ticketClasses")
   private List<TicketClass> ticketClasses;
@@ -141,7 +132,13 @@ public class Event {
   private CancellationInfo cancellation;
 
   @Field("createdBy")
-  private ObjectId createdBy;
+  private UUID createdBy;
+
+  @Field("deletedAt")
+  private Instant deletedAt;
+
+  @Field("revision")
+  private Long revision;
 
   @CreatedDate
   @Field("createdAt")
@@ -262,6 +259,26 @@ public class Event {
   @NoArgsConstructor
   @AllArgsConstructor
   @Builder
+  public static class CustomZone {
+
+    @Field("id")
+    private String id;
+
+    @Field("name")
+    private String name;
+
+    @Field("color")
+    private String color;
+
+    @Field("capacity")
+    private Integer capacity;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
   public static class TicketClass {
 
     @Field("id")
@@ -290,6 +307,81 @@ public class Event {
 
     @Field("saleEndAt")
     private Instant saleEndAt;
+
+    @Field("priceTiers")
+    private List<PriceTier> priceTiers;
+
+    @Field("groupDiscounts")
+    private List<GroupDiscount> groupDiscounts;
+  }
+
+  /** Automatic discount for orders that reach a minimum quantity of one ticket type. */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class GroupDiscount {
+    @Field("id")
+    private ObjectId id;
+
+    @Field("minQuantity")
+    private Integer minQuantity;
+
+    @Field("discountType")
+    private DiscountType discountType;
+
+    /** Set only for PERCENTAGE, in basis points. */
+    @Field("discountRateBp")
+    private Integer discountRateBp;
+
+    /** Set only for FIXED_AMOUNT, in VND, deducted once per qualifying order. */
+    @Field("discountAmount")
+    private Long discountAmount;
+  }
+
+  /** Optional sales controls chosen by the organizer. */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class SalesPolicy {
+
+    /** Null keeps the platform default account limit. */
+    @Field("maxTicketsPerAccount")
+    private Integer maxTicketsPerAccount;
+
+    @Field("waitingRoomEnabled")
+    private boolean waitingRoomEnabled;
+
+    @Field("recipientIdentityRequired")
+    private boolean recipientIdentityRequired;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class PriceTier {
+    @Field("id")
+    private ObjectId id;
+
+    @Field("type")
+    private PriceTierType type;
+
+    @Field("price")
+    private Long price;
+
+    @Field("startsAt")
+    private Instant startsAt;
+
+    @Field("endsAt")
+    private Instant endsAt;
+
+    @Field("quantity")
+    private Integer quantity;
   }
 
   @Getter

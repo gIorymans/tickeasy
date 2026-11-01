@@ -18,7 +18,7 @@ public class CategoryMapper {
         .slug(category.getSlug())
         .name(toLocalizedName(category.getName()))
         .displayOrder(category.getDisplayOrder())
-        .isActive(category.isActive())
+        .active(category.isActive())
         .build();
   }
 

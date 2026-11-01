@@ -28,7 +28,7 @@ function OrganizerLogo({ url, name }: { url: string; name: string }) {
 }
 
 /** Public profile of the organizer selling the tickets: name, logo and description. */
-export function OrganizerSection({ organizer }: { organizer: EventDetail["organizer"] }) {
+export function OrganizerSection({ organizer }: { organizer: NonNullable<EventDetail["organizer"]> }) {
   const t = useTranslations("EventDetail");
 
   return (

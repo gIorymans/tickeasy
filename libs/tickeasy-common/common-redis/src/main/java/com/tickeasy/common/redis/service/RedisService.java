@@ -1,5 +1,6 @@
 package com.tickeasy.common.redis.service;
 
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -23,9 +24,20 @@ public class RedisService {
     redisTemplate.opsForValue().set(key, value, timeout, unit);
   }
 
+  /** Set a value with a positive duration. */
+  public void set(String key, Object value, Duration ttl) {
+    redisTemplate.opsForValue().set(key, value, ttl);
+  }
+
   /** Get a value from Redis. */
   public Object get(String key) {
     return redisTemplate.opsForValue().get(key);
+  }
+
+  /** Reads and type-checks a cached value. */
+  public <T> T get(String key, Class<T> type) {
+    Object value = get(key);
+    return value == null ? null : type.cast(value);
   }
 
   /** Delete a value from Redis. */

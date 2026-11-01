@@ -4,7 +4,8 @@ import type { OrgSessionStatus } from "./organization";
 /** Gateway projection of analytics read models joined with catalog inventory and check-in windows. */
 export interface OrgEventOverviewDto {
   event_id: string;
-  sales_open_at: string;
+  /** Null while the event has no sales opening configured. */
+  sales_open_at: string | null;
   sales_from: string;
   sales_through: string;
   updated_at: string;
