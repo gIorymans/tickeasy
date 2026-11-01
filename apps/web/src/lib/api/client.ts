@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, DEV_ACCESS_TOKEN } from "@/config/api";
 import { API_ERROR_CODES, ApiError } from "./api-error";
 import type { ApiErrorBody, ApiResponse, GatewayErrorBody } from "./types";
 
@@ -26,7 +26,8 @@ function isSuccessBody<TData, TMeta>(value: unknown): value is ApiResponse<TData
 }
 
 /**
- * Sends a request to the API Gateway with the session cookie.
+ * Sends a request to the API Gateway with the session cookie, plus the development access token
+ * when one is configured.
  * @throws ApiError `CLIENT_NETWORK_ERROR` when no response arrived; an aborted request rethrows as-is
  */
 async function send(path: string, init: RequestInit, accept: string): Promise<Response> {
@@ -34,7 +35,11 @@ async function send(path: string, init: RequestInit, accept: string): Promise<Re
     return await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       credentials: "include",
-      headers: { Accept: accept, ...init.headers },
+      headers: {
+        Accept: accept,
+        ...(DEV_ACCESS_TOKEN ? { Authorization: `Bearer ${DEV_ACCESS_TOKEN}` } : {}),
+        ...init.headers,
+      },
     });
   } catch (cause) {
     // A cancelled request is not a failure: rethrow as-is so callers (React Query) can ignore it.

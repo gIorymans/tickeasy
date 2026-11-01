@@ -13,15 +13,14 @@ import { DetailField, DetailFields, DetailSection, DetailTable } from "@/compone
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { ADMIN_ROUTES, adminPromotionEditPath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
-import { usePromotion, useSetPromotionPaused, useUpdatePromotion } from "@/hooks/use-admin-promotions";
+import { usePromotion, useSetPromotionActive } from "@/hooks/use-admin-promotions";
 import { Link } from "@/i18n/navigation";
-import { useLocale } from "next-intl";
 import type { PromotionDetailDto, PromotionUsageDto } from "@/types/admin";
 import { PromotionStatusTag, usePromotionText } from "./promotion-cells";
 import { PROMOTION_SAVED_PARAM } from "./promotion-editor-page";
 
 type Action = "pause" | "resume" | "publish";
-const SAVED_OUTCOMES = ["created", "saved", "publish"] as const;
+const SAVED_OUTCOMES = ["created", "saved", "publish", "publishFailed"] as const;
 
 /** Screen Chi tiết mã giảm giá (TASK 17.3). */
 export function PromotionDetailPage({ id }: { id: string }) {
@@ -81,15 +80,16 @@ export function PromotionDetailPage({ id }: { id: string }) {
 function PromotionDetail({ promotion, savedParam }: { promotion: PromotionDetailDto; savedParam: string | null }) {
   const t = useTranslations("AdminPromotionDetail");
   const tList = useTranslations("AdminPromotions");
-  const locale = useLocale();
   const { formatMoney, formatDateTime, formatCount } = useAdminFormatters();
   const text = usePromotionText();
-  const setPaused = useSetPromotionPaused();
-  const update = useUpdatePromotion();
+  const setActive = useSetPromotionActive();
   const [action, setAction] = useState<Action | null>(null);
   const saved = SAVED_OUTCOMES.find((item) => item === savedParam);
   const [doneMessage, setDoneMessage] = useState<string | null>(() =>
     saved ? (saved === "publish" ? t("done.publish") : t(`done.${saved}`, { code: promotion.code })) : null,
+  );
+  const [doneTone, setDoneTone] = useState<"success" | "warning">(() =>
+    saved === "publishFailed" ? "warning" : "success",
   );
 
   const remaining = Math.max(0, promotion.max_usage - promotion.used_count);
@@ -98,27 +98,9 @@ function PromotionDetail({ promotion, savedParam }: { promotion: PromotionDetail
   const canEdit = promotion.status !== "EXPIRED" && promotion.status !== "EXHAUSTED";
 
   const run = async (next: Action) => {
-    if (next === "publish") {
-      await update.mutateAsync({
-        id: promotion.id,
-        publish: true,
-        input: {
-          code: promotion.code,
-          discount_type: promotion.discount_type,
-          discount_value: promotion.discount_value,
-          max_discount: promotion.max_discount,
-          scope_type: promotion.scope_type,
-          scope_target_ids: promotion.scope_targets.map((target) => target.id),
-          valid_from: promotion.valid_from,
-          valid_until: promotion.valid_until,
-          max_usage: promotion.max_usage,
-          per_account_limit: promotion.per_account_limit,
-          min_order_value: promotion.min_order_value,
-        },
-      });
-    } else {
-      await setPaused.mutateAsync({ id: promotion.id, paused: next === "pause" });
-    }
+    // Booking's activate both publishes a draft and resumes a paused code.
+    await setActive.mutateAsync({ id: promotion.id, active: next !== "pause" });
+    setDoneTone("success");
     setDoneMessage(t(`done.${next}`));
   };
 
@@ -158,7 +140,7 @@ function PromotionDetail({ promotion, savedParam }: { promotion: PromotionDetail
 
       {doneMessage && (
         <AdminNotice
-          tone="success"
+          tone={doneTone}
           message={doneMessage}
           action={
             <button type="button" onClick={() => setDoneMessage(null)} className={adminButtonVariants({ variant: "ghost" })}>
@@ -205,12 +187,8 @@ function PromotionDetail({ promotion, savedParam }: { promotion: PromotionDetail
               getRowKey={(row) => row.id}
               emptyMessage={t("historyEmpty")}
               columns={[
-                { id: "order", header: t("order"), cell: (row) => <span className="font-admin-mono">{row.order_code}</span> },
-                {
-                  id: "event",
-                  header: t("event"),
-                  cell: (row) => <span className="break-words">{locale === "en" ? row.event_name.en : row.event_name.vi}</span>,
-                },
+                { id: "order", header: t("order"), cell: (row) => <span className="font-admin-mono break-all">{row.order_id}</span> },
+                { id: "account", header: t("account"), cell: (row) => <span className="font-admin-mono break-all">{row.account_id}</span> },
                 { id: "discount", header: t("discount"), align: "end", cell: (row) => <AdminMoney amount={row.discount_amount} /> },
                 { id: "usedAt", header: t("usedAt"), align: "end", cell: (row) => <AdminDateTime value={row.used_at} /> },
               ]}

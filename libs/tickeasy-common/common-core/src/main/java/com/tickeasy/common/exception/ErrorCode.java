@@ -58,20 +58,17 @@ public enum ErrorCode {
   VOUCHER_PERIOD_INVALID(
       "ERR_VOUCHER_PERIOD_INVALID",
       400,
-      "validFrom and validUntil are required, validFrom must be before validUntil and validUntil"
-          + " in the future"),
+      "validFrom and validUntil are required, validFrom must be before validUntil and validUntil in the future"),
   VOUCHER_LIMIT_INVALID(
       "ERR_VOUCHER_LIMIT_INVALID",
       400,
-      "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not"
-          + " below the uses so far"),
+      "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not below the uses so far"),
   VOUCHER_TICKET_TYPE_INVALID(
       "ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be 24-character hexadecimal ids"),
   VOUCHER_TARGET_INVALID(
       "ERR_VOUCHER_TARGET_INVALID",
       400,
-      "targetType must be ALL, CATEGORY or EVENT; CATEGORY and EVENT need 24-character hexadecimal"
-          + " targetIds, ALL takes none"),
+      "targetType must be ALL, CATEGORY or EVENT; CATEGORY and EVENT need 24-character hexadecimal targetIds, ALL takes none"),
   VOUCHER_STATUS_INVALID(
       "ERR_VOUCHER_STATUS_INVALID",
       400,
