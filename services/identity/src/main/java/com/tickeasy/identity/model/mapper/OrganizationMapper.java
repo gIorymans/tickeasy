@@ -3,6 +3,8 @@ package com.tickeasy.identity.model.mapper;
 import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
 import com.tickeasy.identity.model.dto.response.CurrentMembershipResponse;
 import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
+import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
@@ -46,6 +48,19 @@ public interface OrganizationMapper {
   @Mapping(target = "createdAt", source = "organization.createdAt")
   CurrentOrganizationResponse toCurrentOrganizationResponse(
       Organization organization, String logoUrl);
+
+  @Mapping(target = "membershipId", source = "membership.id")
+  @Mapping(target = "accountId", source = "account.id")
+  @Mapping(target = "fullName", source = "account.fullName")
+  @Mapping(target = "email", source = "account.email")
+  @Mapping(target = "avatarUrl", source = "avatarUrl")
+  @Mapping(target = "roleCode", source = "role.code")
+  @Mapping(target = "representative", source = "membership.representative")
+  @Mapping(target = "status", source = "membership.status")
+  @Mapping(target = "joinedAt", source = "membership.joinedAt")
+  @Mapping(target = "leftAt", source = "membership.leftAt")
+  OrganizationMemberResponse toOrganizationMemberResponse(
+      OrganizationMembership membership, Account account, Role role, String avatarUrl);
 
   default void updateProfile(
       UpdateOrganizationProfileRequest request, @MappingTarget Organization organization) {

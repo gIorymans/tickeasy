@@ -11,10 +11,15 @@ import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestRespons
 import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
+import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
+import com.tickeasy.identity.model.enums.OrganizationUploadDocumentType;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface OrganizationService {
 
@@ -27,6 +32,11 @@ public interface OrganizationService {
 
   OrganizationDocumentDownloadResponse getOrganizationDocument(UUID accountId, String documentId);
 
+  OrganizationDocumentUploadResponse uploadOrganizationDocument(
+      UUID accountId, OrganizationUploadDocumentType documentType, MultipartFile file);
+
+  List<OrganizationMemberResponse> getOrganizationMembers(UUID accountId);
+
   List<OrganizationChangeRequestResponse> getChangeRequests(UUID accountId);
 
   OrganizationChangeRequestResponse createChangeRequest(
@@ -37,6 +47,8 @@ public interface OrganizationService {
 
   AcceptRepresentativeTransferResponse acceptRepresentativeTransfer(
       UUID accountId, String transferId, AcceptRepresentativeTransferRequest request);
+
+  PendingRepresentativeTransferResponse getPendingRepresentativeTransfer(UUID accountId);
 
   OrganizationClosureEligibilityResponse checkClosureEligibility(UUID accountId);
 
