@@ -3678,7 +3678,7 @@
     "historyLatest": "{shown, number} lượt gần nhất trên tổng {total, number} lượt",
     "historyEmpty": "Chưa có đơn hàng nào dùng mã này.",
     "order": "Đơn hàng",
-    "event": "Sự kiện",
+    "account": "Tài khoản",
     "discount": "Số tiền giảm",
     "usedAt": "Thời điểm",
     "pauseDialog": {
@@ -3709,6 +3709,7 @@
       "publish": "Đã phát hành mã.",
       "created": "Đã tạo mã {code}.",
       "saved": "Đã lưu mã {code}.",
+      "publishFailed": "Đã lưu bản nháp {code} nhưng chưa phát hành được. Bấm Phát hành để thử lại.",
       "dismiss": "Đóng"
     },
     "actionFailed": "Chưa thực hiện được. Thử lại."

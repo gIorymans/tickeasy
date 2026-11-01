@@ -10,7 +10,6 @@ public enum ErrorCode {
   STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
   RATE_LIMIT_EXCEEDED("ERR_RATE_LIMIT_EXCEEDED", 429, "Too many requests, please retry later"),
-  MALFORMED_REQUEST("ERR_MALFORMED_REQUEST", 400, "Request body is missing or not valid JSON"),
 
   // Waiting Room Error Codes
   WAITING_ROOM_SESSION_ID_INVALID(
@@ -34,35 +33,6 @@ public enum ErrorCode {
   WAITING_ROOM_UNAVAILABLE(
       "ERR_WAITING_ROOM_UNAVAILABLE", 503, "Waiting room storage is unavailable, please retry"),
 
-  // Voucher Error Codes
-  VOUCHER_NOT_FOUND(
-      "ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist or belongs to another organization"),
-  VOUCHER_EVENT_ID_INVALID(
-      "ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a 24-character hexadecimal id"),
-  VOUCHER_CODE_INVALID(
-      "ERR_VOUCHER_CODE_INVALID",
-      400,
-      "code is required and must be 3-50 letters, digits, hyphens or underscores"),
-  VOUCHER_CODE_TAKEN("ERR_VOUCHER_CODE_TAKEN", 409, "Another voucher already uses this code"),
-  VOUCHER_DISCOUNT_INVALID(
-      "ERR_VOUCHER_DISCOUNT_INVALID",
-      400,
-      "Percentage must be 1-100 with a positive maximum discount; a fixed amount must be positive"),
-  VOUCHER_PERIOD_INVALID(
-      "ERR_VOUCHER_PERIOD_INVALID",
-      400,
-      "validFrom and validUntil are required, validFrom must be before validUntil and validUntil in the future"),
-  VOUCHER_LIMIT_INVALID(
-      "ERR_VOUCHER_LIMIT_INVALID",
-      400,
-      "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not below the uses so far"),
-  VOUCHER_TICKET_TYPE_INVALID(
-      "ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be 24-character hexadecimal ids"),
-  VOUCHER_STATUS_TRANSITION_INVALID(
-      "ERR_VOUCHER_STATUS_TRANSITION_INVALID",
-      409,
-      "The voucher cannot change to this status from its current status"),
-
   MALFORMED_REQUEST(
       "ERR_MALFORMED_REQUEST", 400, "Request body is missing, not valid JSON or has a wrong type"),
 
@@ -84,20 +54,17 @@ public enum ErrorCode {
   VOUCHER_PERIOD_INVALID(
       "ERR_VOUCHER_PERIOD_INVALID",
       400,
-      "validFrom and validUntil are required, validFrom must be before validUntil and validUntil"
-          + " in the future"),
+      "validFrom and validUntil are required, validFrom must be before validUntil and validUntil in the future"),
   VOUCHER_LIMIT_INVALID(
       "ERR_VOUCHER_LIMIT_INVALID",
       400,
-      "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not"
-          + " below the uses so far"),
+      "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not below the uses so far"),
   VOUCHER_TICKET_TYPE_INVALID(
       "ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be 24-character hexadecimal ids"),
   VOUCHER_TARGET_INVALID(
       "ERR_VOUCHER_TARGET_INVALID",
       400,
-      "targetType must be ALL, CATEGORY or EVENT; CATEGORY and EVENT need 24-character hexadecimal"
-          + " targetIds, ALL takes none"),
+      "targetType must be ALL, CATEGORY or EVENT; CATEGORY and EVENT need 24-character hexadecimal targetIds, ALL takes none"),
   VOUCHER_STATUS_INVALID(
       "ERR_VOUCHER_STATUS_INVALID",
       400,

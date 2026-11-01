@@ -8,6 +8,14 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const IS_MOCK_API =
   process.env.NEXT_PUBLIC_API_MOCK === "true" || API_BASE_URL === "";
 
+/**
+ * Access token sent as `Authorization: Bearer` in development only, while Identity cannot sign in
+ * yet. Written to `.env.local` by `node scripts/dev-access-token.mjs`; the gateway reads the header
+ * before the session cookie, so the mock session cookie does not get in the way.
+ */
+export const DEV_ACCESS_TOKEN =
+  process.env.NODE_ENV === "development" ? (process.env.NEXT_PUBLIC_DEV_ACCESS_TOKEN ?? "") : "";
+
 /** Features whose backend exists and can be switched to the gateway on their own. */
 export type LiveFeature = "vouchers";
 
@@ -133,6 +141,13 @@ export const API_PATHS = {
   adminLegalChanges: "/api/v1/admin/legal-changes",
   adminEventReviews: "/api/v1/admin/event-reviews",
   adminAuditLogs: "/api/v1/admin/audit-logs",
+  /**
+   * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
+   * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;
+   * `POST ${adminVouchers}/{id}/pause|activate` changes its state; `GET ${adminVouchers}/{id}/usages`
+   * pages the orders that used it.
+   */
+  adminVouchers: "/api/v1/admin/vouchers",
   adminDocumentViews: "/api/v1/admin/document-views",
 } as const;
 
