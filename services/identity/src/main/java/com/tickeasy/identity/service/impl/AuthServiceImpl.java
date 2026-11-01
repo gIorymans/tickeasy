@@ -13,9 +13,11 @@ import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
+import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.AuthService;
 import io.jsonwebtoken.Claims;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class AuthServiceImpl implements AuthService {
   private final AccountRepository accountRepository;
   private final OrganizationMembershipRepository membershipRepository;
   private final RoleRepository roleRepository;
+  private final PlatformStaffRoleRepository platformStaffRoleRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenProvider tokenProvider;
   private final RedisService redisService;
@@ -52,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     OrganizationMembership membership = activeMembership(account.getId());
-    String role = roleFor(membership);
+    String role = roleFor(account.getId(), membership);
     String accessToken =
         tokenProvider.generateAccessToken(
             account.getId(), role, membership == null ? null : membership.getOrgId());
@@ -87,7 +90,7 @@ public class AuthServiceImpl implements AuthService {
       }
 
       OrganizationMembership membership = activeMembership(account.getId());
-      String role = roleFor(membership);
+      String role = roleFor(account.getId(), membership);
       String newAccessToken =
           tokenProvider.generateAccessToken(
               account.getId(), role, membership == null ? null : membership.getOrgId());
@@ -127,12 +130,13 @@ public class AuthServiceImpl implements AuthService {
         .orElse(null);
   }
 
-  private String roleFor(OrganizationMembership membership) {
-    if (membership == null) {
-      return UserRole.ROLE_USER.name();
-    }
-    return roleRepository
-        .findById(membership.getRoleId())
+  /** Platform staff act across organizations, so their role wins over any membership. */
+  private String roleFor(UUID accountId, OrganizationMembership membership) {
+    return platformStaffRoleRepository.findByIdAccountId(accountId).stream()
+        .findFirst()
+        .map(staff -> staff.getId().getRoleId())
+        .or(() -> Optional.ofNullable(membership).map(OrganizationMembership::getRoleId))
+        .flatMap(roleRepository::findById)
         .map(Role::getCode)
         .orElse(UserRole.ROLE_USER.name());
   }

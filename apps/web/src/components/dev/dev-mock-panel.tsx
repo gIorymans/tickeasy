@@ -16,6 +16,7 @@ import {
 import { forgetWaitingRoomEntryId } from "@/lib/waiting-room/entry-storage";
 import {
   MOCK_WAITING_ROOM_COOKIE,
+  MOCK_WAITING_ROOM_EVENT_SLUG,
   MOCK_WAITING_ROOM_SCENARIOS,
   MOCK_WAITING_ROOM_SESSION_ID,
   resetMockWaitingRoom,
@@ -159,7 +160,7 @@ function openWaitingRoom(scenario: MockWaitingRoomScenario) {
   writeCookie(MOCK_WAITING_ROOM_COOKIE, scenario);
   resetMockWaitingRoom();
   forgetWaitingRoomEntryId(MOCK_WAITING_ROOM_SESSION_ID);
-  window.location.assign(waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID));
+  window.location.assign(waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID, MOCK_WAITING_ROOM_EVENT_SLUG));
 }
 
 interface BookingTarget {
@@ -433,7 +434,7 @@ export function DevMockPanel() {
           ))}
           <li className="border-b border-border last:border-b-0">
             <a
-              href={waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID)}
+              href={waitingRoomPath(MOCK_WAITING_ROOM_SESSION_ID, MOCK_WAITING_ROOM_EVENT_SLUG)}
               target="_blank"
               rel="noreferrer"
               onClick={signIn}

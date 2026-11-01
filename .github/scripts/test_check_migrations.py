@@ -125,6 +125,23 @@ class MigrationPolicyIntegrationTest(unittest.TestCase):
 
         self.assertEqual(result.errors, ())
 
+    def test_existing_non_postgres_migration_tree_is_ignored(self):
+        self.write(
+            "services/catalog/src/main/resources/db/migration/V001__defaults.json",
+            "{}\n",
+        )
+        self.commit("chore(catalog): add MongoDB defaults")
+        self.base = self.revision()
+
+        self.write(self.migration_path("V001__create_users.sql"), "create table users ();\n")
+        self.commit("feat(identity): create users schema [db-change:identity]")
+
+        result = self.check()
+
+        self.assertEqual(result.errors, ())
+        self.assertEqual(result.migration_services, ("identity",))
+        self.assertEqual(result.validation_services, ("identity",))
+
     def test_migration_without_trailer_defaults_to_validation(self):
         self.write(self.migration_path("V001__create_users.sql"), "create table users ();\n")
         self.commit("feat(identity): create users schema [db-change:identity]")
