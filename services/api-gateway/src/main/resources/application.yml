@@ -200,7 +200,7 @@ tickeasy:
             - /api/v1/sessions/**
             - /api/v1/oauth/**
             - /api/v1/password-resets/**
-            - /api/v1/accounts/me/phone/verification/**
+            - /api/v1/accounts/me/verifications/**
     waiting-room:
       admission-interval: ${WAITING_ROOM_ADMISSION_INTERVAL:5s}
       admission-batch-size: ${WAITING_ROOM_ADMISSION_BATCH_SIZE:100}
