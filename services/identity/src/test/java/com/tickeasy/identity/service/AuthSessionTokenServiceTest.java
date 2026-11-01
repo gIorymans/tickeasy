@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tickeasy.common.redis.service.RedisService;
 import com.tickeasy.identity.config.JwtTokenProvider;
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.PlatformStaffRole;

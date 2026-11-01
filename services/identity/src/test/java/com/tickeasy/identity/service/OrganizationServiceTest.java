@@ -10,17 +10,21 @@ import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ForbiddenException;
 import com.tickeasy.common.redis.service.RedisService;
 import com.tickeasy.common.storage.ObjectStorageService;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
-import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
-import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
-import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
-import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
+import com.tickeasy.identity.grpc.OrganizationConstraintGrpcAdapter;
 import com.tickeasy.identity.model.dto.RepresentativeTransferState;
-import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.request.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationClosureRequest;
+import com.tickeasy.identity.model.dto.request.CreateRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.response.AcceptRepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
@@ -46,6 +50,7 @@ import com.tickeasy.identity.security.AesGcmEncryptionService;
 import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.impl.OrganizationServiceImpl;
 import com.tickeasy.identity.storage.NoOpObjectStorageService;
+import io.grpc.Status;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -84,6 +89,7 @@ class OrganizationServiceTest {
   private FakeRedisService redisService;
   private FakeOtpSender otpSender;
   private ObjectMapper objectMapper;
+  private FakeOrganizationConstraintGrpcAdapter constraintGrpcAdapter;
 
   private OrganizationService organizationService;
 
@@ -262,6 +268,7 @@ class OrganizationServiceTest {
     redisService = new FakeRedisService();
     otpSender = new FakeOtpSender();
     objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    constraintGrpcAdapter = new FakeOrganizationConstraintGrpcAdapter();
 
     organizationService =
         new OrganizationServiceImpl(
@@ -277,7 +284,8 @@ class OrganizationServiceTest {
             stepUpVerificationService,
             redisService,
             otpSender,
-            objectMapper);
+            objectMapper,
+            constraintGrpcAdapter);
   }
 
   @Test
@@ -1293,6 +1301,431 @@ class OrganizationServiceTest {
     assertThat(created.getPayload()).containsEntry("legalName", "Công ty Mới");
   }
 
+  @Test
+  void checkClosureEligibility_notMember_throwsOrgNotMember() {
+    UUID accountId = UUID.randomUUID();
+
+    assertThatThrownBy(() -> organizationService.checkClosureEligibility(accountId))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_NOT_MEMBER));
+  }
+
+  @Test
+  void checkClosureEligibility_notOrgManagerNorRepresentative_throwsForbidden() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("EVENT_STAFF").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(false)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    assertThatThrownBy(() -> organizationService.checkClosureEligibility(accountId))
+        .isInstanceOf(ForbiddenException.class);
+  }
+
+  @Test
+  void checkClosureEligibility_grpcUnavailable_throwsOrgConstraintCheckUnavailable() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(false)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unavailable = true;
+
+    assertThatThrownBy(() -> organizationService.checkClosureEligibility(accountId))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_CONSTRAINT_CHECK_UNAVAILABLE));
+  }
+
+  @Test
+  void checkClosureEligibility_hasUnfinishedEvents_returnsNotEligibleWithReason() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unfinishedEvents = true;
+
+    OrganizationClosureEligibilityResponse response =
+        organizationService.checkClosureEligibility(accountId);
+
+    assertThat(response.isEligible()).isFalse();
+    assertThat(response.getReasons()).hasSize(1);
+    assertThat(response.getReasons().get(0).getCode()).isEqualTo("HAS_UNFINISHED_EVENTS");
+  }
+
+  @Test
+  void checkClosureEligibility_hasUnsettledPayouts_returnsNotEligibleWithReason() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unsettledPayouts = true;
+
+    OrganizationClosureEligibilityResponse response =
+        organizationService.checkClosureEligibility(accountId);
+
+    assertThat(response.isEligible()).isFalse();
+    assertThat(response.getReasons()).hasSize(1);
+    assertThat(response.getReasons().get(0).getCode()).isEqualTo("HAS_UNSETTLED_PAYOUTS");
+  }
+
+  @Test
+  void checkClosureEligibility_hasUnpaidDebts_returnsNotEligibleWithReason() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unpaidDebts = true;
+
+    OrganizationClosureEligibilityResponse response =
+        organizationService.checkClosureEligibility(accountId);
+
+    assertThat(response.isEligible()).isFalse();
+    assertThat(response.getReasons()).hasSize(1);
+    assertThat(response.getReasons().get(0).getCode()).isEqualTo("HAS_UNPAID_DEBTS");
+  }
+
+  @Test
+  void checkClosureEligibility_allConditionsMet_returnsEligibleTrue() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(false)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    OrganizationClosureEligibilityResponse response =
+        organizationService.checkClosureEligibility(accountId);
+
+    assertThat(response.isEligible()).isTrue();
+    assertThat(response.getReasons()).isEmpty();
+  }
+
+  @Test
+  void createClosureRequest_notMember_throwsOrgNotMember() {
+    UUID accountId = UUID.randomUUID();
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Closing organization");
+
+    assertThatThrownBy(() -> organizationService.createClosureRequest(accountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_NOT_MEMBER));
+  }
+
+  @Test
+  void createClosureRequest_notRepresentative_throwsOrgRepresentativeRequired() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(false)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Closing organization");
+
+    assertThatThrownBy(() -> organizationService.createClosureRequest(accountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_REPRESENTATIVE_REQUIRED));
+  }
+
+  @Test
+  void createClosureRequest_grpcUnavailable_throwsOrgConstraintCheckUnavailable() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    Organization org = Organization.builder().displayName("Org A").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unavailable = true;
+
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Closing organization");
+
+    assertThatThrownBy(() -> organizationService.createClosureRequest(accountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_CONSTRAINT_CHECK_UNAVAILABLE));
+  }
+
+  @Test
+  void createClosureRequest_notEligible_throwsOrgClosureNotEligible() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    Organization org = Organization.builder().displayName("Org A").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    constraintGrpcAdapter.unfinishedEvents = true;
+
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Closing organization");
+
+    assertThatThrownBy(() -> organizationService.createClosureRequest(accountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_CLOSURE_NOT_ELIGIBLE));
+  }
+
+  @Test
+  void createClosureRequest_alreadyHasPendingRequest_throwsOrgChangeRequestPending() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    Organization org = Organization.builder().displayName("Org A").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    OrganizationChangeRequest existing =
+        OrganizationChangeRequest.builder()
+            .orgId(orgId)
+            .requestedBy(accountId)
+            .requestType(ChangeRequestType.CLOSURE_REQUEST)
+            .status(ChangeRequestStatus.PENDING)
+            .payload(Map.of("reason", "Earlier request"))
+            .build();
+    existing.setId(UUID.randomUUID());
+    changeRequestsById.put(existing.getId(), existing);
+
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Closing organization");
+
+    assertThatThrownBy(() -> organizationService.createClosureRequest(accountId, request))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(
+            ex ->
+                assertThat(((BusinessException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.ORG_CHANGE_REQUEST_PENDING));
+  }
+
+  @Test
+  void createClosureRequest_success_createsPendingClosureRequestAndReturnsResponse() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    Organization org = Organization.builder().displayName("Org A").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    CreateOrganizationClosureRequest request =
+        new CreateOrganizationClosureRequest("Business operations completed");
+
+    OrganizationClosureResponse response =
+        organizationService.createClosureRequest(accountId, request);
+
+    assertThat(response.requestId()).isNotNull();
+    assertThat(response.organizationId()).isEqualTo(orgId);
+    assertThat(response.requestType()).isEqualTo(ChangeRequestType.CLOSURE_REQUEST);
+    assertThat(response.status()).isEqualTo(ChangeRequestStatus.PENDING);
+
+    OrganizationChangeRequest saved = changeRequestsById.get(response.requestId());
+    assertThat(saved).isNotNull();
+    assertThat(saved.getOrgId()).isEqualTo(orgId);
+    assertThat(saved.getRequestedBy()).isEqualTo(accountId);
+    assertThat(saved.getRequestType()).isEqualTo(ChangeRequestType.CLOSURE_REQUEST);
+    assertThat(saved.getStatus()).isEqualTo(ChangeRequestStatus.PENDING);
+    assertThat(saved.getPayload()).containsEntry("reason", "Business operations completed");
+  }
+
+  @Test
+  void createClosureRequest_nullReason_savesEmptyReasonAndSucceeds() {
+    UUID accountId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    UUID roleId = UUID.randomUUID();
+
+    Role role = Role.builder().id(roleId).code("ORG_MANAGER").build();
+    rolesById.put(roleId, role);
+
+    Organization org = Organization.builder().displayName("Org A").build();
+    org.setId(orgId);
+    orgsById.put(orgId, org);
+
+    OrganizationMembership membership =
+        OrganizationMembership.builder()
+            .id(UUID.randomUUID())
+            .orgId(orgId)
+            .accountId(accountId)
+            .roleId(roleId)
+            .status(MembershipStatus.ACTIVE)
+            .isRepresentative(true)
+            .build();
+    membershipsById.put(membership.getId(), membership);
+
+    OrganizationClosureResponse response =
+        organizationService.createClosureRequest(accountId, null);
+
+    assertThat(response.requestId()).isNotNull();
+    OrganizationChangeRequest saved = changeRequestsById.get(response.requestId());
+    assertThat(saved).isNotNull();
+    assertThat(saved.getPayload()).containsEntry("reason", "");
+  }
+
   private String serialize(Object obj) {
     try {
       return objectMapper.writeValueAsString(obj);
@@ -1362,6 +1795,38 @@ class OrganizationServiceTest {
       this.sentPurpose = purpose;
       this.sentOtp = otp;
       this.sentExpiresInSeconds = expiresInSeconds;
+    }
+  }
+
+  private static class FakeOrganizationConstraintGrpcAdapter
+      extends OrganizationConstraintGrpcAdapter {
+    boolean unfinishedEvents = false;
+    boolean unsettledPayouts = false;
+    boolean unpaidDebts = false;
+    boolean unavailable = false;
+
+    @Override
+    public boolean hasUnfinishedEvents(UUID orgId) {
+      if (unavailable) {
+        throw Status.UNAVAILABLE.withDescription("Service unavailable").asRuntimeException();
+      }
+      return unfinishedEvents;
+    }
+
+    @Override
+    public boolean hasUnsettledPayouts(UUID orgId) {
+      if (unavailable) {
+        throw Status.UNAVAILABLE.withDescription("Service unavailable").asRuntimeException();
+      }
+      return unsettledPayouts;
+    }
+
+    @Override
+    public boolean hasUnpaidDebts(UUID orgId) {
+      if (unavailable) {
+        throw Status.UNAVAILABLE.withDescription("Service unavailable").asRuntimeException();
+      }
+      return unpaidDebts;
     }
   }
 }

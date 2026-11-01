@@ -56,10 +56,6 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-kafka</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.tickeasy</groupId>
-            <artifactId>common-grpc</artifactId>
-        </dependency>
 
         <!-- AOP for Rate Limiting -->
         <dependency>

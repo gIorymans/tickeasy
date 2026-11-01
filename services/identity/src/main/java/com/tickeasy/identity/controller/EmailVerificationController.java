@@ -1,10 +1,10 @@
 package com.tickeasy.identity.controller;
 
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
-import com.tickeasy.identity.model.dto.ConfirmEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.SendEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.SendEmailVerificationResponse;
+import com.tickeasy.identity.model.dto.request.ConfirmEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.request.SendEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.SendEmailVerificationResponse;
 import com.tickeasy.identity.service.RegistrationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

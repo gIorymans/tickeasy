@@ -1,8 +1,8 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
-import com.tickeasy.identity.model.dto.CreateSessionRequest;
-import com.tickeasy.identity.model.dto.LogoutSessionResponse;
+import com.tickeasy.identity.model.dto.request.CreateSessionRequest;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.LogoutSessionResponse;
 import java.util.UUID;
 
 /** Manages login and logout operations for authenticated sessions. */

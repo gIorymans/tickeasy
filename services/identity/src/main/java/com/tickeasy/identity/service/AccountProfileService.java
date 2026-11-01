@@ -1,12 +1,12 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AccountResponse;
-import com.tickeasy.identity.model.dto.AvatarResponse;
-import com.tickeasy.identity.model.dto.ChangePasswordRequest;
-import com.tickeasy.identity.model.dto.DeleteAvatarResponse;
-import com.tickeasy.identity.model.dto.PasswordUpdatedResponse;
-import com.tickeasy.identity.model.dto.ProfileResponse;
-import com.tickeasy.identity.model.dto.UpdateAccountRequest;
+import com.tickeasy.identity.model.dto.request.ChangePasswordRequest;
+import com.tickeasy.identity.model.dto.request.UpdateAccountRequest;
+import com.tickeasy.identity.model.dto.response.AccountResponse;
+import com.tickeasy.identity.model.dto.response.AvatarResponse;
+import com.tickeasy.identity.model.dto.response.DeleteAvatarResponse;
+import com.tickeasy.identity.model.dto.response.PasswordUpdatedResponse;
+import com.tickeasy.identity.model.dto.response.ProfileResponse;
 import java.util.UUID;
 import org.springframework.web.multipart.MultipartFile;
 

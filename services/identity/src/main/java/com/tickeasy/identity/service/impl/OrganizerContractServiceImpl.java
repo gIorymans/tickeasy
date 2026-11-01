@@ -1,6 +1,6 @@
 package com.tickeasy.identity.service.impl;
 
-import com.tickeasy.identity.model.dto.OrganizerContractResponse;
+import com.tickeasy.identity.model.dto.response.OrganizerContractResponse;
 import com.tickeasy.identity.service.OrganizerContractService;
 import java.time.Instant;
 import java.util.List;

@@ -8,17 +8,22 @@ import com.tickeasy.common.exception.ForbiddenException;
 import com.tickeasy.common.exception.ResourceNotFoundException;
 import com.tickeasy.common.redis.service.RedisService;
 import com.tickeasy.common.storage.ObjectStorageService;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
-import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
-import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
-import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
-import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
+import com.tickeasy.identity.grpc.OrganizationConstraintGrpcAdapter;
 import com.tickeasy.identity.model.dto.RepresentativeTransferState;
-import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.request.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationClosureRequest;
+import com.tickeasy.identity.model.dto.request.CreateRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.response.AcceptRepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityReason;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
@@ -42,9 +47,11 @@ import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.OrganizationService;
 import com.tickeasy.identity.service.OtpSender;
 import com.tickeasy.identity.service.StepUpVerificationService;
+import io.grpc.StatusRuntimeException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +87,7 @@ public class OrganizationServiceImpl implements OrganizationService {
   private final RedisService redisService;
   private final OtpSender otpSender;
   private final ObjectMapper objectMapper;
+  private final OrganizationConstraintGrpcAdapter organizationConstraintGrpcAdapter;
 
   private final SecureRandom secureRandom = new SecureRandom();
 
@@ -556,6 +564,112 @@ public class OrganizationServiceImpl implements OrganizationService {
         accountId);
 
     return new AcceptRepresentativeTransferResponse(transferId, "COMPLETED", accountId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public OrganizationClosureEligibilityResponse checkClosureEligibility(UUID accountId) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    if (!membership.isRepresentative()) {
+      assertOrgManager(
+          membership, "Only ORG_MANAGER or representative can check closure eligibility");
+    }
+    return checkClosureEligibilityInternal(membership.getOrgId());
+  }
+
+  @Override
+  @Transactional
+  public OrganizationClosureResponse createClosureRequest(
+      UUID accountId, CreateOrganizationClosureRequest request) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    if (!membership.isRepresentative()) {
+      throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+
+    Organization organization =
+        organizationRepository
+            .findById(membership.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+    OrganizationClosureEligibilityResponse eligibility =
+        checkClosureEligibilityInternal(organization.getId());
+    if (!eligibility.isEligible()) {
+      throw new BusinessException(ErrorCode.ORG_CLOSURE_NOT_ELIGIBLE);
+    }
+
+    boolean hasPending =
+        organizationChangeRequestRepository.existsByOrgIdAndRequestTypeAndStatusIn(
+            organization.getId(),
+            ChangeRequestType.CLOSURE_REQUEST,
+            List.of(ChangeRequestStatus.PENDING, ChangeRequestStatus.REVIEWING));
+    if (hasPending) {
+      throw new BusinessException(ErrorCode.ORG_CHANGE_REQUEST_PENDING);
+    }
+
+    Map<String, Object> payload = new LinkedHashMap<>();
+    if (request != null && StringUtils.hasText(request.reason())) {
+      payload.put("reason", request.reason().trim());
+    } else {
+      payload.put("reason", "");
+    }
+
+    OrganizationChangeRequest changeRequest =
+        OrganizationChangeRequest.builder()
+            .orgId(organization.getId())
+            .requestedBy(accountId)
+            .requestType(ChangeRequestType.CLOSURE_REQUEST)
+            .status(ChangeRequestStatus.PENDING)
+            .payload(payload)
+            .build();
+
+    OrganizationChangeRequest saved = organizationChangeRequestRepository.save(changeRequest);
+
+    log.info(
+        "Created organization closure request {} for org {} by representative account {}",
+        saved.getId(),
+        organization.getId(),
+        accountId);
+
+    return new OrganizationClosureResponse(
+        saved.getId(),
+        saved.getOrgId(),
+        saved.getRequestType(),
+        saved.getStatus(),
+        saved.getCreatedAt());
+  }
+
+  private OrganizationClosureEligibilityResponse checkClosureEligibilityInternal(UUID orgId) {
+    List<OrganizationClosureEligibilityReason> reasons = new ArrayList<>();
+    try {
+      if (organizationConstraintGrpcAdapter.hasUnfinishedEvents(orgId)) {
+        reasons.add(
+            OrganizationClosureEligibilityReason.of(
+                "HAS_UNFINISHED_EVENTS",
+                "Wait for all events to finish before closing the organization"));
+      }
+      if (organizationConstraintGrpcAdapter.hasUnsettledPayouts(orgId)) {
+        reasons.add(
+            OrganizationClosureEligibilityReason.of(
+                "HAS_UNSETTLED_PAYOUTS",
+                "Wait for all payouts to be settled before closing the organization"));
+      }
+      if (organizationConstraintGrpcAdapter.hasUnpaidDebts(orgId)) {
+        reasons.add(
+            OrganizationClosureEligibilityReason.of(
+                "HAS_UNPAID_DEBTS",
+                "Wait for all unpaid debts to be cleared before closing the organization"));
+      }
+    } catch (StatusRuntimeException exception) {
+      log.warn(
+          "Cross-service organization closure constraints are unavailable for organization {}",
+          orgId);
+      throw new BusinessException(ErrorCode.ORG_CONSTRAINT_CHECK_UNAVAILABLE);
+    }
+
+    return OrganizationClosureEligibilityResponse.builder()
+        .eligible(reasons.isEmpty())
+        .reasons(List.copyOf(reasons))
+        .build();
   }
 
   private OrganizationMembership getActiveMembership(UUID accountId) {

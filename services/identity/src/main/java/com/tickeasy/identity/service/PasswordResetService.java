@@ -1,9 +1,9 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.PasswordResetConfirmRequest;
-import com.tickeasy.identity.model.dto.PasswordResetConfirmResponse;
-import com.tickeasy.identity.model.dto.PasswordResetRequest;
-import com.tickeasy.identity.model.dto.PasswordResetResponse;
+import com.tickeasy.identity.model.dto.request.PasswordResetConfirmRequest;
+import com.tickeasy.identity.model.dto.request.PasswordResetRequest;
+import com.tickeasy.identity.model.dto.response.PasswordResetConfirmResponse;
+import com.tickeasy.identity.model.dto.response.PasswordResetResponse;
 
 public interface PasswordResetService {
 

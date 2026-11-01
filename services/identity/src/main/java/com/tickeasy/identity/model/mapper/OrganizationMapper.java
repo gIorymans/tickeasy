@@ -1,8 +1,8 @@
 package com.tickeasy.identity.model.mapper;
 
-import com.tickeasy.identity.model.dto.CurrentMembershipResponse;
-import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
-import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.response.CurrentMembershipResponse;
+import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;

@@ -1,9 +1,9 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.ConfirmStepUpVerificationRequest;
-import com.tickeasy.identity.model.dto.CreateStepUpVerificationRequest;
-import com.tickeasy.identity.model.dto.StepUpConfirmationResponse;
-import com.tickeasy.identity.model.dto.StepUpVerificationResponse;
+import com.tickeasy.identity.model.dto.request.ConfirmStepUpVerificationRequest;
+import com.tickeasy.identity.model.dto.request.CreateStepUpVerificationRequest;
+import com.tickeasy.identity.model.dto.response.StepUpConfirmationResponse;
+import com.tickeasy.identity.model.dto.response.StepUpVerificationResponse;
 import com.tickeasy.identity.model.enums.StepUpAction;
 import java.util.UUID;
 

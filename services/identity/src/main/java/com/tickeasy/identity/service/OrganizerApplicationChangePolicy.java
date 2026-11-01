@@ -2,7 +2,7 @@ package com.tickeasy.identity.service;
 
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
-import com.tickeasy.identity.model.dto.OrganizerApplicationRequest;
+import com.tickeasy.identity.model.dto.request.OrganizerApplicationRequest;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.enums.OrganizerDocumentType;
 import com.tickeasy.identity.model.enums.VerificationStatus;

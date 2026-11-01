@@ -1,8 +1,8 @@
 package com.tickeasy.identity.controller;
 
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.identity.model.dto.RegistrationRequest;
-import com.tickeasy.identity.model.dto.RegistrationResponse;
+import com.tickeasy.identity.model.dto.request.RegistrationRequest;
+import com.tickeasy.identity.model.dto.response.RegistrationResponse;
 import com.tickeasy.identity.service.RegistrationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

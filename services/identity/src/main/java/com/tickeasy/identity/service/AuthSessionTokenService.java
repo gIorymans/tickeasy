@@ -1,6 +1,6 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
 import com.tickeasy.identity.model.entity.Account;
 
 /**

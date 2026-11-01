@@ -1,11 +1,11 @@
 package com.tickeasy.identity.model.mapper;
 
-import com.tickeasy.identity.model.dto.AccountMembershipResponse;
-import com.tickeasy.identity.model.dto.AccountResponse;
 import com.tickeasy.identity.model.dto.GoogleOAuthProfile;
 import com.tickeasy.identity.model.dto.PendingRegistration;
-import com.tickeasy.identity.model.dto.ProfileResponse;
-import com.tickeasy.identity.model.dto.UpdateAccountRequest;
+import com.tickeasy.identity.model.dto.request.UpdateAccountRequest;
+import com.tickeasy.identity.model.dto.response.AccountMembershipResponse;
+import com.tickeasy.identity.model.dto.response.AccountResponse;
+import com.tickeasy.identity.model.dto.response.ProfileResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
