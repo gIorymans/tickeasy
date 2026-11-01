@@ -2,6 +2,7 @@ package com.tickeasy.common.jpa;
 
 import com.tickeasy.common.dto.PageRequest;
 import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import java.util.List;
@@ -23,12 +24,12 @@ public final class PageMapper {
    *
    * @param request page index, size, {@code sortBy} and {@code sortDirection} from the query string
    * @param sortFields API sort name to entity property; the default {@code createdAt} of {@link
-   *     PageRequest} must be one of the keys
+   *     SortablePageRequest} must be one of the keys
    * @param tieBreaker unique entity property appended to the sort so pages stay stable
    * @throws BusinessException {@code INVALID_PAGE_SORT} for an unknown field or direction
    */
   public static Pageable toPageable(
-      PageRequest request, Map<String, String> sortFields, String tieBreaker) {
+      SortablePageRequest request, Map<String, String> sortFields, String tieBreaker) {
     String property = sortFields.get(request.getSortBy());
     if (property == null) {
       throw new BusinessException(

@@ -2,7 +2,7 @@
 # Windows PowerShell 5.1 compatible. Keep this file ASCII-only.
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('up', 'deploy', 'stop', 'start', 'destroy', 'status', 'ssh', 'logs', 'secrets')]
+    [ValidateSet('up', 'deploy', 'stop', 'start', 'destroy', 'status', 'ssh', 'logs', 'secrets', 'cost')]
     [string]$Action,
 
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -30,6 +30,8 @@ $RemoteDir = '/opt/tickeasy'
 $SignozCompose = "cd $RemoteDir/signoz && docker compose -f pours/deployment/compose.yaml -f compose.override.yaml"
 $CoreCompose = "cd $RemoteDir/compose && docker compose"
 $AwsArgs = @('--profile', 'tickeasy-terraform', '--region', 'ap-southeast-1')
+# Cost Explorer only has an endpoint in us-east-1. `task cost` counts from this date by default.
+$CostStart = '2026-09-01'
 
 # The server's host key changes every time it is rebuilt, and the tailnet already
 # authenticates both ends, so host key checking would only get in the way.
@@ -125,6 +127,49 @@ function Remove-StaleTailscaleNodes {
     }
 }
 
+# Appends one block of rows per run to an Excel file through Excel itself. If that fails (Excel
+# missing, file open elsewhere), writes the printed table to a new txt file instead.
+function Save-CostLog($rows, [string]$start, [string]$table) {
+    $logDir = 'C:\awslog'
+    $xlsx = Join-Path $logDir 'aws-cost.xlsx'
+    $runAt = Get-Date
+    $excel = $null; $book = $null
+    try {
+        New-Item -ItemType Directory -Force $logDir | Out-Null
+        $excel = New-Object -ComObject Excel.Application
+        $excel.Visible = $false
+        $excel.DisplayAlerts = $false
+        $book = if (Test-Path $xlsx) { $excel.Workbooks.Open($xlsx) } else { $excel.Workbooks.Add() }
+        if ($book.ReadOnly) { throw 'file is open elsewhere (read-only)' }
+        $sheet = $book.Worksheets.Item(1)
+        $last = $sheet.Cells.Item($sheet.Rows.Count, 1).End(-4162).Row
+        if ($last -eq 1 -and -not $sheet.Cells.Item(1, 1).Value2) {
+            $headers = 'RunAt', 'QueryStart', 'Period', 'Usage', 'Credit', 'Other', 'Net'
+            for ($c = 0; $c -lt $headers.Count; $c++) { $sheet.Cells.Item(1, $c + 1) = $headers[$c] }
+            $sheet.Rows.Item(1).Font.Bold = $true
+            $last = 1
+        }
+        $r = $last + 1
+        foreach ($row in $rows) {
+            $values = $runAt.ToString('yyyy-MM-dd HH:mm:ss'), $start, $row.From, [math]::Round($row.Usage, 4), [math]::Round($row.Credit, 4), [math]::Round($row.Other, 4), [math]::Round($row.Net, 4)
+            for ($c = 0; $c -lt $values.Count; $c++) { $sheet.Cells.Item($r, $c + 1) = $values[$c] }
+            $r++
+        }
+        $sheet.Columns.AutoFit() | Out-Null
+        if (Test-Path $xlsx) { $book.Save() } else { $book.SaveAs($xlsx, 51) }
+        Write-Host "Logged to $xlsx"
+    }
+    catch {
+        $txt = Join-Path $logDir ('aws-cost-' + $runAt.ToString('yyyyMMdd-HHmmss') + '.txt')
+        Write-Warning "Could not write Excel log ($($_.Exception.Message)). Writing $txt instead."
+        $table | Set-Content -Path $txt -Encoding UTF8
+    }
+    finally {
+        if ($book) { $book.Close($false) | Out-Null }
+        if ($excel) { $excel.Quit() | Out-Null; [void][Runtime.InteropServices.Marshal]::ReleaseComObject($excel) }
+    }
+}
+
 function Show-Endpoints {
     Write-Host ''
     Write-Host "Server: $Hostname (reachable only over Tailscale)" -ForegroundColor Green
@@ -214,5 +259,49 @@ switch ($Action) {
         $json = & tofu "-chdir=$TfDir" output -json passwords
         if ($LASTEXITCODE -ne 0) { Fail 'No credentials in the state. Run: task up' }
         $json | ConvertFrom-Json | Format-List
+    }
+    'cost' {
+        $start = if ($Rest -and $Rest[0]) { $Rest[0] } else { $CostStart }
+        # The end date of Cost Explorer is exclusive, so use tomorrow to include today.
+        $end = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+        $json = & aws ce get-cost-and-usage --profile tickeasy-terraform --region us-east-1 --time-period "Start=$start,End=$end" --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=RECORD_TYPE --output json
+        if ($LASTEXITCODE -ne 0) { Fail 'Cost Explorer query failed (see output above)' }
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $rows = @()
+        foreach ($period in ($json -join "`n" | ConvertFrom-Json).ResultsByTime) {
+            $usage = 0.0; $credit = 0.0; $other = 0.0
+            foreach ($g in $period.Groups) {
+                $amount = [double]$g.Metrics.UnblendedCost.Amount
+                switch ($g.Keys[0]) {
+                    'Usage' { $usage += $amount }
+                    'Credit' { $credit += $amount }
+                    default { $other += $amount }
+                }
+            }
+            $rows += [pscustomobject]@{
+                From   = $period.TimePeriod.Start
+                Usage  = $usage
+                Credit = $credit
+                Other  = $other
+                Net    = $usage + $credit + $other
+            }
+        }
+        Step "Cost from $start to today (USD). Credit is negative: it is what credits paid. Net is what you owe."
+        $fmt = { param($v) $v.ToString('N4', $inv) }
+        $rows += [pscustomobject]@{
+            From   = 'TOTAL'
+            Usage  = ($rows | Measure-Object Usage -Sum).Sum
+            Credit = ($rows | Measure-Object Credit -Sum).Sum
+            Other  = ($rows | Measure-Object Other -Sum).Sum
+            Net    = ($rows | Measure-Object Net -Sum).Sum
+        }
+        $table = $rows | Format-Table From,
+            @{ n = 'Usage'; e = { & $fmt $_.Usage }; a = 'right' },
+            @{ n = 'Credit'; e = { & $fmt $_.Credit }; a = 'right' },
+            @{ n = 'Other'; e = { & $fmt $_.Other }; a = 'right' },
+            @{ n = 'Net'; e = { & $fmt $_.Net }; a = 'right' } -AutoSize | Out-String
+        Write-Host $table
+        Write-Host 'Remaining credit balance is not available through the API: see Billing > Credits.'
+        Save-CostLog $rows $start $table
     }
 }

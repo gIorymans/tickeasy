@@ -14,6 +14,7 @@ public class SeatMapResponse {
   String name;
   List<ZoneResponse> zones;
   boolean locked;
+  long usedByEventCount;
   Instant createdAt;
   List<SeatResponse> seats;
 
@@ -37,5 +38,7 @@ public class SeatMapResponse {
     String row;
     Integer col;
     String label;
+    Integer x;
+    Integer y;
   }
 }

@@ -1,5 +1,7 @@
 package com.tickeasy.common.exception;
 
+import java.util.Optional;
+
 public enum ErrorCode {
   RESOURCE_NOT_FOUND("ERR_NOT_FOUND", 404, "Resource not found"),
   UNAUTHORIZED("ERR_UNAUTHORIZED", 401, "Unauthorized"),
@@ -9,8 +11,9 @@ public enum ErrorCode {
   INTERNAL_ERROR("ERR_INTERNAL", 500, "Internal server error"),
   STORAGE_ERROR("ERR_STORAGE", 500, "Storage operation failed"),
   KAFKA_PUBLISH_ERROR("ERR_KAFKA_PUBLISH", 500, "Failed to publish event to Kafka"),
+  ORGANIZATION_REQUIRED(
+      "ERR_ORGANIZATION_REQUIRED", 403, "No active organization for the current account"),
   RATE_LIMIT_EXCEEDED("ERR_RATE_LIMIT_EXCEEDED", 429, "Too many requests, please retry later"),
-
   // Waiting Room Error Codes
   WAITING_ROOM_SESSION_ID_INVALID(
       "ERR_WAITING_ROOM_SESSION_ID_INVALID",
@@ -37,7 +40,8 @@ public enum ErrorCode {
       "ERR_MALFORMED_REQUEST", 400, "Request body is missing, not valid JSON or has a wrong type"),
 
   // Voucher Error Codes
-  VOUCHER_NOT_FOUND("ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist"),
+  VOUCHER_NOT_FOUND(
+      "ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist or belongs to another organization"),
   VOUCHER_EVENT_ID_INVALID(
       "ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a 24-character hexadecimal id"),
   VOUCHER_CODE_INVALID(
@@ -87,7 +91,377 @@ public enum ErrorCode {
       409,
       "A request with the same Idempotency-Key is still being processed"),
 
-  // Validation Error Codes
+  // Request errors raised before a handler runs; each cause has its own code.
+  REQUEST_BODY_INVALID(
+      "ERR_REQUEST_BODY_INVALID",
+      400,
+      "Request body is missing, malformed or contains a value of the wrong type"),
+  REQUEST_BODY_UNKNOWN_FIELD(
+      "ERR_REQUEST_BODY_UNKNOWN_FIELD", 400, "Request body contains a field that is not allowed"),
+  REQUEST_PARAMETER_REQUIRED(
+      "ERR_REQUEST_PARAMETER_REQUIRED", 400, "A required request parameter is missing"),
+  REQUEST_PARAMETER_TYPE_INVALID(
+      "ERR_REQUEST_PARAMETER_TYPE_INVALID",
+      400,
+      "A request parameter has a value of the wrong type"),
+  METHOD_NOT_ALLOWED(
+      "ERR_METHOD_NOT_ALLOWED", 405, "HTTP method is not supported for this endpoint"),
+  UNSUPPORTED_MEDIA_TYPE("ERR_UNSUPPORTED_MEDIA_TYPE", 415, "Content type is not supported"),
+  REQUEST_PART_REQUIRED("ERR_REQUEST_PART_REQUIRED", 400, "A required multipart part is missing"),
+  UPLOAD_TOO_LARGE("ERR_UPLOAD_TOO_LARGE", 400, "Uploaded file exceeds the size limit"),
+
+  // Catalog errors: public codes are stable identifiers for client handling.
+  CATALOG_SESSION_ID_INVALID(
+      "CATALOG_SESSION_ID_INVALID", 400, "Session ID must be a valid ObjectId"),
+  CATALOG_SESSION_NOT_FOUND("CATALOG_SESSION_NOT_FOUND", 404, "Session not found"),
+  CATALOG_TICKET_TYPE_ID_INVALID(
+      "CATALOG_TICKET_TYPE_ID_INVALID", 400, "Ticket type ID must be a valid ObjectId"),
+  CATALOG_TICKET_TYPE_NOT_FOUND("CATALOG_TICKET_TYPE_NOT_FOUND", 404, "Ticket type not found"),
+  CATALOG_TICKET_TYPE_INPUT_INVALID(
+      "CATALOG_TICKET_TYPE_INPUT_INVALID", 400, "Invalid ticket type configuration"),
+  CATALOG_TICKET_TYPE_NAME_REQUIRED(
+      "CATALOG_TICKET_TYPE_NAME_REQUIRED", 400, "Ticket type name is required"),
+  CATALOG_TICKET_TYPE_NAME_TOO_LONG(
+      "CATALOG_TICKET_TYPE_NAME_TOO_LONG",
+      400,
+      "Ticket type name must not exceed 255 characters per language"),
+  CATALOG_TICKET_TYPE_PRICE_REQUIRED(
+      "CATALOG_TICKET_TYPE_PRICE_REQUIRED", 400, "Ticket type price is required"),
+  CATALOG_TICKET_TYPE_PRICE_INVALID(
+      "CATALOG_TICKET_TYPE_PRICE_INVALID", 400, "Ticket type price must not be negative"),
+  CATALOG_TICKET_TYPE_QUANTITY_REQUIRED(
+      "CATALOG_TICKET_TYPE_QUANTITY_REQUIRED", 400, "Ticket type total quantity is required"),
+  CATALOG_TICKET_TYPE_QUANTITY_INVALID(
+      "CATALOG_TICKET_TYPE_QUANTITY_INVALID", 400, "Ticket type total quantity must be positive"),
+  CATALOG_TICKET_TYPE_SEAT_TYPE_REQUIRED(
+      "CATALOG_TICKET_TYPE_SEAT_TYPE_REQUIRED", 400, "Ticket type seat type is required"),
+  CATALOG_TICKET_TYPE_SEAT_TYPE_INVALID(
+      "CATALOG_TICKET_TYPE_SEAT_TYPE_INVALID", 400, "Ticket type seat type must be NUMBERED or GA"),
+  CATALOG_TICKET_TYPE_ZONES_REQUIRED(
+      "CATALOG_TICKET_TYPE_ZONES_REQUIRED", 400, "Ticket type needs at least one zone"),
+  CATALOG_TICKET_TYPE_ZONE_INVALID(
+      "CATALOG_TICKET_TYPE_ZONE_INVALID",
+      400,
+      "Ticket type zone must be a non-blank ID of at most 64 characters"),
+  CATALOG_TICKET_TYPE_ZONES_DUPLICATED(
+      "CATALOG_TICKET_TYPE_ZONES_DUPLICATED", 400, "Ticket type zones must be unique"),
+  CATALOG_TICKET_TYPE_MAX_PER_ORDER_REQUIRED(
+      "CATALOG_TICKET_TYPE_MAX_PER_ORDER_REQUIRED", 400, "Ticket type per-order limit is required"),
+  CATALOG_TICKET_TYPE_MAX_PER_ORDER_INVALID(
+      "CATALOG_TICKET_TYPE_MAX_PER_ORDER_INVALID",
+      400,
+      "Ticket type per-order limit must be positive"),
+  CATALOG_TICKET_TYPE_MAX_PER_ORDER_EXCEEDS_QUANTITY(
+      "CATALOG_TICKET_TYPE_MAX_PER_ORDER_EXCEEDS_QUANTITY",
+      400,
+      "Ticket type per-order limit must not exceed its total quantity"),
+  CATALOG_TICKET_TYPE_SALE_START_REQUIRED(
+      "CATALOG_TICKET_TYPE_SALE_START_REQUIRED", 400, "Ticket type sale start is required"),
+  CATALOG_TICKET_TYPE_SALE_END_REQUIRED(
+      "CATALOG_TICKET_TYPE_SALE_END_REQUIRED", 400, "Ticket type sale end is required"),
+  CATALOG_TICKET_TYPE_SALE_WINDOW_INVALID(
+      "CATALOG_TICKET_TYPE_SALE_WINDOW_INVALID",
+      400,
+      "Ticket type sale end must be after its sale start"),
+  CATALOG_TICKET_TYPE_SALE_OUTSIDE_EVENT_WINDOW(
+      "CATALOG_TICKET_TYPE_SALE_OUTSIDE_EVENT_WINDOW",
+      400,
+      "Ticket type sale window must fit inside the event sale window"),
+  CATALOG_TICKET_TYPE_ZONE_NOT_FOUND(
+      "CATALOG_TICKET_TYPE_ZONE_NOT_FOUND",
+      400,
+      "Ticket type zone does not exist in the selected seat map"),
+  CATALOG_TICKET_TYPE_ZONE_TYPE_MISMATCH(
+      "CATALOG_TICKET_TYPE_ZONE_TYPE_MISMATCH",
+      400,
+      "Ticket type seat type does not match the type of its zones"),
+  CATALOG_TICKET_TYPE_QUANTITY_EXCEEDS_CAPACITY(
+      "CATALOG_TICKET_TYPE_QUANTITY_EXCEEDS_CAPACITY",
+      400,
+      "Ticket type quantity exceeds the capacity of its general admission zones"),
+  CATALOG_PRICE_TIER_ID_INVALID(
+      "CATALOG_PRICE_TIER_ID_INVALID", 400, "Price tier ID must be a valid ObjectId"),
+  CATALOG_PRICE_TIER_NOT_FOUND("CATALOG_PRICE_TIER_NOT_FOUND", 404, "Price tier not found"),
+  CATALOG_PRICE_TIER_INPUT_INVALID(
+      "CATALOG_PRICE_TIER_INPUT_INVALID", 400, "Invalid price tier configuration"),
+  CATALOG_PRICE_TIER_TYPE_REQUIRED(
+      "CATALOG_PRICE_TIER_TYPE_REQUIRED", 400, "Price tier type is required"),
+  CATALOG_PRICE_TIER_TYPE_INVALID(
+      "CATALOG_PRICE_TIER_TYPE_INVALID", 400, "Price tier type must be TIME or QUANTITY"),
+  CATALOG_PRICE_TIER_PRICE_REQUIRED(
+      "CATALOG_PRICE_TIER_PRICE_REQUIRED", 400, "Price tier price is required"),
+  CATALOG_PRICE_TIER_PRICE_INVALID(
+      "CATALOG_PRICE_TIER_PRICE_INVALID", 400, "Price tier price must not be negative"),
+  CATALOG_PRICE_TIER_PRICE_NOT_DISCOUNTED(
+      "CATALOG_PRICE_TIER_PRICE_NOT_DISCOUNTED",
+      400,
+      "Price tier price must be lower than the ticket price"),
+  CATALOG_PRICE_TIER_QUANTITY_INVALID(
+      "CATALOG_PRICE_TIER_QUANTITY_INVALID", 400, "Price tier quantity must be positive"),
+  CATALOG_PRICE_TIER_QUANTITY_EXCEEDS_TOTAL(
+      "CATALOG_PRICE_TIER_QUANTITY_EXCEEDS_TOTAL",
+      400,
+      "Price tier quantity must not exceed ticket quantity"),
+  CATALOG_PRICE_TIER_TIME_WINDOW_INVALID(
+      "CATALOG_PRICE_TIER_TIME_WINDOW_INVALID",
+      400,
+      "Price tier time window is incomplete or invalid"),
+  CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW(
+      "CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW",
+      400,
+      "Price tier time window must fit inside the ticket sale window"),
+  CATALOG_PRICE_TIER_TIME_OVERLAP(
+      "CATALOG_PRICE_TIER_TIME_OVERLAP",
+      409,
+      "Price tier time window overlaps another tier of the same ticket type"),
+  CATALOG_PRICE_TIER_CONFIGURATION_INVALID(
+      "CATALOG_PRICE_TIER_CONFIGURATION_INVALID", 400, "Price tier fields do not match its type"),
+  CATALOG_PRICE_TIER_PATCH_INVALID(
+      "CATALOG_PRICE_TIER_PATCH_INVALID", 400, "Price tier patch must contain non-null fields"),
+  CATALOG_GROUP_DISCOUNT_ID_INVALID(
+      "CATALOG_GROUP_DISCOUNT_ID_INVALID", 400, "Group discount ID must be a valid ObjectId"),
+  CATALOG_GROUP_DISCOUNT_NOT_FOUND(
+      "CATALOG_GROUP_DISCOUNT_NOT_FOUND", 404, "Group discount not found"),
+  CATALOG_GROUP_DISCOUNT_INPUT_INVALID(
+      "CATALOG_GROUP_DISCOUNT_INPUT_INVALID", 400, "Invalid group discount configuration"),
+  CATALOG_GROUP_DISCOUNT_TICKET_TYPE_REQUIRED(
+      "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_REQUIRED", 400, "Ticket type ID is required"),
+  CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID(
+      "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID", 400, "Ticket type ID must be a valid ObjectId"),
+  CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_REQUIRED(
+      "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_REQUIRED", 400, "Minimum quantity is required"),
+  CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_INVALID(
+      "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_INVALID", 400, "Minimum quantity must be at least two"),
+  CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT(
+      "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT",
+      400,
+      "Minimum quantity must not exceed the ticket per-order limit"),
+  CATALOG_GROUP_DISCOUNT_TYPE_REQUIRED(
+      "CATALOG_GROUP_DISCOUNT_TYPE_REQUIRED", 400, "Discount type is required"),
+  CATALOG_GROUP_DISCOUNT_TYPE_INVALID(
+      "CATALOG_GROUP_DISCOUNT_TYPE_INVALID",
+      400,
+      "Discount type must be PERCENTAGE or FIXED_AMOUNT"),
+  CATALOG_GROUP_DISCOUNT_RATE_INVALID(
+      "CATALOG_GROUP_DISCOUNT_RATE_INVALID",
+      400,
+      "Percentage discount rate must be between 1 and 9999 basis points"),
+  CATALOG_GROUP_DISCOUNT_AMOUNT_INVALID(
+      "CATALOG_GROUP_DISCOUNT_AMOUNT_INVALID", 400, "Fixed discount amount must be positive"),
+  CATALOG_GROUP_DISCOUNT_AMOUNT_EXCEEDS_ORDER_VALUE(
+      "CATALOG_GROUP_DISCOUNT_AMOUNT_EXCEEDS_ORDER_VALUE",
+      400,
+      "Fixed discount amount must be lower than the qualifying order value"),
+  CATALOG_GROUP_DISCOUNT_CONFIGURATION_INVALID(
+      "CATALOG_GROUP_DISCOUNT_CONFIGURATION_INVALID",
+      400,
+      "Discount value fields do not match the discount type"),
+  CATALOG_GROUP_DISCOUNT_PATCH_INVALID(
+      "CATALOG_GROUP_DISCOUNT_PATCH_INVALID",
+      400,
+      "Group discount patch must contain non-null fields"),
+  CATALOG_GROUP_DISCOUNT_CONFLICT(
+      "CATALOG_GROUP_DISCOUNT_CONFLICT", 409, "Ticket type already has a group discount"),
+  CATALOG_SALES_POLICY_MAX_TICKETS_INVALID(
+      "CATALOG_SALES_POLICY_MAX_TICKETS_INVALID",
+      400,
+      "Maximum tickets per account must be between 2 and 4"),
+  CATALOG_SALES_POLICY_SALE_WINDOW_INVALID(
+      "CATALOG_SALES_POLICY_SALE_WINDOW_INVALID",
+      400,
+      "Sale window needs both ends and must close after it opens"),
+  CATALOG_SALES_POLICY_WAITING_ROOM_REQUIRED(
+      "CATALOG_SALES_POLICY_WAITING_ROOM_REQUIRED", 400, "Waiting-room setting is required"),
+  CATALOG_SALES_POLICY_RECIPIENT_IDENTITY_REQUIRED(
+      "CATALOG_SALES_POLICY_RECIPIENT_IDENTITY_REQUIRED",
+      400,
+      "Recipient identity setting is required"),
+  CATALOG_REFUND_POLICY_TYPE_REQUIRED(
+      "CATALOG_REFUND_POLICY_TYPE_REQUIRED", 400, "Refund policy type is required"),
+  CATALOG_REFUND_POLICY_TYPE_INVALID(
+      "CATALOG_REFUND_POLICY_TYPE_INVALID", 400, "Refund policy type is invalid"),
+  CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED(
+      "CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED", 400, "Refund policy description is required"),
+  CATALOG_REFUND_POLICY_DESCRIPTION_INVALID(
+      "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID",
+      400,
+      "Refund policy description must contain Vietnamese and English text up to 2000 characters"),
+  CATALOG_REFUND_POLICY_TIERS_INVALID(
+      "CATALOG_REFUND_POLICY_TIERS_INVALID", 400, "Refund policy tiers are invalid"),
+  CATALOG_REFUND_POLICY_TIER_REQUIRED(
+      "CATALOG_REFUND_POLICY_TIER_REQUIRED", 400, "Refund policy tier must not be null"),
+  CATALOG_REFUND_POLICY_HOURS_REQUIRED(
+      "CATALOG_REFUND_POLICY_HOURS_REQUIRED", 400, "Hours before session are required"),
+  CATALOG_REFUND_POLICY_HOURS_INVALID(
+      "CATALOG_REFUND_POLICY_HOURS_INVALID", 400, "Hours before session must not be negative"),
+  CATALOG_REFUND_POLICY_RATE_REQUIRED(
+      "CATALOG_REFUND_POLICY_RATE_REQUIRED", 400, "Refund rate is required"),
+  CATALOG_REFUND_POLICY_RATE_INVALID(
+      "CATALOG_REFUND_POLICY_RATE_INVALID", 400, "Refund rate exceeds the platform limit"),
+  CATALOG_REFUND_POLICY_HOURS_DUPLICATED(
+      "CATALOG_REFUND_POLICY_HOURS_DUPLICATED", 400, "Refund tier hours must be unique"),
+  CATALOG_REFUND_POLICY_RATE_ORDER_INVALID(
+      "CATALOG_REFUND_POLICY_RATE_ORDER_INVALID",
+      400,
+      "Refund rates must not increase nearer the session"),
+  CATALOG_FINANCE_CONFIG_UNAVAILABLE(
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE", 503, "Platform finance configuration unavailable"),
+  CATALOG_SESSION_STARTS_AT_REQUIRED(
+      "CATALOG_SESSION_STARTS_AT_REQUIRED", 400, "Session start time is required"),
+  CATALOG_SESSION_ENDS_AT_REQUIRED(
+      "CATALOG_SESSION_ENDS_AT_REQUIRED", 400, "Session end time is required"),
+  CATALOG_SESSION_CHECKIN_OPENS_AT_REQUIRED(
+      "CATALOG_SESSION_CHECKIN_OPENS_AT_REQUIRED", 400, "Check-in opening time is required"),
+  CATALOG_SESSION_CHECKIN_CLOSES_AT_REQUIRED(
+      "CATALOG_SESSION_CHECKIN_CLOSES_AT_REQUIRED", 400, "Check-in closing time is required"),
+  CATALOG_SESSION_PATCH_EMPTY(
+      "CATALOG_SESSION_PATCH_EMPTY", 400, "Session patch must contain at least one field"),
+  CATALOG_SESSION_START_IN_PAST(
+      "CATALOG_SESSION_START_IN_PAST", 400, "Session start time must be in the future"),
+  CATALOG_SESSION_END_BEFORE_START(
+      "CATALOG_SESSION_END_BEFORE_START", 400, "Session end time must be after its start time"),
+  CATALOG_SESSION_CHECKIN_WINDOW_INVALID(
+      "CATALOG_SESSION_CHECKIN_WINDOW_INVALID",
+      400,
+      "Check-in must open by the session start and close after it, at most 24 hours past the end"),
+  CATALOG_SESSION_STATE_CONFLICT(
+      "CATALOG_SESSION_STATE_CONFLICT", 409, "Session status does not allow this operation"),
+  CATALOG_BANNER_REQUIRED("CATALOG_BANNER_REQUIRED", 400, "Banner file is required"),
+  CATALOG_BANNER_TOO_LARGE("CATALOG_BANNER_TOO_LARGE", 400, "Banner must not exceed 5 MiB"),
+  CATALOG_BANNER_TYPE_INVALID(
+      "CATALOG_BANNER_TYPE_INVALID", 400, "Banner must be a PNG or JPEG image"),
+  CATALOG_BANNER_CORRUPT("CATALOG_BANNER_CORRUPT", 400, "Banner content is not a readable image"),
+  CATALOG_BANNER_DIMENSIONS_INVALID(
+      "CATALOG_BANNER_DIMENSIONS_INVALID", 400, "Banner must not exceed 40 megapixels"),
+  CATALOG_STORAGE_UNAVAILABLE("CATALOG_STORAGE_UNAVAILABLE", 503, "Banner storage unavailable"),
+  CATALOG_EVENT_ID_REQUIRED("CATALOG_EVENT_ID_REQUIRED", 400, "Event ID is required"),
+  CATALOG_EVENT_ID_INVALID("CATALOG_EVENT_ID_INVALID", 400, "Event ID must be a canonical UUID"),
+  CATALOG_EVENT_NOT_FOUND("CATALOG_EVENT_NOT_FOUND", 404, "Event not found"),
+  CATALOG_EVENT_PATCH_EMPTY(
+      "CATALOG_EVENT_PATCH_EMPTY", 400, "Event patch must contain at least one field"),
+  CATALOG_IDENTITY_UNAVAILABLE(
+      "CATALOG_IDENTITY_UNAVAILABLE", 503, "Identity authorization unavailable"),
+  CATALOG_CATEGORY_INVALID("CATALOG_CATEGORY_INVALID", 400, "Category must exist and be active"),
+  CATALOG_EVENT_STATE_CONFLICT(
+      "CATALOG_EVENT_STATE_CONFLICT", 409, "Event state does not allow this operation"),
+  CATALOG_EVENT_REVIEW_REQUIRED(
+      "CATALOG_EVENT_REVIEW_REQUIRED", 409, "Important changes require approval"),
+  CATALOG_EVENT_CONCURRENT_UPDATE(
+      "CATALOG_EVENT_CONCURRENT_UPDATE", 409, "Event changed; reload and retry"),
+  CATALOG_SEAT_MAP_ID_INVALID(
+      "CATALOG_SEAT_MAP_ID_INVALID", 400, "Seat-map ID must be a valid ObjectId"),
+  CATALOG_SEAT_MAP_ID_REQUIRED("CATALOG_SEAT_MAP_ID_REQUIRED", 400, "Seat-map ID is required"),
+  CATALOG_SEAT_MAP_NOT_FOUND("CATALOG_SEAT_MAP_NOT_FOUND", 404, "Seat map not found"),
+  CATALOG_SEAT_MAP_LOCKED(
+      "CATALOG_SEAT_MAP_LOCKED", 400, "Seat map is locked and cannot be changed"),
+  CATALOG_SEAT_MAP_IN_USE(
+      "CATALOG_SEAT_MAP_IN_USE", 400, "Seat map is already used by an event session"),
+  CATALOG_SEAT_MAP_NAME_REQUIRED(
+      "CATALOG_SEAT_MAP_NAME_REQUIRED", 400, "Seat-map name is required"),
+  CATALOG_SEAT_MAP_NAME_TOO_LONG(
+      "CATALOG_SEAT_MAP_NAME_TOO_LONG", 400, "Seat-map name must not exceed 255 characters"),
+  CATALOG_ZONES_REQUIRED("CATALOG_ZONES_REQUIRED", 400, "At least one zone is required"),
+  CATALOG_ZONE_REQUIRED("CATALOG_ZONE_REQUIRED", 400, "Zone must not be null"),
+  CATALOG_ZONE_ID_REQUIRED("CATALOG_ZONE_ID_REQUIRED", 400, "Zone ID is required"),
+  CATALOG_ZONE_ID_INVALID(
+      "CATALOG_ZONE_ID_INVALID",
+      400,
+      "Zone ID must contain 1 to 64 letters, digits, underscores or hyphens"),
+  CATALOG_ZONE_ID_DUPLICATED("CATALOG_ZONE_ID_DUPLICATED", 400, "Zone IDs must be unique"),
+  CATALOG_ZONE_NAME_REQUIRED("CATALOG_ZONE_NAME_REQUIRED", 400, "Zone name is required"),
+  CATALOG_ZONE_NAME_TOO_LONG(
+      "CATALOG_ZONE_NAME_TOO_LONG", 400, "Zone name must not exceed 255 characters"),
+  CATALOG_ZONE_COLOR_REQUIRED("CATALOG_ZONE_COLOR_REQUIRED", 400, "Zone color is required"),
+  CATALOG_ZONE_COLOR_INVALID(
+      "CATALOG_ZONE_COLOR_INVALID", 400, "Zone color must be a six-digit hex color"),
+  CATALOG_ZONE_CAPACITY_INVALID(
+      "CATALOG_ZONE_CAPACITY_INVALID", 400, "Zone capacity must be a positive integer"),
+  CATALOG_ZONE_TYPE_REQUIRED("CATALOG_ZONE_TYPE_REQUIRED", 400, "Zone type is required"),
+  CATALOG_ZONE_TYPE_INVALID("CATALOG_ZONE_TYPE_INVALID", 400, "Zone type must be SEATED or GA"),
+  CATALOG_SEATED_CAPACITY_NOT_ALLOWED(
+      "CATALOG_SEATED_CAPACITY_NOT_ALLOWED", 400, "SEATED zones must not define capacity"),
+  CATALOG_GA_CAPACITY_INVALID(
+      "CATALOG_GA_CAPACITY_INVALID", 400, "GA zone capacity must be positive"),
+  CATALOG_SEATED_ZONE_EMPTY(
+      "CATALOG_SEATED_ZONE_EMPTY", 400, "Every SEATED zone must contain at least one seat"),
+  CATALOG_SEAT_REQUIRED("CATALOG_SEAT_REQUIRED", 400, "Seat must not be null"),
+  CATALOG_SEAT_ZONE_REQUIRED("CATALOG_SEAT_ZONE_REQUIRED", 400, "Seat zone ID is required"),
+  CATALOG_SEAT_ZONE_INVALID(
+      "CATALOG_SEAT_ZONE_INVALID", 400, "Seat must reference an existing SEATED zone"),
+  CATALOG_SEAT_ROW_REQUIRED("CATALOG_SEAT_ROW_REQUIRED", 400, "Seat row is required"),
+  CATALOG_SEAT_ROW_TOO_LONG(
+      "CATALOG_SEAT_ROW_TOO_LONG", 400, "Seat row must not exceed 32 characters"),
+  CATALOG_SEAT_COLUMN_REQUIRED("CATALOG_SEAT_COLUMN_REQUIRED", 400, "Seat column is required"),
+  CATALOG_SEAT_COLUMN_INVALID("CATALOG_SEAT_COLUMN_INVALID", 400, "Seat column must be positive"),
+  CATALOG_SEAT_LABEL_REQUIRED("CATALOG_SEAT_LABEL_REQUIRED", 400, "Seat label is required"),
+  CATALOG_SEAT_LABEL_TOO_LONG(
+      "CATALOG_SEAT_LABEL_TOO_LONG", 400, "Seat label must not exceed 64 characters"),
+  CATALOG_SEAT_LABEL_DUPLICATED("CATALOG_SEAT_LABEL_DUPLICATED", 400, "Seat labels must be unique"),
+  CATALOG_SEAT_POSITION_INVALID(
+      "CATALOG_SEAT_POSITION_INVALID", 400, "Seat canvas position must not be negative"),
+  CATALOG_SEAT_POSITION_DUPLICATED(
+      "CATALOG_SEAT_POSITION_DUPLICATED", 400, "Seat positions must be unique"),
+  CATALOG_ORGANIZATION_REQUIRED(
+      "CATALOG_ORGANIZATION_REQUIRED", 403, "No active organization for the current account"),
+  CATALOG_ORGANIZATION_ID_INVALID(
+      "CATALOG_ORGANIZATION_ID_INVALID",
+      403,
+      "Invalid organization identity for the current account"),
+  CATALOG_REQUEST_BODY_INVALID(
+      "CATALOG_REQUEST_BODY_INVALID",
+      400,
+      "Request body is missing, malformed or contains an invalid value type"),
+  CATALOG_EVENT_SLUG_INVALID(
+      "CATALOG_EVENT_SLUG_INVALID",
+      400,
+      "Event slug must contain lowercase letters, digits and hyphens only"),
+  CATALOG_EVENT_SEARCH_KEYWORD_INVALID(
+      "CATALOG_EVENT_SEARCH_KEYWORD_INVALID",
+      400,
+      "Search keyword is missing, too short or too long"),
+  CATALOG_EVENT_SEARCH_FILTER_INVALID(
+      "CATALOG_EVENT_SEARCH_FILTER_INVALID", 400, "Invalid event search filter"),
+  CATALOG_EVENT_SEARCH_SORT_INVALID(
+      "CATALOG_EVENT_SEARCH_SORT_INVALID", 400, "Unsupported event search sort"),
+  CATALOG_EVENT_SEARCH_UNAVAILABLE(
+      "CATALOG_EVENT_SEARCH_UNAVAILABLE", 503, "Event search temporarily unavailable"),
+  CATALOG_EVENT_SEARCH_LIMIT_INVALID(
+      "CATALOG_EVENT_SEARCH_LIMIT_INVALID", 400, "Suggestion limit must be between 1 and 10"),
+  CATALOG_EVENT_STATUS_INVALID(
+      "CATALOG_EVENT_STATUS_INVALID", 400, "Event status is not a known status"),
+  CATALOG_EVENT_NAME_REQUIRED("CATALOG_EVENT_NAME_REQUIRED", 400, "Event name is required"),
+  CATALOG_EVENT_CATEGORY_REQUIRED(
+      "CATALOG_EVENT_CATEGORY_REQUIRED", 400, "Event category is required"),
+  CATALOG_EVENT_VENUE_REQUIRED("CATALOG_EVENT_VENUE_REQUIRED", 400, "Event venue is required"),
+  CATALOG_LOCALIZED_VI_REQUIRED(
+      "CATALOG_LOCALIZED_VI_REQUIRED", 400, "Vietnamese text must not be blank"),
+  CATALOG_LOCALIZED_EN_REQUIRED(
+      "CATALOG_LOCALIZED_EN_REQUIRED", 400, "English text must not be blank"),
+  CATALOG_VENUE_NAME_REQUIRED("CATALOG_VENUE_NAME_REQUIRED", 400, "Venue name is required"),
+  CATALOG_VENUE_ADDRESS_REQUIRED(
+      "CATALOG_VENUE_ADDRESS_REQUIRED", 400, "Venue address is required"),
+  CATALOG_VENUE_CITY_REQUIRED("CATALOG_VENUE_CITY_REQUIRED", 400, "Venue city is required"),
+  CATALOG_VENUE_CITY_CODE_REQUIRED(
+      "CATALOG_VENUE_CITY_CODE_REQUIRED", 400, "Venue city code is required"),
+  CATALOG_VENUE_CITY_NAME_REQUIRED(
+      "CATALOG_VENUE_CITY_NAME_REQUIRED", 400, "Venue city name is required"),
+  CATALOG_VENUE_LOCATION_REQUIRED(
+      "CATALOG_VENUE_LOCATION_REQUIRED", 400, "Venue location is required"),
+  CATALOG_VENUE_LOCATION_TYPE_INVALID(
+      "CATALOG_VENUE_LOCATION_TYPE_INVALID", 400, "Venue location type must be Point"),
+  CATALOG_VENUE_COORDINATES_INVALID(
+      "CATALOG_VENUE_COORDINATES_INVALID",
+      400,
+      "Venue coordinates must be [longitude, latitude] within -180..180 and -90..90"),
+  CATALOG_VENUE_CAPACITY_REQUIRED(
+      "CATALOG_VENUE_CAPACITY_REQUIRED", 400, "Venue maximum capacity is required"),
+  CATALOG_VENUE_CAPACITY_INVALID(
+      "CATALOG_VENUE_CAPACITY_INVALID", 400, "Venue maximum capacity must be positive"),
+  CATALOG_FAQ_REQUIRED("CATALOG_FAQ_REQUIRED", 400, "FAQ entry must not be null"),
+  CATALOG_FAQ_QUESTION_REQUIRED("CATALOG_FAQ_QUESTION_REQUIRED", 400, "FAQ question is required"),
+  CATALOG_FAQ_ANSWER_REQUIRED("CATALOG_FAQ_ANSWER_REQUIRED", 400, "FAQ answer is required"),
+
+  // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),
   INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported");
@@ -100,6 +474,16 @@ public enum ErrorCode {
     this.code = code;
     this.status = status;
     this.message = message;
+  }
+
+  /** Resolves a Bean Validation message, which must be the name of a constant, to its code. */
+  public static Optional<ErrorCode> fromName(String name) {
+    for (ErrorCode errorCode : values()) {
+      if (errorCode.name().equals(name)) {
+        return Optional.of(errorCode);
+      }
+    }
+    return Optional.empty();
   }
 
   public String getCode() {

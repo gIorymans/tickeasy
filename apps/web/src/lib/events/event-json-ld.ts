@@ -69,7 +69,7 @@ export function buildEventJsonLd({
         longitude: event.venue.longitude,
       },
     },
-    organizer: { "@type": "Organization", name: event.organizer.name },
+    ...(event.organizer && { organizer: { "@type": "Organization", name: event.organizer.name } }),
     ...(prices.length > 0 && {
       offers: {
         "@type": "AggregateOffer",

@@ -1,0 +1,7 @@
+<clickhouse>
+    <!-- High-volume ClickHouse self-diagnostics overwhelm the shared 2-vCPU dev host.
+         SigNoz application telemetry and query/error logs remain enabled. -->
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <trace_log remove="1"/>
+</clickhouse>

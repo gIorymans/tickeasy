@@ -13,8 +13,8 @@ import com.tickeasy.booking.repository.VoucherSpendView;
 import com.tickeasy.booking.repository.VoucherUsageRepository;
 import com.tickeasy.booking.service.AdminVoucherService;
 import com.tickeasy.booking.service.support.VoucherRules;
-import com.tickeasy.common.dto.PageRequest;
 import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.enums.VoucherStatus;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
@@ -59,7 +59,7 @@ public class AdminVoucherServiceImpl implements AdminVoucherService {
   @Override
   @Transactional(readOnly = true)
   public PageResponse<PlatformVoucherResponse> list(
-      String status, String keyword, String targetType, PageRequest pageRequest) {
+      String status, String keyword, String targetType, SortablePageRequest pageRequest) {
     Instant now = Instant.now();
     Specification<Voucher> spec = VoucherSpecifications.sponsoredBy(Voucher.SponsorType.PLATFORM);
     if (status != null && !status.isBlank()) {
@@ -199,7 +199,8 @@ public class AdminVoucherServiceImpl implements AdminVoucherService {
 
   @Override
   @Transactional(readOnly = true)
-  public PageResponse<VoucherUsageResponse> listUsages(String voucherId, PageRequest pageRequest) {
+  public PageResponse<VoucherUsageResponse> listUsages(
+      String voucherId, SortablePageRequest pageRequest) {
     Voucher voucher = findPlatform(voucherId);
     Page<VoucherUsage> page =
         voucherUsageRepository.findByVoucherId(

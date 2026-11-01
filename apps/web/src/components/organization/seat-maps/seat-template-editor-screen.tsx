@@ -10,7 +10,8 @@ import { useRouter } from "@/i18n/navigation";
 import { orgEventEditorPath } from "@/config/org-routes";
 import { useSeatTemplateEditor } from "@/hooks/use-seat-template-editor";
 import { normalizeSeatTemplate, type SeatTemplateDocument } from "@/lib/organization/seat-template";
-import { loadOrgSeatTemplates, saveOrgSeatTemplate } from "@/services/org-seat-template-service";
+import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
+import { IS_SEAT_TEMPLATES_MOCKED, loadOrgSeatTemplate, saveOrgSeatTemplate } from "@/services/org-seat-template-service";
 import { cn } from "@/lib/cn";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { OrgCapabilityGate, OrgPageContainer } from "../org-page";
@@ -28,9 +29,9 @@ const serverDesktop = () => false;
 export function SeatTemplateEditorScreen({ templateId }: { templateId?: string }) {
   const t = useSeatMapsCopy();
   const { membership } = useOrgWorkspace();
-  const query = useQuery({ queryKey: ["org-seat-templates", membership.organization.id], queryFn: () => loadOrgSeatTemplates(membership.organization.id), retry: false, enabled: Boolean(templateId) });
+  const query = useQuery({ queryKey: ["org-seat-templates", membership.organization.id, templateId], queryFn: () => loadOrgSeatTemplate(membership.organization.id, templateId ?? ""), retry: false, enabled: Boolean(templateId) });
   const [blank] = useState<SeatTemplateDocument>(() => ({ id: "", name: "", zones: [], seats: [], isLocked: false, usedByEventCount: 0 }));
-  const initial = templateId ? query.data?.data.find((template) => template.id === templateId) : blank;
+  const initial = templateId ? query.data?.data : blank;
   return <OrgCapabilityGate capability="createEvents"><OrgPageContainer>
     {templateId && query.isPending && <div role="status" className="flex flex-col gap-lg"><h1 className="text-headline-lg">{t.title}</h1><p>{t.loading}</p><SkeletonBlock className="h-64" /></div>}
     {templateId && query.isError && <div role="alert" className="flex flex-col items-start gap-lg bg-danger-surface p-xl"><h1 className="text-headline-lg">{t.title}</h1><p>{t.loadError}</p><Button variant="secondary" size="compact" onClick={() => void query.refetch()} disabled={query.isFetching}>{t.retry}</Button></div>}
@@ -45,7 +46,7 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
   const queryClient = useQueryClient();
   const { membership } = useOrgWorkspace();
   const desktop = useSyncExternalStore(subscribeDesktop, getDesktop, serverDesktop);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "locked">("idle");
   const saving = useRef(false);
   const editor = useSeatTemplateEditor(initial, desktop && saveState !== "saving");
   const [rowsOpen, setRowsOpen] = useState(false);
@@ -57,12 +58,12 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
     if (saving.current || !editor.valid || !editor.editable) return;
     saving.current = true; setSaveState("saving");
     try {
-      const template = { ...editor.document, id: editor.document.id || crypto.randomUUID(), name: editor.document.name.trim(), zones: editor.document.zones.map((entry) => ({ ...entry, name: entry.name.trim() })), seats: editor.document.seats.map((seat) => ({ ...seat, label: seat.label.trim() })) };
-      await saveOrgSeatTemplate(membership.organization.id, template);
+      const template = { ...editor.document, name: editor.document.name.trim(), zones: editor.document.zones.map((entry) => ({ ...entry, name: entry.name.trim() })), seats: editor.document.seats.map((seat) => ({ ...seat, label: seat.label.trim() })) };
+      const saved = await saveOrgSeatTemplate(membership.organization.id, template);
       editor.markSaved(); setSaveState("saved");
       await queryClient.invalidateQueries({ queryKey: ["org-seat-templates", membership.organization.id] });
-      router.push(returnToCreator ? `${returnPath}&template=${encodeURIComponent(template.id)}` : "/org/seat-maps");
-    } catch { setSaveState("error"); } finally { saving.current = false; }
+      router.push(returnToCreator ? `${returnPath}&template=${encodeURIComponent(saved.data.id)}` : "/org/seat-maps");
+    } catch (error) { setSaveState(isApiError(error) && error.code === API_ERROR_CODES.seatMapLocked ? "locked" : "error"); } finally { saving.current = false; }
   };
   return <>
     <header className="flex flex-col gap-lg"><ButtonLink href={returnPath} variant="tertiary" size="compact" className="self-start">{returnToCreator ? t.backCreator : t.back}</ButtonLink>
@@ -74,6 +75,7 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
     {!desktop && <p className="bg-surface p-lg text-body-sm">{t.desktop}</p>}
     {initial.isLocked && <p className="bg-warning-surface p-lg text-body-sm">{t.lockNotice}</p>}
     {saveState === "error" && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.saveError}</p>}
+    {saveState === "locked" && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.lockNotice}</p>}
     <div className="min-w-0 bg-surface">
       {editor.editable && <div className="border-b border-border p-md"><div className="flex flex-wrap gap-sm" role="group" aria-label={t.canvas}>
         <Button variant="secondary" size="compact" onClick={addZone}><Plus className="size-5" strokeWidth={1.75} aria-hidden />{t.addZone}</Button>
@@ -91,6 +93,6 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
     </div>
     <section className="flex flex-col gap-lg"><h2 className="text-headline-sm">{t.listZones}</h2><ol className="divide-y divide-border bg-surface px-lg">{editor.document.zones.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-md py-md text-body-sm"><span className="flex min-w-0 items-center gap-md"><span className="size-lg shrink-0 rounded-sm border border-border-strong" style={{ backgroundColor: entry.color }} aria-hidden /><span className="break-words">{editor.editable ? <button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => editor.chooseZone(entry.id)}>{entry.name}</button> : entry.name}</span></span><span className="text-ink-muted">{entry.type === "SEATED" ? `${entry.seatCount} ${t.seatUnit}` : `${entry.capacity ?? 0} ${t.capacityUnit}`} · {entry.type === "SEATED" ? t.seated : t.ga}</span></li>)}</ol></section>
     {desktop && !initial.isLocked && !editor.valid && <p id="template-validation" className="text-body-sm text-danger">{t.required}</p>}
-    <p className="text-body-sm text-ink-subtle">{t.local}</p>
+    {IS_SEAT_TEMPLATES_MOCKED && <p className="text-body-sm text-ink-subtle">{t.local}</p>}
   </>;
 }

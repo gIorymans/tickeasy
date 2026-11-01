@@ -64,16 +64,18 @@ export function EventOverview({ event, sessions, purchaseBlock, fromPrice }: Eve
     <header className="flex flex-col gap-xl">
       <div className="flex flex-col gap-xs">
         <h1 className="text-headline-lg break-words text-ink lg:text-headline-display">{event.name}</h1>
-        <p className="text-body-md text-ink-subtle">
-          {t.rich("organizerBy", {
-            name: event.organizer.name,
-            link: (chunks) => (
-              <a href={`#${ORGANIZER_SECTION_ID}`} className="text-ink underline underline-offset-4">
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
+        {event.organizer && (
+          <p className="text-body-md text-ink-subtle">
+            {t.rich("organizerBy", {
+              name: event.organizer.name,
+              link: (chunks) => (
+                <a href={`#${ORGANIZER_SECTION_ID}`} className="text-ink underline underline-offset-4">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+        )}
       </div>
 
       <EventStatusNotice block={purchaseBlock} cancellationNotice={event.cancellationNotice} />

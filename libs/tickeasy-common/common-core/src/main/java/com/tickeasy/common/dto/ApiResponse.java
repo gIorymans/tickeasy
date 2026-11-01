@@ -2,12 +2,13 @@ package com.tickeasy.common.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tickeasy.common.exception.ErrorCode;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Single response envelope of every REST endpoint, for both success and failure. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,16 +21,11 @@ public class ApiResponse<T> {
   private String message;
   private T data;
 
-  @Builder.Default private LocalDateTime timestamp = LocalDateTime.now();
+  /** UTC instant, serialized as ISO 8601 (for example {@code 2026-09-24T10:00:00Z}). */
+  @Builder.Default private Instant timestamp = Instant.now();
 
   public static <T> ApiResponse<T> success(T data) {
-    return ApiResponse.<T>builder()
-        .success(true)
-        .status(200)
-        .code("SUCCESS")
-        .message("Request successful")
-        .data(data)
-        .build();
+    return success(data, "Request successful");
   }
 
   public static <T> ApiResponse<T> success(T data, String message) {
@@ -42,13 +38,13 @@ public class ApiResponse<T> {
         .build();
   }
 
-  /** Body of a {@code 201 Created} response. */
-  public static <T> ApiResponse<T> created(T data, String message) {
+  /** Envelope for a created resource; pair it with HTTP 201 and a Location header. */
+  public static <T> ApiResponse<T> created(T data) {
     return ApiResponse.<T>builder()
         .success(true)
         .status(201)
         .code("SUCCESS")
-        .message(message)
+        .message("Resource created")
         .data(data)
         .build();
   }
@@ -63,11 +59,6 @@ public class ApiResponse<T> {
   }
 
   public static <T> ApiResponse<T> error(ErrorCode errorCode) {
-    return ApiResponse.<T>builder()
-        .success(false)
-        .status(errorCode.getStatus())
-        .code(errorCode.getCode())
-        .message(errorCode.getMessage())
-        .build();
+    return error(errorCode.getStatus(), errorCode.getCode(), errorCode.getMessage());
   }
 }

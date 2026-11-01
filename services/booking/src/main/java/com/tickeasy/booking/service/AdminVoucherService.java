@@ -4,8 +4,8 @@ import com.tickeasy.booking.model.dto.voucher.CreatePlatformVoucherRequest;
 import com.tickeasy.booking.model.dto.voucher.PlatformVoucherResponse;
 import com.tickeasy.booking.model.dto.voucher.UpdatePlatformVoucherRequest;
 import com.tickeasy.booking.model.dto.voucher.VoucherUsageResponse;
-import com.tickeasy.common.dto.PageRequest;
 import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.common.dto.SortablePageRequest;
 import java.util.UUID;
 
 /**
@@ -32,7 +32,7 @@ public interface AdminVoucherService {
    *     VOUCHER_TARGET_INVALID}, {@code INVALID_PAGE_SORT}
    */
   PageResponse<PlatformVoucherResponse> list(
-      String status, String keyword, String targetType, PageRequest pageRequest);
+      String status, String keyword, String targetType, SortablePageRequest pageRequest);
 
   /**
    * Creates a platform voucher in {@code DRAFT}; it applies to orders only once activated.
@@ -87,5 +87,5 @@ public interface AdminVoucherService {
    * @throws com.tickeasy.common.exception.BusinessException {@code VOUCHER_NOT_FOUND}, {@code
    *     INVALID_PAGE_SORT}
    */
-  PageResponse<VoucherUsageResponse> listUsages(String voucherId, PageRequest pageRequest);
+  PageResponse<VoucherUsageResponse> listUsages(String voucherId, SortablePageRequest pageRequest);
 }

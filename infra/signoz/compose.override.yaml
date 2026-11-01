@@ -4,3 +4,6 @@
 services:
   signoz-telemetrystore-clickhouse-0-0:
     mem_limit: 3g
+    volumes:
+      # ClickHouse derives the fragment directory from the custom config-0-0.yaml name.
+      - ../../clickhouse/dev-logging.xml:/etc/clickhouse-server/config-0-0.d/dev-logging.xml:ro

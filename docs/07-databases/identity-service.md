@@ -80,6 +80,9 @@ Lưu thông tin ban tổ chức cùng hồ sơ pháp lý, tài khoản nhận qu
 
 Định nghĩa vai trò mẫu của hệ thống (`org_id` null) và vai trò riêng do từng BTC tự tạo.
 
+Vai trò chuẩn: `ORG_MANAGER`, `EVENT_MANAGER`, `CHECKIN_STAFF`.
+Người đại diện là `ORG_MANAGER` có `organization_memberships.is_representative = true`.
+
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
 | `id` | uuid | Có | Khóa chính |

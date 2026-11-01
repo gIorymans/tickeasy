@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocale } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { isApiError } from "@/lib/api/api-error";
 import { groupOfferIssues } from "@/lib/organization/promotions";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { saveOrgGroupOffer } from "@/services/org-promotions-service";
@@ -35,6 +36,6 @@ function GroupOfferEditor({ data, eventId, initial, onClose }: { data: OrgPromot
     <h4 className="text-label-lg">{initial ? t.editGroup : t.addGroup}</h4><fieldset disabled={mutation.isPending} className="flex min-w-0 flex-col gap-lg"><TicketField id="group-class" label={t.groupClass} error={error("ticket_class_id")}><select id="group-class" className={CREATOR_INPUT} value={values.ticket_class_id} aria-invalid={!!error("ticket_class_id")} aria-describedby={error("ticket_class_id") ? "group-class-error" : undefined} onChange={(event) => patch("ticket_class_id", event.target.value)}><option value="">{t.chooseClass}</option>{data.ticket_classes.filter((item) => (item.price ?? 0) > 0 && (item.maxPerOrder ?? 0) >= 2).map((item) => <option key={item.id} value={item.id}>{item.name[locale]}</option>)}</select></TicketField>
     <TicketNumberField id="group-minimum" label={t.groupMinimum} value={values.minimum_quantity} onChange={(value) => patch("minimum_quantity", value)} error={error("minimum_quantity")} hint={`${t.groupLimit}${ticket ? `: ${ticket.maxPerOrder}` : ""}`} />
     <div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketField id="group-type" label={t.type}><select id="group-type" className={CREATOR_INPUT} value={values.discount_type} onChange={(event) => patch("discount_type", event.target.value === "PERCENTAGE" ? "PERCENTAGE" : "FIXED_AMOUNT")}><option value="PERCENTAGE">{t.percentage}</option><option value="FIXED_AMOUNT">{t.fixed}</option></select></TicketField><TicketNumberField id="group-value" label={values.discount_type === "PERCENTAGE" ? `${t.value} (%)` : t.value} value={values.discount_value} onChange={(value) => patch("discount_value", value)} money={values.discount_type === "FIXED_AMOUNT"} error={error("discount_value")} /></div>
-    {mutation.isError && <p role="alert" className="text-body-sm text-danger">{t.saveError}</p>}<div className="flex flex-wrap gap-md"><Button type="submit" variant="secondary" size="compact">{mutation.isPending ? t.saving : t.saveGroup}</Button><Button variant="tertiary" size="compact" onClick={onClose}>{t.cancel}</Button></div></fieldset>
+    {mutation.isError && <p role="alert" className="text-body-sm text-danger">{(isApiError(mutation.error) && t.groupSaveErrors[mutation.error.code]) || t.saveError}</p>}<div className="flex flex-wrap gap-md"><Button type="submit" variant="secondary" size="compact">{mutation.isPending ? t.saving : t.saveGroup}</Button><Button variant="tertiary" size="compact" onClick={onClose}>{t.cancel}</Button></div></fieldset>
   </form>;
 }

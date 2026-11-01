@@ -13,7 +13,10 @@ export const draftSessionSchema = z.object({
 
 export type DraftSession = z.infer<typeof draftSessionSchema>;
 export type SessionTimeField = Exclude<keyof DraftSession, "id">;
-export type SessionIssue = { field: SessionTimeField; key: "required" | "endBeforeStart" | "invalidCheckin" };
+export type SessionIssue = { field: SessionTimeField; key: "required" | "startInPast" | "endBeforeStart" | "invalidCheckin" | "checkinOpensLate" | "checkinClosesEarly" | "checkinClosesLate" };
+
+/** Check-in may stay open at most this long after the session ends; mirrors the catalog validator. */
+const CHECKIN_CLOSE_GRACE_MS = 24 * 60 * 60_000;
 
 /** Convert a UTC instant to a native datetime-local value in Vietnam, independent of device zone. */
 export function sessionLocalValue(value: string | null): string {
@@ -34,14 +37,27 @@ export function sessionUtcValue(value: string): string | null {
   return sessionLocalValue(utc) === value ? utc : null;
 }
 
-/** Required timestamps and ordered intervals; overlap is advisory, not a blocking error. */
-export function getSessionIssues(session: DraftSession): SessionIssue[] {
+/**
+ * Required timestamps and ordered intervals only. For published events, whose sessions may already
+ * have started and whose edit form does not expose the check-in window.
+ */
+export function getSessionOrderIssues(session: DraftSession): SessionIssue[] {
   const issues: SessionIssue[] = [];
   for (const field of ["startsAt", "endsAt", "checkinOpensAt", "checkinClosesAt"] as const) {
     if (!session[field]) issues.push({ field, key: "required" });
   }
   if (session.startsAt && session.endsAt && Date.parse(session.endsAt) <= Date.parse(session.startsAt)) issues.push({ field: "endsAt", key: "endBeforeStart" });
   if (session.checkinOpensAt && session.checkinClosesAt && Date.parse(session.checkinClosesAt) <= Date.parse(session.checkinOpensAt)) issues.push({ field: "checkinClosesAt", key: "invalidCheckin" });
+  return issues;
+}
+
+/** Order rules plus a future start and a check-in window around it; overlap is advisory, not a blocking error. */
+export function getSessionIssues(session: DraftSession): SessionIssue[] {
+  const issues = getSessionOrderIssues(session);
+  if (session.startsAt && Date.parse(session.startsAt) <= Date.now()) issues.push({ field: "startsAt", key: "startInPast" });
+  if (session.checkinOpensAt && session.startsAt && Date.parse(session.checkinOpensAt) > Date.parse(session.startsAt)) issues.push({ field: "checkinOpensAt", key: "checkinOpensLate" });
+  if (session.checkinClosesAt && session.startsAt && Date.parse(session.checkinClosesAt) <= Date.parse(session.startsAt)) issues.push({ field: "checkinClosesAt", key: "checkinClosesEarly" });
+  if (session.checkinClosesAt && session.endsAt && Date.parse(session.checkinClosesAt) > Date.parse(session.endsAt) + CHECKIN_CLOSE_GRACE_MS) issues.push({ field: "checkinClosesAt", key: "checkinClosesLate" });
   return issues;
 }
 

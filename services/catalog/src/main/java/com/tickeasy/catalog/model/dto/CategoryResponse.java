@@ -16,7 +16,7 @@ public class CategoryResponse {
   private String slug;
   private LocalizedName name;
   private Integer displayOrder;
-  private boolean isActive;
+  private boolean active;
 
   /** Bilingual category name. */
   @Getter
