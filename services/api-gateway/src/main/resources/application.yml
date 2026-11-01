@@ -162,6 +162,8 @@ tickeasy:
         - method: GET
           path: /api/v1/oauth/google/**
         - method: POST
+          path: /api/v1/oauth/google/exchange
+        - method: POST
           path: /api/v1/password-resets/**
         - method: GET
           path: /api/v1/cities

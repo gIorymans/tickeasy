@@ -1,3 +1,11 @@
+logging:
+  level:
+    # Prevent framework HTTP clients from logging credentials, headers, or request bodies.
+    org.springframework.web.client: INFO
+    org.springframework.web.reactive.function.client: INFO
+    reactor.netty.http.client: INFO
+
+---
 management:
   endpoints:
     web:
