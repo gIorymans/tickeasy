@@ -1,115 +1,137 @@
 package com.tickeasy.gateway.filter;
 
+import com.tickeasy.common.exception.UnauthorizedException;
+import com.tickeasy.gateway.config.GatewayAuthProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import java.util.Collection;
 import java.util.List;
-import java.util.regex.Pattern;
 import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.server.PathContainer;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
-  @Value("${jwt.secret}")
-  private String jwtSecret;
+  /** Exchange attribute holding the authenticated account id, used by later filters. */
+  public static final String USER_ID_ATTRIBUTE = "tickeasy.userId";
 
-  // Public routes that don't require authentication
-  private static final List<String> OPEN_ENDPOINTS =
-      List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register");
+  public static final String USER_ID_HEADER = "X-User-Id";
+  public static final String USER_ROLES_HEADER = "X-User-Roles";
+  public static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
 
-  private static final Pattern PUBLIC_EVENT_PATH = Pattern.compile("^/api/v1/events(/[^/]+)?/?$");
+  /** Single role from the Identity {@code role} claim, kept alongside {@code X-User-Roles}. */
+  public static final String USER_ROLE_HEADER = "X-User-Role";
 
-  private static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
+  private final SecretKey signingKey;
+  private final List<PublicEndpointMatcher> publicEndpoints;
+  private final String sessionCookieName;
 
-  public JwtAuthenticationFilter() {}
-
-  private SecretKey getSigningKey() {
-    return Keys.hmacShaKeyFor(jwtSecret.getBytes());
+  public JwtAuthenticationFilter(
+      @Value("${jwt.secret}") String jwtSecret, GatewayAuthProperties authProperties) {
+    this.signingKey = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+    this.publicEndpoints =
+        authProperties.getPublicEndpoints().stream().map(PublicEndpointMatcher::of).toList();
+    this.sessionCookieName = authProperties.getSessionCookieName();
   }
 
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-    ServerHttpRequest request = exchange.getRequest();
-    String path = request.getURI().getPath();
+    return authenticate(exchange).flatMap(chain::filter);
+  }
 
-    // Never trust identity headers sent by the client; only values derived from the JWT pass.
-    request =
-        request
+  /**
+   * Strips client-supplied identity headers and, unless the endpoint is public, validates the JWT
+   * and forwards its claims as identity headers.
+   *
+   * @param exchange current exchange
+   * @return exchange carrying the trusted identity headers and the {@link #USER_ID_ATTRIBUTE}
+   *     attribute; errors with {@link UnauthorizedException} when the token is missing or invalid
+   */
+  public Mono<ServerWebExchange> authenticate(ServerWebExchange exchange) {
+    // Identity headers are trusted by downstream services, so client-supplied values must never
+    // pass through, including on public endpoints.
+    ServerHttpRequest.Builder requestBuilder =
+        exchange
+            .getRequest()
             .mutate()
             .headers(
                 headers -> {
+                  headers.remove(USER_ID_HEADER);
+                  headers.remove(USER_ROLES_HEADER);
+                  headers.remove(USER_ROLE_HEADER);
                   headers.remove(ORGANIZATION_ID_HEADER);
-                  headers.remove("X-User-Id");
-                  headers.remove("X-User-Role");
-                  headers.remove("X-User-Roles");
-                })
-            .build();
-    exchange = exchange.mutate().request(request).build();
+                });
 
-    // 1. Check if route is open
-    boolean publicCategories =
-        HttpMethod.GET.equals(request.getMethod())
-            && (path.equals("/api/v1/categories")
-                || path.equals("/api/v1/categories/")
-                || path.equals("/api/v1/cities"));
-    // Event list, suggestions and one-segment slug detail only; nested resources stay protected.
-    boolean publicEvents =
-        HttpMethod.GET.equals(request.getMethod()) && PUBLIC_EVENT_PATH.matcher(path).matches();
-    if (OPEN_ENDPOINTS.contains(path) || publicCategories || publicEvents) {
-      return chain.filter(exchange);
+    if (isPublic(exchange.getRequest())) {
+      return Mono.just(exchange.mutate().request(requestBuilder.build()).build());
     }
 
-    // 2. Get token from header
-    String token = extractJwtFromRequest(request);
+    String token = extractJwtFromRequest(exchange.getRequest());
     if (token == null) {
       return unauthenticated(exchange, "Missing Authorization header");
     }
 
-    // 3. Validate Token & Extract Claims
+    Claims claims;
     try {
-      Claims claims =
-          Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(token).getPayload();
-
-      String userId = claims.getSubject();
-      String role = claims.get("role", String.class);
-
-      // 4. Mutate Request to add Headers
-      String orgId = claims.get("orgId", String.class);
-      ServerHttpRequest mutatedRequest =
-          exchange
-              .getRequest()
-              .mutate()
-              .headers(
-                  headers -> {
-                    headers.set("X-User-Id", userId);
-                    headers.set("X-User-Role", role);
-                    if (StringUtils.hasText(orgId)) {
-                      headers.set(ORGANIZATION_ID_HEADER, orgId);
-                    }
-                  })
-              .build();
-
-      ServerWebExchange mutatedExchange = exchange.mutate().request(mutatedRequest).build();
-      return chain.filter(mutatedExchange);
-
+      claims = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
     } catch (Exception e) {
-      log.error("JWT validation failed: {}", e.getMessage());
+      log.warn("JWT validation failed: {}", e.getMessage());
       return unauthenticated(exchange, "Invalid or expired token");
     }
+
+    String userId = claims.getSubject();
+    if (!StringUtils.hasText(userId)) {
+      return unauthenticated(exchange, "Invalid or expired token");
+    }
+    requestBuilder.header(USER_ID_HEADER, userId);
+    String roles = extractRoles(claims);
+    if (StringUtils.hasText(roles)) {
+      requestBuilder.header(USER_ROLES_HEADER, roles);
+    }
+    String role = claims.get("role", String.class);
+    if (StringUtils.hasText(role)) {
+      requestBuilder.header(USER_ROLE_HEADER, role);
+    }
+    String organizationId = claims.get("orgId", String.class);
+    if (StringUtils.hasText(organizationId)) {
+      requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
+    }
+
+    ServerWebExchange mutatedExchange = exchange.mutate().request(requestBuilder.build()).build();
+    mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
+    return Mono.just(mutatedExchange);
+  }
+
+  private boolean isPublic(ServerHttpRequest request) {
+    PathContainer path = request.getPath().pathWithinApplication();
+    return publicEndpoints.stream().anyMatch(m -> m.matches(request.getMethod(), path));
+  }
+
+  /** Reads roles from the {@code roles} list claim or the single {@code role} claim. */
+  private static String extractRoles(Claims claims) {
+    Object roles = claims.get("roles");
+    if (roles instanceof Collection<?> collection) {
+      return String.join(",", collection.stream().map(String::valueOf).toList());
+    }
+    return claims.get("role", String.class);
   }
 
   private String extractJwtFromRequest(ServerHttpRequest request) {
@@ -117,17 +139,40 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
       return bearerToken.substring(7);
     }
+    HttpCookie sessionCookie =
+        StringUtils.hasText(sessionCookieName)
+            ? request.getCookies().getFirst(sessionCookieName)
+            : null;
+    if (sessionCookie != null && StringUtils.hasText(sessionCookie.getValue())) {
+      return sessionCookie.getValue();
+    }
     return null;
   }
 
-  private Mono<Void> unauthenticated(ServerWebExchange exchange, String message) {
+  private Mono<ServerWebExchange> unauthenticated(ServerWebExchange exchange, String message) {
     log.warn("Authentication failed: {}", message);
     exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-    return Mono.error(new com.tickeasy.common.exception.UnauthorizedException(message));
+    return Mono.error(new UnauthorizedException(message));
   }
 
   @Override
   public int getOrder() {
     return -100;
+  }
+
+  private record PublicEndpointMatcher(HttpMethod method, PathPattern pattern) {
+
+    static PublicEndpointMatcher of(GatewayAuthProperties.PublicEndpoint endpoint) {
+      HttpMethod method =
+          StringUtils.hasText(endpoint.getMethod())
+              ? HttpMethod.valueOf(endpoint.getMethod().toUpperCase())
+              : null;
+      return new PublicEndpointMatcher(
+          method, PathPatternParser.defaultInstance.parse(endpoint.getPath()));
+    }
+
+    boolean matches(HttpMethod requestMethod, PathContainer path) {
+      return (method == null || method.equals(requestMethod)) && pattern.matches(path);
+    }
   }
 }

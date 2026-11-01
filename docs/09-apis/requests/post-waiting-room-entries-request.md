@@ -1,0 +1,104 @@
+# Chuyển language mode của file sang HTTP để dùng Send Request nếu editor chưa tự nhận diện.
+# Mọi request đi qua Gateway. Phòng chờ do chính Gateway xử lý trên Redis, không chuyển tiếp xuống service nào.
+# Gateway lấy userId từ JWT; không tự gửi X-User-*.
+# Mọi API phòng chờ trả 503 ERR_WAITING_ROOM_UNAVAILABLE sau khoảng 2 giây (REDIS_TIMEOUT) nếu Redis không phản hồi.
+@baseUrl = http://localhost:8080
+@buyerEmail = buyer@example.com
+@buyerPassword = change-me
+@sessionId = 6650c2f1a1b2c3d4e5f60001
+@soldOutSessionId = 6650c2f1a1b2c3d4e5f60002
+
+### Đăng nhập bằng tài khoản người mua
+# @name loginBuyer
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "password": "{{buyerPassword}}"
+}
+
+@buyerToken = {{loginBuyer.response.body.data.accessToken}}
+
+### Vào phòng chờ khi phòng chờ đang tắt
+# Chuẩn bị: suất diễn ở chế độ AUTO, không có cảnh báo SigNoz đang firing và hàng chờ rỗng.
+# Mong đợi: 201, data.status = ADMITTED, có passId và passExpiresAt (TTL mặc định 5 phút).
+# @name createEntry
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "{{sessionId}}"
+}
+
+@entryId = {{createEntry.response.body.data.entryId}}
+
+### Vào lại cùng suất diễn (tải lại trang, mở tab khác)
+# Mong đợi: 200, trả lại đúng entryId trước đó; không tạo lượt mới, không mất vị trí.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "{{sessionId}}"
+}
+
+### Vào phòng chờ khi phòng chờ đang bật
+# Chuẩn bị: admin bật phòng chờ (post-waiting-room-toggle-request.md, mode ON) hoặc SigNoz gửi cảnh báo firing,
+# và tài khoản chưa có lượt còn hiệu lực cho suất diễn.
+# Mong đợi: 201, data.status = WAITING, có position, estimatedWaitSeconds; passId = null.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "{{sessionId}}"
+}
+
+### Suất diễn đã hết vé khi phòng chờ đang bật
+# Chuẩn bị: phòng chờ của soldOutSessionId đang bật và Redis có inventory_total:{soldOutSessionId} = 0.
+# Mong đợi: 200, data.status = SOLD_OUT, entryId = null, remainingTickets = 0.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "{{soldOutSessionId}}"
+}
+
+### sessionId sai định dạng
+# Chỉ chấp nhận chữ, số và dấu gạch ngang, tối đa 64 ký tự.
+# Mong đợi: 400 ERR_WAITING_ROOM_SESSION_ID_INVALID.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "bad id!"
+}
+
+### Thiếu sessionId
+# Mong đợi: 400 ERR_WAITING_ROOM_SESSION_ID_INVALID.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{}
+
+### Body không phải JSON hợp lệ
+# Mong đợi: 400 ERR_MALFORMED_REQUEST.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+
+### Không có access token
+# Mong đợi: 401 ERR_UNAUTHORIZED tại Gateway.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Content-Type: application/json
+
+{
+  "sessionId": "{{sessionId}}"
+}

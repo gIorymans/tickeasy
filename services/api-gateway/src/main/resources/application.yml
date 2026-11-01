@@ -16,19 +16,205 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Without a command timeout Lettuce queues commands for 60s while Redis is down, so the
+      # waiting room hangs instead of answering ERR_WAITING_ROOM_UNAVAILABLE and the rate limiter
+      # waits as long before failing open.
+      timeout: ${REDIS_TIMEOUT:2s}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
   cloud:
     gateway:
       server:
         webflux:
+          # Routes are matched in declaration order. Several resources are shared by services
+          # (orders, accounts/me, organizations/current/events), so the routes owning their
+          # specific sub-paths are declared before the route owning the shared prefix.
           routes:
+            - id: ticketing-service
+              uri: ${TICKETING_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - >-
+                  Path=/api/v1/accounts/me/tickets/**,
+                  /api/v1/accounts/me/checkin-events/**,
+                  /api/v1/tickets/**,
+                  /api/v1/checkin-scans/**,
+                  /api/v1/checkin-scan-batches/**,
+                  /api/v1/event-sessions/*/checkin-stats/**,
+                  /api/v1/organizations/current/events/*/attendees/**,
+                  /api/v1/organizations/current/events/*/attendee-exports/**
+
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - >-
+                  Path=/api/v1/notifications/**,
+                  /api/v1/orders/*/ticket-emails/**,
+                  /api/v1/organizations/current/events/*/broadcasts/**
+
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - >-
+                  Path=/api/v1/payment-methods/**,
+                  /api/v1/payments/**,
+                  /api/v1/orders/*/payment-sessions/**
+
+            - id: analytics-service
+              uri: ${ANALYTICS_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - >-
+                  Path=/api/v1/organizations/current/settlements/**,
+                  /api/v1/organizations/current/debts/**,
+                  /api/v1/organizations/current/events/*/sales-daily/**,
+                  /api/v1/organizations/current/events/*/checkin-stats/**,
+                  /api/v1/admin/dashboard/**,
+                  /api/v1/admin/settlements/**,
+                  /api/v1/admin/settlement-exports/**,
+                  /api/v1/admin/debts/**,
+                  /api/v1/admin/debt-payments/**
+
+            # /api/v1/organizations/current is listed without /** because its sub-paths belong to
+            # several services; /api/v1/auth/** and /api/v1/users/** are legacy paths still used
+            # by the current Identity code.
             - id: identity-service
               uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
               predicates:
-                - Path=/api/v1/auth/**,/api/v1/users/**
+                - >-
+                  Path=/api/v1/auth/**,
+                  /api/v1/users/**,
+                  /api/v1/registrations/**,
+                  /api/v1/email-verifications/**,
+                  /api/v1/sessions/**,
+                  /api/v1/oauth/**,
+                  /api/v1/password-resets/**,
+                  /api/v1/accounts/**,
+                  /api/v1/banks/**,
+                  /api/v1/organizer-contracts/**,
+                  /api/v1/organizer-applications/**,
+                  /api/v1/memberships/**,
+                  /api/v1/organizations/current,
+                  /api/v1/organizations/current/legal-profile/**,
+                  /api/v1/organizations/current/documents/**,
+                  /api/v1/organizations/current/change-requests/**,
+                  /api/v1/organizations/current/representative-transfers/**,
+                  /api/v1/organizations/current/closure-eligibility/**,
+                  /api/v1/organizations/current/closure-requests/**,
+                  /api/v1/organizations/current/members/**,
+                  /api/v1/organizations/current/invitations/**,
+                  /api/v1/organizations/current/events/*/staff/**,
+                  /api/v1/invitations/**,
+                  /api/v1/platform-staff/**,
+                  /api/v1/admin/queue-counts/**,
+                  /api/v1/admin/search/**,
+                  /api/v1/admin/audit-logs/**,
+                  /api/v1/admin/document-views/**,
+                  /api/v1/admin/organizer-applications/**,
+                  /api/v1/admin/organization-change-requests/**,
+                  /api/v1/admin/organizations/**,
+                  /api/v1/admin/accounts/**
+
+            - id: booking-service
+              uri: ${BOOKING_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - >-
+                  Path=/api/v1/reservations/**,
+                  /api/v1/orders/**,
+                  /api/v1/event-sessions/*/booking-context/**,
+                  /api/v1/event-sessions/*/seats/**,
+                  /api/v1/organizations/current/events/*/vouchers/**,
+                  /api/v1/admin/vouchers/**,
+                  /api/v1/admin/refund-batches/**
+
             - id: catalog-service
               uri: ${CATALOG_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/v1/categories/**,/api/v1/cities,/api/v1/events/**,/api/v1/organizations/current/seat-maps/**,/api/v1/organizations/current/events/**
+                - >-
+                  Path=/api/v1/categories/**,
+                  /api/v1/cities,
+                  /api/v1/events/**,
+                  /api/v1/organizations/current/seat-maps/**,
+                  /api/v1/organizations/current/events/**,
+                  /api/v1/admin/event-submissions/**,
+                  /api/v1/admin/event-change-requests/**,
+                  /api/v1/admin/events/**,
+                  /api/v1/admin/fee-rates/**,
+                  /api/v1/admin/system-parameters/**,
+                  /api/v1/admin/categories/**,
+                  /api/v1/admin/featured-events/**,
+                  /api/v1/admin/refund-requests/**
+
+tickeasy:
+  gateway:
+    cors:
+      allowed-origins: ${WEB_ALLOWED_ORIGINS:http://localhost:3000}
+    auth:
+      session-cookie-name: ${SESSION_COOKIE_NAME:tickeasy_session}
+      # Requests matching these method and path patterns skip JWT validation.
+      public-endpoints:
+        - method: POST
+          path: /api/v1/registrations
+        - method: POST
+          path: /api/v1/email-verifications/**
+        - method: POST
+          path: /api/v1/sessions
+        - method: POST
+          path: /api/v1/sessions/current/refresh
+        - method: GET
+          path: /api/v1/oauth/google/**
+        - method: POST
+          path: /api/v1/password-resets/**
+        - method: GET
+          path: /api/v1/cities
+        - method: GET
+          path: /api/v1/banks
+        - method: GET
+          path: /api/v1/categories
+        - method: GET
+          path: /api/v1/events
+        - method: GET
+          path: /api/v1/events/*
+        - method: GET
+          path: /api/v1/invitations/*
+        - method: POST
+          path: /api/v1/payments/webhook/momo
+        - method: POST
+          path: /api/v1/internal/waiting-room/trigger
+        - method: POST
+          path: /api/v1/auth/login
+        - method: POST
+          path: /api/v1/auth/register
+        - method: POST
+          path: /api/v1/auth/refresh
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      # Applied to requests matching none of the policy paths below.
+      default-policy: default
+      policies:
+        default:
+          limit: ${RATE_LIMIT_REQUESTS_PER_SECOND:50}
+          period: 1s
+          key-type: USER
+        auth:
+          limit: ${RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE:20}
+          period: 1m
+          key-type: IP
+          paths:
+            - /api/v1/auth/**
+            - /api/v1/registrations/**
+            - /api/v1/email-verifications/**
+            - /api/v1/sessions/**
+            - /api/v1/oauth/**
+            - /api/v1/password-resets/**
+            - /api/v1/accounts/me/phone/verification/**
+    waiting-room:
+      admission-interval: ${WAITING_ROOM_ADMISSION_INTERVAL:5s}
+      admission-batch-size: ${WAITING_ROOM_ADMISSION_BATCH_SIZE:100}
+      pass-ttl: ${WAITING_ROOM_PASS_TTL:5m}
+      entry-ttl: ${WAITING_ROOM_ENTRY_TTL:6h}
+      admitted-entry-ttl: ${WAITING_ROOM_ADMITTED_ENTRY_TTL:15m}
+      event-interval: ${WAITING_ROOM_EVENT_INTERVAL:5s}
+      event-stream-timeout: ${WAITING_ROOM_EVENT_STREAM_TIMEOUT:30m}
+      alert-expiry: ${WAITING_ROOM_ALERT_EXPIRY:6h}
+      webhook-secret: ${WAITING_ROOM_WEBHOOK_SECRET:}
 
 jwt:
   secret: ${JWT_SECRET:aVeryLongSecretKeyForJwtAuthenticationInTickeasyApp}

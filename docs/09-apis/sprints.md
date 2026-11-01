@@ -206,8 +206,8 @@
 <details>
 <summary>Danh sách công việc (5)</summary>
 
-- [ ] Thư viện outbox và idempotency trong `libs/tickeasy-common`
-- [ ] Gateway: định tuyến cho các service, rate limit
+- [x] Thư viện outbox và idempotency trong `libs/tickeasy-common`
+- [x] Gateway: định tuyến cho các service, rate limit
 - [ ] Booking: migration, tồn kho trên Redis
 - [ ] Spike MoMo sandbox
 - [ ] Chốt schema event `ORDER_*`, `PAYMENT_*`
@@ -219,24 +219,24 @@
 <details>
 <summary>Danh sách API (19)</summary>
 
-- [ ] **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
-- [ ] **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
-- [ ] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
-- [ ] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
-- [ ] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
-- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers
-- [ ] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
-- [ ] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
-- [ ] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
-- [ ] GET api/v1/admin/vouchers
-- [ ] POST api/v1/admin/vouchers
-- [ ] GET api/v1/admin/vouchers/{voucherId}
-- [ ] PATCH api/v1/admin/vouchers/{voucherId}
-- [ ] POST api/v1/admin/vouchers/{voucherId}/pause
-- [ ] POST api/v1/admin/vouchers/{voucherId}/activate
-- [ ] GET api/v1/admin/vouchers/{voucherId}/usages
+- [x] **POST api/v1/waiting-room-entries** (!Important: tải cao, Redis, Lua script)
+- [x] **GET api/v1/waiting-room-entries/{entryId}** (!Important: tải cao, Redis)
+- [x] **GET api/v1/waiting-room-entries/{entryId}/events** (!Important: SSE, tải cao, Redis)
+- [x] POST api/v1/admin/waiting-room/sessions/{sessionId}/toggle
+- [x] **POST api/v1/internal/waiting-room/trigger** (!Important: SigNoz webhook, Redis)
+- [x] GET api/v1/organizations/current/events/{eventId}/vouchers
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers
+- [x] GET api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [x] PATCH api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/pause
+- [x] POST api/v1/organizations/current/events/{eventId}/vouchers/{voucherId}/activate
+- [x] GET api/v1/admin/vouchers
+- [x] POST api/v1/admin/vouchers
+- [x] GET api/v1/admin/vouchers/{voucherId}
+- [x] PATCH api/v1/admin/vouchers/{voucherId}
+- [x] POST api/v1/admin/vouchers/{voucherId}/pause
+- [x] POST api/v1/admin/vouchers/{voucherId}/activate
+- [x] GET api/v1/admin/vouchers/{voucherId}/usages
 - [ ] GET api/v1/payment-methods
 
 </details>

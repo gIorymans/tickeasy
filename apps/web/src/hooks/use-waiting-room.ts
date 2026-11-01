@@ -1,23 +1,23 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useEffect, useState } from "react";
-import {
-  WAITING_ROOM_MAX_RETRIES,
-  WAITING_ROOM_POLL_MS,
-  WAITING_ROOM_RETRY_MAX_DELAY_MS,
-} from "@/config/api";
+import { useCallback, useEffect, useState } from "react";
+import { WAITING_ROOM_MAX_RETRIES, WAITING_ROOM_RETRY_MAX_DELAY_MS, WAITING_ROOM_UPDATE_MS } from "@/config/api";
 import { bookingTicketsPath } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
-import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
+import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
 import {
   forgetWaitingRoomEntryId,
   readWaitingRoomEntryId,
-  rememberWaitingRoomEntryId,
+  trackWaitingRoomEntry,
 } from "@/lib/waiting-room/entry-storage";
-import { fetchWaitingRoomEntry, joinWaitingRoom } from "@/services/waiting-room-service";
+import {
+  fetchWaitingRoomEntry,
+  followWaitingRoomEntry,
+  joinWaitingRoom,
+} from "@/services/waiting-room-service";
 import type { WaitingRoomEntry } from "@/types/waiting-room";
 import { QUERY_KEYS } from "./query-keys";
 import { useOnlineStatus } from "./use-online-status";
@@ -26,11 +26,25 @@ import { useTabLock } from "./use-tab-lock";
 /** How long "Đã kết nối lại" stays on screen after the connection comes back. */
 const RECONNECTED_NOTICE_MS = 6_000;
 
+/** Silence after which the update stream is considered dead: three missed updates. */
+const STREAM_STALL_MS = WAITING_ROOM_UPDATE_MS * 3;
+
 /** Gateway answers worth retrying: no response at all, or the gateway is overloaded. */
 const TRANSIENT_STATUSES: ReadonlySet<number> = new Set([0, 502, 503, 504]);
 
 function isTransientError(error: unknown): boolean {
   return isApiError(error) && TRANSIENT_STATUSES.has(error.status);
+}
+
+function retryDelayMs(attempt: number): number {
+  return Math.min(1_000 * 2 ** attempt, WAITING_ROOM_RETRY_MAX_DELAY_MS);
+}
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
+  });
 }
 
 export type WaitingRoomConnection = "online" | "reconnecting" | "reconnected";
@@ -43,7 +57,7 @@ export type WaitingRoomView =
   | { kind: "notFound" }
   /** The gateway did not answer after every retry, or failed for good. */
   | { kind: "failed" }
-  /** The place in the queue is gone; joining again starts at the back. */
+  /** The place in the queue or the queue pass is gone; joining again starts at the back. */
   | { kind: "lost" }
   | { kind: "waiting"; entry: WaitingRoomEntry; connection: WaitingRoomConnection }
   | { kind: "admitted"; entry: WaitingRoomEntry }
@@ -51,7 +65,7 @@ export type WaitingRoomView =
 
 export interface WaitingRoom {
   view: WaitingRoomView;
-  /** Last entry received, kept after a failure so the event and session stay on screen. */
+  /** Last entry received, kept after a failure. */
   entry: WaitingRoomEntry | null;
   /** Epoch milliseconds of the last successful update, 0 before the first one. */
   updatedAt: number;
@@ -67,7 +81,7 @@ export interface WaitingRoom {
  * Connection phase shown with the position: `reconnecting` while disconnected and until the
  * first update after reconnecting has arrived, then `reconnected` for a few seconds.
  * State is adjusted during render (no effect) when the inputs change.
- * @param isDisconnected offline, paused or failing polls
+ * @param isDisconnected offline, or the update stream is down
  * @param isFetching a request is in flight
  */
 function useConnectionPhase(isDisconnected: boolean, isFetching: boolean): WaitingRoomConnection {
@@ -85,10 +99,93 @@ function useConnectionPhase(isDisconnected: boolean, isFetching: boolean): Waiti
   return phase;
 }
 
+interface StreamState {
+  /** Entry and attempt the state belongs to, so a new entry or a retry starts clean. */
+  key: string;
+  /** Consecutive failed connections since the last update arrived. */
+  failures: number;
+  /** Failure that ended the stream for good. */
+  error: unknown;
+}
+
 /**
- * Virtual waiting room of one session: joins the gateway queue, polls the position every
- * `WAITING_ROOM_POLL_MS` and moves to booking step 1 once admitted.
- * - Only one tab of the browser polls (Web Locks); the others report `otherTab`.
+ * Keeps a waiting entry up to date over the gateway's SSE stream, reconnecting with backoff when
+ * the connection drops and straight away when the gateway closes the stream after its timeout.
+ * @param entryId entry to follow, or null when nothing is waiting
+ * @param attempt bumped by a manual retry to reopen a stream that failed for good
+ * @param onEntry applies one update
+ * @returns failures of the current stream
+ */
+function useEntryStream(
+  entryId: string | null,
+  attempt: number,
+  onEntry: (entry: WaitingRoomEntry) => void,
+): { failures: number; error: unknown } {
+  const [state, setState] = useState<StreamState | null>(null);
+  const key = `${entryId}:${attempt}`;
+
+  useEffect(() => {
+    if (!entryId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    void (async () => {
+      let failures = 0;
+      while (!signal.aborted) {
+        let received = false;
+        let failure: unknown = null;
+        // The gateway keeps the stream open but skips updates while its storage is down, so a
+        // silent stream is dropped and reopened; the reconnect then reports the outage.
+        const connection = new AbortController();
+        const abortConnection = () => connection.abort();
+        signal.addEventListener("abort", abortConnection, { once: true });
+        let stallTimer = window.setTimeout(abortConnection, STREAM_STALL_MS);
+        try {
+          await followWaitingRoomEntry({
+            entryId,
+            signal: connection.signal,
+            onEntry: (entry) => {
+              received = true;
+              window.clearTimeout(stallTimer);
+              stallTimer = window.setTimeout(abortConnection, STREAM_STALL_MS);
+              if (failures > 0) {
+                failures = 0;
+                setState({ key, failures, error: null });
+              }
+              onEntry(entry);
+            },
+          });
+          // A stream closed without a single update is treated like a dropped one, so a
+          // misbehaving proxy cannot make this loop reconnect without pause.
+          if (!received) failure = new ApiError(API_ERROR_CODES.network, "Empty event stream", 0);
+        } catch (error) {
+          failure = connection.signal.aborted ? new ApiError(API_ERROR_CODES.network, "Event stream stalled", 0) : error;
+        } finally {
+          window.clearTimeout(stallTimer);
+          signal.removeEventListener("abort", abortConnection);
+        }
+        if (signal.aborted) return;
+        if (!failure) continue;
+        if (!isTransientError(failure) || failures >= WAITING_ROOM_MAX_RETRIES) {
+          setState({ key, failures, error: failure });
+          return;
+        }
+        failures += 1;
+        setState({ key, failures, error: null });
+        await wait(retryDelayMs(failures), signal);
+      }
+    })();
+    // A terminal update changes `entryId` to null, which closes the stream here.
+    return () => controller.abort();
+  }, [entryId, key, onEntry]);
+
+  return state?.key === key ? state : { failures: 0, error: null };
+}
+
+/**
+ * Virtual waiting room of one session: joins the gateway queue, follows the position over SSE and
+ * moves to booking step 1 once admitted, with the queue pass kept for the hold.
+ * - Only one tab of the browser follows the entry (Web Locks); the others report `otherTab`.
  * - The entry id is kept per tab, so a dropped connection or a reload resumes the same place;
  *   transient failures are retried with backoff while the last position stays on screen.
  * @param sessionId `event_sessions` id from the URL
@@ -96,6 +193,7 @@ function useConnectionPhase(isDisconnected: boolean, isFetching: boolean): Waiti
 export function useWaitingRoom(sessionId: string): WaitingRoom {
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const isOnline = useOnlineStatus();
   const lock = useTabLock(`tickeasy-waiting-room:${sessionId}`);
 
@@ -105,11 +203,9 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
       const storedId = readWaitingRoomEntryId(sessionId);
       try {
         const entry = storedId
-          ? await fetchWaitingRoomEntry({ entryId: storedId, locale, signal })
-          : await joinWaitingRoom({ sessionId, locale, signal });
-        if (entry.status === "WAITING") rememberWaitingRoomEntryId(sessionId, entry.id);
-        else forgetWaitingRoomEntryId(sessionId);
-        return entry;
+          ? await fetchWaitingRoomEntry({ entryId: storedId, signal })
+          : await joinWaitingRoom({ sessionId, signal });
+        return trackWaitingRoomEntry(entry);
       } catch (error) {
         if (isApiError(error) && error.code === API_ERROR_CODES.waitingRoomEntryExpired) {
           forgetWaitingRoomEntryId(sessionId);
@@ -118,41 +214,48 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
       }
     },
     enabled: lock.state === "held",
-    refetchInterval: (current) =>
-      current.state.status !== "error" && current.state.data?.status === "WAITING"
-        ? WAITING_ROOM_POLL_MS
-        : false,
-    // Buyers switch apps while they wait; the position must keep moving in a hidden tab.
-    refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
     retry: (failureCount, error) => isTransientError(error) && failureCount < WAITING_ROOM_MAX_RETRIES,
-    retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, WAITING_ROOM_RETRY_MAX_DELAY_MS),
+    retryDelay: retryDelayMs,
     // A cached position from an earlier visit would be wrong; always start from the gateway.
     gcTime: 0,
   });
 
+  const followedId = query.data?.status === "WAITING" ? query.data.id : null;
+  const [streamAttempt, setStreamAttempt] = useState(0);
+  const onEntry = useCallback(
+    (entry: WaitingRoomEntry) => {
+      queryClient.setQueryData(QUERY_KEYS.waitingRoom(sessionId, locale), trackWaitingRoomEntry(entry));
+    },
+    [queryClient, sessionId, locale],
+  );
+  const stream = useEntryStream(followedId, streamAttempt, onEntry);
+  const error = query.error ?? stream.error;
+
   const isReconnecting =
-    !isOnline || query.fetchStatus === "paused" || (query.status !== "error" && query.failureCount > 0);
+    !isOnline ||
+    query.fetchStatus === "paused" ||
+    (query.status !== "error" && query.failureCount > 0) ||
+    stream.failures > 0;
   const connection = useConnectionPhase(isReconnecting, query.isFetching);
 
   let view: WaitingRoomView;
   if (lock.state === "pending") view = { kind: "checking" };
   else if (lock.state === "heldElsewhere") view = { kind: "otherTab" };
-  else if (query.status === "error") {
-    const { error } = query;
+  else if (error) {
     if (getSessionEndReason(error)) view = { kind: "checking" };
     else if (isApiError(error) && error.code === API_ERROR_CODES.waitingRoomEntryExpired) view = { kind: "lost" };
-    else if (isApiError(error) && error.code === API_ERROR_CODES.sessionNotFound) view = { kind: "notFound" };
-    else view = { kind: "failed" };
+    else if (
+      isApiError(error) &&
+      (error.code === API_ERROR_CODES.sessionNotFound || error.code === API_ERROR_CODES.waitingRoomSessionInvalid)
+    ) {
+      view = { kind: "notFound" };
+    } else view = { kind: "failed" };
   } else if (!query.data) view = { kind: "joining", isReconnecting };
   else if (query.data.status === "ADMITTED") view = { kind: "admitted", entry: query.data };
-  else if (query.data.status === "WAITING") {
-    view = {
-      kind: "waiting",
-      entry: query.data,
-      connection,
-    };
-  } else view = { kind: "closed", entry: query.data };
+  else if (query.data.status === "EXPIRED") view = { kind: "lost" };
+  else if (query.data.status === "WAITING") view = { kind: "waiting", entry: query.data, connection };
+  else view = { kind: "closed", entry: query.data };
 
   const isAdmitted = view.kind === "admitted";
   useEffect(() => {
@@ -165,7 +268,14 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
     entry: query.data ?? null,
     updatedAt: query.dataUpdatedAt,
     isRefreshing: query.isFetching,
-    retry: () => void query.refetch(),
+    retry: () => {
+      if (isApiError(stream.error) && stream.error.code === API_ERROR_CODES.waitingRoomEntryExpired) {
+        forgetWaitingRoomEntryId(sessionId);
+      }
+      // Reload the entry (or join again once forgotten) and reopen its stream from scratch.
+      setStreamAttempt((value) => value + 1);
+      void query.refetch();
+    },
     takeOver: lock.takeOver,
   };
 }

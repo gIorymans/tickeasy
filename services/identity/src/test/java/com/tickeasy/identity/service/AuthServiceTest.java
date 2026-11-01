@@ -15,11 +15,17 @@ import com.tickeasy.identity.config.JwtTokenProvider;
 import com.tickeasy.identity.model.dto.AuthResponse;
 import com.tickeasy.identity.model.dto.LoginRequest;
 import com.tickeasy.identity.model.entity.Account;
+import com.tickeasy.identity.model.entity.OrganizationMembership;
+import com.tickeasy.identity.model.entity.PlatformStaffRole;
+import com.tickeasy.identity.model.entity.Role;
 import com.tickeasy.identity.model.enums.AccountStatus;
+import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
+import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.impl.AuthServiceImpl;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +48,7 @@ class AuthServiceTest {
   @Mock private AccountRepository accountRepository;
   @Mock private OrganizationMembershipRepository membershipRepository;
   @Mock private RoleRepository roleRepository;
+  @Mock private PlatformStaffRoleRepository platformStaffRoleRepository;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private JwtTokenProvider tokenProvider;
   @Mock private RedisService redisService;
@@ -86,6 +93,52 @@ class AuthServiceTest {
             eq("refresh_token_xyz"),
             eq(7L),
             eq(TimeUnit.DAYS));
+  }
+
+  @Test
+  @DisplayName("login: Token mang role của membership đang hoạt động")
+  void login_UsesMembershipRole() {
+    UUID roleId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    OrganizationMembership membership = new OrganizationMembership();
+    membership.setRoleId(roleId);
+    membership.setOrgId(orgId);
+    membership.setStatus(MembershipStatus.ACTIVE);
+    Role role = new Role();
+    role.setCode("EVENT_MANAGER");
+    when(accountRepository.findByEmail("test@example.com")).thenReturn(Optional.of(mockAccount));
+    when(passwordEncoder.matches("raw_password", "encoded_password")).thenReturn(true);
+    when(membershipRepository.findByAccountId(mockAccount.getId())).thenReturn(List.of(membership));
+    when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
+
+    authService.login(loginRequest);
+
+    verify(tokenProvider).generateAccessToken(mockAccount.getId(), "EVENT_MANAGER", orgId);
+  }
+
+  @Test
+  @DisplayName("login: Role nền tảng được ưu tiên hơn membership")
+  void login_PlatformRoleWinsOverMembership() {
+    UUID roleId = UUID.randomUUID();
+    UUID orgId = UUID.randomUUID();
+    OrganizationMembership membership = new OrganizationMembership();
+    membership.setRoleId(UUID.randomUUID());
+    membership.setOrgId(orgId);
+    membership.setStatus(MembershipStatus.ACTIVE);
+    PlatformStaffRole staff = new PlatformStaffRole();
+    staff.setId(new PlatformStaffRole.PlatformStaffRoleId(mockAccount.getId(), roleId));
+    Role role = new Role();
+    role.setCode("PLATFORM_ADMIN");
+    when(accountRepository.findByEmail("test@example.com")).thenReturn(Optional.of(mockAccount));
+    when(passwordEncoder.matches("raw_password", "encoded_password")).thenReturn(true);
+    when(membershipRepository.findByAccountId(mockAccount.getId())).thenReturn(List.of(membership));
+    when(platformStaffRoleRepository.findByIdAccountId(mockAccount.getId()))
+        .thenReturn(List.of(staff));
+    when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
+
+    authService.login(loginRequest);
+
+    verify(tokenProvider).generateAccessToken(mockAccount.getId(), "PLATFORM_ADMIN", orgId);
   }
 
   @Test

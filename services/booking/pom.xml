@@ -24,6 +24,10 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-web</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-jpa</artifactId>
+        </dependency>
 
         <!-- JPA + PostgreSQL -->
         <dependency>

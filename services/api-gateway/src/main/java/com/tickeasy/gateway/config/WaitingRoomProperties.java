@@ -1,0 +1,110 @@
+package com.tickeasy.gateway.config;
+
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "tickeasy.gateway.waiting-room")
+public class WaitingRoomProperties {
+
+  /** Minimum time between two admission batches of one session, shared by all instances. */
+  private Duration admissionInterval = Duration.ofSeconds(5);
+
+  /** Buyers taken from the head of the queue per admission batch. */
+  private int admissionBatchSize = 100;
+
+  /** Lifetime of a queue pass once issued. */
+  private Duration passTtl = Duration.ofMinutes(5);
+
+  /** Lifetime of an entry still waiting in the queue. */
+  private Duration entryTtl = Duration.ofHours(6);
+
+  /** Lifetime of an admitted entry; kept beyond the pass so clients can still read its outcome. */
+  private Duration admittedEntryTtl = Duration.ofMinutes(15);
+
+  /** Period between two SSE updates. */
+  private Duration eventInterval = Duration.ofSeconds(5);
+
+  /** Maximum lifetime of one SSE connection; EventSource clients reconnect afterwards. */
+  private Duration eventStreamTimeout = Duration.ofMinutes(30);
+
+  /**
+   * Firing alerts not refreshed within this window are ignored, so a lost resolved notification
+   * cannot keep the waiting room enabled forever.
+   */
+  private Duration alertExpiry = Duration.ofHours(6);
+
+  /** Shared secret the SigNoz webhook sends as a Bearer token or Basic auth password. */
+  private String webhookSecret;
+
+  public Duration getAdmissionInterval() {
+    return admissionInterval;
+  }
+
+  public void setAdmissionInterval(Duration admissionInterval) {
+    this.admissionInterval = admissionInterval;
+  }
+
+  public int getAdmissionBatchSize() {
+    return admissionBatchSize;
+  }
+
+  public void setAdmissionBatchSize(int admissionBatchSize) {
+    this.admissionBatchSize = admissionBatchSize;
+  }
+
+  public Duration getPassTtl() {
+    return passTtl;
+  }
+
+  public void setPassTtl(Duration passTtl) {
+    this.passTtl = passTtl;
+  }
+
+  public Duration getEntryTtl() {
+    return entryTtl;
+  }
+
+  public void setEntryTtl(Duration entryTtl) {
+    this.entryTtl = entryTtl;
+  }
+
+  public Duration getAdmittedEntryTtl() {
+    return admittedEntryTtl;
+  }
+
+  public void setAdmittedEntryTtl(Duration admittedEntryTtl) {
+    this.admittedEntryTtl = admittedEntryTtl;
+  }
+
+  public Duration getEventInterval() {
+    return eventInterval;
+  }
+
+  public void setEventInterval(Duration eventInterval) {
+    this.eventInterval = eventInterval;
+  }
+
+  public Duration getEventStreamTimeout() {
+    return eventStreamTimeout;
+  }
+
+  public void setEventStreamTimeout(Duration eventStreamTimeout) {
+    this.eventStreamTimeout = eventStreamTimeout;
+  }
+
+  public Duration getAlertExpiry() {
+    return alertExpiry;
+  }
+
+  public void setAlertExpiry(Duration alertExpiry) {
+    this.alertExpiry = alertExpiry;
+  }
+
+  public String getWebhookSecret() {
+    return webhookSecret;
+  }
+
+  public void setWebhookSecret(String webhookSecret) {
+    this.webhookSecret = webhookSecret;
+  }
+}

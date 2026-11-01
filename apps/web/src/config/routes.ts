@@ -96,12 +96,18 @@ export function eventSessionPath(slug: string, sessionId: string): string {
   return `${eventDetailPath(slug)}?${query}`;
 }
 
+/** Query parameter naming the event of a waiting room, so the page can show its name and session. */
+export const WAITING_ROOM_EVENT_PARAM = "event";
+
 /**
  * Virtual waiting room for one session (TASK 06). Under `/booking` so the sign-in guard applies.
  * @param sessionId `event_sessions` id
+ * @param eventSlug `events.slug`; without it the page shows the queue but not the event header
  */
-export function waitingRoomPath(sessionId: string): string {
-  return `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
+export function waitingRoomPath(sessionId: string, eventSlug?: string): string {
+  const path = `${ROUTES.booking}/${encodeURIComponent(sessionId)}/waiting-room`;
+  if (!eventSlug) return path;
+  return `${path}?${new URLSearchParams({ [WAITING_ROOM_EVENT_PARAM]: eventSlug })}`;
 }
 
 const WAITING_ROOM_PATH_PATTERN = new RegExp(`^${ROUTES.booking}/[^/]+/waiting-room$`);

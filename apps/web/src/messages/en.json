@@ -1218,12 +1218,10 @@
   },
   "WaitingRoom": {
     "eyebrow": "Virtual waiting room",
-    "sessionLabel": "Session",
     "joining": "Joining the queue",
     "joiningRetry": "Could not reach the queue yet. Retrying...",
-    "positionHeading": "Your place in the queue",
     "peopleAhead": "{count, plural, one {person ahead of you} other {people ahead of you}}",
-    "nextInLine": "You are next in line",
+    "nextInLine": "You are next in line!",
     "progressLabel": "Queue progress",
     "progressValue": "{percent} of the queue passed",
     "etaLabel": "Estimated wait",
@@ -1234,8 +1232,7 @@
       "hours": "About {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
       "hoursOnly": "About {hours, plural, one {# hour} other {# hours}}"
     },
-    "keepOpen": "Keep this page open. Reloading the page may cost you your place.",
-    "autoRefresh": "Your place and the estimated wait update every {seconds} seconds.",
+    "keepOpen": "Please keep this browser open and do not reload the page, or you may lose your place.",
     "announcePosition": "{count, plural, one {# person ahead of you} other {# people ahead of you}}. Estimated wait: {eta}.",
     "announceNextInLine": "You are next in line. Estimated wait: {eta}.",
     "reconnecting": {
@@ -1280,7 +1277,20 @@
       "title": "Session not found",
       "body": "This session does not exist or has been removed. Find another event on the home page."
     },
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "statusWaiting": "In the queue",
+    "almostThere": "Your turn is coming up!",
+    "positionLabel": "Your position",
+    "etaClock": "~ {clock}",
+    "etaClockUnit": "min : sec",
+    "etaClockUnitHours": "hr : min : sec",
+    "saleOpensAt": "Sales open: {time} - {date}",
+    "entryIdLabel": "Queue entry ID:",
+    "connection": {
+      "stable": "Connection stable",
+      "reconnecting": "Reconnecting",
+      "restored": "Reconnected"
+    }
   },
   "Booking": {
     "steps": {

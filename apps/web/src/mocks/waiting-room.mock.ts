@@ -33,9 +33,15 @@ export const MOCK_WAITING_ROOM_SCENARIOS: { scenario: MockWaitingRoomScenario; l
   { scenario: "join-error", label: "Không vào được hàng chờ (lỗi hệ thống)" },
 ];
 
-/** Session of the mock event that uses the waiting room (liveshow-ky-niem-20-nam-ca-hat). */
+/** Mock event that uses the waiting room. */
+export const MOCK_WAITING_ROOM_EVENT_SLUG = "liveshow-ky-niem-20-nam-ca-hat";
+
+/** Session of the mock event that uses the waiting room. */
 export const MOCK_WAITING_ROOM_SESSION_ID =
-  findMockEventSummary("liveshow-ky-niem-20-nam-ca-hat")?.next_session?.id ?? "";
+  findMockEventSummary(MOCK_WAITING_ROOM_EVENT_SLUG)?.next_session?.id ?? "";
+
+/** Lifetime of a mock queue pass, like `WAITING_ROOM_PASS_TTL` on the gateway. */
+const PASS_TTL_MS = 5 * 60_000;
 
 interface QueuePlan {
   peopleAheadAtJoin: number;
@@ -64,6 +70,8 @@ interface StoredEntry {
   scenario: MockWaitingRoomScenario;
   /** Epoch milliseconds. */
   joinedAt: number;
+  /** Epoch milliseconds; set when the buyer was admitted on joining because the room was off. */
+  admittedAt?: number;
 }
 
 // Entries joined since this page loaded; `lost-place` expires every other entry, so a reload
@@ -111,16 +119,20 @@ function project(entry: StoredEntry): WaitingRoomEntryDto {
   let status: WaitingRoomEntryStatus = remaining === 0 ? "ADMITTED" : "WAITING";
   if (plan.closesAfter && elapsed >= plan.closesAfter.seconds) status = plan.closesAfter.status;
   const isWaiting = status === "WAITING";
+  const admittedAt = entry.admittedAt ?? entry.joinedAt + (plan.peopleAheadAtJoin / plan.admittedPerSecond) * 1000;
+  const passExpiresAt = admittedAt + PASS_TTL_MS;
+  if (status === "ADMITTED" && Date.now() >= passExpiresAt) status = "EXPIRED";
+  const isAdmitted = status === "ADMITTED";
 
   return {
-    id: entry.id,
+    entryId: entry.id,
+    sessionId: entry.sessionId,
     status,
-    people_ahead: isWaiting ? remaining : 0,
-    people_ahead_at_join: plan.peopleAheadAtJoin,
-    estimated_wait_seconds: isWaiting ? Math.ceil(remaining / plan.admittedPerSecond) : null,
-    joined_at: new Date(entry.joinedAt).toISOString(),
-    event: { id: detail.event.id, slug: detail.event.slug, name: detail.event.name },
-    session: { id: detail.session.id, starts_at: detail.session.starts_at },
+    position: isWaiting ? remaining + 1 : null,
+    estimatedWaitSeconds: isWaiting ? Math.ceil(remaining / plan.admittedPerSecond) : null,
+    remainingTickets: null,
+    passId: isAdmitted ? `mock-pass-${entry.id}` : null,
+    passExpiresAt: isAdmitted ? new Date(passExpiresAt).toISOString() : null,
   };
 }
 
@@ -129,7 +141,7 @@ function failIfOffline(): void {
 }
 
 /**
- * Mock of `POST /api/v1/waiting-room-entries` with `{ session_id }`.
+ * Mock of `POST /api/v1/waiting-room-entries` with `{ sessionId }`.
  * Events without a waiting room are admitted straight away; a buyer already waiting for the
  * session gets the same entry back.
  * @throws ApiError `CATALOG_SESSION_NOT_FOUND` (404), or 500 in the `join-error` scenario
@@ -139,7 +151,7 @@ export function mockJoinWaitingRoom(sessionId: string): ApiResponse<WaitingRoomE
   assertMockSession();
   const scenario = readScenario();
   if (scenario === "join-error") {
-    throw new ApiError("GATEWAY_INTERNAL_ERROR", "Mock waiting room failure", 500);
+    throw new ApiError("ERR_INTERNAL", "Mock waiting room failure", 500);
   }
   const detail = findMockSessionDetail(sessionId);
   if (!detail) {
@@ -147,8 +159,9 @@ export function mockJoinWaitingRoom(sessionId: string): ApiResponse<WaitingRoomE
   }
 
   const entries = readEntries();
+  // Like the gateway, a buyer waiting or holding a valid pass gets the same entry back.
   const waiting = entries.find(
-    (entry) => entry.sessionId === sessionId && project(entry).status === "WAITING",
+    (entry) => entry.sessionId === sessionId && ["WAITING", "ADMITTED"].includes(project(entry).status),
   );
   if (waiting) return { data: project(waiting), meta: {} };
 
@@ -158,6 +171,7 @@ export function mockJoinWaitingRoom(sessionId: string): ApiResponse<WaitingRoomE
     // Events without a waiting room let every buyer straight through.
     scenario: detail.event.is_waiting_room_enabled ? scenario : "admitted",
     joinedAt: detail.event.is_waiting_room_enabled ? Date.now() : 0,
+    admittedAt: detail.event.is_waiting_room_enabled ? undefined : Date.now(),
   };
   writeEntries([...entries.filter((item) => item.sessionId !== sessionId), entry]);
   joinedInThisPage.add(entry.id);
@@ -170,7 +184,7 @@ export function mockJoinWaitingRoom(sessionId: string): ApiResponse<WaitingRoomE
 
 /**
  * Mock of `GET /api/v1/waiting-room-entries/{entryId}`.
- * @throws ApiError `GATEWAY_QUEUE_ENTRY_EXPIRED` (404) when the entry is gone, or in the
+ * @throws ApiError `ERR_WAITING_ROOM_ENTRY_NOT_FOUND` (404) when the entry is gone, or in the
  *   `lost-place` scenario after a reload; `CLIENT_NETWORK_ERROR` while the `connection-lost` window is open
  */
 export function mockGetWaitingRoomEntry(entryId: string): ApiResponse<WaitingRoomEntryDto> {
@@ -191,8 +205,8 @@ export function mockGetWaitingRoomEntry(entryId: string): ApiResponse<WaitingRoo
 }
 
 /**
- * True once a queue entry of this browser reached the front for the session, the way the
- * gateway attaches the admission to the session cookie. Read by the booking mock.
+ * True once a queue entry of this browser reached the front for the session, standing in for the
+ * queue pass the gateway checks. Read by the booking mock.
  * @param sessionId `event_sessions` id
  */
 export function hasMockAdmission(sessionId: string): boolean {
