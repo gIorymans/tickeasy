@@ -4,11 +4,15 @@ import com.tickeasy.common.context.UserContext;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
 import com.tickeasy.common.exception.UnauthorizedException;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
 import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
 import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
 import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
 import com.tickeasy.identity.service.OrganizationService;
 import jakarta.validation.Valid;
@@ -79,6 +83,28 @@ public class OrganizationController {
         .body(
             ApiResponse.success(
                 organizationService.createChangeRequest(currentAccountId(), request)));
+  }
+
+  /** Initiates a transfer of the representative role to another organization manager. */
+  @PostMapping("/representative-transfers")
+  public ResponseEntity<ApiResponse<RepresentativeTransferResponse>> initiateRepresentativeTransfer(
+      @Valid @RequestBody CreateRepresentativeTransferRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(
+            ApiResponse.success(
+                organizationService.initiateRepresentativeTransfer(currentAccountId(), request)));
+  }
+
+  /** Accepts the representative role for an organization by the target manager. */
+  @PostMapping("/representative-transfers/{transferId}/acceptance")
+  public ResponseEntity<ApiResponse<AcceptRepresentativeTransferResponse>>
+      acceptRepresentativeTransfer(
+          @PathVariable String transferId,
+          @Valid @RequestBody AcceptRepresentativeTransferRequest request) {
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            organizationService.acceptRepresentativeTransfer(
+                currentAccountId(), transferId, request)));
   }
 
   private UUID currentAccountId() {

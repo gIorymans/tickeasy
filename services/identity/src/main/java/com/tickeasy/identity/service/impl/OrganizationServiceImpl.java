@@ -1,39 +1,56 @@
 package com.tickeasy.identity.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ForbiddenException;
 import com.tickeasy.common.exception.ResourceNotFoundException;
+import com.tickeasy.common.redis.service.RedisService;
 import com.tickeasy.common.storage.ObjectStorageService;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
 import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
 import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
 import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.RepresentativeTransferState;
 import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
+import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestType;
 import com.tickeasy.identity.model.enums.MembershipStatus;
+import com.tickeasy.identity.model.enums.OtpPurpose;
 import com.tickeasy.identity.model.enums.StepUpAction;
 import com.tickeasy.identity.model.mapper.OrganizationMapper;
+import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationChangeRequestRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.security.AesGcmEncryptionService;
+import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.OrganizationService;
+import com.tickeasy.identity.service.OtpSender;
 import com.tickeasy.identity.service.StepUpVerificationService;
+import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,18 +63,31 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class OrganizationServiceImpl implements OrganizationService {
 
+  private static final String TRANSFER_PREFIX = "identity:org:rep-transfer:";
+  private static final long TRANSFER_EXPIRY_SECONDS = 7 * 24 * 3600L;
+  private static final int MAX_OTP_ATTEMPTS = 5;
+
   private final OrganizationMembershipRepository organizationMembershipRepository;
   private final OrganizationRepository organizationRepository;
   private final OrganizationChangeRequestRepository organizationChangeRequestRepository;
   private final RoleRepository roleRepository;
   private final PlatformStaffRoleRepository platformStaffRoleRepository;
+  private final AccountRepository accountRepository;
   private final OrganizationMapper organizationMapper;
   private final ObjectStorageService objectStorageService;
   private final AesGcmEncryptionService encryptionService;
   private final StepUpVerificationService stepUpVerificationService;
+  private final RedisService redisService;
+  private final OtpSender otpSender;
+  private final ObjectMapper objectMapper;
+
+  private final SecureRandom secureRandom = new SecureRandom();
 
   @Value("${tickeasy.storage.minio.presigned-url-expiry:15m}")
   private Duration presignedUrlExpiry = Duration.ofMinutes(15);
+
+  @Value("${tickeasy.auth.otp.fixed-code:}")
+  private String fixedOtpCode;
 
   @Override
   @Transactional(readOnly = true)
@@ -291,6 +321,243 @@ public class OrganizationServiceImpl implements OrganizationService {
     return toChangeRequestResponse(saved, true);
   }
 
+  @Override
+  @Transactional
+  public RepresentativeTransferResponse initiateRepresentativeTransfer(
+      UUID accountId, CreateRepresentativeTransferRequest request) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    if (!membership.isRepresentative()) {
+      throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+
+    stepUpVerificationService.consumeToken(
+        accountId, StepUpAction.REPRESENTATIVE_TRANSFER, request.verificationToken());
+
+    UUID targetAccountId;
+    OrganizationMembership targetMembership;
+
+    if (request.targetMemberId() != null) {
+      targetMembership =
+          organizationMembershipRepository.findById(request.targetMemberId()).orElse(null);
+      if (targetMembership == null || !membership.getOrgId().equals(targetMembership.getOrgId())) {
+        throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+      }
+      targetAccountId = targetMembership.getAccountId();
+    } else if (request.targetAccountId() != null) {
+      targetAccountId = request.targetAccountId();
+      targetMembership =
+          organizationMembershipRepository
+              .findByOrgIdAndAccountId(membership.getOrgId(), targetAccountId)
+              .orElse(null);
+      if (targetMembership == null) {
+        throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+      }
+    } else {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    if (targetMembership.getStatus() != MembershipStatus.ACTIVE
+        || targetAccountId.equals(accountId)) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    Role targetRole =
+        roleRepository
+            .findById(targetMembership.getRoleId())
+            .orElseThrow(() -> new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+    if (!"ORG_MANAGER".equals(targetRole.getCode())) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    Account targetAccount =
+        accountRepository
+            .findById(targetAccountId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+    if (targetAccount.getStatus() != AccountStatus.ACTIVE
+        || !StringUtils.hasText(targetAccount.getEmail())) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    Organization organization =
+        organizationRepository
+            .findById(membership.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+    Map<String, Object> sanitizedLegalPayload = null;
+    if (request.legalChangePayload() != null && !request.legalChangePayload().isEmpty()) {
+      sanitizedLegalPayload = new LinkedHashMap<>(request.legalChangePayload());
+      if (sanitizedLegalPayload.containsKey("taxCode")) {
+        Object taxCodeObj = sanitizedLegalPayload.get("taxCode");
+        if (taxCodeObj != null && !taxCodeObj.toString().trim().equals(organization.getTaxCode())) {
+          throw new BusinessException(ErrorCode.ORG_TAX_CODE_CHANGE_FORBIDDEN);
+        }
+      }
+
+      boolean hasPending =
+          organizationChangeRequestRepository.existsByOrgIdAndRequestTypeAndStatusIn(
+              organization.getId(),
+              ChangeRequestType.LEGAL_AND_BANK_CHANGE,
+              List.of(ChangeRequestStatus.PENDING, ChangeRequestStatus.REVIEWING));
+      if (hasPending) {
+        throw new BusinessException(ErrorCode.ORG_CHANGE_REQUEST_PENDING);
+      }
+
+      if (sanitizedLegalPayload.containsKey("bankAccountNo")) {
+        Object acc = sanitizedLegalPayload.remove("bankAccountNo");
+        if (acc != null && StringUtils.hasText(acc.toString())) {
+          sanitizedLegalPayload.put(
+              "bankAccountNoEnc", encryptionService.encrypt(acc.toString().trim()));
+        }
+      }
+      if (sanitizedLegalPayload.containsKey("idCardNumber")) {
+        Object idCard = sanitizedLegalPayload.remove("idCardNumber");
+        if (idCard != null && StringUtils.hasText(idCard.toString())) {
+          sanitizedLegalPayload.put(
+              "idCardNumberEnc", encryptionService.encrypt(idCard.toString().trim()));
+        }
+      }
+    }
+
+    String transferId = UUID.randomUUID().toString();
+    String otp = generateOtpCode();
+    String otpHash = HashUtils.sha256(otp);
+
+    RepresentativeTransferState state =
+        RepresentativeTransferState.builder()
+            .transferId(transferId)
+            .orgId(organization.getId())
+            .fromAccountId(accountId)
+            .toAccountId(targetAccountId)
+            .otpHash(otpHash)
+            .attempts(0)
+            .legalChangePayload(sanitizedLegalPayload)
+            .createdAt(Instant.now())
+            .build();
+
+    String transferKey = TRANSFER_PREFIX + transferId;
+    saveValue(transferKey, state, TRANSFER_EXPIRY_SECONDS);
+
+    try {
+      otpSender.sendOtp(
+          targetAccount.getEmail(),
+          OtpPurpose.REPRESENTATIVE_TRANSFER,
+          otp,
+          (int) TRANSFER_EXPIRY_SECONDS);
+    } catch (RuntimeException exception) {
+      redisService.delete(transferKey);
+      throw exception;
+    }
+
+    log.info(
+        "Initiated representative transfer {} for org {} from account {} to account {}",
+        transferId,
+        organization.getId(),
+        accountId,
+        targetAccountId);
+
+    return new RepresentativeTransferResponse(
+        transferId, targetAccountId, "PENDING_ACCEPTANCE", TRANSFER_EXPIRY_SECONDS);
+  }
+
+  @Override
+  @Transactional
+  public AcceptRepresentativeTransferResponse acceptRepresentativeTransfer(
+      UUID accountId, String transferId, AcceptRepresentativeTransferRequest request) {
+    if (!StringUtils.hasText(transferId)
+        || !StringUtils.hasText(request.otp())
+        || !request.contractAccepted()
+        || !StringUtils.hasText(request.contractVersion())) {
+      throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+    }
+
+    String transferKey = TRANSFER_PREFIX + transferId.trim();
+    Object rawState = redisService.get(transferKey);
+    if (rawState == null) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_INVALID_OR_EXPIRED);
+    }
+
+    RepresentativeTransferState state = deserialize(rawState, RepresentativeTransferState.class);
+    if (!accountId.equals(state.getToAccountId())) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_INVALID_OR_EXPIRED);
+    }
+
+    if (state.getAttempts() >= MAX_OTP_ATTEMPTS) {
+      throw new BusinessException(ErrorCode.AUTH_OTP_MAX_ATTEMPTS);
+    }
+
+    if (!HashUtils.sha256(request.otp().trim()).equalsIgnoreCase(state.getOtpHash())) {
+      int attempts = state.getAttempts() + 1;
+      if (attempts >= MAX_OTP_ATTEMPTS) {
+        throw new BusinessException(ErrorCode.AUTH_OTP_MAX_ATTEMPTS);
+      }
+      state.setAttempts(attempts);
+      Long remainingTtl = redisService.getExpire(transferKey);
+      long ttl = remainingTtl != null && remainingTtl > 0 ? remainingTtl : TRANSFER_EXPIRY_SECONDS;
+      saveValue(transferKey, state, ttl);
+      throw new BusinessException(ErrorCode.AUTH_OTP_INVALID_OR_EXPIRED);
+    }
+
+    OrganizationMembership toMembership =
+        organizationMembershipRepository
+            .findByOrgIdAndAccountId(state.getOrgId(), accountId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+
+    if (toMembership.getStatus() != MembershipStatus.ACTIVE) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    Role targetRole =
+        roleRepository
+            .findById(toMembership.getRoleId())
+            .orElseThrow(() -> new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID));
+    if (!"ORG_MANAGER".equals(targetRole.getCode())) {
+      throw new BusinessException(ErrorCode.ORG_TRANSFER_TARGET_INVALID);
+    }
+
+    OrganizationMembership fromMembership =
+        organizationMembershipRepository
+            .findByOrgIdAndAccountId(state.getOrgId(), state.getFromAccountId())
+            .orElse(null);
+    if (fromMembership != null) {
+      fromMembership.setRepresentative(false);
+      organizationMembershipRepository.save(fromMembership);
+    }
+
+    toMembership.setRepresentative(true);
+    organizationMembershipRepository.save(toMembership);
+
+    Organization organization =
+        organizationRepository
+            .findById(state.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+    organization.setOwnerAccountId(accountId);
+    organization.setContractVersion(request.contractVersion().trim());
+    organization.setContractAcceptedAt(Instant.now());
+    organizationRepository.save(organization);
+
+    if (state.getLegalChangePayload() != null && !state.getLegalChangePayload().isEmpty()) {
+      OrganizationChangeRequest changeRequest =
+          OrganizationChangeRequest.builder()
+              .orgId(organization.getId())
+              .requestedBy(accountId)
+              .requestType(ChangeRequestType.LEGAL_AND_BANK_CHANGE)
+              .status(ChangeRequestStatus.PENDING)
+              .payload(state.getLegalChangePayload())
+              .build();
+      organizationChangeRequestRepository.save(changeRequest);
+    }
+
+    redisService.delete(transferKey);
+
+    log.info(
+        "Completed representative transfer {} for org {}: new representative is account {}",
+        transferId,
+        organization.getId(),
+        accountId);
+
+    return new AcceptRepresentativeTransferResponse(transferId, "COMPLETED", accountId);
+  }
+
   private OrganizationMembership getActiveMembership(UUID accountId) {
     return organizationMembershipRepository
         .findFirstByAccountIdAndStatus(accountId, MembershipStatus.ACTIVE)
@@ -366,6 +633,30 @@ public class OrganizationServiceImpl implements OrganizationService {
         entity.getReviewedAt(),
         entity.getCreatedAt(),
         entity.getUpdatedAt());
+  }
+
+  private String generateOtpCode() {
+    if (StringUtils.hasText(fixedOtpCode)) {
+      return fixedOtpCode;
+    }
+    return String.format("%06d", secureRandom.nextInt(1_000_000));
+  }
+
+  private void saveValue(String key, Object value, long ttlSeconds) {
+    try {
+      String json = objectMapper.writeValueAsString(value);
+      redisService.setWithTTL(key, json, ttlSeconds, TimeUnit.SECONDS);
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("Failed to serialize Redis value", exception);
+    }
+  }
+
+  private <T> T deserialize(Object raw, Class<T> clazz) {
+    try {
+      return objectMapper.readValue(raw.toString(), clazz);
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("Failed to deserialize Redis value", exception);
+    }
   }
 
   private String decryptOrNull(String encrypted) {
