@@ -5,9 +5,11 @@ import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ResourceNotFoundException;
 import com.tickeasy.identity.model.dto.OrganizerApplicationRequest;
 import com.tickeasy.identity.model.dto.OrganizerApplicationResponse;
+import com.tickeasy.identity.model.dto.OrganizerApplicationSubmitRequest;
 import com.tickeasy.identity.model.dto.OrganizerDocumentResponse;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.enums.MembershipStatus;
+import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizerDocumentType;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.model.mapper.OrganizerApplicationMapper;
@@ -17,7 +19,9 @@ import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.service.OrganizerApplicationChangePolicy;
 import com.tickeasy.identity.service.OrganizerApplicationService;
+import com.tickeasy.identity.service.OrganizerApplicationSubmissionPolicy;
 import com.tickeasy.identity.storage.OrganizerDocumentStorage;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -35,9 +39,16 @@ import org.springframework.web.multipart.MultipartFile;
 public class OrganizerApplicationServiceImpl implements OrganizerApplicationService {
 
   private static final String LIVE_OWNER_CONSTRAINT = "ux_organizations_live_owner";
+  private static final String LIVE_TAX_CODE_CONSTRAINT = "ux_organizations_live_tax_code";
   private static final List<VerificationStatus> ACTIVE_APPLICATION_STATUSES =
       List.of(
           VerificationStatus.DRAFT,
+          VerificationStatus.PENDING,
+          VerificationStatus.REVIEWING,
+          VerificationStatus.NEED_INFO,
+          VerificationStatus.APPROVED);
+  private static final List<VerificationStatus> RESERVED_TAX_CODE_STATUSES =
+      List.of(
           VerificationStatus.PENDING,
           VerificationStatus.REVIEWING,
           VerificationStatus.NEED_INFO,
@@ -49,6 +60,7 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
   private final PlatformStaffRoleRepository platformStaffRoleRepository;
   private final OrganizerApplicationMapper organizerApplicationMapper;
   private final OrganizerApplicationChangePolicy changePolicy;
+  private final OrganizerApplicationSubmissionPolicy submissionPolicy;
   private final OrganizerDocumentStorage documentStorage;
 
   @Override
@@ -86,6 +98,34 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
     changePolicy.validateUpdate(application, request);
     organizerApplicationMapper.updateEntity(request, application);
     organizationRepository.saveAndFlush(application);
+    return organizerApplicationMapper.toResponse(application);
+  }
+
+  @Override
+  @Transactional
+  public OrganizerApplicationResponse submitCurrent(
+      UUID accountId, OrganizerApplicationSubmitRequest request) {
+    lockAccount(accountId);
+    Organization application = requireCurrentForUpdate(accountId);
+    Instant submittedAt = Instant.now();
+
+    submissionPolicy.validateState(application, submittedAt);
+    rejectActiveMembership(accountId);
+    submissionPolicy.validateCompleteness(application, request);
+    rejectReservedTaxCode(application);
+
+    application.setVerificationStatus(VerificationStatus.PENDING);
+    application.setSubmittedAt(submittedAt);
+    application.setContractVersion(request.contractVersion().trim());
+    application.setContractAcceptedAt(submittedAt);
+    try {
+      organizationRepository.saveAndFlush(application);
+    } catch (DataIntegrityViolationException exception) {
+      if (hasConstraint(exception, LIVE_TAX_CODE_CONSTRAINT)) {
+        throw new BusinessException(ErrorCode.ORG_APP_TAX_CODE_EXISTS);
+      }
+      throw exception;
+    }
     return organizerApplicationMapper.toResponse(application);
   }
 
@@ -139,6 +179,13 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
         .orElseThrow(() -> new ResourceNotFoundException("Organizer application not found"));
   }
 
+  private Organization requireCurrentForUpdate(UUID accountId) {
+    Organization current = requireCurrent(accountId);
+    return organizationRepository
+        .findByIdForUpdate(current.getId())
+        .orElseThrow(() -> new ResourceNotFoundException("Organizer application not found"));
+  }
+
   private Organization findEditableCurrent(UUID accountId) {
     return organizationRepository
         .findFirstByOwnerAccountIdOrderByCreatedAtDesc(accountId)
@@ -149,6 +196,23 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
   private void requireEditable(Organization application) {
     if (!isEditable(application)) {
       throw new BusinessException(ErrorCode.ORG_APP_INVALID_STATE);
+    }
+  }
+
+  private void rejectActiveMembership(UUID accountId) {
+    if (organizationMembershipRepository.existsByAccountIdAndStatus(
+        accountId, MembershipStatus.ACTIVE)) {
+      throw new BusinessException(ErrorCode.ORG_APP_ALREADY_IN_ORGANIZATION);
+    }
+  }
+
+  private void rejectReservedTaxCode(Organization application) {
+    if (organizationRepository.existsByTaxCodeAndVerificationStatusInAndStatusNotAndIdNot(
+        application.getTaxCode(),
+        RESERVED_TAX_CODE_STATUSES,
+        OrganizationStatus.CLOSED,
+        application.getId())) {
+      throw new BusinessException(ErrorCode.ORG_APP_TAX_CODE_EXISTS);
     }
   }
 
