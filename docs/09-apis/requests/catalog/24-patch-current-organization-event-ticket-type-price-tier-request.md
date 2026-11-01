@@ -1,5 +1,6 @@
 ﻿# Chuyển language mode sang HTTP để dùng Send Request.
 # Cần eventId nháp; hai request chuẩn bị tạo hạng vé và price tier để PATCH.
+# Khoảng TIME là [startsAt, endsAt); PATCH so sánh với tier TIME khác cùng hạng, bỏ qua chính ID đang sửa.
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
 @organizerPassword = P@ssw0rd
@@ -66,3 +67,31 @@ Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"QUANTITY","quantity":10}
+
+### 201: chuẩn bị một TIME tier khác để kiểm tra xung đột
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"type":"TIME","price":210000,"startsAt":"2027-02-01T00:00:00Z","endsAt":"2027-03-01T00:00:00Z"}
+
+### 409 CATALOG_PRICE_TIER_TIME_OVERLAP: đổi QUANTITY sang TIME giao khoảng vừa tạo
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"type":"TIME","startsAt":"2027-02-15T00:00:00Z","endsAt":"2027-03-15T00:00:00Z"}
+
+### 200: tiếp giáp tại 01/03 được chấp nhận; tier trước kết thúc đúng lúc tier sau bắt đầu
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"type":"TIME","startsAt":"2027-03-01T00:00:00Z","endsAt":"2027-04-01T00:00:00Z"}
+
+### 200: chỉ sửa giá TIME tier, không xung đột với chính mình
+PATCH {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers/{{priceTierId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"price":180000}

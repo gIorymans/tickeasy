@@ -35,7 +35,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Slf4j
 @RequiredArgsConstructor
 public class PublicEventCache {
-  private static final String DETAIL_PREFIX = "catalog:event:detail:v1:";
+  private static final String DETAIL_PREFIX = "catalog:event:detail:v2:";
   private static final String LIST_PREFIX = "catalog:event:list:v2:";
   private static final long FOLLOWER_WAIT_MS = 3_000;
 

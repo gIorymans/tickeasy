@@ -133,6 +133,10 @@ public enum ErrorCode {
       "CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW",
       400,
       "Price tier time window must fit inside the ticket sale window"),
+  CATALOG_PRICE_TIER_TIME_OVERLAP(
+      "CATALOG_PRICE_TIER_TIME_OVERLAP",
+      409,
+      "Price tier time window overlaps another tier of the same ticket type"),
   CATALOG_PRICE_TIER_CONFIGURATION_INVALID(
       "CATALOG_PRICE_TIER_CONFIGURATION_INVALID", 400, "Price tier fields do not match its type"),
   CATALOG_PRICE_TIER_PATCH_INVALID(
