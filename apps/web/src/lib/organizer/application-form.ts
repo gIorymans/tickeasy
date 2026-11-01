@@ -58,6 +58,7 @@ export const applicationFormSchema = z
     representativeName: requiredText(NAME_MAX_LENGTH),
     representativeIdNumber: patternText(ID_CARD_NUMBER_PATTERN, "idNumberFormat"),
     address: requiredText(NAME_MAX_LENGTH),
+    cityCode: requiredText(50),
     contactEmail: patternText(EMAIL_PATTERN, "emailFormat"),
     phone: patternText(PHONE_PATTERN, "phoneFormat"),
     phoneVerified: z.boolean(),
@@ -77,7 +78,6 @@ export const applicationFormSchema = z
     if (!form.idCardFront) require("idCardFront", "documentRequired");
     if (!form.idCardBack) require("idCardBack", "documentRequired");
     if (form.orgType === "BUSINESS" && !form.businessLicense) require("businessLicense", "documentRequired");
-    if (PHONE_PATTERN.test(form.phone.trim()) && !form.phoneVerified) require("phone", "phoneNotVerified");
     if (!form.acceptedContractVersion) require("acceptedContractVersion", "contractNotAccepted");
   });
 
@@ -101,8 +101,8 @@ export function getStepFields(step: ApplicationStep, orgType: OrganizerType): St
         : ["orgType", "legalName", "taxCode", "businessLicense"];
     case "representative":
       return orgType === "INDIVIDUAL"
-        ? ["representativeName", "representativeIdNumber", "address", "contactEmail", "phone"]
-        : ["representativeName", "representativeIdNumber", "idCardFront", "idCardBack", "address", "contactEmail", "phone"];
+        ? ["representativeName", "representativeIdNumber", "address", "cityCode", "contactEmail", "phone"]
+        : ["representativeName", "representativeIdNumber", "idCardFront", "idCardBack", "address", "cityCode", "contactEmail", "phone"];
     case "payout":
       return ["bankCode", "bankAccountNumber", "bankAccountHolder"];
     case "display":
@@ -180,9 +180,10 @@ export function createEmptyForm(account: Pick<Account, "fullName" | "email" | "p
     representativeName: account.fullName ?? "",
     representativeIdNumber: "",
     address: "",
+    cityCode: "",
     contactEmail: account.email,
     phone: account.phone ?? "",
-    phoneVerified: false,
+    phoneVerified: true,
     bankCode: "",
     bankAccountNumber: "",
     bankAccountHolder: "",

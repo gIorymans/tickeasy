@@ -5,12 +5,10 @@ import { useLocale } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppLocale } from "@/i18n/routing";
 import {
-  confirmPhoneVerificationCode,
   fetchApplication,
   fetchBanks,
   fetchOrganizerContract,
   saveApplicationDraft,
-  sendPhoneVerificationCode,
   startNewApplication,
   submitApplication,
 } from "@/services/organizer-application-service";
@@ -138,18 +136,4 @@ export function useApplicationAutosave(getValues: () => ApplicationForm) {
   );
 
   return { state, schedule, saveNow };
-}
-
-/** Sends the SMS code to the phone being verified; resolves with the seconds before a resend. */
-export function useSendPhoneCode() {
-  return useMutation({ mutationFn: sendPhoneVerificationCode });
-}
-
-/** Confirms the SMS code; the gateway records the phone as verified on the application. */
-export function useConfirmPhoneCode() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ phone, code }: { phone: string; code: string }) => confirmPhoneVerificationCode(phone, code),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerApplication }),
-  });
 }

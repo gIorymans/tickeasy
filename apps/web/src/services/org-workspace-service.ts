@@ -1,7 +1,8 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
+import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
 import { fetchOrgEventDetail, fetchOrgEventLedger, IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
 import type { AppLocale } from "@/i18n/routing";
-import { apiRequest } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/api-error";
+import { identityDataRequest } from "@/lib/identity/client";
 import { toOrgEventState } from "@/lib/organization/event-state";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetCurrentMembership, mockGetOrgEvent } from "@/mocks/org-workspace.mock";
@@ -20,6 +21,38 @@ function toMembership(dto: OrgMembershipDto): OrgMembership {
       logoUrl: dto.organization.logo_url,
       status: dto.organization.status,
       suspensionReason: dto.organization.suspension_reason,
+    },
+  };
+}
+
+interface IdentityMembershipDto {
+  membershipId: string;
+  organizationId: string;
+  organizationName: string;
+  organizationStatus: "ACTIVE" | "SUSPENDED" | "CLOSED";
+  roleCode: "ORG_MANAGER" | "EVENT_STAFF" | "EVENT_MANAGER" | "CHECKIN_STAFF";
+  isRepresentative: boolean;
+}
+
+interface IdentityOrganizationDto {
+  logoUrl: string | null;
+  status: "ACTIVE" | "SUSPENDED" | "CLOSED";
+}
+
+function toIdentityMembership(
+  dto: IdentityMembershipDto,
+  organization: IdentityOrganizationDto,
+): OrgMembership {
+  return {
+    membershipId: dto.membershipId,
+    role: dto.roleCode === "EVENT_STAFF" ? "EVENT_MANAGER" : dto.roleCode,
+    isRepresentative: dto.isRepresentative,
+    organization: {
+      id: dto.organizationId,
+      displayName: dto.organizationName,
+      logoUrl: organization.logoUrl,
+      status: organization.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE",
+      suspensionReason: null,
     },
   };
 }
@@ -58,10 +91,20 @@ function toOrgEvent(dto: OrgEventDto, locale: AppLocale): OrgEvent {
  * @throws ApiError `AUTH_UNAUTHENTICATED` without a session, or when the call failed
  */
 export async function fetchCurrentMembership(signal?: AbortSignal): Promise<OrgMembership | null> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(mockGetCurrentMembership, signal)
-    : await apiRequest<OrgMembershipDto | null>(API_PATHS.currentMembership, { signal });
-  return response.data && toMembership(response.data);
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(mockGetCurrentMembership, signal);
+    return response.data && toMembership(response.data);
+  }
+  try {
+    const [membership, organization] = await Promise.all([
+      identityDataRequest<IdentityMembershipDto>(IDENTITY_API_PATHS.currentMembership, { signal }),
+      identityDataRequest<IdentityOrganizationDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
+    ]);
+    return toIdentityMembership(membership, organization);
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /**
