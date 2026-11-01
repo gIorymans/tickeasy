@@ -43,7 +43,7 @@ public class WaitingRoomAdminController {
     if (roles == null
         || Arrays.stream(roles.split(","))
             .map(String::trim)
-            .noneMatch(UserRole.ROLE_ADMIN.name()::equals)) {
+            .noneMatch(UserRole.PLATFORM_ADMIN.name()::equals)) {
       return Mono.error(new BusinessException(ErrorCode.WAITING_ROOM_ADMIN_REQUIRED));
     }
     return waitingRoomService

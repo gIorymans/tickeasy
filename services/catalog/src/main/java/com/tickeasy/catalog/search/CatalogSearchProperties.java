@@ -10,6 +10,6 @@ import org.springframework.stereotype.Component;
 @Getter
 @Setter
 public class CatalogSearchProperties {
-  private String indexName = "catalog-events-v1";
+  private String indexName = "catalog-events-v2";
   private int batchSize = 200;
 }

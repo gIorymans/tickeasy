@@ -11,10 +11,11 @@ import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { ORG_ROUTES, orgEventEditorPath, orgEventPath } from "@/config/org-routes";
-import { IS_MOCK_API } from "@/config/api";
+import { IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
 import { loadEventEditor } from "@/services/event-review-service";
 import { useEventReview } from "@/hooks/use-event-review";
 import { useEventDraft } from "@/hooks/use-event-draft";
+import { useEventServerSync } from "@/hooks/use-event-server-sync";
 import { useEventPolicyConfig } from "@/hooks/use-event-policy-config";
 import type { AppLocale } from "@/i18n/routing";
 import type { DraftIssue, EventDraftValues } from "@/lib/organization/event-draft";
@@ -66,7 +67,7 @@ function ExistingEventCreator({ eventId }: { eventId: string }) {
 function EventCreatorForm({ eventId, initialValues, source }: { eventId: string; initialValues?: EventDraftValues; source?: OrgEventDto }) {
   const t = useCreatorCopy();
   const reviewCopy = useReviewCopy();
-  const policyConfig = useEventPolicyConfig();
+  const policyConfig = useEventPolicyConfig(eventId);
   const locale = useLocale() as AppLocale;
   const search = useSearchParams();
   const router = useRouter();
@@ -74,9 +75,10 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
   const editorPath = orgEventEditorPath(eventId);
   const draft = useEventDraft(`${membership.organization.id}:${membership.membershipId}:${eventId}`, locale, initialValues);
   const review = useEventReview(eventId, draft.finish, draft.form.getValues);
+  const sync = useEventServerSync(eventId, `${membership.organization.id}:${membership.membershipId}`, draft.form, draft.finish, search.get("sync") === "failed");
   const initialField = search.get("field") ?? undefined;
   const [lang, setLang] = useState<"vi" | "en">(initialField?.endsWith(".en") ? "en" : "vi");
-  const initialStep = ["2", "3", "4", "5"].includes(search.get("step") ?? "") ? Number(search.get("step")) - 1 : source ? 4 : 0;
+  const initialStep = ["1", "2", "3", "4", "5"].includes(search.get("step") ?? "") ? Number(search.get("step")) - 1 : source ? 4 : 0;
   const [stepIndex, setStepIndex] = useState(initialStep);
   const [furthestStep, setFurthestStep] = useState(initialStep);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -143,11 +145,11 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
   const saveTime = draft.savedAt ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(draft.savedAt)) : "";
   const next = async () => {
     if (stepIndex === 4) {
-      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action && IS_MOCK_API) await review.submit(cap);
+      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action && IS_ORG_EVENTS_MOCKED) await review.submit(cap);
       return;
     }
     if (currentInvalid || stepIndex > 3) return;
-    if (await draft.save()) { selectStep(stepIndex + 1); setFurthestStep((previous) => Math.max(previous, stepIndex + 1)); window.scrollTo({ top: 0 }); }
+    if (await draft.save() && await sync.run(stepIndex) && await draft.save()) { selectStep(stepIndex + 1); setFurthestStep((previous) => Math.max(previous, stepIndex + 1)); window.scrollTo({ top: 0 }); }
   };
 
   return <Container className="flex flex-col gap-2xl py-2xl">
@@ -186,21 +188,22 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
                 <FaqEditor />
                 <VenueEditor cities={cities} />
                 {issues.length > 0 && <section aria-labelledby="draft-issues-title" className="flex flex-col gap-sm border-t border-border pt-xl"><h2 id="draft-issues-title" className="text-label-md">{t.issuesTitle}</h2><ul id="draft-issues" className="list-disc space-y-xs pl-xl text-body-sm text-danger">{issues.map((issue) => <li key={issue.field}><button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => focusIssue(issue)}>{issueLabel(issue)}</button></li>)}</ul></section>}
-              </> : stepIndex === 1 ? <SessionsEditor sessions={values.sessions} focusField={focusField} /> : stepIndex === 2 ? <TicketingEditor values={values} save={draft.save} focusField={focusField} /> : stepIndex === 3 ? <PolicyEditor values={values} onEditTickets={() => selectStep(2)} ticketWindowInvalid={ticketWindowInvalid} /> : <ReviewEditor values={values} issues={reviewIssues} cap={cap} categoryName={categoryName} cityName={values.venue.cityName[locale] || cities.find((city) => city.code === values.venue.cityCode)?.name || ""} editorPath={editorPath} onEdit={editReview} />}
+              </> : stepIndex === 1 ? <SessionsEditor sessions={values.sessions} focusField={focusField} /> : stepIndex === 2 ? <TicketingEditor values={values} save={draft.save} focusField={focusField} /> : stepIndex === 3 ? <PolicyEditor eventId={eventId} values={values} onEditTickets={() => selectStep(2)} ticketWindowInvalid={ticketWindowInvalid} /> : <ReviewEditor values={values} issues={reviewIssues} cap={cap} categoryName={categoryName} cityName={values.venue.cityName[locale] || cities.find((city) => city.code === values.venue.cityCode)?.name || ""} editorPath={editorPath} onEdit={editReview} />}
               <div className="flex flex-col gap-md border-t border-border pt-xl">
                 <div role="status" className="text-body-sm text-ink-subtle">{draft.saveState === "saving" ? t.saving : draft.saveState === "saved" ? `${t.saved} ${saveTime}` : draft.saveState === "error" ? t.saveError : t.unsaved}</div>
                 {draft.saveState === "error" && <Button variant="secondary" size="compact" className="self-start" onClick={() => void draft.save()}>{t.retry}</Button>}
                 <p className="text-body-sm text-ink-subtle">{t.localDraft}</p>
                 {stepIndex === 4 && <>
-                  <p className="text-body-sm text-ink-subtle">{IS_MOCK_API ? reviewCopy.local : reviewCopy.localOnly}</p>
+                  <p className="text-body-sm text-ink-subtle">{IS_ORG_EVENTS_MOCKED ? reviewCopy.local : reviewCopy.localOnly}</p>
                   {!referenceReady && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reference.isError ? t.referenceError : reference.isPending ? t.loading : t.noReference}</p>{reference.isError && <Button variant="secondary" size="compact" disabled={reference.isFetching} onClick={() => void reference.refetch()}>{t.retry}</Button>}</div>}
                   {!policyConfig.isSuccess && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reviewCopy.loadError}</p><Button variant="secondary" size="compact" onClick={() => void policyConfig.refetch()} disabled={policyConfig.isFetching}>{reviewCopy.retry}</Button></div>}
                   {review.error === "submit" && <p role="alert" className="text-body-sm text-danger">{reviewCopy.submitError}</p>}
                   {isSuspended && <p id="review-suspended" className="text-body-sm text-warning">{reviewCopy.suspended} {membership.organization.suspensionReason}</p>}
                 </>}
+                {sync.error && <p role="alert" className="text-body-sm text-danger">{sync.error === "create-first" ? t.syncCreateFirst : t.syncError}</p>}
                 <div className="flex justify-between gap-md">{stepIndex > 0 ? <Button variant="secondary" size="compact" onClick={() => selectStep(stepIndex - 1)}>{t.previous}</Button> : <span />}
-                  {stepIndex < 4 && <Button type="submit" size="compact" disabled={currentInvalid || draft.saveState === "saving"} aria-describedby={currentInvalid ? stepIndex === 0 ? "draft-issues-title draft-issues" : stepIndex === 1 ? "session-issues-title session-issues" : stepIndex === 2 ? "ticketing-issues-title ticketing-issues" : "policy-issues-title policy-issues" : undefined}>{draft.saveState === "saving" ? t.saving : t.next}</Button>}
-                  {stepIndex === 4 && <Button type="submit" size="compact" disabled={reviewIssues.length > 0 || !referenceReady || !policyConfig.isSuccess || isSuspended || review.action !== null || !IS_MOCK_API} aria-describedby={isSuspended ? "review-suspended" : reviewIssues.length ? "review-issues" : undefined}>{review.action === "submit" ? reviewCopy.submitting : reviewCopy.submit}</Button>}
+                  {stepIndex < 4 && <Button type="submit" size="compact" disabled={currentInvalid || draft.saveState === "saving" || sync.isPending} aria-describedby={currentInvalid ? stepIndex === 0 ? "draft-issues-title draft-issues" : stepIndex === 1 ? "session-issues-title session-issues" : stepIndex === 2 ? "ticketing-issues-title ticketing-issues" : "policy-issues-title policy-issues" : undefined}>{draft.saveState === "saving" || sync.isPending ? t.saving : t.next}</Button>}
+                  {stepIndex === 4 && <Button type="submit" size="compact" disabled={reviewIssues.length > 0 || !referenceReady || !policyConfig.isSuccess || isSuspended || review.action !== null || !IS_ORG_EVENTS_MOCKED} aria-describedby={isSuspended ? "review-suspended" : reviewIssues.length ? "review-issues" : undefined}>{review.action === "submit" ? reviewCopy.submitting : reviewCopy.submit}</Button>}
                 </div>
               </div>
               </fieldset>

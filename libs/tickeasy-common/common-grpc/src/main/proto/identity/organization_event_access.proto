@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package tickeasy.identity.v1;
+
+option java_package = "com.tickeasy.common.grpc.identity";
+option java_multiple_files = true;
+
+// Internal service-to-service authorization; never exposed through the public gateway.
+service OrganizationEventAccess {
+  // Requires ACTIVE account, organization and membership. Otherwise PERMISSION_DENIED.
+  // All identifiers must be canonical UUID strings; malformed input is INVALID_ARGUMENT.
+  rpc ResolveAccess(ResolveAccessRequest) returns (ResolveAccessResponse);
+  // Catalog calls this within its creation flow for an event belonging to the given organization.
+  // Requires ORG_MANAGER or EVENT_MANAGER. Assignment is an idempotent upsert.
+  rpc RegisterCreatedEvent(RegisterCreatedEventRequest) returns (RegisterCreatedEventResponse);
+}
+
+message ResolveAccessRequest {
+  string organization_id = 1;
+  string account_id = 2;
+}
+
+message ResolveAccessResponse {
+  // ORG_MANAGER, EVENT_MANAGER or CHECKIN_STAFF.
+  string role = 1;
+  // ORG_MANAGER has organization-wide access and receives an empty list.
+  repeated string assigned_event_ids = 2;
+}
+
+message RegisterCreatedEventRequest {
+  string organization_id = 1;
+  string account_id = 2;
+  string event_id = 3;
+}
+
+message RegisterCreatedEventResponse {}

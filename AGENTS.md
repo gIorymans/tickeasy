@@ -10,6 +10,7 @@
 - Bản đồ tài liệu: [docs/README.md](docs/README.md). Đọc tài liệu liên quan trước khi làm, không suy diễn nghiệp vụ.
 - Cây thư mục chính:
   - `apps/web`: Web App (Next.js).
+  - `apps/mobile`: Scanner App (Flutter).
   - `services/api-gateway`: API Gateway.
   - `services/{identity,catalog,booking,payment,ticketing,analytics,notification}`: các Spring Boot service nghiệp vụ.
   - `libs/tickeasy-common`: thư viện Java dùng chung (`common-core`, `common-web`, `common-jpa`, `common-kafka`, `common-grpc`, `common-redis`, `common-observability`).
@@ -20,6 +21,11 @@
 ---
 
 ## 2. Lệnh thực tế
+
+Backend (Maven multi-module từ thư mục gốc, Java 21; `mvn` mặc định trên máy có thể là Java 8, phải trỏ JDK 21):
+
+- `mvn clean package -DskipTests`: build tất cả; `mvn -pl services/<tên> -am clean package`: build một service kèm module phụ thuộc.
+- `.\run.ps1 [service...]`: chạy service (cổng 8081-8087 theo thứ tự identity → notification); `-Install` build trước khi chạy, `-List` liệt kê.
 
 Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ thư mục gốc, cần PowerShell trên Windows:
 
@@ -39,8 +45,6 @@ Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ th
 | SigNoz | UI `http://tickeasy-dev:8080` | tài khoản admin tạo lần đầu trên giao diện |
 | SigNoz OTLP | gRPC `tickeasy-dev:4317`, HTTP `tickeasy-dev:4318` | không xác thực; service gửi traces, metrics, logs vào đây |
 
-
-
 ## 3. Kiến trúc mức cao
 
 - **Client:** Web App (Next.js) và Scanner App (Flutter).
@@ -54,7 +58,7 @@ Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ th
 
 ## 4. Quy ước gốc bắt buộc
 
-Nguồn đầy đủ và bắt buộc: [software-development-standard.md](docs/00-standard/software-development-standard.md).
+Nguồn đầy đủ: [software-development-standard.md](docs/00-standard/software-development-standard.md).
 
 ---
 

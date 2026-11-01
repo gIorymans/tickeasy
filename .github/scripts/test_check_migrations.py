@@ -142,6 +142,18 @@ class MigrationPolicyIntegrationTest(unittest.TestCase):
         self.assertEqual(result.migration_services, ("identity",))
         self.assertEqual(result.validation_services, ("identity",))
 
+    def test_new_non_postgres_migration_in_regular_commit_passes(self):
+        self.write(
+            "services/catalog/src/main/resources/db/migration/V002__add_indexes.js",
+            "db.events.createIndex({ slug: 1 });\n",
+        )
+        self.commit("feat(catalog): add event indexes")
+
+        result = self.check()
+
+        self.assertEqual(result.errors, ())
+        self.assertEqual(result.migration_services, ())
+
     def test_migration_without_trailer_defaults_to_validation(self):
         self.write(self.migration_path("V001__create_users.sql"), "create table users ();\n")
         self.commit("feat(identity): create users schema [db-change:identity]")

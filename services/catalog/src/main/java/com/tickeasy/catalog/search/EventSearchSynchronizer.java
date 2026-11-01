@@ -1,9 +1,17 @@
 package com.tickeasy.catalog.search;
 
+import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.common.enums.EventSessionStatus;
+import com.tickeasy.common.enums.EventStatus;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,35 +57,38 @@ public class EventSearchSynchronizer {
       if (!index.exists()) {
         index.createWithMapping();
       }
-      ObjectId lastId = null;
+      UUID lastId = null;
       while (true) {
-        Criteria criteria = Criteria.where("status").is(Event.Status.PUBLISHED);
+        Criteria criteria =
+            Criteria.where("status").is(EventStatus.PUBLISHED).and("deletedAt").is(null);
         if (lastId != null) {
           criteria = criteria.and("_id").gt(lastId);
         }
-        List<Event> batch =
-            mongo.find(
-                Query.query(criteria).with(Sort.by("_id")).limit(properties.getBatchSize()),
-                Event.class);
+        Query batchQuery = Query.query(criteria);
+        batchQuery.with(Sort.by("_id"));
+        batchQuery.limit(properties.getBatchSize());
+        List<Event> batch = mongo.find(batchQuery, Event.class);
         if (batch.isEmpty()) {
           break;
         }
-        List<ObjectId> eventIds = batch.stream().map(Event::getId).toList();
-        Map<ObjectId, List<EventSession>> sessions =
-            mongo
-                .find(
-                    Query.query(
-                        Criteria.where("eventId")
-                            .in(eventIds)
-                            .and("status")
-                            .ne(EventSession.Status.CANCELLED)),
-                    EventSession.class)
-                .stream()
-                .collect(Collectors.groupingBy(EventSession::getEventId));
-        elasticsearch.save(
-            batch.stream()
-                .map(event -> project(event, sessions.getOrDefault(event.getId(), List.of())))
-                .toList());
+        List<UUID> eventIds = batch.stream().map(Event::getId).toList();
+        Criteria sessionCriteria = Criteria.where("eventId").in(eventIds);
+        sessionCriteria.and("status").ne(EventSessionStatus.CANCELLED);
+        sessionCriteria.and("deletedAt").is(null);
+        List<EventSession> batchSessions =
+            mongo.find(Query.query(sessionCriteria), EventSession.class);
+        Map<UUID, List<EventSession>> sessions =
+            batchSessions.stream().collect(Collectors.groupingBy(EventSession::getEventId));
+        Map<ObjectId, Category> categories = categories(batch);
+        Instant now = Instant.now();
+        List<EventSearchDocument> documents = new ArrayList<>();
+        for (Event event : batch) {
+          List<EventSession> eventSessions = sessions.getOrDefault(event.getId(), List.of());
+          Category category = categories.get(event.getCategoryId());
+          EventSearchDocument document = project(event, eventSessions, category, now);
+          documents.add(document);
+        }
+        elasticsearch.save(documents);
         lastId = batch.getLast().getId();
       }
       removeObsoleteEntries();
@@ -86,30 +97,50 @@ public class EventSearchSynchronizer {
     }
   }
 
-  private EventSearchDocument project(Event event, List<EventSession> sessions) {
-    String cityCode =
-        event.getVenue() == null || event.getVenue().getCity() == null
-            ? null
-            : event.getVenue().getCity().getCode();
+  private Map<ObjectId, Category> categories(List<Event> events) {
+    List<ObjectId> ids =
+        events.stream().map(Event::getCategoryId).filter(Objects::nonNull).distinct().toList();
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    Query query = Query.query(Criteria.where("_id").in(ids));
+    List<Category> categories = mongo.find(query, Category.class);
+    return categories.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
+  }
+
+  private EventSearchDocument project(
+      Event event, List<EventSession> sessions, Category category, Instant now) {
+    Event.City city = event.getVenue() == null ? null : event.getVenue().getCity();
+    Category.LocalizedString venueName =
+        event.getVenue() == null ? null : event.getVenue().getName();
+    List<Instant> starts =
+        sessions.stream().map(EventSession::getStartsAt).filter(Objects::nonNull).sorted().toList();
+    Instant nextSessionStartsAt =
+        starts.stream().filter(start -> !start.isBefore(now)).findFirst().orElse(null);
     return EventSearchDocument.builder()
-        .id(event.getId().toHexString())
-        .eventId(event.getId().toHexString())
+        .id(event.getId().toString())
+        .eventId(event.getId().toString())
         .slug(event.getSlug())
         .categoryId(event.getCategoryId() == null ? null : event.getCategoryId().toHexString())
-        .cityCode(cityCode)
+        .categorySlug(category == null ? null : category.getSlug())
+        .categoryNameVi(
+            category == null || category.getName() == null ? null : category.getName().getVi())
+        .categoryNameEn(
+            category == null || category.getName() == null ? null : category.getName().getEn())
+        .cityCode(city == null ? null : city.getCode())
+        .cityNameVi(city == null || city.getName() == null ? null : city.getName().getVi())
+        .cityNameEn(city == null || city.getName() == null ? null : city.getName().getEn())
         .nameVi(event.getName() == null ? null : event.getName().getVi())
         .nameEn(event.getName() == null ? null : event.getName().getEn())
+        .venueNameVi(venueName == null ? null : venueName.getVi())
+        .venueNameEn(venueName == null ? null : venueName.getEn())
         .bannerUrl(event.getBannerUrl())
         .minPrice(event.getMinPrice())
         .maxPrice(event.getMaxPrice())
         .salePaused(event.isSalePaused())
         .featured(event.isFeatured())
-        .sessionStartsAt(
-            sessions.stream()
-                .map(EventSession::getStartsAt)
-                .filter(java.util.Objects::nonNull)
-                .sorted()
-                .toList())
+        .sessionStartsAt(starts)
+        .nextSessionStartsAt(nextSessionStartsAt)
         .updatedAt(event.getUpdatedAt())
         .build();
   }
@@ -121,19 +152,26 @@ public class EventSearchSynchronizer {
     try (var hits = elasticsearch.searchForStream(query, EventSearchDocument.class)) {
       while (hits.hasNext()) {
         String id = hits.next().getId();
-        boolean published =
-            ObjectId.isValid(id)
-                && mongo.exists(
-                    Query.query(
-                        Criteria.where("_id")
-                            .is(new ObjectId(id))
-                            .and("status")
-                            .is(Event.Status.PUBLISHED)),
-                    Event.class);
+        boolean published = false;
+        if (isUuid(id)) {
+          Criteria criteria = Criteria.where("_id").is(UUID.fromString(id));
+          criteria.and("deletedAt").is(null);
+          criteria.and("status").is(EventStatus.PUBLISHED);
+          Query sourceQuery = Query.query(criteria);
+          published = mongo.exists(sourceQuery, Event.class);
+        }
         if (!published) {
           elasticsearch.delete(id, EventSearchDocument.class);
         }
       }
+    }
+  }
+
+  private boolean isUuid(String value) {
+    try {
+      return UUID.fromString(value).toString().equalsIgnoreCase(value);
+    } catch (IllegalArgumentException exception) {
+      return false;
     }
   }
 }

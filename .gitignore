@@ -36,6 +36,7 @@ hs_err_pid*
 replay_pid*
 
 ### ── Maven ─────────────────────────────────────────────────
+.m2/
 target/
 pom.xml.tag
 pom.xml.releaseBackup

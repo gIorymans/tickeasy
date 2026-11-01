@@ -19,6 +19,12 @@ export const API_ERROR_CODES = {
   /** An event manager opened an event they are not assigned to (rule 6.2). */
   orgEventForbidden: "ORG_EVENT_FORBIDDEN",
   eventNotFound: "CATALOG_EVENT_NOT_FOUND",
+  /** The seat map does not exist or belongs to another organization. */
+  seatMapNotFound: "CATALOG_SEAT_MAP_NOT_FOUND",
+  /** The id in the URL cannot be a seat map id (not an ObjectId). */
+  seatMapIdInvalid: "CATALOG_SEAT_MAP_ID_INVALID",
+  /** The template was selected by an event after the page loaded and can no longer be edited. */
+  seatMapLocked: "CATALOG_SEAT_MAP_LOCKED",
   /** The session id in the URL does not exist. */
   sessionNotFound: "CATALOG_SESSION_NOT_FOUND",
   /**

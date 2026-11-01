@@ -65,6 +65,46 @@ export interface EventSummaryDto {
   upcoming_session_count: number;
 }
 
+/** Localized text of the public catalog APIs, where either language may be missing. */
+export interface PublicLocalizedTextDto {
+  vi: string | null;
+  en: string | null;
+}
+
+/** Payload of one entry of `GET /api/v1/events` (catalog `PublicEventSummaryResponse`). */
+export interface PublicEventSummaryDto {
+  id: string;
+  slug: string;
+  name: PublicLocalizedTextDto;
+  category: { id: string; slug: string; name: PublicLocalizedTextDto } | null;
+  venue: { name: PublicLocalizedTextDto; city: { code: string; name: PublicLocalizedTextDto } };
+  bannerUrl: string | null;
+  status: "PUBLISHED";
+  salePaused: boolean;
+  featured: boolean;
+  minPrice: number | null;
+  maxPrice: number | null;
+  currency: "VND";
+  nextSessionStartsAt: string | null;
+  upcomingSessionCount: number;
+}
+
+/** Payload of `GET /api/v1/events`: zero-based page. */
+export interface PublicEventPageDto {
+  content: PublicEventSummaryDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+/** Payload of one entry of `GET /api/v1/events/suggestions`. */
+export interface PublicEventSuggestionDto {
+  id: string;
+  slug: string;
+  name: PublicLocalizedTextDto;
+}
+
 /** What the buyer can do with an event right now, in display priority order. */
 export type EventSaleState = "ON_SALE" | "SOLD_OUT" | "SALE_PAUSED" | "CANCELLED";
 
@@ -88,7 +128,8 @@ export interface EventSummary {
   venueName: string;
   cityName: string;
   bannerUrl: string;
-  minPrice: number;
+  /** Null when the event has no ticket price yet: no price is shown. */
+  minPrice: number | null;
   saleState: EventSaleState;
   nextSessionStartsAt: string | null;
   /** Upcoming sessions besides the nearest one, shown as "+N". */

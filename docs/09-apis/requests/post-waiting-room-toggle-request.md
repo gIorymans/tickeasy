@@ -1,6 +1,6 @@
 # Chuyển language mode của file sang HTTP để dùng Send Request nếu editor chưa tự nhận diện.
 # Mọi request đi qua Gateway. Gateway lấy userId và vai trò từ JWT; không tự gửi X-User-*.
-# Chỉ tài khoản có vai trò ROLE_ADMIN được gọi.
+# Chỉ tài khoản có vai trò PLATFORM_ADMIN được gọi.
 @baseUrl = http://localhost:8080
 @adminEmail = admin@example.com
 @adminPassword = change-me
@@ -9,7 +9,7 @@
 @sessionId = 6650c2f1a1b2c3d4e5f60001
 
 ### Đăng nhập bằng tài khoản quản lý nền tảng
-# Chuẩn bị: token phải mang role ROLE_ADMIN. Nếu Identity chưa cấp được vai trò này, dán access token
+# Chuẩn bị: token phải mang role PLATFORM_ADMIN. Nếu Identity chưa cấp được vai trò này, dán access token
 # admin trực tiếp vào biến adminToken bên dưới.
 # @name loginAdmin
 POST {{baseUrl}}/api/v1/auth/login
@@ -94,7 +94,7 @@ Content-Type: application/json
   "mode": "ON"
 }
 
-### Tài khoản không có vai trò ROLE_ADMIN
+### Tài khoản không có vai trò PLATFORM_ADMIN
 # Mong đợi: 403 ERR_WAITING_ROOM_ADMIN_REQUIRED.
 POST {{baseUrl}}/api/v1/admin/waiting-room/sessions/{{sessionId}}/toggle
 Authorization: Bearer {{buyerToken}}

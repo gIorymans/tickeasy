@@ -14,9 +14,9 @@ import { PolicyPreview } from "./policy-preview";
 import { usePolicyCopy } from "./policy-copy";
 
 /** Event creation step four; edits stay in the shared draft and survive returning to earlier steps. */
-export function PolicyEditor({ values, onEditTickets, ticketWindowInvalid }: { values: EventDraftValues; onEditTickets: () => void; ticketWindowInvalid: boolean }) {
+export function PolicyEditor({ eventId, values, onEditTickets, ticketWindowInvalid }: { eventId: string; values: EventDraftValues; onEditTickets: () => void; ticketWindowInvalid: boolean }) {
   const t = usePolicyCopy();
-  const config = useEventPolicyConfig();
+  const config = useEventPolicyConfig(eventId);
   const { can } = useOrgWorkspace();
   const { formatRateBp } = useOrgFormatters();
   const { setValue } = useFormContext<EventDraftValues>();

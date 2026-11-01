@@ -29,4 +29,11 @@ public class Seat {
 
   @Field("label")
   private String label;
+
+  /** Editor canvas position; absent on seats created before layouts were stored. */
+  @Field("x")
+  private Integer x;
+
+  @Field("y")
+  private Integer y;
 }

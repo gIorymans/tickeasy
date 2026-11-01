@@ -40,6 +40,7 @@ function SessionStateLabel({ state, isSelected }: { state: SessionSaleState; isS
   if (state === "CANCELLED" || state === "SALE_PAUSED" || state === "SOLD_OUT") {
     return <SaleStateTag state={state} />;
   }
+  if (state === "UNKNOWN") return null;
   if (state === "LOW_STOCK") {
     return (
       <span className="inline-flex items-center rounded-sm bg-warning-surface px-[6px] py-xs text-label-sm text-warning">

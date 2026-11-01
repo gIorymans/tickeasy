@@ -1,14 +1,16 @@
-import { API_PATHS, IS_MOCK_API, usesLiveApi } from "@/config/api";
-import { ApiError } from "@/lib/api/api-error";
+import { API_PATHS, isMockApiDomain } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
 import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
-import { MOCK_PROMOTIONS_COOKIE, mockGetPromotions, mockSaveGroupOffer, mockSaveVoucher, mockToggleVoucher } from "@/mocks/org-promotions.mock";
+import { MOCK_PROMOTIONS_COOKIE, mockGetPromotions, mockListVouchers, mockSaveGroupOffer, mockSaveVoucher, mockToggleVoucher } from "@/mocks/org-promotions.mock";
+import { fetchOrgGroupOffers, fetchOrgTicketClasses, saveOrgGroupOfferToCatalog } from "@/services/org-event-ticketing-service";
 import type { GroupOfferValues, OrgPromotionsDto, OrgVoucherApiDto, OrgVoucherDto, VoucherValues } from "@/types/org-promotions";
 
-const JSON_HEADERS = { "Content-Type": "application/json" };
+/** Ticket classes and group discounts live in Catalog, vouchers in Booking; each has its own switch. */
+const IS_CATALOG_REAL = !isMockApiDomain("org-events");
+const IS_VOUCHERS_REAL = !isMockApiDomain("vouchers");
 
-function requireAdapter() { if (!IS_MOCK_API) throw new ApiError("BOOKING_PROMOTIONS_UNAVAILABLE", "Promotion Gateway is not connected", 503); }
+const JSON_HEADERS = { "Content-Type": "application/json" };
 
 function voucherPath(eventId: string, voucherId?: string, action?: "pause" | "activate"): string {
   const base = `${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/vouchers`;
@@ -43,26 +45,31 @@ function toRequestBody(values: VoucherValues) {
   };
 }
 
-/**
- * Ticket classes, group offers and the fee rate come from Catalog, whose organizer APIs are not
- * built yet: mock mode still serves them, real mode fails visibly.
- */
+/** Everything on the promotion screen except vouchers: Catalog when real, the mock otherwise. */
 async function loadPromotionContext(eventId: string, signal?: AbortSignal): Promise<Omit<OrgPromotionsDto, "vouchers">> {
-  if (!IS_MOCK_API) throw new ApiError("CATALOG_PROMOTION_CONTEXT_UNAVAILABLE", "Ticket classes, group offers and fee rate are not served by Catalog yet", 503);
+  if (IS_CATALOG_REAL) {
+    const [ticket_classes, group_offers] = await Promise.all([fetchOrgTicketClasses(eventId, signal), fetchOrgGroupOffers(eventId, signal)]);
+    return { ticket_classes, group_offers, fee_rate_bp: null };
+  }
   const { ticket_classes, group_offers, fee_rate_bp } = (await withMockLatency(() => mockGetPromotions(eventId), signal)).data;
   return { ticket_classes, group_offers, fee_rate_bp };
 }
 
+async function loadVouchers(eventId: string, signal?: AbortSignal): Promise<OrgVoucherDto[]> {
+  if (!IS_VOUCHERS_REAL) return mockListVouchers(eventId);
+  const vouchers = await apiRequest<OrgVoucherApiDto[]>(voucherPath(eventId), { signal });
+  return vouchers.data.map(toVoucher);
+}
+
 /**
- * Load organizer promotions. With live vouchers, `GET .../events/{eventId}/vouchers` on Booking
- * replaces the mock ledger; the rest of the screen keeps its mock source until Catalog has APIs.
+ * Load organizer promotions, each part from the service its switch selects.
+ * @throws ApiError when a Catalog or Booking request fails
  */
 export async function loadOrgPromotions(eventId: string, signal?: AbortSignal): Promise<ApiResponse<OrgPromotionsDto>> {
-  if (usesLiveApi("vouchers")) {
-    const [vouchers, context] = await Promise.all([apiRequest<OrgVoucherApiDto[]>(voucherPath(eventId), { signal }), loadPromotionContext(eventId, signal)]);
-    return { data: { ...context, vouchers: vouchers.data.map(toVoucher) }, meta: {} };
+  if (IS_CATALOG_REAL || IS_VOUCHERS_REAL) {
+    const [context, vouchers] = await Promise.all([loadPromotionContext(eventId, signal), loadVouchers(eventId, signal)]);
+    return { data: { ...context, vouchers }, meta: {} };
   }
-  requireAdapter();
   return withMockLatency(() => mockGetPromotions(eventId), signal, readMockCookie(MOCK_PROMOTIONS_COOKIE) === "loading" ? 8_000 : 300);
 }
 
@@ -72,7 +79,7 @@ export async function loadOrgPromotions(eventId: string, signal?: AbortSignal): 
  * @throws ApiError `ERR_VOUCHER_CODE_TAKEN` (409), other `ERR_VOUCHER_*` validation codes (400)
  */
 export async function saveOrgVoucher(eventId: string, id: string | null, values: VoucherValues, publish: boolean): Promise<ApiResponse<OrgVoucherDto>> {
-  if (usesLiveApi("vouchers")) {
+  if (IS_VOUCHERS_REAL) {
     const body = JSON.stringify(toRequestBody(values));
     let saved = id
       ? await apiRequest<OrgVoucherApiDto>(voucherPath(eventId, id), { method: "PATCH", headers: JSON_HEADERS, body })
@@ -82,7 +89,7 @@ export async function saveOrgVoucher(eventId: string, id: string | null, values:
     }
     return { data: toVoucher(saved.data), meta: {} };
   }
-  requireAdapter(); return withMockLatency(() => mockSaveVoucher(eventId, id, values, publish));
+  return withMockLatency(() => mockSaveVoucher(eventId, id, values, publish));
 }
 
 /**
@@ -91,14 +98,15 @@ export async function saveOrgVoucher(eventId: string, id: string | null, values:
  * @throws ApiError `ERR_VOUCHER_STATUS_TRANSITION_INVALID` (409) when expired or out of uses
  */
 export async function toggleOrgVoucher(eventId: string, id: string, activate: boolean) {
-  if (usesLiveApi("vouchers")) {
+  if (IS_VOUCHERS_REAL) {
     const saved = await apiRequest<OrgVoucherApiDto>(voucherPath(eventId, id, activate ? "activate" : "pause"), { method: "POST" });
     return { data: toVoucher(saved.data), meta: {} };
   }
-  requireAdapter(); return withMockLatency(() => mockToggleVoucher(eventId, id));
+  return withMockLatency(() => mockToggleVoucher(eventId, id));
 }
 
-/** Create or edit automatic group discount conditions (Catalog group discounts, still mocked). */
-export async function saveOrgGroupOffer(eventId: string, id: string | null, values: GroupOfferValues) {
-  requireAdapter(); return withMockLatency(() => mockSaveGroupOffer(eventId, id, values));
+/** Create or edit automatic group discount conditions. */
+export async function saveOrgGroupOffer(eventId: string, id: string | null, values: GroupOfferValues): Promise<unknown> {
+  if (IS_CATALOG_REAL) return saveOrgGroupOfferToCatalog(eventId, id, values);
+  return withMockLatency(() => mockSaveGroupOffer(eventId, id, values));
 }

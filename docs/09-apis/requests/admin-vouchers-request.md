@@ -9,7 +9,7 @@
 @organizerPassword = change-me
 @categoryId = 6650c2f1a1b2c3d4e5f6c001
 
-### Đăng nhập bằng tài khoản quản trị (token cần role ROLE_ADMIN)
+### Đăng nhập bằng tài khoản quản trị (token cần role PLATFORM_ADMIN)
 # @name loginAdmin
 POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
@@ -36,7 +36,7 @@ Content-Type: application/json
 ### Tạo voucher phần trăm theo danh mục (tạo ra ở trạng thái DRAFT)
 # Mong đợi: 201, data.status = DRAFT, data.sponsorType = PLATFORM, code viết hoa, data.budgetSpent = 0.
 # Lỗi: 409 ERR_VOUCHER_CODE_TAKEN, 400 ERR_VOUCHER_CODE_INVALID, 400 ERR_VOUCHER_DISCOUNT_INVALID (thiếu maxDiscountAmount, % > 100),
-# 400 ERR_VOUCHER_TARGET_INVALID, 400 ERR_VOUCHER_PERIOD_INVALID, 400 ERR_VOUCHER_LIMIT_INVALID (thiếu maxUsage), 400 ERR_MALFORMED_REQUEST.
+# 400 ERR_VOUCHER_TARGET_INVALID, 400 ERR_VOUCHER_PERIOD_INVALID, 400 ERR_VOUCHER_LIMIT_INVALID (thiếu maxUsage), 400 ERR_REQUEST_BODY_INVALID.
 # @name createVoucher
 POST {{baseUrl}}/api/v1/admin/vouchers
 Authorization: Bearer {{adminToken}}

@@ -6,7 +6,7 @@ export const ORG_EVENT_POLICY_CONFIG: ApiResponse<EventPolicyConfig> = {
   data: {
     buyerCancellationMaxRefundRateBp: 8000,
     refundPolicyConfigVersion: "refund-policy-v1",
-    fees: { estimatedFeeRateBp: 500, gatewayPaymentFeeRateBp: 200 },
+    fees: { estimatedFeeRateBp: 500, gatewayPaymentFeeRateBp: 200, ticketTypes: null },
     currency: "VND",
   },
   meta: {},

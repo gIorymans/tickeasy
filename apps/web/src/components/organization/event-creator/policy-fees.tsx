@@ -15,10 +15,9 @@ export function PolicyFees({ values, fees }: { values: EventDraftValues; fees: N
   const locale = useLocale() === "en" ? "en" : "vi";
   const { formatMoney, formatDeduction, formatRateBp } = useOrgFormatters();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const classes = values.ticketing.ticketClasses;
+  const classes = fees.ticketTypes ?? values.ticketing.ticketClasses.map(({ id, name, price }) => ({ id, name, estimate: price !== null && Number.isSafeInteger(price) && price >= 0 ? estimateTicketFees(price, fees) : null }));
   const selected = classes.find((ticket) => ticket.id === selectedId) ?? classes[0];
-  const price = selected?.price;
-  const estimate = price !== null && price !== undefined && Number.isSafeInteger(price) && price >= 0 ? estimateTicketFees(price, fees) : null;
+  const estimate = selected?.estimate;
   return <section aria-labelledby="policy-fees-title" className="flex flex-col gap-lg border-t border-border pt-xl">
     <h2 id="policy-fees-title" className="text-headline-sm">{t.fees}</h2>
     <dl><div className="flex items-baseline justify-between gap-lg"><dt className="text-body-sm">{t.feeRate}</dt><dd className="text-label-lg tabular-nums">{formatRateBp(fees.estimatedFeeRateBp)}</dd></div></dl>

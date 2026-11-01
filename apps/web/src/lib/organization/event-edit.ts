@@ -1,5 +1,5 @@
 import type { EventDraftValues } from "./event-draft";
-import { getSessionIssues } from "./event-sessions";
+import { getSessionOrderIssues } from "./event-sessions";
 import { getPolicyIssues } from "./event-policy";
 import { getTicketingIssues } from "./event-ticketing";
 import type { EventEditChange, EventEditSection, OrgEventEditData } from "@/types/org-event-edit";
@@ -64,7 +64,7 @@ export function eventEditIssues(data: OrgEventEditData, values: EventDraftValues
     }
     getPolicyIssues(values, data.maxRefundRateBp).filter((issue) => issue.field.startsWith("refundPolicy")).forEach((issue) => issues.push({ field: issue.field, key: "policy" }));
   }
-  if (section === "sessions") values.sessions.forEach((session, index) => getSessionIssues(session).forEach((issue) => issues.push({ field: `sessions.${index}.${issue.field}`, key: "session" })));
+  if (section === "sessions") values.sessions.forEach((session, index) => getSessionOrderIssues(session).forEach((issue) => issues.push({ field: `sessions.${index}.${issue.field}`, key: "session" })));
   if (section === "ticketClasses") {
     getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).forEach((issue) => issues.push({ field: `ticketing.${issue.field}`, key: issue.key === "capacityExceeded" || issue.key === "zoneCapacity" ? "capacity" : "ticket" }));
     values.ticketing.ticketClasses.forEach((ticket, index) => {

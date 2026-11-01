@@ -9,6 +9,7 @@ export function EventPrice({ event }: { event: Pick<EventSummary, "minPrice" | "
   const { formatPrice } = useEventFormatters();
 
   if (event.saleState !== "ON_SALE") return <SaleStateTag state={event.saleState} />;
+  if (event.minPrice === null) return null;
 
   return (
     <p className="text-price-md text-ink">{t("priceFrom", { price: formatPrice(event.minPrice) })}</p>

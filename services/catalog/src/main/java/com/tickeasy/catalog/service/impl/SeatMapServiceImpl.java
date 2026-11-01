@@ -1,12 +1,15 @@
 package com.tickeasy.catalog.service.impl;
 
 import com.tickeasy.catalog.exception.SeatMapException;
+import com.tickeasy.catalog.grpc.OrganizationEventAccessAdapter.Access;
 import com.tickeasy.catalog.model.dto.seatmap.CreateSeatMapRequest;
+import com.tickeasy.catalog.model.dto.seatmap.DuplicateSeatMapRequest;
 import com.tickeasy.catalog.model.dto.seatmap.SeatMapResponse;
 import com.tickeasy.catalog.model.dto.seatmap.SeatRequest;
 import com.tickeasy.catalog.model.dto.seatmap.UpdateSeatMapRequest;
 import com.tickeasy.catalog.model.dto.seatmap.ZoneRequest;
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.catalog.model.entity.EventSession;
 import com.tickeasy.catalog.model.entity.Seat;
 import com.tickeasy.catalog.model.entity.SeatMap;
 import com.tickeasy.catalog.model.mapper.SeatMapMapper;
@@ -14,58 +17,76 @@ import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.repository.SeatMapRepository;
 import com.tickeasy.catalog.repository.SeatRepository;
+import com.tickeasy.catalog.security.OrganizationAccessGuard;
 import com.tickeasy.catalog.service.SeatMapService;
-import com.tickeasy.common.exception.ForbiddenException;
-import com.tickeasy.common.exception.ResourceNotFoundException;
+import com.tickeasy.common.exception.ErrorCode;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Coordinates organization ownership checks and the seat-map/seat collections. */
 @Service
 @RequiredArgsConstructor
 public class SeatMapServiceImpl implements SeatMapService {
-  private static final String HEX_COLOR_PATTERN = "^#[0-9a-fA-F]{6}$";
-
   private final EventRepository eventRepository;
   private final EventSessionRepository eventSessionRepository;
   private final SeatMapRepository seatMapRepository;
   private final SeatRepository seatRepository;
   private final SeatMapMapper mapper;
+  private final OrganizationAccessGuard guard;
 
-  /** Lists all seat-map templates belonging to events owned by the current organization. */
   @Override
-  public List<SeatMapResponse> list(String organizationId) {
-    ObjectId orgObjectId = requireOrganization(organizationId);
-    List<ObjectId> eventIds =
-        eventRepository.findByOrgId(orgObjectId).stream()
-            .map(Event::getId)
-            .filter(java.util.Objects::nonNull)
-            .toList();
-    if (eventIds.isEmpty()) {
-      return List.of();
-    }
+  public List<SeatMapResponse> list(UUID organizationId) {
+    List<Event> events = eventRepository.findByOrgIdAndDeletedAtIsNull(organizationId);
+    List<UUID> eventIds = events.stream().map(Event::getId).toList();
+    Map<ObjectId, Long> usage =
+        events.stream()
+            .map(Event::getSeatMapTemplateId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+    // Snapshots written before the isSnapshot flag are recognized by the sessions selling them.
+    Set<ObjectId> sessionMaps =
+        eventSessionRepository.findByEventIdIn(eventIds).stream()
+            .map(EventSession::getSeatMapId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
 
-    List<SeatMap> maps = seatMapRepository.findByEventIdInOrderByCreatedAtDesc(eventIds);
-    Map<ObjectId, List<Seat>> seatsByMap = seatsByMap(maps);
-    return maps.stream().map(map -> mapper.toResponse(map, seatsByMap.get(map.getId()))).toList();
+    List<SeatMap> templates =
+        seatMapRepository
+            .findByOrgIdOrEventIdInOrderByCreatedAtDesc(organizationId, eventIds)
+            .stream()
+            .filter(map -> !map.isSnapshot())
+            .filter(map -> usage.containsKey(map.getId()) || !sessionMaps.contains(map.getId()))
+            .toList();
+    Map<ObjectId, List<Seat>> seatsByMap = seatsByMap(templates);
+    return templates.stream()
+        .map(
+            map ->
+                mapper.toResponse(
+                    map, seatsByMap.get(map.getId()), usage.getOrDefault(map.getId(), 0L)))
+        .toList();
   }
 
-  /** Creates a seat-map template only for an event owned by the current organization. */
   @Override
-  public SeatMapResponse create(String organizationId, CreateSeatMapRequest request) {
-    ObjectId orgObjectId = requireOrganization(organizationId);
-    ObjectId eventId = parseId(request.getEventId(), "event ID");
-    Event event = getOwnedEvent(orgObjectId, eventId);
+  @Transactional("catalogTransactionManager")
+  public SeatMapResponse create(UUID organizationId, CreateSeatMapRequest request) {
+    UUID eventId =
+        request.getEventId() == null
+            ? null
+            : getOwnedEvent(organizationId, UUID.fromString(request.getEventId())).getId();
     validateStructure(request.getZones(), request.getSeats());
 
-    SeatMap saved = seatMapRepository.save(mapper.toEntity(event.getId(), request));
+    SeatMap saved = seatMapRepository.save(mapper.toEntity(organizationId, eventId, request));
     List<Seat> seats = mapper.toSeats(saved.getId(), request.getSeats());
     if (!seats.isEmpty()) {
       seatRepository.saveAll(seats);
@@ -73,20 +94,20 @@ public class SeatMapServiceImpl implements SeatMapService {
     return mapper.toResponse(saved, seats);
   }
 
-  /** Gets one seat-map after checking that its event belongs to the current organization. */
   @Override
-  public SeatMapResponse get(String organizationId, String seatMapId) {
-    ObjectId orgObjectId = requireOrganization(organizationId);
-    SeatMap map = getOwnedMap(orgObjectId, parseId(seatMapId, "seat-map ID"));
-    return mapper.toResponse(map, seatRepository.findBySeatMapId(map.getId()));
+  public SeatMapResponse get(UUID organizationId, String seatMapId) {
+    SeatMap map = getOwnedMap(organizationId, new ObjectId(seatMapId));
+    return mapper.toResponse(
+        map,
+        seatRepository.findBySeatMapId(map.getId()),
+        eventRepository.countBySeatMapTemplateIdAndDeletedAtIsNull(map.getId()));
   }
 
-  /** Replaces the editable fields and numbered seats of an unlocked seat-map template. */
   @Override
+  @Transactional("catalogTransactionManager")
   public SeatMapResponse update(
-      String organizationId, String seatMapId, UpdateSeatMapRequest request) {
-    ObjectId orgObjectId = requireOrganization(organizationId);
-    SeatMap map = getOwnedMap(orgObjectId, parseId(seatMapId, "seat-map ID"));
+      UUID organizationId, String seatMapId, UpdateSeatMapRequest request) {
+    SeatMap map = getOwnedMap(organizationId, new ObjectId(seatMapId));
     ensureEditable(map);
     validateStructure(request.getZones(), request.getSeats());
 
@@ -100,42 +121,76 @@ public class SeatMapServiceImpl implements SeatMapService {
     return mapper.toResponse(saved, seats);
   }
 
-  /** Deletes an unlocked template and its numbered seats when no session uses it. */
   @Override
-  public void delete(String organizationId, String seatMapId) {
-    ObjectId orgObjectId = requireOrganization(organizationId);
-    SeatMap map = getOwnedMap(orgObjectId, parseId(seatMapId, "seat-map ID"));
+  @Transactional("catalogTransactionManager")
+  public void delete(UUID organizationId, String seatMapId) {
+    SeatMap map = getOwnedMap(organizationId, new ObjectId(seatMapId));
     ensureEditable(map);
     if (eventSessionRepository.existsBySeatMapId(map.getId())) {
-      throw new SeatMapException("Seat map is already used by an event session");
+      throw new SeatMapException(ErrorCode.CATALOG_SEAT_MAP_IN_USE);
     }
     seatRepository.deleteBySeatMapId(map.getId());
     seatMapRepository.delete(map);
   }
 
-  private Event getOwnedEvent(ObjectId organizationId, ObjectId eventId) {
-    Event event =
-        eventRepository
-            .findById(eventId)
-            .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
-    if (!organizationId.equals(event.getOrgId())) {
-      throw new ResourceNotFoundException("Event not found");
+  @Override
+  public SeatMapResponse duplicate(
+      UUID organizationId, UUID actorId, String seatMapId, DuplicateSeatMapRequest request) {
+    SeatMap source = getOwnedMap(organizationId, new ObjectId(seatMapId));
+    Access access = guard.requireMember(organizationId, actorId);
+    if (source.getEventId() == null) {
+      guard.requireWriter(access);
+    } else {
+      guard.requireEventAccess(access, source.getEventId(), true);
     }
-    return event;
+
+    SeatMap copy = mapper.copyOf(source, request.getName());
+    List<Seat> seats = mapper.copySeats(seatRepository.findBySeatMapId(source.getId()), copy);
+    // Insert the parent last so a failed seat insertion never exposes a partial template.
+    try {
+      if (!seats.isEmpty()) seatRepository.insert(seats);
+      if (source.getEventId() != null) {
+        getOwnedEvent(organizationId, source.getEventId());
+      }
+      seatMapRepository.insert(copy);
+    } catch (RuntimeException exception) {
+      try {
+        seatRepository.deleteBySeatMapId(copy.getId());
+      } catch (RuntimeException cleanupFailure) {
+        exception.addSuppressed(cleanupFailure);
+      }
+      throw exception;
+    }
+    return mapper.toResponse(copy, seats);
   }
 
-  private SeatMap getOwnedMap(ObjectId organizationId, ObjectId seatMapId) {
+  private Event getOwnedEvent(UUID organizationId, UUID eventId) {
+    return eventRepository
+        .findByIdAndOrgIdAndDeletedAtIsNull(eventId, organizationId)
+        .orElseThrow(() -> new SeatMapException(ErrorCode.CATALOG_EVENT_NOT_FOUND));
+  }
+
+  private SeatMap getOwnedMap(UUID organizationId, ObjectId seatMapId) {
     SeatMap map =
         seatMapRepository
             .findById(seatMapId)
-            .orElseThrow(() -> new ResourceNotFoundException("Seat map not found"));
-    getOwnedEvent(organizationId, map.getEventId());
+            .orElseThrow(() -> new SeatMapException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND));
+    if (organizationId.equals(map.getOrgId())) {
+      return map;
+    }
+    // Missing and foreign-owned maps must expose the same error code.
+    if (map.getEventId() == null) {
+      throw new SeatMapException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND);
+    }
+    eventRepository
+        .findByIdAndOrgIdAndDeletedAtIsNull(map.getEventId(), organizationId)
+        .orElseThrow(() -> new SeatMapException(ErrorCode.CATALOG_SEAT_MAP_NOT_FOUND));
     return map;
   }
 
   private void ensureEditable(SeatMap map) {
     if (map.isLocked()) {
-      throw new SeatMapException("Seat map is locked and cannot be changed");
+      throw new SeatMapException(ErrorCode.CATALOG_SEAT_MAP_LOCKED);
     }
   }
 
@@ -148,71 +203,52 @@ public class SeatMapServiceImpl implements SeatMapService {
         .collect(Collectors.groupingBy(Seat::getSeatMapId));
   }
 
+  /**
+   * Checks the rules that span several zones or seats; single-field rules are Bean Validation
+   * constraints on the request DTOs.
+   */
   private void validateStructure(List<ZoneRequest> zones, List<SeatRequest> seats) {
     Map<String, ZoneRequest> zonesById = new HashMap<>();
     for (ZoneRequest zone : zones) {
-      String zoneId = zone.getId().trim();
-      if (!zoneId.matches("^[A-Za-z0-9_-]+$")) {
-        throw new SeatMapException("Zone ID contains unsupported characters");
+      if (zonesById.put(zone.getId(), zone) != null) {
+        throw new SeatMapException(ErrorCode.CATALOG_ZONE_ID_DUPLICATED);
       }
-      if (zonesById.put(zoneId, zone) != null) {
-        throw new SeatMapException("Zone IDs must be unique");
+      boolean seated = isSeated(zone);
+      if (seated && zone.getCapacity() != null) {
+        throw new SeatMapException(ErrorCode.CATALOG_SEATED_CAPACITY_NOT_ALLOWED);
       }
-      if (!zone.getColor().trim().matches(HEX_COLOR_PATTERN)) {
-        throw new SeatMapException("Zone color must be a six-digit hex color");
-      }
-      String type = zone.getType().trim().toUpperCase();
-      if (!type.equals("SEATED") && !type.equals("GA")) {
-        throw new SeatMapException("Zone type must be SEATED or GA");
-      }
-      if (type.equals("SEATED") && zone.getCapacity() != null) {
-        throw new SeatMapException("SEATED zones must not define capacity");
-      }
-      if (type.equals("GA") && zone.getCapacity() != null && zone.getCapacity() < 1) {
-        throw new SeatMapException("GA zone capacity must be positive");
+      if (!seated && zone.getCapacity() != null && zone.getCapacity() < 1) {
+        throw new SeatMapException(ErrorCode.CATALOG_GA_CAPACITY_INVALID);
       }
     }
 
-    List<SeatRequest> safeSeats = seats == null ? List.of() : seats;
     Set<String> positions = new HashSet<>();
     Set<String> labels = new HashSet<>();
-    Set<String> seatedZoneIds =
-        zonesById.values().stream()
-            .filter(zone -> zone.getType().trim().equalsIgnoreCase("SEATED"))
-            .map(zone -> zone.getId().trim())
-            .collect(Collectors.toSet());
     Set<String> seatZoneIds = new HashSet<>();
-    for (SeatRequest seat : safeSeats) {
-      ZoneRequest zone = zonesById.get(seat.getZoneId().trim());
-      if (zone == null || !zone.getType().trim().equalsIgnoreCase("SEATED")) {
-        throw new SeatMapException("Seats can only belong to SEATED zones");
+    for (SeatRequest seat : seats == null ? List.<SeatRequest>of() : seats) {
+      ZoneRequest zone = zonesById.get(seat.getZoneId());
+      if (zone == null || !isSeated(zone)) {
+        throw new SeatMapException(ErrorCode.CATALOG_SEAT_ZONE_INVALID);
       }
-      seatZoneIds.add(seat.getZoneId().trim());
-      if (!positions.add(
-          seat.getZoneId().trim() + "|" + seat.getRow().trim() + "|" + seat.getCol())) {
-        throw new SeatMapException("Seat positions must be unique");
+      seatZoneIds.add(seat.getZoneId());
+      if (!positions.add(seat.getZoneId() + "|" + seat.getRow().trim() + "|" + seat.getCol())) {
+        throw new SeatMapException(ErrorCode.CATALOG_SEAT_POSITION_DUPLICATED);
       }
-      if (!labels.add(seat.getLabel().trim())) {
-        throw new SeatMapException("Seat labels must be unique");
+      // Labels repeat across zones ("A1" in each stand); a ticket names the zone with the label.
+      if (!labels.add(seat.getZoneId() + "|" + seat.getLabel().trim())) {
+        throw new SeatMapException(ErrorCode.CATALOG_SEAT_LABEL_DUPLICATED);
       }
     }
-    if (!seatZoneIds.containsAll(seatedZoneIds)) {
-      throw new SeatMapException("Every SEATED zone must contain at least one seat");
+    boolean everySeatedZoneHasSeats =
+        zonesById.values().stream()
+            .filter(this::isSeated)
+            .allMatch(zone -> seatZoneIds.contains(zone.getId()));
+    if (!everySeatedZoneHasSeats) {
+      throw new SeatMapException(ErrorCode.CATALOG_SEATED_ZONE_EMPTY);
     }
   }
 
-  /** The header is set by the gateway from the JWT; absence means no active organization. */
-  private ObjectId requireOrganization(String organizationId) {
-    if (organizationId == null || !ObjectId.isValid(organizationId)) {
-      throw new ForbiddenException("No active organization for the current account");
-    }
-    return new ObjectId(organizationId);
-  }
-
-  private ObjectId parseId(String value, String field) {
-    if (value == null || !ObjectId.isValid(value)) {
-      throw new SeatMapException("Invalid " + field);
-    }
-    return new ObjectId(value);
+  private boolean isSeated(ZoneRequest zone) {
+    return SeatMap.Zone.Type.SEATED.name().equals(zone.getType());
   }
 }

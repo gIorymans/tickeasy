@@ -1,0 +1,17 @@
+{
+  "analysis": {
+    "analyzer": {
+      "folded_text": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "filter": ["lowercase", "asciifolding"]
+      }
+    },
+    "normalizer": {
+      "folded_keyword": {
+        "type": "custom",
+        "filter": ["lowercase", "asciifolding"]
+      }
+    }
+  }
+}
