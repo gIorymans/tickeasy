@@ -42,6 +42,8 @@ tickeasy:
       client-id: ${GOOGLE_CLIENT_ID:}
       client-secret: ${GOOGLE_CLIENT_SECRET:}
       redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/oauth/google/callback}
+      web-callback-uri: ${GOOGLE_OAUTH_WEB_CALLBACK_URI:http://localhost:3000/api/identity/oauth/google/callback}
+      handoff-ttl: ${GOOGLE_OAUTH_HANDOFF_TTL:60s}
       mock-enabled: ${GOOGLE_OAUTH_MOCK:false}
   encryption:
     aes-key: ${IDENTITY_AES_KEY}
@@ -100,6 +102,7 @@ tickeasy:
     google:
       client-id: ${GOOGLE_CLIENT_ID}
       client-secret: ${GOOGLE_CLIENT_SECRET}
+      web-callback-uri: ${GOOGLE_OAUTH_WEB_CALLBACK_URI}
     otp:
       fixed-code: ""
   encryption:

@@ -1,4 +1,4 @@
-import { API_BASE_URL, API_PATHS, IS_MOCK_API } from "@/config/api";
+import { API_PATHS, IS_MOCK_API } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import {
   mockConfirmEmailVerification,
@@ -125,8 +125,8 @@ export async function startGoogleSignIn(
   }
   const query = new URLSearchParams({ return_url: returnPath });
   if (acceptedTerms) query.set("accepted_terms", "true");
-  // The gateway lives on its own origin (API_BASE_URL is always set outside mock mode).
-  const authorizationUrl = new URL(`${API_PATHS.googleAuthorization}?${query}`, API_BASE_URL);
+  // The same-origin route keeps the OAuth exchange and resulting tokens on the server.
+  const authorizationUrl = new URL(`/api/identity/oauth/google/start?${query}`, window.location.origin);
   window.location.assign(authorizationUrl.href);
   return null;
 }
