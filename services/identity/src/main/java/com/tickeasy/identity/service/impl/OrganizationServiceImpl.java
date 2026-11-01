@@ -5,24 +5,41 @@ import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.ForbiddenException;
 import com.tickeasy.common.exception.ResourceNotFoundException;
 import com.tickeasy.common.storage.ObjectStorageService;
+import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
 import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
 import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
 import com.tickeasy.identity.model.entity.Organization;
+import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
+import com.tickeasy.identity.model.enums.ChangeRequestStatus;
+import com.tickeasy.identity.model.enums.ChangeRequestType;
 import com.tickeasy.identity.model.enums.MembershipStatus;
+import com.tickeasy.identity.model.enums.StepUpAction;
 import com.tickeasy.identity.model.mapper.OrganizationMapper;
+import com.tickeasy.identity.repository.OrganizationChangeRequestRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
+import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
+import com.tickeasy.identity.security.AesGcmEncryptionService;
 import com.tickeasy.identity.service.OrganizationService;
+import com.tickeasy.identity.service.StepUpVerificationService;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @Service
@@ -31,12 +48,16 @@ public class OrganizationServiceImpl implements OrganizationService {
 
   private final OrganizationMembershipRepository organizationMembershipRepository;
   private final OrganizationRepository organizationRepository;
+  private final OrganizationChangeRequestRepository organizationChangeRequestRepository;
   private final RoleRepository roleRepository;
+  private final PlatformStaffRoleRepository platformStaffRoleRepository;
   private final OrganizationMapper organizationMapper;
   private final ObjectStorageService objectStorageService;
+  private final AesGcmEncryptionService encryptionService;
+  private final StepUpVerificationService stepUpVerificationService;
 
   @Value("${tickeasy.storage.minio.presigned-url-expiry:15m}")
-  private Duration presignedUrlExpiry;
+  private Duration presignedUrlExpiry = Duration.ofMinutes(15);
 
   @Override
   @Transactional(readOnly = true)
@@ -57,7 +78,7 @@ public class OrganizationServiceImpl implements OrganizationService {
   public CurrentOrganizationResponse updateCurrentOrganization(
       UUID accountId, UpdateOrganizationProfileRequest request) {
     OrganizationMembership membership = getActiveMembership(accountId);
-    assertOrgManager(membership);
+    assertOrgManager(membership, "Only ORG_MANAGER can update organization profile");
 
     Organization organization =
         organizationRepository
@@ -72,20 +93,294 @@ public class OrganizationServiceImpl implements OrganizationService {
     return organizationMapper.toCurrentOrganizationResponse(saved, logoUrl);
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public OrganizationLegalProfileResponse getLegalProfile(UUID accountId) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    assertOrgManager(membership, "Only ORG_MANAGER can view organization legal profile");
+
+    Organization organization =
+        organizationRepository
+            .findById(membership.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+    String idCardNumber;
+    String bankAccountNo;
+
+    if (membership.isRepresentative()) {
+      idCardNumber = decryptOrNull(organization.getIdCardNumberEnc());
+      bankAccountNo = decryptOrNull(organization.getBankAccountNoEnc());
+    } else {
+      idCardNumber = decryptAndMaskOrNull(organization.getIdCardNumberEnc());
+      bankAccountNo = decryptAndMaskOrNull(organization.getBankAccountNoEnc());
+    }
+
+    return new OrganizationLegalProfileResponse(
+        organization.getId(),
+        organization.getOrgType(),
+        organization.getLegalName(),
+        organization.getTaxCode(),
+        organization.getAddress(),
+        organization.getCityCode(),
+        organization.getLegalRepresentativeName(),
+        idCardNumber,
+        organization.getIdCardFrontKey(),
+        organization.getIdCardBackKey(),
+        organization.getBusinessLicenseKey(),
+        organization.getBankCode(),
+        organization.getBankName(),
+        bankAccountNo,
+        organization.getBankAccountHolder());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public OrganizationDocumentDownloadResponse getOrganizationDocument(
+      UUID accountId, String documentId) {
+    if (!StringUtils.hasText(documentId)) {
+      throw new ResourceNotFoundException("Organization document not found");
+    }
+
+    OrganizationMembership membership = getActiveMembership(accountId);
+    assertRepresentativeOrPlatformAdmin(membership, accountId);
+
+    Organization organization =
+        organizationRepository
+            .findById(membership.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+    String targetDocId;
+    String targetKey;
+
+    String trimmedDocId = documentId.trim();
+    if ("ID_CARD_FRONT".equalsIgnoreCase(trimmedDocId)
+        || trimmedDocId.equals(organization.getIdCardFrontKey())) {
+      targetDocId = "ID_CARD_FRONT";
+      targetKey = organization.getIdCardFrontKey();
+    } else if ("ID_CARD_BACK".equalsIgnoreCase(trimmedDocId)
+        || trimmedDocId.equals(organization.getIdCardBackKey())) {
+      targetDocId = "ID_CARD_BACK";
+      targetKey = organization.getIdCardBackKey();
+    } else if ("BUSINESS_LICENSE".equalsIgnoreCase(trimmedDocId)
+        || trimmedDocId.equals(organization.getBusinessLicenseKey())) {
+      targetDocId = "BUSINESS_LICENSE";
+      targetKey = organization.getBusinessLicenseKey();
+    } else {
+      throw new ResourceNotFoundException("Organization document not found");
+    }
+
+    if (targetKey == null || targetKey.isBlank()) {
+      throw new ResourceNotFoundException("Organization document not found");
+    }
+
+    String downloadUrl =
+        objectStorageService.createPresignedDownloadUrl(targetKey, presignedUrlExpiry);
+    return new OrganizationDocumentDownloadResponse(
+        targetDocId, targetKey, downloadUrl, presignedUrlExpiry.toSeconds());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<OrganizationChangeRequestResponse> getChangeRequests(UUID accountId) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    assertOrgManager(membership, "Only ORG_MANAGER can view organization change requests");
+
+    List<OrganizationChangeRequest> requests =
+        organizationChangeRequestRepository.findByOrgIdAndRequestTypeOrderByCreatedAtDesc(
+            membership.getOrgId(), ChangeRequestType.LEGAL_AND_BANK_CHANGE);
+
+    return requests.stream()
+        .map(req -> toChangeRequestResponse(req, membership.isRepresentative()))
+        .toList();
+  }
+
+  @Override
+  @Transactional
+  public OrganizationChangeRequestResponse createChangeRequest(
+      UUID accountId, CreateOrganizationChangeRequest request) {
+    OrganizationMembership membership = getActiveMembership(accountId);
+    if (!membership.isRepresentative()) {
+      throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+
+    stepUpVerificationService.consumeToken(
+        accountId, StepUpAction.LEGAL_CHANGE, request.verificationToken());
+
+    Organization organization =
+        organizationRepository
+            .findById(membership.getOrgId())
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+    if (StringUtils.hasText(request.taxCode())
+        && !request.taxCode().trim().equals(organization.getTaxCode())) {
+      throw new BusinessException(ErrorCode.ORG_TAX_CODE_CHANGE_FORBIDDEN);
+    }
+
+    boolean hasPending =
+        organizationChangeRequestRepository.existsByOrgIdAndRequestTypeAndStatusIn(
+            organization.getId(),
+            ChangeRequestType.LEGAL_AND_BANK_CHANGE,
+            List.of(ChangeRequestStatus.PENDING, ChangeRequestStatus.REVIEWING));
+    if (hasPending) {
+      throw new BusinessException(ErrorCode.ORG_CHANGE_REQUEST_PENDING);
+    }
+
+    Map<String, Object> payload = new LinkedHashMap<>();
+    if (StringUtils.hasText(request.legalName())) {
+      payload.put("legalName", request.legalName().trim());
+    }
+    if (StringUtils.hasText(request.taxCode())) {
+      payload.put("taxCode", request.taxCode().trim());
+    }
+    if (StringUtils.hasText(request.address())) {
+      payload.put("address", request.address().trim());
+    }
+    if (StringUtils.hasText(request.cityCode())) {
+      payload.put("cityCode", request.cityCode().trim());
+    }
+    if (StringUtils.hasText(request.legalRepresentativeName())) {
+      payload.put("legalRepresentativeName", request.legalRepresentativeName().trim());
+    }
+    if (StringUtils.hasText(request.idCardNumber())) {
+      payload.put("idCardNumberEnc", encryptionService.encrypt(request.idCardNumber().trim()));
+    }
+    if (StringUtils.hasText(request.idCardFrontKey())) {
+      payload.put("idCardFrontKey", request.idCardFrontKey().trim());
+    }
+    if (StringUtils.hasText(request.idCardBackKey())) {
+      payload.put("idCardBackKey", request.idCardBackKey().trim());
+    }
+    if (StringUtils.hasText(request.businessLicenseKey())) {
+      payload.put("businessLicenseKey", request.businessLicenseKey().trim());
+    }
+    if (StringUtils.hasText(request.bankCode())) {
+      payload.put("bankCode", request.bankCode().trim());
+    }
+    if (StringUtils.hasText(request.bankName())) {
+      payload.put("bankName", request.bankName().trim());
+    }
+    if (StringUtils.hasText(request.bankAccountNo())) {
+      payload.put("bankAccountNoEnc", encryptionService.encrypt(request.bankAccountNo().trim()));
+    }
+    if (StringUtils.hasText(request.bankAccountHolder())) {
+      payload.put("bankAccountHolder", request.bankAccountHolder().trim());
+    }
+    if (request.supportingDocumentKeys() != null) {
+      payload.put("supportingDocumentKeys", request.supportingDocumentKeys());
+    }
+    if (StringUtils.hasText(request.reason())) {
+      payload.put("reason", request.reason().trim());
+    }
+
+    OrganizationChangeRequest changeRequest =
+        OrganizationChangeRequest.builder()
+            .orgId(organization.getId())
+            .requestedBy(accountId)
+            .requestType(ChangeRequestType.LEGAL_AND_BANK_CHANGE)
+            .status(ChangeRequestStatus.PENDING)
+            .payload(payload)
+            .build();
+
+    OrganizationChangeRequest saved = organizationChangeRequestRepository.save(changeRequest);
+    log.info(
+        "Created legal change request {} for organization {} by representative account {}",
+        saved.getId(),
+        organization.getId(),
+        accountId);
+
+    return toChangeRequestResponse(saved, true);
+  }
+
   private OrganizationMembership getActiveMembership(UUID accountId) {
     return organizationMembershipRepository
         .findFirstByAccountIdAndStatus(accountId, MembershipStatus.ACTIVE)
         .orElseThrow(() -> new BusinessException(ErrorCode.ORG_NOT_MEMBER));
   }
 
-  private void assertOrgManager(OrganizationMembership membership) {
+  private void assertOrgManager(OrganizationMembership membership, String errorMessage) {
     Role role =
         roleRepository
             .findById(membership.getRoleId())
             .orElseThrow(() -> new ResourceNotFoundException("Membership role not found"));
     if (!"ORG_MANAGER".equals(role.getCode())) {
-      throw new ForbiddenException("Only ORG_MANAGER can update organization profile");
+      throw new ForbiddenException(errorMessage);
     }
+  }
+
+  private void assertRepresentativeOrPlatformAdmin(
+      OrganizationMembership membership, UUID accountId) {
+    if (membership.isRepresentative()) {
+      return;
+    }
+    boolean isPlatformAdmin =
+        platformStaffRoleRepository.findByIdAccountId(accountId).stream()
+            .map(staffRole -> roleRepository.findById(staffRole.getId().getRoleId()).orElse(null))
+            .filter(Objects::nonNull)
+            .anyMatch(role -> "PLATFORM_ADMIN".equals(role.getCode()));
+    if (!isPlatformAdmin) {
+      throw new BusinessException(ErrorCode.ORG_REPRESENTATIVE_REQUIRED);
+    }
+  }
+
+  private OrganizationChangeRequestResponse toChangeRequestResponse(
+      OrganizationChangeRequest entity, boolean isRepresentative) {
+    Map<String, Object> sanitizedPayload = null;
+    if (entity.getPayload() != null) {
+      sanitizedPayload = new LinkedHashMap<>(entity.getPayload());
+      if (sanitizedPayload.containsKey("bankAccountNoEnc")) {
+        Object encObj = sanitizedPayload.remove("bankAccountNoEnc");
+        if (encObj instanceof String enc && StringUtils.hasText(enc)) {
+          String decrypted = encryptionService.decrypt(enc);
+          if (isRepresentative) {
+            sanitizedPayload.put("bankAccountNo", decrypted);
+          } else {
+            sanitizedPayload.put("bankAccountNo", encryptionService.mask(decrypted, 4));
+          }
+        }
+      }
+      if (sanitizedPayload.containsKey("idCardNumberEnc")) {
+        Object encObj = sanitizedPayload.remove("idCardNumberEnc");
+        if (encObj instanceof String enc && StringUtils.hasText(enc)) {
+          String decrypted = encryptionService.decrypt(enc);
+          if (isRepresentative) {
+            sanitizedPayload.put("idCardNumber", decrypted);
+          } else {
+            sanitizedPayload.put("idCardNumber", encryptionService.mask(decrypted, 4));
+          }
+        }
+      }
+    }
+
+    return new OrganizationChangeRequestResponse(
+        entity.getId(),
+        entity.getId(),
+        entity.getOrgId(),
+        entity.getRequestedBy(),
+        entity.getRequestType(),
+        entity.getStatus(),
+        sanitizedPayload,
+        entity.getNote(),
+        entity.getClaimedBy(),
+        entity.getClaimedAt(),
+        entity.getReviewedBy(),
+        entity.getReviewedAt(),
+        entity.getCreatedAt(),
+        entity.getUpdatedAt());
+  }
+
+  private String decryptOrNull(String encrypted) {
+    if (encrypted == null || encrypted.isBlank()) {
+      return null;
+    }
+    return encryptionService.decrypt(encrypted);
+  }
+
+  private String decryptAndMaskOrNull(String encrypted) {
+    if (encrypted == null || encrypted.isBlank()) {
+      return null;
+    }
+    String decrypted = encryptionService.decrypt(encrypted);
+    return encryptionService.mask(decrypted, 4);
   }
 
   private String resolveLogoUrl(String logoKey) {
