@@ -949,8 +949,8 @@ export interface PromotionDto {
 /** One order that used the voucher (booking `voucher_usages`). */
 export interface PromotionUsageDto {
   id: string;
-  order_code: string;
-  event_name: { vi: string; en: string };
+  order_id: string;
+  account_id: string;
   discount_amount: number;
   used_at: string;
 }
@@ -965,6 +965,46 @@ export interface PromotionListMeta {
 }
 
 export type PromotionSortKey = "code" | "validUntil" | "usage";
+
+/**
+ * Platform voucher as Booking returns it from `/api/v1/admin/vouchers`; `status` already accounts
+ * for the uses and the validity period.
+ */
+export interface PlatformVoucherApiDto {
+  id: string;
+  code: string;
+  sponsorType: "PLATFORM";
+  discountType: PromotionDiscountType;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  currency: "VND";
+  targetType: PromotionScopeType;
+  /** Catalog category or event ids; empty for `ALL`. */
+  targetIds: string[];
+  validFrom: string | null;
+  validUntil: string | null;
+  maxUsage: number | null;
+  usedCount: number;
+  perAccountLimit: number;
+  minOrderAmount: number;
+  status: PromotionStatus;
+  budgetSpent: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One use as Booking returns it from `/api/v1/admin/vouchers/{id}/usages`. */
+export interface VoucherUsageApiDto {
+  id: string;
+  orderId: string;
+  accountId: string;
+  discountAmount: number;
+  currency: "VND";
+  sponsorType: "ORGANIZER" | "PLATFORM";
+  usedAt: string;
+}
 
 /** Create or edit payload of a platform voucher (TASK 17.2). */
 export interface PromotionInput {
