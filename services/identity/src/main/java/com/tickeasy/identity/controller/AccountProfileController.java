@@ -1,0 +1,97 @@
+package com.tickeasy.identity.controller;
+
+import com.tickeasy.common.context.UserContext;
+import com.tickeasy.common.context.UserContextHolder;
+import com.tickeasy.common.dto.ApiResponse;
+import com.tickeasy.common.exception.UnauthorizedException;
+import com.tickeasy.identity.model.dto.AccountResponse;
+import com.tickeasy.identity.model.dto.AvatarResponse;
+import com.tickeasy.identity.model.dto.ChangePasswordRequest;
+import com.tickeasy.identity.model.dto.DeleteAvatarResponse;
+import com.tickeasy.identity.model.dto.PasswordUpdatedResponse;
+import com.tickeasy.identity.model.dto.ProfileResponse;
+import com.tickeasy.identity.model.dto.UpdateAccountRequest;
+import com.tickeasy.identity.service.AccountProfileService;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/api/v1/accounts/me")
+@RequiredArgsConstructor
+public class AccountProfileController {
+
+  private final AccountProfileService accountProfileService;
+
+  /** Returns the authenticated account and its active roles and membership. */
+  @GetMapping
+  public ResponseEntity<ApiResponse<AccountResponse>> getAccount() {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.getAccount(currentAccountId())));
+  }
+
+  /** Applies a partial update to the authenticated account. */
+  @PatchMapping
+  public ResponseEntity<ApiResponse<AccountResponse>> updateAccount(
+      @Valid @RequestBody UpdateAccountRequest request) {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.updateAccount(currentAccountId(), request)));
+  }
+
+  /** Returns the authenticated account's checkout profile. */
+  @GetMapping("/profile")
+  public ResponseEntity<ApiResponse<ProfileResponse>> getProfile() {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.getProfile(currentAccountId())));
+  }
+
+  /** Applies a partial update to the authenticated account's checkout profile. */
+  @PatchMapping("/profile")
+  public ResponseEntity<ApiResponse<ProfileResponse>> updateProfile(
+      @Valid @RequestBody UpdateAccountRequest request) {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.updateProfile(currentAccountId(), request)));
+  }
+
+  /** Replaces the authenticated account's avatar with a validated image upload. */
+  @PutMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<ApiResponse<AvatarResponse>> replaceAvatar(
+      @RequestPart("file") MultipartFile file) {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.replaceAvatar(currentAccountId(), file)));
+  }
+
+  /** Deletes the authenticated account's current avatar. */
+  @DeleteMapping("/avatar")
+  public ResponseEntity<ApiResponse<DeleteAvatarResponse>> deleteAvatar() {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.deleteAvatar(currentAccountId())));
+  }
+
+  /** Changes or initially sets the authenticated account's password. */
+  @PutMapping("/password")
+  public ResponseEntity<ApiResponse<PasswordUpdatedResponse>> changePassword(
+      @Valid @RequestBody ChangePasswordRequest request) {
+    return ResponseEntity.ok(
+        ApiResponse.success(accountProfileService.changePassword(currentAccountId(), request)));
+  }
+
+  private UUID currentAccountId() {
+    UserContext context = UserContextHolder.get();
+    if (context == null) {
+      throw new UnauthorizedException();
+    }
+    return context.getUserId();
+  }
+}
