@@ -4,15 +4,23 @@ import com.tickeasy.common.context.UserContext;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
 import com.tickeasy.common.exception.UnauthorizedException;
+import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
 import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
 import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
 import com.tickeasy.identity.service.OrganizationService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +46,39 @@ public class OrganizationController {
     return ResponseEntity.ok(
         ApiResponse.success(
             organizationService.updateCurrentOrganization(currentAccountId(), request)));
+  }
+
+  /** Returns legal and payout bank details of the current organization. */
+  @GetMapping("/legal-profile")
+  public ResponseEntity<ApiResponse<OrganizationLegalProfileResponse>> getLegalProfile() {
+    return ResponseEntity.ok(
+        ApiResponse.success(organizationService.getLegalProfile(currentAccountId())));
+  }
+
+  /** Returns a short-lived presigned download URL for an organization legal document. */
+  @GetMapping("/documents/{documentId}")
+  public ResponseEntity<ApiResponse<OrganizationDocumentDownloadResponse>> getDocument(
+      @PathVariable String documentId) {
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            organizationService.getOrganizationDocument(currentAccountId(), documentId)));
+  }
+
+  /** Returns legal and bank change requests of the current organization. */
+  @GetMapping("/change-requests")
+  public ResponseEntity<ApiResponse<List<OrganizationChangeRequestResponse>>> getChangeRequests() {
+    return ResponseEntity.ok(
+        ApiResponse.success(organizationService.getChangeRequests(currentAccountId())));
+  }
+
+  /** Submits a legal and bank change request requiring step-up verification. */
+  @PostMapping("/change-requests")
+  public ResponseEntity<ApiResponse<OrganizationChangeRequestResponse>> createChangeRequest(
+      @Valid @RequestBody CreateOrganizationChangeRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(
+            ApiResponse.success(
+                organizationService.createChangeRequest(currentAccountId(), request)));
   }
 
   private UUID currentAccountId() {
