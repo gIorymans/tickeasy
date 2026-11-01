@@ -3,12 +3,12 @@ package com.tickeasy.identity.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
-import com.tickeasy.identity.model.dto.ConfirmEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.RegistrationRequest;
-import com.tickeasy.identity.model.dto.RegistrationResponse;
-import com.tickeasy.identity.model.dto.SendEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.SendEmailVerificationResponse;
+import com.tickeasy.identity.model.dto.request.ConfirmEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.request.RegistrationRequest;
+import com.tickeasy.identity.model.dto.request.SendEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.RegistrationResponse;
+import com.tickeasy.identity.model.dto.response.SendEmailVerificationResponse;
 import com.tickeasy.identity.service.RegistrationService;
 import java.util.List;
 import java.util.UUID;

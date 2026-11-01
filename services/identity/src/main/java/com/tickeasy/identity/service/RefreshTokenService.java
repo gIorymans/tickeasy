@@ -1,6 +1,6 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
 import java.util.UUID;
 
 /** Rotates and revokes opaque refresh tokens stored in Redis. */

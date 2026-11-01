@@ -1,7 +1,7 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.CurrentMembershipResponse;
-import com.tickeasy.identity.model.dto.LeaveMembershipResponse;
+import com.tickeasy.identity.model.dto.response.CurrentMembershipResponse;
+import com.tickeasy.identity.model.dto.response.LeaveMembershipResponse;
 import java.util.UUID;
 
 public interface OrganizationMembershipService {

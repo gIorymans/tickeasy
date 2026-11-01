@@ -1,15 +1,18 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
-import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
-import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
-import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
-import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.request.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationClosureRequest;
+import com.tickeasy.identity.model.dto.request.CreateRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.response.AcceptRepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,4 +37,9 @@ public interface OrganizationService {
 
   AcceptRepresentativeTransferResponse acceptRepresentativeTransfer(
       UUID accountId, String transferId, AcceptRepresentativeTransferRequest request);
+
+  OrganizationClosureEligibilityResponse checkClosureEligibility(UUID accountId);
+
+  OrganizationClosureResponse createClosureRequest(
+      UUID accountId, CreateOrganizationClosureRequest request);
 }

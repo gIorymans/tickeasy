@@ -1,7 +1,7 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.DeleteAccountResponse;
-import com.tickeasy.identity.model.dto.DeletionEligibilityResponse;
+import com.tickeasy.identity.model.dto.response.DeleteAccountResponse;
+import com.tickeasy.identity.model.dto.response.DeletionEligibilityResponse;
 import java.util.UUID;
 
 /** Checks account deletion constraints and permanently disables eligible accounts. */

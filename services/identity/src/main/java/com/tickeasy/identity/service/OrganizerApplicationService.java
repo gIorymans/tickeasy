@@ -1,9 +1,9 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.OrganizerApplicationRequest;
-import com.tickeasy.identity.model.dto.OrganizerApplicationResponse;
-import com.tickeasy.identity.model.dto.OrganizerApplicationSubmitRequest;
-import com.tickeasy.identity.model.dto.OrganizerDocumentResponse;
+import com.tickeasy.identity.model.dto.request.OrganizerApplicationRequest;
+import com.tickeasy.identity.model.dto.request.OrganizerApplicationSubmitRequest;
+import com.tickeasy.identity.model.dto.response.OrganizerApplicationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizerDocumentResponse;
 import com.tickeasy.identity.model.enums.OrganizerDocumentType;
 import java.util.UUID;
 import org.springframework.web.multipart.MultipartFile;

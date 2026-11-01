@@ -1,7 +1,7 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.GoogleAuthorizationResponse;
-import com.tickeasy.identity.model.dto.GoogleOAuthExchangeResponse;
+import com.tickeasy.identity.model.dto.response.GoogleAuthorizationResponse;
+import com.tickeasy.identity.model.dto.response.GoogleOAuthExchangeResponse;
 import java.net.URI;
 
 public interface GoogleOAuthService {

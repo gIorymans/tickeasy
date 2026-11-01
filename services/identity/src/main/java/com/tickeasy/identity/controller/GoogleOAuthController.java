@@ -1,9 +1,9 @@
 package com.tickeasy.identity.controller;
 
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.identity.model.dto.GoogleAuthorizationResponse;
-import com.tickeasy.identity.model.dto.GoogleOAuthExchangeRequest;
-import com.tickeasy.identity.model.dto.GoogleOAuthExchangeResponse;
+import com.tickeasy.identity.model.dto.request.GoogleOAuthExchangeRequest;
+import com.tickeasy.identity.model.dto.response.GoogleAuthorizationResponse;
+import com.tickeasy.identity.model.dto.response.GoogleOAuthExchangeResponse;
 import com.tickeasy.identity.service.GoogleOAuthService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

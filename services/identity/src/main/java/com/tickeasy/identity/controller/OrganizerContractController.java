@@ -1,7 +1,7 @@
 package com.tickeasy.identity.controller;
 
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.identity.model.dto.OrganizerContractResponse;
+import com.tickeasy.identity.model.dto.response.OrganizerContractResponse;
 import com.tickeasy.identity.service.OrganizerContractService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

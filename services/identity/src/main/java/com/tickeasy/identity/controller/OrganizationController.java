@@ -4,16 +4,19 @@ import com.tickeasy.common.context.UserContext;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
 import com.tickeasy.common.exception.UnauthorizedException;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.AcceptRepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.CreateOrganizationChangeRequest;
-import com.tickeasy.identity.model.dto.CreateRepresentativeTransferRequest;
-import com.tickeasy.identity.model.dto.CurrentOrganizationResponse;
-import com.tickeasy.identity.model.dto.OrganizationChangeRequestResponse;
-import com.tickeasy.identity.model.dto.OrganizationDocumentDownloadResponse;
-import com.tickeasy.identity.model.dto.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.RepresentativeTransferResponse;
-import com.tickeasy.identity.model.dto.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.request.AcceptRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationChangeRequest;
+import com.tickeasy.identity.model.dto.request.CreateOrganizationClosureRequest;
+import com.tickeasy.identity.model.dto.request.CreateRepresentativeTransferRequest;
+import com.tickeasy.identity.model.dto.request.UpdateOrganizationProfileRequest;
+import com.tickeasy.identity.model.dto.response.AcceptRepresentativeTransferResponse;
+import com.tickeasy.identity.model.dto.response.CurrentOrganizationResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationChangeRequestResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureEligibilityResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
+import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
+import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.service.OrganizationService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -105,6 +108,24 @@ public class OrganizationController {
         ApiResponse.success(
             organizationService.acceptRepresentativeTransfer(
                 currentAccountId(), transferId, request)));
+  }
+
+  /** Checks eligibility criteria for closing the current organization. */
+  @GetMapping("/closure-eligibility")
+  public ResponseEntity<ApiResponse<OrganizationClosureEligibilityResponse>>
+      checkClosureEligibility() {
+    return ResponseEntity.ok(
+        ApiResponse.success(organizationService.checkClosureEligibility(currentAccountId())));
+  }
+
+  /** Submits an organization closure request by the representative. */
+  @PostMapping("/closure-requests")
+  public ResponseEntity<ApiResponse<OrganizationClosureResponse>> createClosureRequest(
+      @Valid @RequestBody(required = false) CreateOrganizationClosureRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(
+            ApiResponse.success(
+                organizationService.createClosureRequest(currentAccountId(), request)));
   }
 
   private UUID currentAccountId() {

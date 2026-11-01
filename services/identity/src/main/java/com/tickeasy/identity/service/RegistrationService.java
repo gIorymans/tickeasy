@@ -1,11 +1,11 @@
 package com.tickeasy.identity.service;
 
-import com.tickeasy.identity.model.dto.AuthSessionResponse;
-import com.tickeasy.identity.model.dto.ConfirmEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.RegistrationRequest;
-import com.tickeasy.identity.model.dto.RegistrationResponse;
-import com.tickeasy.identity.model.dto.SendEmailVerificationRequest;
-import com.tickeasy.identity.model.dto.SendEmailVerificationResponse;
+import com.tickeasy.identity.model.dto.request.ConfirmEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.request.RegistrationRequest;
+import com.tickeasy.identity.model.dto.request.SendEmailVerificationRequest;
+import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
+import com.tickeasy.identity.model.dto.response.RegistrationResponse;
+import com.tickeasy.identity.model.dto.response.SendEmailVerificationResponse;
 
 /** Service orchestrating account registration and email OTP verification. */
 public interface RegistrationService {
