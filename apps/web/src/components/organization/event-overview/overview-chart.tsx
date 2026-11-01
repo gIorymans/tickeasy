@@ -71,8 +71,7 @@ export function OverviewChart({ report }: { report: OrgEventOverviewDto }) {
       </Button>}
     </div>
     {!hasSales ? <p className="px-lg pb-xl text-body-sm text-ink-muted md:px-xl">
-      {c.empty}{" "}
-      {f.formatTableDateTime(report.sales_open_at)}.
+      {c.empty}{report.sales_open_at && ` ${f.formatTableDateTime(report.sales_open_at)}`}.
     </p> : isTable ? <div className="overflow-x-auto"><DataTable caption={c.detail} columns={columns} rows={days} getRowKey={(day) => day.date} totalLabel={c.total} stickyTopClassName={ORG_BELOW_EVENT_TABS_TOP_CLASS} phoneLayout={{ type: "scroll" }} /></div> : <>
       <div className="flex flex-wrap items-end justify-between gap-lg px-lg md:px-xl">
         <ul aria-label={c.ticketClasses} className="flex flex-wrap gap-x-lg gap-y-sm text-body-sm">

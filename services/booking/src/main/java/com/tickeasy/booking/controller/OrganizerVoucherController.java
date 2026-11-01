@@ -7,6 +7,7 @@ import com.tickeasy.booking.service.VoucherService;
 import com.tickeasy.common.annotation.RequireRole;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
+import com.tickeasy.common.enums.UserRole;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -33,7 +34,7 @@ public class OrganizerVoucherController {
 
   /** Lists the event's vouchers, newest first. */
   @GetMapping
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ApiResponse<List<VoucherResponse>> list(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId) {
@@ -42,7 +43,7 @@ public class OrganizerVoucherController {
 
   /** Creates a draft voucher for the event. */
   @PostMapping
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ResponseEntity<ApiResponse<VoucherResponse>> create(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId,
@@ -55,12 +56,12 @@ public class OrganizerVoucherController {
                     + response.getEventId()
                     + "/vouchers/"
                     + response.getId()))
-        .body(ApiResponse.created(response, "Voucher created"));
+        .body(ApiResponse.created(response));
   }
 
   /** Gets one voucher of the event. */
   @GetMapping("/{voucherId}")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ApiResponse<VoucherResponse> get(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId,
@@ -70,7 +71,7 @@ public class OrganizerVoucherController {
 
   /** Changes the given fields of a voucher; omitted fields keep their value. */
   @PatchMapping("/{voucherId}")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ApiResponse<VoucherResponse> update(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId,
@@ -82,7 +83,7 @@ public class OrganizerVoucherController {
 
   /** Stops an active voucher from applying to new orders. */
   @PostMapping("/{voucherId}/pause")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ApiResponse<VoucherResponse> pause(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId,
@@ -93,7 +94,7 @@ public class OrganizerVoucherController {
 
   /** Publishes a draft voucher or resumes a paused one. */
   @PostMapping("/{voucherId}/activate")
-  @RequireRole("ROLE_ORGANIZER")
+  @RequireRole({UserRole.ORG_MANAGER, UserRole.EVENT_MANAGER})
   public ApiResponse<VoucherResponse> activate(
       @RequestHeader(value = ORGANIZATION_ID_HEADER, required = false) String organizationId,
       @PathVariable String eventId,

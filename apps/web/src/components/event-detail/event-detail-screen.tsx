@@ -69,7 +69,7 @@ export function EventDetailScreen({
             <RefundPolicySection />
             <EventFaqs faqs={event.faqs} />
             <VenueSection venue={event.venue} />
-            <OrganizerSection organizer={event.organizer} />
+            {event.organizer && <OrganizerSection organizer={event.organizer} />}
           </div>
 
           <aside className="hidden lg:col-span-4 lg:block">

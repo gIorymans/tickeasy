@@ -33,7 +33,7 @@ Gateway lấy `X-User-Id` và `X-Organization-Id` từ JWT và xóa các header 
 | 400 | `ERR_MALFORMED_REQUEST` | Mọi API có body | Body trống hoặc không phải JSON hợp lệ | Kiểm tra `Content-Type` và nội dung body |
 | 401 | `ERR_UNAUTHORIZED` | API của người mua và admin | Thiếu hoặc sai JWT | Đăng nhập lại |
 | 401 | `ERR_WAITING_ROOM_WEBHOOK_UNAUTHORIZED` | `trigger` | Thiếu secret hoặc secret khác `WAITING_ROOM_WEBHOOK_SECRET` | So khớp secret trên kênh webhook của SigNoz với biến môi trường của Gateway |
-| 403 | `ERR_WAITING_ROOM_ADMIN_REQUIRED` | `toggle` | Token không có vai trò `ROLE_ADMIN` | Dùng tài khoản quản lý nền tảng |
+| 403 | `ERR_WAITING_ROOM_ADMIN_REQUIRED` | `toggle` | Token không có vai trò `PLATFORM_ADMIN` | Dùng tài khoản quản lý nền tảng |
 | 404 | `ERR_WAITING_ROOM_ENTRY_NOT_FOUND` | `GET waiting-room-entries/{entryId}`, `.../events` | Lượt không tồn tại, đã hết hạn lưu (`WAITING_ROOM_ENTRY_TTL`, `WAITING_ROOM_ADMITTED_ENTRY_TTL`) hoặc thuộc tài khoản khác | Client gọi lại `POST waiting-room-entries` để lấy lượt hiện tại |
 | 500 | `ERR_WAITING_ROOM_WEBHOOK_NOT_CONFIGURED` | `trigger` | Gateway chưa đặt `WAITING_ROOM_WEBHOOK_SECRET`; lúc khởi động đã có log `WARN` báo trước | Đặt biến môi trường rồi khởi động lại Gateway |
 | 503 | `ERR_WAITING_ROOM_UNAVAILABLE` | Mọi API phòng chờ | Redis không phản hồi trong `REDIS_TIMEOUT` (mặc định 2 giây) hoặc script Lua lỗi | Xem log `failed with ERR_WAITING_ROOM_UNAVAILABLE` để biết thao tác và nguyên nhân; kiểm tra Redis (`task logs -- redis`) |

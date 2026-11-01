@@ -27,6 +27,9 @@ function seed(eventId: string): Stored {
   return { vouchers: [voucher(1, { used_count: 78 }), voucher(2, { discount_type: "FIXED_AMOUNT", discount_value: 50_000, max_discount_amount: null, scope: "TICKET_CLASSES", ticket_class_ids: ["class-vip", "class-premium"], used_count: 12, is_active: false }), voucher(3, { publication: "DRAFT", is_active: false }), voucher(4, { used_count: 100, max_usage: 100 }), voucher(5, { valid_until: new Date(now - day).toISOString(), used_count: 46 })], group_offers: [] };
 }
 
+/** Vouchers saved in this browser, for events that exist only on the real catalog. */
+export function mockListVouchers(eventId: string): OrgVoucherDto[] { return records()[eventId]?.vouchers ?? []; }
+
 /** Authorized response joins approved ticket classes, including their persisted automatic prices. */
 export function mockGetPromotions(eventId: string): ApiResponse<OrgPromotionsDto> {
   const event = mockGetOrgEvent(eventId).data;

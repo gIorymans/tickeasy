@@ -61,7 +61,7 @@ Lưu cấu hình mặt bằng và các phân khu ghế ngồi có số (`SEATED`
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
 | `_id` | `ObjectId` | Có | Khóa chính |
-| `eventId` | `ObjectId` | Có | Khóa ngoại |
+| `eventId` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện Catalog |
 | `name` | `String` | Có | Tên sơ đồ mặt bằng |
 | `zones` | `Array<Object>` | Có | Danh sách phân khu |
 | `zones[].id` | `String` | Có | Mã phân khu (ví dụ `ZONE_VIP`) |
@@ -91,8 +91,8 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
-| `_id` | `ObjectId` | Có | Khóa chính |
-| `orgId` | `ObjectId` | Có | Ban tổ chức sở hữu sự kiện |
+| `_id` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện, dùng thống nhất với event_staff_assignments của Identity |
+| `orgId` | `UUID` (BSON Binary subtype 4) | Có | UUID của `organizations.id` do Identity cấp; ban tổ chức sở hữu sự kiện |
 | `categoryId` | `ObjectId` | Có | Khóa ngoại |
 | `slug` | `String` | Có | Định danh thân thiện URL |
 | `name` | `Object` | Có | Tên sự kiện đa ngôn ngữ (`vi`, `en`) |
@@ -155,7 +155,7 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `cancellation.cancelledAt` | `Date` | Có | Thời điểm hủy |
 | `cancellation.reason` | `String` | Có | Lý do hủy |
 | `cancellation.announcementText` | `String` | Có | Nội dung thông báo hủy gửi người mua |
-| `createdBy` | `ObjectId` | Có | Người tạo sự kiện |
+| `createdBy` | `UUID` (BSON Binary subtype 4) | Có | UUID tài khoản Identity tạo sự kiện |
 | `createdAt` | `Date` | Có | Thời điểm tạo |
 | `updatedAt` | `Date` | Có | Thời điểm cập nhật |
 
@@ -168,7 +168,7 @@ Lưu cấu hình tĩnh của suất diễn và khung giờ soát vé.
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
 | `_id` | `ObjectId` | Có | Khóa chính |
-| `eventId` | `ObjectId` | Có | Khóa ngoại |
+| `eventId` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện Catalog |
 | `sessionNo` | `Number` | Có | Số thứ tự suất diễn |
 | `startsAt` | `Date` | Có | Thời điểm bắt đầu |
 | `endsAt` | `Date` | Có | Thời điểm kết thúc |
@@ -185,7 +185,7 @@ Lưu yêu cầu sửa đổi thông tin sự kiện cần admin duyệt.
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
 | `_id` | `ObjectId` | Có | Khóa chính |
-| `eventId` | `ObjectId` | Có | Khóa ngoại |
+| `eventId` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện Catalog |
 | `status` | `String` | Có | `PENDING`, `APPROVED`, `REJECTED` |
 | `submittedBy` | `ObjectId` | Có | Người gửi yêu cầu |
 | `reason` | `String` | Có | Lý do thay đổi |

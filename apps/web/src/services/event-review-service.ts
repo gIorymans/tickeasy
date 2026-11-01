@@ -1,4 +1,4 @@
-import { IS_MOCK_API } from "@/config/api";
+import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor } from "@/services/org-event-service";
 import { ApiError } from "@/lib/api/api-error";
 import type { ApiResponse } from "@/lib/api/types";
 import { getEventDraftIssues, type EventDraftValues } from "@/lib/organization/event-draft";
@@ -10,12 +10,12 @@ import { draftFromOrgEvent, pendingEvent, writeReviewRecord } from "@/mocks/org-
 import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
 
 function assertMockAdapter() {
-  if (!IS_MOCK_API) throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review API is not available", 503);
+  if (!IS_ORG_EVENTS_MOCKED) throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review API is not available", 503);
 }
 
 /** Loads authorized draft/rejection metadata without fabricating fields missing from list fixtures. */
 export async function loadEventEditor(eventId: string) {
-  assertMockAdapter();
+  if (!IS_ORG_EVENTS_MOCKED) return { data: await loadOrgEventEditor(eventId), meta: {} };
   return withMockLatency(() => {
     const event = mockGetOrgEvent(eventId).data;
     return { data: { event, values: draftFromOrgEvent(event) }, meta: {} };
@@ -47,7 +47,11 @@ export async function submitEventReview(eventId: string, id: string, values: Eve
 
 /** Remove only an unapproved draft/rejection; published event lifecycle is outside this task. */
 export async function removeEventReviewDraft(eventId: string): Promise<void> {
-  assertMockAdapter();
+  if (!IS_ORG_EVENTS_MOCKED) {
+    // A draft that never reached the server only exists in this browser.
+    if (eventId !== "new") await deleteOrgEvent(eventId);
+    return;
+  }
   await withMockLatency(() => {
     const { event } = requireEditable(eventId);
     if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Deletion unavailable", 503);

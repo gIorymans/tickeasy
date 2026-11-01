@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.JacksonObjectReader;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 @Configuration
@@ -28,7 +29,11 @@ public class BlockingRedisConfig {
     objectMapper.activateDefaultTyping(
         objectMapper.getPolymorphicTypeValidator(), ObjectMapper.DefaultTyping.NON_FINAL);
     GenericJackson2JsonRedisSerializer jsonSerializer =
-        new GenericJackson2JsonRedisSerializer(objectMapper);
+        new GenericJackson2JsonRedisSerializer(
+            objectMapper,
+            JacksonObjectReader.create(),
+            // Redis reads values as Object, so final records also need root type metadata.
+            (mapper, value) -> mapper.writerFor(Object.class).writeValueAsBytes(value));
 
     template.setKeySerializer(new StringRedisSerializer());
     template.setValueSerializer(jsonSerializer);

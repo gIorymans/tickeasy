@@ -5,7 +5,8 @@ import com.tickeasy.common.exception.ErrorCode;
 
 /** Business error raised while validating or changing a seat-map template. */
 public class SeatMapException extends BusinessException {
-  public SeatMapException(String message) {
-    super(ErrorCode.BUSINESS_ERROR, message);
+  /** Creates a Catalog failure using its stable public code and default message. */
+  public SeatMapException(ErrorCode errorCode) {
+    super(errorCode);
   }
 }

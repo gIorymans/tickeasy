@@ -1,4 +1,4 @@
-import type { CityDto, EventStatus, LocalizedTextDto } from "./catalog";
+import type { CityDto, EventStatus, LocalizedTextDto, PublicLocalizedTextDto } from "./catalog";
 
 // Gateway payload of `GET /api/v1/events/{slug}` (FR21). Fields mirror catalog-service
 // `events` and `event_sessions`; fields marked "Assumed" are not described in docs/07-databases
@@ -120,12 +120,56 @@ export interface EventDetailDto {
   cancellation: { cancelled_at: string; announcement_text: string } | null;
 }
 
+/** Payload of `GET /api/v1/events/{slug}` (catalog `PublicEventDetailResponse`). */
+export interface PublicEventDetailDto {
+  id: string;
+  slug: string;
+  name: PublicLocalizedTextDto;
+  category: { id: string; slug: string; name: PublicLocalizedTextDto } | null;
+  venue: {
+    name: PublicLocalizedTextDto;
+    city: { code: string; name: PublicLocalizedTextDto };
+    address: PublicLocalizedTextDto;
+    location: { type: "Point"; coordinates: [longitude: number, latitude: number] };
+  };
+  description: PublicLocalizedTextDto | null;
+  bannerUrl: string | null;
+  saleStartAt: string | null;
+  saleEndAt: string | null;
+  status: EventStatus;
+  salePaused: boolean;
+  minPrice: number | null;
+  maxPrice: number | null;
+  rules: PublicLocalizedTextDto | null;
+  refundPolicy: {
+    type: "NON_REFUNDABLE" | "TIERED";
+    tiers: { minHoursBeforeSession: number; refundRateBp: number }[];
+  } | null;
+  faqs: { question: PublicLocalizedTextDto; answer: PublicLocalizedTextDto }[];
+  ticketTypes: {
+    id: string;
+    name: PublicLocalizedTextDto;
+    price: number;
+    seatType: SeatType;
+    zones: { id: string; name: string | null }[];
+    maxPerOrder: number;
+    saleStartAt: string;
+    saleEndAt: string;
+    priceTiers: { id: string; type: "TIME" | "QUANTITY"; price: number; startsAt: string | null; endsAt: string | null; quantity: number | null }[];
+    groupDiscount: { minQuantity: number; discountType: DiscountType; discountRateBp: number | null; discountAmount: number | null } | null;
+  }[];
+  sessions: { id: string; sessionNo: number; startsAt: string; endsAt: string; status: EventSessionStatus }[];
+  salesPolicy: { maxTicketsPerAccount: number | null; waitingRoomEnabled: boolean; recipientIdentityRequired: boolean };
+  cancellation: { cancelledAt: string; announcementText: string } | null;
+}
+
 export interface EventSession {
   id: string;
   startsAt: string;
   endsAt: string;
   status: EventSessionStatus;
-  availability: SessionAvailability;
+  /** "UNKNOWN" while the catalog answers alone: inventory belongs to booking. */
+  availability: SessionAvailability | "UNKNOWN";
 }
 
 export interface TicketClass {
@@ -174,8 +218,10 @@ export interface EventDetail {
   faqs: { question: string; answer: string }[];
   ticketClasses: TicketClass[];
   sessions: EventSession[];
-  organizer: { name: string; logoUrl: string | null; description: string | null };
-  maxTicketsPerAccount: number;
+  /** Null while the public event API does not expose the organizer. */
+  organizer: { name: string; logoUrl: string | null; description: string | null } | null;
+  /** Null when the platform default applies; its value is not public. */
+  maxTicketsPerAccount: number | null;
   isWaitingRoomEnabled: boolean;
   cancellationNotice: string | null;
 }

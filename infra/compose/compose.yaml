@@ -30,7 +30,8 @@ services:
   mongodb:
     <<: *restart
     image: mongo:8.0
-    command: ["--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB}"]
+    entrypoint: ["bash", "/opt/tickeasy-mongo/entrypoint.sh"]
+    command: ["mongod", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB}", "--replSet", "rs0", "--keyFile", "/data/configdb/replica.key"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
@@ -41,11 +42,14 @@ services:
       - "${BIND_ADDR}:27017:27017"
     volumes:
       - mongodb-data:/data/db
+      - mongodb-config:/data/configdb
+      - ./mongodb:/opt/tickeasy-mongo:ro
     mem_limit: ${MONGO_MEM_LIMIT}
     healthcheck:
       test:
         - CMD-SHELL
-        - mongosh --quiet -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin --eval "db.adminCommand('ping').ok" | grep -q 1
+        - >-
+          mongosh --quiet -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin --eval "const h = db.adminCommand({hello:1}); Number(h.setName === 'rs0' || h.isreplicaset === true)" | grep -q 1
       interval: 10s
       timeout: 10s
       retries: 10
@@ -163,6 +167,7 @@ services:
 volumes:
   postgres-data:
   mongodb-data:
+  mongodb-config:
   redis-data:
   kafka-data:
   elasticsearch-data:

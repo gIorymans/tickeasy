@@ -14,7 +14,7 @@ function TicketClassRow({ offer }: { offer: TicketClassOffer }) {
 
 interface TicketClassListProps {
   offers: TicketClassOffer[];
-  maxTicketsPerAccount: number;
+  maxTicketsPerAccount: number | null;
 }
 
 /** Ticket classes with zones and the price that applies now, plus the account limit. */
@@ -33,7 +33,7 @@ export function TicketClassList({ offers, maxTicketsPerAccount }: TicketClassLis
         </ul>
       )}
       {/* Decides how many tickets to buy, so it stays visible rather than in an accordion. */}
-      <p className="text-body-sm text-ink-muted">{t("accountLimit", { count: maxTicketsPerAccount })}</p>
+      {maxTicketsPerAccount !== null && <p className="text-body-sm text-ink-muted">{t("accountLimit", { count: maxTicketsPerAccount })}</p>}
     </DetailSection>
   );
 }

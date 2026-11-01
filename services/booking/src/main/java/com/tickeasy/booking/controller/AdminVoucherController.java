@@ -8,8 +8,9 @@ import com.tickeasy.booking.service.AdminVoucherService;
 import com.tickeasy.common.annotation.RequireRole;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
-import com.tickeasy.common.dto.PageRequest;
 import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.common.dto.SortablePageRequest;
+import com.tickeasy.common.enums.UserRole;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -35,35 +36,35 @@ public class AdminVoucherController {
 
   /** Lists platform vouchers, filtered by derived status, code keyword and target type. */
   @GetMapping
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PageResponse<PlatformVoucherResponse>> list(
       @RequestParam(required = false) String status,
       @RequestParam(required = false) String keyword,
       @RequestParam(required = false) String targetType,
-      @Valid PageRequest pageRequest) {
+      @Valid SortablePageRequest pageRequest) {
     return ApiResponse.success(adminVoucherService.list(status, keyword, targetType, pageRequest));
   }
 
   /** Creates a draft platform voucher. */
   @PostMapping
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<PlatformVoucherResponse>> create(
       @Valid @RequestBody CreatePlatformVoucherRequest request) {
     PlatformVoucherResponse response = adminVoucherService.create(currentAccountId(), request);
     return ResponseEntity.created(URI.create(BASE_PATH + "/" + response.getId()))
-        .body(ApiResponse.created(response, "Voucher created"));
+        .body(ApiResponse.created(response));
   }
 
   /** Gets one platform voucher with the budget spent so far. */
   @GetMapping("/{voucherId}")
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PlatformVoucherResponse> get(@PathVariable String voucherId) {
     return ApiResponse.success(adminVoucherService.get(voucherId));
   }
 
   /** Changes the given fields of a platform voucher; omitted fields keep their value. */
   @PatchMapping("/{voucherId}")
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PlatformVoucherResponse> update(
       @PathVariable String voucherId, @Valid @RequestBody UpdatePlatformVoucherRequest request) {
     return ApiResponse.success(adminVoucherService.update(currentAccountId(), voucherId, request));
@@ -71,23 +72,23 @@ public class AdminVoucherController {
 
   /** Stops an active platform voucher from applying to new orders. */
   @PostMapping("/{voucherId}/pause")
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PlatformVoucherResponse> pause(@PathVariable String voucherId) {
     return ApiResponse.success(adminVoucherService.pause(currentAccountId(), voucherId));
   }
 
   /** Publishes a draft or resumes a paused platform voucher. */
   @PostMapping("/{voucherId}/activate")
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PlatformVoucherResponse> activate(@PathVariable String voucherId) {
     return ApiResponse.success(adminVoucherService.activate(currentAccountId(), voucherId));
   }
 
   /** Lists the orders that used a platform voucher, latest first by default. */
   @GetMapping("/{voucherId}/usages")
-  @RequireRole("ROLE_ADMIN")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
   public ApiResponse<PageResponse<VoucherUsageResponse>> listUsages(
-      @PathVariable String voucherId, @Valid PageRequest pageRequest) {
+      @PathVariable String voucherId, @Valid SortablePageRequest pageRequest) {
     return ApiResponse.success(adminVoucherService.listUsages(voucherId, pageRequest));
   }
 
