@@ -258,6 +258,7 @@ public class TicketTypeServiceImpl implements TicketTypeService {
       if (tier.getQuantity() != null) {
         throw new EventException(ErrorCode.CATALOG_PRICE_TIER_CONFIGURATION_INVALID);
       }
+      validateTimeOverlap(tier, ticket);
     } else {
       if (tier.getQuantity() == null) {
         throw new EventException(ErrorCode.CATALOG_PRICE_TIER_CONFIGURATION_INVALID);
@@ -267,6 +268,20 @@ public class TicketTypeServiceImpl implements TicketTypeService {
       }
       if (tier.getStartsAt() != null || tier.getEndsAt() != null) {
         throw new EventException(ErrorCode.CATALOG_PRICE_TIER_CONFIGURATION_INVALID);
+      }
+    }
+  }
+
+  /** Half-open windows may touch; an update must not conflict with its own persisted ID. */
+  private void validateTimeOverlap(Event.PriceTier candidate, Event.TicketClass ticket) {
+    for (Event.PriceTier other : tiers(ticket)) {
+      if (other.getType() != PriceTierType.TIME
+          || (candidate.getId() != null && candidate.getId().equals(other.getId()))) {
+        continue;
+      }
+      if (candidate.getStartsAt().isBefore(other.getEndsAt())
+          && other.getStartsAt().isBefore(candidate.getEndsAt())) {
+        throw new EventException(ErrorCode.CATALOG_PRICE_TIER_TIME_OVERLAP);
       }
     }
   }

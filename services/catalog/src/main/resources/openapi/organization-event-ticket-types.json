@@ -1226,7 +1226,7 @@
             ]
           }
         ],
-        "description": "TIME requires startsAt and endsAt within the ticket sale window and forbids quantity. QUANTITY requires quantity no greater than totalQuantity and forbids timestamps."
+        "description": "TIME requires startsAt and endsAt within the ticket sale window and forbids quantity. TIME windows are half-open [startsAt, endsAt), so adjacent windows are allowed. Overlapping TIME tiers in the same ticket type are rejected with HTTP 409 CATALOG_PRICE_TIER_TIME_OVERLAP on create or patch; patch excludes its own tier ID. QUANTITY requires quantity no greater than totalQuantity and forbids timestamps."
       },
       "PriceTier": {
         "type": "object",
@@ -1538,7 +1538,7 @@
         }
       },
       "Conflict": {
-        "description": "CATALOG_EVENT_REVIEW_REQUIRED, CATALOG_EVENT_STATE_CONFLICT or CATALOG_EVENT_CONCURRENT_UPDATE",
+        "description": "CATALOG_EVENT_REVIEW_REQUIRED, CATALOG_EVENT_STATE_CONFLICT, CATALOG_EVENT_CONCURRENT_UPDATE or CATALOG_PRICE_TIER_TIME_OVERLAP (TIME tiers in the same ticket type)",
         "content": {
           "application/json": {
             "schema": {

@@ -1,5 +1,6 @@
 ﻿# Chuyển language mode sang HTTP để dùng Send Request.
 # Cần eventId nháp; request chuẩn bị tạo hạng vé giá 250000 trước khi thêm price tier.
+# Khoảng TIME là [startsAt, endsAt): được tiếp giáp, không được giao nhau trong cùng hạng vé.
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
 @organizerPassword = P@ssw0rd
@@ -35,6 +36,13 @@ Authorization: Bearer {{organizerToken}}
 Content-Type: application/json
 
 {"type":"TIME","price":210000,"startsAt":"2027-02-01T00:00:00Z","endsAt":"2027-03-01T00:00:00Z"}
+
+### 409 CATALOG_PRICE_TIER_TIME_OVERLAP: giao với khoảng TIME vừa tạo của cùng hạng vé
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{"type":"TIME","price":200000,"startsAt":"2027-02-15T00:00:00Z","endsAt":"2027-03-15T00:00:00Z"}
 
 ### 400 CATALOG_PRICE_TIER_PRICE_NOT_DISCOUNTED: giá ưu đãi không thấp hơn giá niêm yết
 POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/ticket-types/{{ticketTypeId}}/price-tiers
