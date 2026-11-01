@@ -20,6 +20,9 @@ public interface OrganizationMembershipRepository
 
   boolean existsByAccountIdAndStatus(UUID accountId, MembershipStatus status);
 
+  Optional<OrganizationMembership> findFirstByAccountIdAndStatus(
+      UUID accountId, MembershipStatus status);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   List<OrganizationMembership> findByAccountIdAndStatus(UUID accountId, MembershipStatus status);
 
