@@ -535,6 +535,7 @@
       "representativeName": "Họ tên người đại diện",
       "representativeIdNumber": "Số CCCD người đại diện",
       "address": "Địa chỉ",
+      "cityCode": "Mã tỉnh hoặc thành phố",
       "contactEmail": "Email liên hệ",
       "phone": "Số điện thoại",
       "bankCode": "Ngân hàng",

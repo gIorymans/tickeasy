@@ -40,8 +40,8 @@ export const API_PATHS = {
   /**
    * Sign-up, email OTP, password reset and Google sign-in (business rule 2.1). Not yet specified in
    * docs/03-architecture; served by mocks until the gateway contract exists.
-   * `GET ${googleAuthorization}` is a browser navigation: the gateway redirects to Google, then
-   * back to `return_url` with the session cookie set, or to the sign-in page with `?error=google`.
+   * The same-origin OAuth start route requests `GET ${googleAuthorization}`, then the server-side
+   * callback exchanges a one-time code and stores the resulting session in HttpOnly cookies.
    */
   registrations: "/api/v1/registrations",
   emailVerifications: "/api/v1/email-verifications",

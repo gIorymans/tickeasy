@@ -51,4 +51,10 @@ public class Account extends BaseEntity {
 
   @Column(name = "terms_accepted_at")
   private Instant termsAcceptedAt;
+
+  @Column(name = "terms_version")
+  private String termsVersion;
+
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
 }

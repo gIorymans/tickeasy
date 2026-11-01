@@ -5,7 +5,6 @@ import { useFormContext, useWatch } from "react-hook-form";
 import type { ApplicationFormValues } from "@/lib/organizer/application-form";
 import { ApplicationTextField } from "../application-text-field";
 import { DocumentField } from "../document-field";
-import { PhoneVerificationField } from "../phone-verification-field";
 import { StepSection } from "./step-section";
 
 /**
@@ -44,8 +43,9 @@ export function RepresentativeStep() {
 
       <StepSection title={t("representative.contactTitle")} description={t("representative.contactDescription")}>
         <ApplicationTextField field="address" autoComplete="street-address" />
+        <ApplicationTextField field="cityCode" autoComplete="address-level1" />
         <ApplicationTextField field="contactEmail" type="email" autoComplete="email" />
-        <PhoneVerificationField />
+        <ApplicationTextField field="phone" type="tel" autoComplete="tel" />
       </StepSection>
     </>
   );

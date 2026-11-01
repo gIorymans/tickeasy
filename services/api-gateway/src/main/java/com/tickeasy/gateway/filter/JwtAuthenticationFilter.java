@@ -5,14 +5,17 @@ import com.tickeasy.gateway.config.GatewayAuthProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Collection;
 import java.util.List;
 import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -21,6 +24,7 @@ import org.springframework.http.server.PathContainer;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
@@ -43,13 +47,25 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
   private final SecretKey signingKey;
   private final List<PublicEndpointMatcher> publicEndpoints;
   private final String sessionCookieName;
+  private final ReactiveStringRedisTemplate redisTemplate;
+  private final MeterRegistry meterRegistry;
+  private final boolean blacklistFailOpen;
 
   public JwtAuthenticationFilter(
-      @Value("${jwt.secret}") String jwtSecret, GatewayAuthProperties authProperties) {
+      @Value("${jwt.secret}") String jwtSecret,
+      GatewayAuthProperties authProperties,
+      @Autowired(required = false) ReactiveStringRedisTemplate redisTemplate,
+      @Autowired(required = false) MeterRegistry meterRegistry,
+      @Value(
+              "${gateway.auth.blacklist-fail-open:${tickeasy.gateway.auth.blacklist-fail-open:true}}")
+          boolean blacklistFailOpen) {
     this.signingKey = Keys.hmacShaKeyFor(jwtSecret.getBytes());
     this.publicEndpoints =
         authProperties.getPublicEndpoints().stream().map(PublicEndpointMatcher::of).toList();
     this.sessionCookieName = authProperties.getSessionCookieName();
+    this.redisTemplate = redisTemplate;
+    this.meterRegistry = meterRegistry;
+    this.blacklistFailOpen = blacklistFailOpen;
   }
 
   @Override
@@ -101,23 +117,58 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     if (!StringUtils.hasText(userId)) {
       return unauthenticated(exchange, "Invalid or expired token");
     }
-    requestBuilder.header(USER_ID_HEADER, userId);
-    String roles = extractRoles(claims);
-    if (StringUtils.hasText(roles)) {
-      requestBuilder.header(USER_ROLES_HEADER, roles);
-    }
-    String role = claims.get("role", String.class);
-    if (StringUtils.hasText(role)) {
-      requestBuilder.header(USER_ROLE_HEADER, role);
-    }
-    String organizationId = claims.get("orgId", String.class);
-    if (StringUtils.hasText(organizationId)) {
-      requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
+    String jti = claims.getId();
+    Mono<Boolean> blacklistCheck;
+    if (StringUtils.hasText(jti) && redisTemplate != null) {
+      String blacklistKey = "identity:auth:bl:" + jti;
+      blacklistCheck =
+          redisTemplate
+              .hasKey(blacklistKey)
+              .onErrorResume(
+                  e -> {
+                    log.error(
+                        "Redis error while checking token blacklist for key {}", blacklistKey, e);
+                    if (meterRegistry != null) {
+                      meterRegistry.counter("gateway.auth.blacklist.redis.errors").increment();
+                    }
+                    if (blacklistFailOpen) {
+                      return Mono.just(false);
+                    } else {
+                      return Mono.error(
+                          new ResponseStatusException(
+                              HttpStatus.SERVICE_UNAVAILABLE,
+                              "Authentication service temporarily unavailable"));
+                    }
+                  });
+    } else {
+      blacklistCheck = Mono.just(false);
     }
 
-    ServerWebExchange mutatedExchange = exchange.mutate().request(requestBuilder.build()).build();
-    mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
-    return Mono.just(mutatedExchange);
+    return blacklistCheck.flatMap(
+        isBlacklisted -> {
+          if (Boolean.TRUE.equals(isBlacklisted)) {
+            return unauthenticated(exchange, "Token has been revoked");
+          }
+
+          requestBuilder.header(USER_ID_HEADER, userId);
+          String roles = extractRoles(claims);
+          if (StringUtils.hasText(roles)) {
+            requestBuilder.header(USER_ROLES_HEADER, roles);
+          }
+          String role = claims.get("role", String.class);
+          if (StringUtils.hasText(role)) {
+            requestBuilder.header(USER_ROLE_HEADER, role);
+          }
+          String organizationId = claims.get("orgId", String.class);
+          if (StringUtils.hasText(organizationId)) {
+            requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
+          }
+
+          ServerWebExchange mutatedExchange =
+              exchange.mutate().request(requestBuilder.build()).build();
+          mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
+          return Mono.just(mutatedExchange);
+        });
   }
 
   private boolean isPublic(ServerHttpRequest request) {

@@ -12,6 +12,18 @@ export interface AccountDto {
   status: AccountStatus;
 }
 
+/** Identity REST payload of `GET /api/v1/accounts/me` (D19: camelCase). */
+export interface IdentityAccountDto {
+  id: string;
+  email: string;
+  displayName: string | null;
+  fullName: string | null;
+  phone: string | null;
+  avatarUrl: string | null;
+  status: AccountStatus | "LOCKED" | "DELETED";
+  roles: string[];
+}
+
 /** Signed-in buyer as used by the UI. */
 export interface Account {
   id: string;
@@ -28,6 +40,15 @@ export interface SignInResultDto {
   account: AccountDto;
   /** Platform role code (identity `roles.code`, scope `PLATFORM`), null for other accounts. */
   platform_role_code: "PLATFORM_ADMIN" | null;
+}
+
+/** Identity REST payload after a password sign-in; tokens are removed by the BFF. */
+export interface IdentitySignInResultDto {
+  tokenType: "Bearer";
+  expiresIn: number;
+  account: Pick<IdentityAccountDto, "id" | "email" | "displayName" | "roles"> & {
+    organizationId: string | null;
+  };
 }
 
 /** Signed-in account and whether it may open the platform admin area. */
