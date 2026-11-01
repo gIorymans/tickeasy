@@ -24,8 +24,8 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: true
-  # kafka:
-  #   bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -33,6 +33,20 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  outbox:
+    enabled: true
+  auth:
+    login-max-failures: 5
+    login-lock-duration: 15m
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+      redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/oauth/google/callback}
+      web-callback-uri: ${GOOGLE_OAUTH_WEB_CALLBACK_URI:http://localhost:3000/api/identity/oauth/google/callback}
+      handoff-ttl: ${GOOGLE_OAUTH_HANDOFF_TTL:60s}
+      mock-enabled: ${GOOGLE_OAUTH_MOCK:false}
+  encryption:
+    aes-key: ${IDENTITY_AES_KEY}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
@@ -60,3 +74,36 @@ logging:
   level:
     root: INFO
     com.tickeasy: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev,test
+
+tickeasy:
+  encryption:
+    aes-key: ${IDENTITY_AES_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+  auth:
+    otp:
+      fixed-code: ${IDENTITY_OTP_FIXED_CODE:}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+jwt:
+  secret: ${JWT_SECRET}
+
+tickeasy:
+  auth:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID}
+      client-secret: ${GOOGLE_CLIENT_SECRET}
+      web-callback-uri: ${GOOGLE_OAUTH_WEB_CALLBACK_URI}
+    otp:
+      fixed-code: ""
+  encryption:
+    aes-key: ${IDENTITY_AES_KEY}

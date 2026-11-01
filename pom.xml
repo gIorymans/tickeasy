@@ -292,6 +292,7 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <configuration>
+                        <jvmArguments>-Duser.timezone=UTC</jvmArguments>
                         <excludes>
                             <exclude>
                                 <groupId>org.projectlombok</groupId>
@@ -318,6 +319,15 @@
                         <consoleOutput>true</consoleOutput>
                         <failsOnError>true</failsOnError>
                         <includeTestSourceRoots>true</includeTestSourceRoots>
+                    </configuration>
+                </plugin>
+                <!-- Surefire (Unit tests) -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                        <argLine>-Duser.timezone=UTC</argLine>
                     </configuration>
                 </plugin>
             </plugins>

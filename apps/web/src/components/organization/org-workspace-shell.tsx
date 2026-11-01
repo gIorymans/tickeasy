@@ -37,7 +37,11 @@ export function OrgWorkspaceShell({ children }: { children: ReactNode }) {
   const membershipQuery = useOrgMembership();
   const { data: membership, error } = membershipQuery;
   const { accessChange, dismissAccessChange } = useOrgAccessChange(membershipQuery, pathname);
-  const needsSignIn = isApiError(error) && error.code === API_ERROR_CODES.unauthenticated;
+  const needsSignIn =
+    isApiError(error) &&
+    (error.code === API_ERROR_CODES.unauthenticated ||
+      error.code === API_ERROR_CODES.unauthorized ||
+      error.code === API_ERROR_CODES.sessionExpired);
   const wasRemoved = accessChange === "removed";
   const isNotMember = membershipQuery.isSuccess && membership === null && !wasRemoved;
 

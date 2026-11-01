@@ -1,6 +1,7 @@
 package com.tickeasy.common.redis.service;
 
 import java.time.Duration;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -48,5 +49,50 @@ public class RedisService {
   /** Check if a key exists in Redis. */
   public boolean exists(String key) {
     return Boolean.TRUE.equals(redisTemplate.hasKey(key));
+  }
+
+  /** Increment a numeric value in Redis by 1. */
+  public Long increment(String key) {
+    return redisTemplate.opsForValue().increment(key);
+  }
+
+  /** Increment a numeric value in Redis by delta. */
+  public Long increment(String key, long delta) {
+    return redisTemplate.opsForValue().increment(key, delta);
+  }
+
+  /** Set an expiration on a key. */
+  public Boolean expire(String key, long timeout, TimeUnit unit) {
+    return redisTemplate.expire(key, timeout, unit);
+  }
+
+  /** Get a value and delete the key atomically. */
+  public Object getAndDelete(String key) {
+    return redisTemplate.opsForValue().getAndDelete(key);
+  }
+
+  /** Add one or more members to a set. */
+  public Long sAdd(String key, Object... values) {
+    return redisTemplate.opsForSet().add(key, values);
+  }
+
+  /** Remove one or more members from a set. */
+  public Long sRem(String key, Object... values) {
+    return redisTemplate.opsForSet().remove(key, values);
+  }
+
+  /** Get all members of a set. */
+  public Set<Object> sMembers(String key) {
+    return redisTemplate.opsForSet().members(key);
+  }
+
+  /** Get the time to live for a key in seconds. */
+  public Long getExpire(String key) {
+    return redisTemplate.getExpire(key);
+  }
+
+  /** Get the time to live for a key in the given time unit. */
+  public Long getExpire(String key, TimeUnit unit) {
+    return redisTemplate.getExpire(key, unit);
   }
 }

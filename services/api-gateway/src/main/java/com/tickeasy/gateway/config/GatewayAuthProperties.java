@@ -16,12 +16,23 @@ public class GatewayAuthProperties {
    */
   private String sessionCookieName = "tickeasy_session";
 
+  /** Whether to fail open (allow requests) if Redis is unreachable during token blacklist check. */
+  private boolean blacklistFailOpen = true;
+
   public String getSessionCookieName() {
     return sessionCookieName;
   }
 
   public void setSessionCookieName(String sessionCookieName) {
     this.sessionCookieName = sessionCookieName;
+  }
+
+  public boolean isBlacklistFailOpen() {
+    return blacklistFailOpen;
+  }
+
+  public void setBlacklistFailOpen(boolean blacklistFailOpen) {
+    this.blacklistFailOpen = blacklistFailOpen;
   }
 
   public List<PublicEndpoint> getPublicEndpoints() {

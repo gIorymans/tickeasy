@@ -30,7 +30,7 @@
 **2. Triển khai API**
 
 <details>
-<summary>Danh sách API (43)</summary>
+<summary>Danh sách API (46)</summary>
 
 - [ ] POST api/v1/registrations
 - [ ] POST api/v1/email-verifications
@@ -69,10 +69,13 @@
 - [ ] PATCH api/v1/organizations/current
 - [ ] GET api/v1/organizations/current/legal-profile
 - [ ] GET api/v1/organizations/current/documents/{documentId}
+- [ ] POST api/v1/organizations/current/documents
+- [ ] GET api/v1/organizations/current/members
 - [ ] GET api/v1/organizations/current/change-requests
 - [ ] POST api/v1/organizations/current/change-requests
 - [ ] POST api/v1/organizations/current/representative-transfers
 - [ ] POST api/v1/organizations/current/representative-transfers/{transferId}/acceptance
+- [ ] GET api/v1/organizations/current/representative-transfers/pending
 - [ ] GET api/v1/organizations/current/closure-eligibility
 - [ ] POST api/v1/organizations/current/closure-requests
 
@@ -309,9 +312,8 @@
 **2. Triển khai API**
 
 <details>
-<summary>Danh sách API (30)</summary>
+<summary>Danh sách API (29)</summary>
 
-- [ ] GET api/v1/organizations/current/members
 - [ ] PATCH api/v1/organizations/current/members/{memberId}
 - [ ] DELETE api/v1/organizations/current/members/{memberId}
 - [ ] GET api/v1/organizations/current/invitations

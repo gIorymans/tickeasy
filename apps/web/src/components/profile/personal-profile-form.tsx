@@ -241,7 +241,7 @@ export function PersonalProfileForm({
                 />
                 <Button
                     type="submit"
-                    variant={controller.challenge ? "secondary" : "primary"}
+                    variant="primary"
                     disabled={save.isPending}
                     className="w-full sm:w-auto"
                 >

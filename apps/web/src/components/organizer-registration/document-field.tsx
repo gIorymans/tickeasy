@@ -12,6 +12,13 @@ import { useApplicationField } from "./application-form-context";
 type DocumentFieldKey = "idCardFront" | "idCardBack" | "householdLicense" | "businessLicense" | "logo";
 
 const MEGABYTE = 1024 * 1024;
+const DOCUMENT_TYPES: Record<DocumentFieldKey, "ID_CARD_FRONT" | "ID_CARD_BACK" | "BUSINESS_LICENSE" | "LOGO"> = {
+  idCardFront: "ID_CARD_FRONT",
+  idCardBack: "ID_CARD_BACK",
+  householdLicense: "BUSINESS_LICENSE",
+  businessLicense: "BUSINESS_LICENSE",
+  logo: "LOGO",
+};
 
 /** Photos of an ID card; scans of a certificate may also be a PDF. */
 export const DOCUMENT_RULES = {
@@ -42,7 +49,7 @@ export function DocumentField({ field, label, rule, recommendation, isOptional =
   const { field: controller } = useController({ control, name: field });
   const { anchorId, error, isLocked, notice, scheduleSave } = useApplicationField(field);
   const [localFile, setLocalFile] = useState<File | null>(null);
-  const upload = useMutation({ mutationFn: uploadApplicationDocument });
+  const upload = useMutation({ mutationFn: (file: File) => uploadApplicationDocument(file, DOCUMENT_TYPES[field]) });
   const { types, formats, maxBytes } = DOCUMENT_RULES[rule];
   const stored = controller.value;
 

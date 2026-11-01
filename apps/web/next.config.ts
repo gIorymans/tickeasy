@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     // Event banners are served from object storage (MinIO on the dev host).
     remotePatterns: [
       { protocol: "http", hostname: "tickeasy-dev", port: "9000", pathname: "/**" },
+      { protocol: "http", hostname: "100.101.224.112", port: "9000", pathname: "/**" },
       // Local MinIO, the host of the public event fixtures.
       ...(process.env.NODE_ENV === "development" ? [{ protocol: "http" as const, hostname: "localhost", port: "9000", pathname: "/**" }] : []),
     ],

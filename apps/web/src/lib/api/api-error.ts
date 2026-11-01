@@ -1,6 +1,8 @@
 /** Error codes the web app reacts to. Codes follow the `<MODULE>_<REASON>` convention. */
 export const API_ERROR_CODES = {
   unauthenticated: "AUTH_UNAUTHENTICATED",
+  /** Gateway rejection when no valid bearer credential reaches a protected endpoint. */
+  unauthorized: "ERR_UNAUTHORIZED",
   /** Sign-in: no account with this email and password. */
   invalidCredentials: "AUTH_INVALID_CREDENTIALS",
   sessionExpired: "AUTH_SESSION_EXPIRED",

@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { resolvePostLoginPath } from "@/lib/auth/return-url";
 import type { SignInResult } from "@/types/account";
+import { QUERY_KEYS } from "./query-keys";
 
 /**
  * What happens once a session starts (password, activation code, Google): drop data cached as a
@@ -19,6 +20,7 @@ export function useCompleteSignIn(returnUrl: string | null) {
   return useCallback(
     (result: SignInResult) => {
       queryClient.clear();
+      queryClient.setQueryData(QUERY_KEYS.session, result.account);
       router.replace(resolvePostLoginPath(returnUrl, result.isPlatformAdmin));
       router.refresh();
     },

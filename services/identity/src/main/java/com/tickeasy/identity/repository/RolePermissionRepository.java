@@ -1,12 +1,16 @@
 package com.tickeasy.identity.repository;
 
 import com.tickeasy.identity.model.entity.RolePermission;
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
+@Repository
 public interface RolePermissionRepository
     extends JpaRepository<RolePermission, RolePermission.RolePermissionId> {
-  List<RolePermission> findByIdRoleId(UUID id);
 
-  List<RolePermission> findByIdPermissionCode(String code);
+  List<RolePermission> findByIdRoleId(UUID roleId);
+
+  List<RolePermission> findByIdPermissionCode(String permissionCode);
 }

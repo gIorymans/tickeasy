@@ -1,0 +1,375 @@
+import "server-only";
+
+import { NextResponse, type NextRequest } from "next/server";
+import { IDENTITY_GATEWAY_URL } from "@/config/identity";
+import {
+  REFRESH_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  getClearRefreshCookieOptions,
+  getClearSessionCookieOptions,
+  getRefreshCookieOptions,
+  getSessionCookieOptions,
+} from "@/lib/auth/session-cookie";
+import { csrfErrorResponse, isCsrfSafe } from "@/lib/identity/csrf.server";
+
+const FORWARDED_REQUEST_HEADERS = [
+  "accept",
+  "accept-language",
+  "content-type",
+  "idempotency-key",
+];
+
+const FORWARDED_RESPONSE_HEADERS = [
+  "content-type",
+  "location",
+];
+
+interface TokenRefreshResult {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+class TokenRefreshError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "TokenRefreshError";
+  }
+}
+
+/** Single-flight mutex map ensuring only one concurrent refresh request runs for a given refresh token. */
+const inFlightRefreshes = new Map<string, Promise<TokenRefreshResult>>();
+
+function getGatewayBaseUrl(): string {
+  const url = process.env.IDENTITY_GATEWAY_URL ?? IDENTITY_GATEWAY_URL;
+  if (!url) {
+    throw new Error("Identity Gateway URL is not configured");
+  }
+  return url.replace(/\/$/, "");
+}
+
+/**
+ * Executes or joins an in-flight refresh token rotation call to the Identity service.
+ * Prevents race conditions and multiple single-use token burns when concurrent requests expire.
+ */
+export async function singleFlightRefresh(refreshToken: string): Promise<TokenRefreshResult> {
+  const existing = inFlightRefreshes.get(refreshToken);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async (): Promise<TokenRefreshResult> => {
+    try {
+      const response = await fetch(`${getGatewayBaseUrl()}/api/v1/sessions/current/refresh`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ refreshToken }),
+        cache: "no-store",
+      });
+
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const code =
+          body && typeof body === "object" && "code" in body && typeof body.code === "string"
+            ? body.code
+            : "AUTH_REFRESH_TOKEN_INVALID";
+        throw new TokenRefreshError(code);
+      }
+
+      const data =
+        body && typeof body === "object" && "data" in body
+          ? (body as { data: Record<string, unknown> }).data
+          : (body as Record<string, unknown> | null);
+
+      if (
+        !data ||
+        typeof data.accessToken !== "string" ||
+        typeof data.refreshToken !== "string"
+      ) {
+        throw new Error("Invalid token refresh payload structure from gateway");
+      }
+
+      return {
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        expiresIn: typeof data.expiresIn === "number" ? data.expiresIn : 900,
+      };
+    } finally {
+      inFlightRefreshes.delete(refreshToken);
+    }
+  })();
+
+  inFlightRefreshes.set(refreshToken, promise);
+  return promise;
+}
+
+/**
+ * Normalizes segments into a clean `/api/v1/...` target path.
+ */
+export function normalizeTargetPath(pathSegments: string[] | string): string {
+  const rawPath = Array.isArray(pathSegments) ? pathSegments.join("/") : pathSegments;
+  let clean = rawPath.trim().replace(/^\/+/, "");
+
+  if (clean.startsWith("api/identity/")) {
+    clean = clean.slice("api/identity/".length);
+  }
+  if (!clean.startsWith("api/v1/")) {
+    if (clean.startsWith("api/")) {
+      clean = clean.slice("api/".length);
+    }
+    clean = `api/v1/${clean}`;
+  }
+
+  return `/${clean}`;
+}
+
+/**
+ * Checks whether the target endpoint issues new authentication tokens.
+ */
+function isTokenIssuingEndpoint(targetPath: string, method: string): boolean {
+  if (method !== "POST") return false;
+  return (
+    targetPath === "/api/v1/sessions" ||
+    targetPath === "/api/v1/email-verifications/confirm" ||
+    targetPath === "/api/v1/oauth/google/exchange"
+  );
+}
+
+/**
+ * Checks whether the target endpoint terminates the authentication session.
+ */
+function isLogoutEndpoint(targetPath: string, method: string): boolean {
+  return method === "DELETE" && targetPath === "/api/v1/sessions/current";
+}
+
+/** Public auth requests must never be retried with credentials from an older session. */
+function canRefreshRequest(targetPath: string): boolean {
+  return !(
+    targetPath === "/api/v1/sessions" ||
+    targetPath === "/api/v1/sessions/current/refresh" ||
+    targetPath.startsWith("/api/v1/email-verifications") ||
+    targetPath.startsWith("/api/v1/oauth/google") ||
+    targetPath.startsWith("/api/v1/password-resets") ||
+    targetPath === "/api/v1/registrations"
+  );
+}
+
+/**
+ * Main BFF forwarding handler for Identity requests.
+ * Manages HttpOnly cookie boundaries, CSRF validation, single-flight refresh rotation, and 401 retries.
+ */
+export async function forwardToIdentityGateway(
+  request: NextRequest,
+  pathSegments: string[] | string,
+): Promise<Response> {
+  // 1. CSRF boundary check
+  if (!isCsrfSafe(request)) {
+    return csrfErrorResponse();
+  }
+
+  const targetPath = normalizeTargetPath(pathSegments);
+  const targetUrl = `${getGatewayBaseUrl()}${targetPath}${request.nextUrl.search}`;
+
+  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const refreshCookie = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
+
+  // Build headers to send upstream
+  const upstreamHeaders = new Headers();
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) {
+      upstreamHeaders.set(name, value);
+    }
+  }
+
+  if (sessionCookie) {
+    upstreamHeaders.set("Authorization", `Bearer ${sessionCookie}`);
+  }
+
+  // Read request body if present
+  const hasBody = request.method !== "GET" && request.method !== "HEAD";
+  const bodyBuffer = hasBody ? await request.arrayBuffer() : undefined;
+
+  let upstreamResponse: Response;
+  try {
+    upstreamResponse = await fetch(targetUrl, {
+      method: request.method,
+      headers: upstreamHeaders,
+      body: bodyBuffer,
+      redirect: "manual",
+      cache: "no-store",
+    });
+  } catch {
+    return Response.json(
+      {
+        success: false,
+        status: 502,
+        code: "GATEWAY_UNREACHABLE",
+        message: "Identity Gateway is unavailable",
+      },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // 2. Handle Login / Token Issuance
+  if (
+    isTokenIssuingEndpoint(targetPath, request.method) &&
+    (upstreamResponse.status === 200 || upstreamResponse.status === 201)
+  ) {
+    const payload: unknown = await upstreamResponse.json().catch(() => null);
+    const data =
+      payload && typeof payload === "object" && "data" in payload
+        ? ((payload as { data: Record<string, unknown> }).data ?? {})
+        : (payload as Record<string, unknown> | null);
+
+    if (
+      data &&
+      typeof data.accessToken === "string" &&
+      typeof data.refreshToken === "string"
+    ) {
+      const accessToken = data.accessToken;
+      const refreshToken = data.refreshToken;
+      const expiresIn = typeof data.expiresIn === "number" ? data.expiresIn : 900;
+
+      // Strip sensitive tokens from client-facing payload (HttpOnly cookie boundary)
+      const sanitizedData = { ...data };
+      delete sanitizedData.accessToken;
+      delete sanitizedData.refreshToken;
+
+      const sanitizedPayload =
+        payload && typeof payload === "object" && "data" in payload
+          ? { ...(payload as Record<string, unknown>), data: sanitizedData }
+          : sanitizedData;
+
+      const response = NextResponse.json(sanitizedPayload, {
+        status: upstreamResponse.status,
+      });
+
+      response.cookies.set(
+        SESSION_COOKIE_NAME,
+        accessToken,
+        getSessionCookieOptions(expiresIn),
+      );
+      response.cookies.set(
+        REFRESH_COOKIE_NAME,
+        refreshToken,
+        getRefreshCookieOptions(),
+      );
+
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+  }
+
+  // 3. Handle Logout (DELETE /api/v1/sessions/current)
+  if (isLogoutEndpoint(targetPath, request.method)) {
+    const payload = await upstreamResponse.json().catch(() => ({
+      success: upstreamResponse.ok,
+      data: { loggedOut: upstreamResponse.ok },
+    }));
+    const nextResponse = NextResponse.json(
+      payload,
+      { status: upstreamResponse.status },
+    );
+
+    nextResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
+    nextResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    nextResponse.headers.set("Cache-Control", "no-store");
+    return nextResponse;
+  }
+
+  // 4. Handle 401 Unauthorized -> Refresh Rotation & Single-Flight Retry Once
+  if (upstreamResponse.status === 401 && refreshCookie && canRefreshRequest(targetPath)) {
+    try {
+      const refreshed = await singleFlightRefresh(refreshCookie);
+
+      // Retry original request ONCE with new access token
+      const retryHeaders = new Headers(upstreamHeaders);
+      retryHeaders.set("Authorization", `Bearer ${refreshed.accessToken}`);
+
+      const retryResponse = await fetch(targetUrl, {
+        method: request.method,
+        headers: retryHeaders,
+        body: bodyBuffer,
+        redirect: "manual",
+        cache: "no-store",
+      });
+
+      // Wrap response to set updated cookies on browser
+      const responseHeaders = new Headers();
+      responseHeaders.set("Cache-Control", "no-store");
+      for (const name of FORWARDED_RESPONSE_HEADERS) {
+        const val = retryResponse.headers.get(name);
+        if (val) responseHeaders.set(name, val);
+      }
+
+      const retryPayload = await retryResponse.json().catch(() => null);
+      const nextClientResponse = NextResponse.json(
+        retryPayload,
+        { status: retryResponse.status, headers: responseHeaders },
+      );
+
+      nextClientResponse.cookies.set(
+        SESSION_COOKIE_NAME,
+        refreshed.accessToken,
+        getSessionCookieOptions(refreshed.expiresIn),
+      );
+      nextClientResponse.cookies.set(
+        REFRESH_COOKIE_NAME,
+        refreshed.refreshToken,
+        getRefreshCookieOptions(),
+      );
+
+      return nextClientResponse;
+    } catch (error) {
+      // Refresh failed (invalid/expired refresh token): clear cookies
+      const accountLocked =
+        error instanceof TokenRefreshError && error.code === "AUTH_ACCOUNT_LOCKED";
+      const errorResponse = NextResponse.json(
+        {
+          success: false,
+          status: accountLocked ? 403 : 401,
+          code: accountLocked ? "AUTH_ACCOUNT_LOCKED" : "AUTH_SESSION_EXPIRED",
+          message: accountLocked
+            ? "Account is locked, please contact support"
+            : "Session has expired, please sign in again",
+        },
+        { status: accountLocked ? 403 : 401, headers: { "Cache-Control": "no-store" } },
+      );
+      errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
+      errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+      return errorResponse;
+    }
+  }
+
+  // An access cookie without a usable refresh credential is an ended session, not a guest.
+  if (upstreamResponse.status === 401 && sessionCookie && canRefreshRequest(targetPath)) {
+    const errorResponse = NextResponse.json(
+      {
+        success: false,
+        status: 401,
+        code: "AUTH_SESSION_EXPIRED",
+        message: "Session has expired, please sign in again",
+      },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+    errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
+    errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    return errorResponse;
+  }
+
+  // 5. Standard Upstream Forwarding
+  const responseHeaders = new Headers({ "Cache-Control": "no-store" });
+  for (const name of FORWARDED_RESPONSE_HEADERS) {
+    const val = upstreamResponse.headers.get(name);
+    if (val) responseHeaders.set(name, val);
+  }
+
+  return new Response(upstreamResponse.body, {
+    status: upstreamResponse.status,
+    headers: responseHeaders,
+  });
+}
