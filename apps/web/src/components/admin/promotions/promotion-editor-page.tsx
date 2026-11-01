@@ -74,8 +74,14 @@ export function PromotionEditorPage({ id }: { id: string | null }) {
           const saved = promotion
             ? await update.mutateAsync({ id: promotion.id, input, publish })
             : await create.mutateAsync({ input, publish });
-          const outcome = promotion ? (publish && promotion.status === "DRAFT" ? "publish" : "saved") : "created";
-          router.push(`${adminPromotionPath(saved.id)}?${PROMOTION_SAVED_PARAM}=${outcome}`);
+          const outcome = saved.publishFailed
+            ? "publishFailed"
+            : promotion
+              ? publish && promotion.status === "DRAFT"
+                ? "publish"
+                : "saved"
+              : "created";
+          router.push(`${adminPromotionPath(saved.promotion.id)}?${PROMOTION_SAVED_PARAM}=${outcome}`);
         }}
       />
     </AdminPage>

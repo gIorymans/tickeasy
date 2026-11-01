@@ -6,6 +6,15 @@ export interface PaginationMeta {
   has_next: boolean;
 }
 
+/** Page the Spring services return (`PageResponse` in common-core); `page` starts at 0. */
+export interface SpringPageDto<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 /** Successful response envelope: `{ data, meta }`. */
 export interface ApiResponse<TData, TMeta = Record<string, never>> {
   data: TData;

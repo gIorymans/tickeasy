@@ -3359,7 +3359,7 @@
     "historyLatest": "Latest {shown, number} of {total, number} uses",
     "historyEmpty": "No order has used this code yet.",
     "order": "Order",
-    "event": "Event",
+    "account": "Account",
     "discount": "Discount",
     "usedAt": "Time",
     "pauseDialog": {
@@ -3390,6 +3390,7 @@
       "publish": "Code published.",
       "created": "Created {code}.",
       "saved": "Saved {code}.",
+      "publishFailed": "Saved {code} as a draft but could not publish it. Use Publish to try again.",
       "dismiss": "Dismiss"
     },
     "actionFailed": "Not done. Try again."
