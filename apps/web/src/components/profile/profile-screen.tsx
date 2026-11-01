@@ -1,21 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { Container } from "@/components/layout/container";
 import { ButtonLink } from "@/components/ui/button-link";
-import { IS_MOCK_API } from "@/config/api";
+import { IS_IDENTITY_MOCK } from "@/config/identity";
 import { RETURN_URL_PARAM, ROUTES } from "@/config/routes";
 import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
-import type { VerificationPurpose } from "@/types/profile";
 import { ContactProfileForm } from "./contact-profile-form";
 import { DeleteAccountSection } from "./delete-account-section";
 import { PasswordProfileForm } from "./password-profile-form";
 import { PersonalProfileForm } from "./personal-profile-form";
 import { ProfileButton as Button } from "./profile-button";
 import { ProfileFeedback, ProfileSection } from "./profile-section";
-import { ProfileVerificationDialog } from "./profile-verification-dialog";
 import { SignInMethods } from "./sign-in-methods";
 
 const WRAPPING_LINK = "h-auto min-h-3xl max-w-full whitespace-normal py-md";
@@ -25,9 +22,7 @@ export function ProfileScreen() {
     const t = useTranslations("Profile");
     const session = useSession();
     const controller = useProfile(session.status === "authenticated");
-    const [completedPurpose, setCompletedPurpose] =
-        useState<VerificationPurpose | null>(null);
-    const { profile, deleted, challenge } = controller;
+    const { profile, deleted } = controller;
     const data = profile.data;
 
     if (deleted)
@@ -53,7 +48,7 @@ export function ProfileScreen() {
             <header className="mb-xl space-y-sm">
                 <h1 className="text-headline-lg">{t("title")}</h1>
                 <p className="text-body-md text-ink-muted">{t("intro")}</p>
-                {IS_MOCK_API && (
+                {IS_IDENTITY_MOCK && (
                     <p className="max-w-reading-max text-body-sm text-ink-subtle">
                         {t("mockNotice")}
                     </p>
@@ -122,14 +117,10 @@ export function ProfileScreen() {
                             kind="PHONE"
                             profile={data}
                             controller={controller}
-                            onEdit={() => setCompletedPurpose(null)}
+                            onEdit={() => undefined}
                         />
                         <ProfileFeedback
-                            success={
-                                completedPurpose === "PHONE"
-                                    ? t("phone.saved")
-                                    : null
-                            }
+                            success={controller.save.isSuccess ? t("phone.saved") : null}
                         />
                     </ProfileSection>
                     <ProfileSection
@@ -143,14 +134,7 @@ export function ProfileScreen() {
                                 kind="EMAIL"
                                 profile={data}
                                 controller={controller}
-                                onEdit={() => setCompletedPurpose(null)}
-                            />
-                            <ProfileFeedback
-                                success={
-                                    completedPurpose === "EMAIL"
-                                        ? t("email.saved")
-                                        : null
-                                }
+                                onEdit={() => undefined}
                             />
                         </div>
                         <div className="border-t border-border pt-xl">
@@ -173,14 +157,6 @@ export function ProfileScreen() {
                     </ProfileSection>
                 </div>
             ) : null}
-            {challenge && (
-                <ProfileVerificationDialog
-                    key={challenge.id}
-                    challenge={challenge}
-                    controller={controller}
-                    onSuccess={setCompletedPurpose}
-                />
-            )}
         </Container>
     );
 }

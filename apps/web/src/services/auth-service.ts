@@ -1,5 +1,5 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
-import { apiRequest } from "@/lib/api/client";
+import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
+import { identityDataRequest } from "@/lib/identity/client";
 import {
   mockConfirmEmailVerification,
   mockConfirmPasswordReset,
@@ -11,26 +11,30 @@ import {
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   EmailCodeChallenge,
-  EmailCodeChallengeDto,
+  IdentitySignInResultDto,
   PasswordResetInput,
   RegistrationInput,
   SignInResult,
-  SignInResultDto,
 } from "@/types/account";
-import { toSignInResult } from "./session-service";
+import { toIdentitySignInResult, toSignInResult } from "./session-service";
 
-function toChallenge(email: string, dto: EmailCodeChallengeDto): EmailCodeChallenge {
+const OTP_RESEND_AFTER_SECONDS = 60;
+const OTP_EXPIRES_IN_SECONDS = 600;
+
+function toChallenge(
+  email: string,
+  dto: { expiresInSeconds?: number },
+): EmailCodeChallenge {
   return {
     email,
-    resendAfterSeconds: dto.resend_after_seconds,
-    expiresInSeconds: dto.expires_in_seconds,
+    resendAfterSeconds: OTP_RESEND_AFTER_SECONDS,
+    expiresInSeconds: dto.expiresInSeconds ?? OTP_EXPIRES_IN_SECONDS,
   };
 }
 
 function postJson<TData>(path: string, body: unknown) {
-  return apiRequest<TData>(path, {
+  return identityDataRequest<TData>(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -43,15 +47,27 @@ function postJson<TData>(path: string, body: unknown) {
  */
 export async function registerWithEmail(input: RegistrationInput): Promise<EmailCodeChallenge> {
   const email = input.email.trim();
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockRegister(input.fullName.trim(), email, input.password))
-    : await postJson<EmailCodeChallengeDto>(API_PATHS.registrations, {
-        full_name: input.fullName.trim(),
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(() => mockRegister(input.fullName.trim(), email, input.password));
+    return {
+      email,
+      resendAfterSeconds: response.data.resend_after_seconds,
+      expiresInSeconds: response.data.expires_in_seconds,
+    };
+  }
+  const response =
+    await postJson<{ email: string; verificationRequired: boolean; expiresInSeconds: number }>(
+      IDENTITY_API_PATHS.registrations,
+      {
+        fullName: input.fullName.trim(),
+        displayName: input.fullName.trim(),
         email,
         password: input.password,
-        accepted_terms: input.acceptedTerms,
-      });
-  return toChallenge(email, response.data);
+        termsAccepted: input.acceptedTerms,
+        termsVersion: "v1.0",
+      },
+    );
+  return toChallenge(email, response);
 }
 
 /**
@@ -60,10 +76,19 @@ export async function registerWithEmail(input: RegistrationInput): Promise<Email
  * @throws ApiError when the gateway refuses (e.g. asked again before the wait is over)
  */
 export async function sendEmailVerificationCode(email: string): Promise<EmailCodeChallenge> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockSendEmailVerification(email))
-    : await postJson<EmailCodeChallengeDto>(API_PATHS.emailVerifications, { email });
-  return toChallenge(email, response.data);
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(() => mockSendEmailVerification(email));
+    return {
+      email,
+      resendAfterSeconds: response.data.resend_after_seconds,
+      expiresInSeconds: response.data.expires_in_seconds,
+    };
+  }
+  const response = await postJson<{ email: string; expiresInSeconds: number }>(
+    IDENTITY_API_PATHS.emailVerifications,
+    { email, purpose: "REGISTRATION" },
+  );
+  return toChallenge(email, response);
 }
 
 /**
@@ -72,10 +97,15 @@ export async function sendEmailVerificationCode(email: string): Promise<EmailCod
  *   `IDENTITY_OTP_ATTEMPTS_EXCEEDED`, or when the call failed
  */
 export async function confirmEmailVerification(email: string, code: string): Promise<SignInResult> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockConfirmEmailVerification(email, code))
-    : await postJson<SignInResultDto>(API_PATHS.emailVerificationsConfirm, { email, code });
-  return toSignInResult(response.data);
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(() => mockConfirmEmailVerification(email, code));
+    return toSignInResult(response.data);
+  }
+  const response = await postJson<IdentitySignInResultDto>(
+    IDENTITY_API_PATHS.emailVerificationsConfirm,
+    { email, otp: code },
+  );
+  return toIdentitySignInResult(response);
 }
 
 /**
@@ -84,10 +114,16 @@ export async function confirmEmailVerification(email: string, code: string): Pro
  */
 export async function requestPasswordReset(email: string): Promise<EmailCodeChallenge> {
   const trimmed = email.trim();
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockRequestPasswordReset(trimmed))
-    : await postJson<EmailCodeChallengeDto>(API_PATHS.passwordResets, { email: trimmed });
-  return toChallenge(trimmed, response.data);
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(() => mockRequestPasswordReset(trimmed));
+    return {
+      email: trimmed,
+      resendAfterSeconds: response.data.resend_after_seconds,
+      expiresInSeconds: response.data.expires_in_seconds,
+    };
+  }
+  await postJson<{ message: string }>(IDENTITY_API_PATHS.passwordResets, { email: trimmed });
+  return toChallenge(trimmed, {});
 }
 
 /**
@@ -96,14 +132,14 @@ export async function requestPasswordReset(email: string): Promise<EmailCodeChal
  * @throws ApiError for a wrong, expired or exhausted code, or when the call failed
  */
 export async function confirmPasswordReset(input: PasswordResetInput): Promise<void> {
-  if (IS_MOCK_API) {
+  if (IS_IDENTITY_MOCK) {
     await withMockLatency(() => mockConfirmPasswordReset(input.email, input.code, input.newPassword));
     return;
   }
-  await postJson<null>(API_PATHS.passwordResetsConfirm, {
+  await postJson<{ passwordReset: boolean }>(IDENTITY_API_PATHS.passwordResetsConfirm, {
     email: input.email,
-    code: input.code,
-    new_password: input.newPassword,
+    otp: input.code,
+    newPassword: input.newPassword,
   });
 }
 
@@ -119,7 +155,7 @@ export async function startGoogleSignIn(
   returnPath: string,
   acceptedTerms: boolean,
 ): Promise<SignInResult | null> {
-  if (IS_MOCK_API) {
+  if (IS_IDENTITY_MOCK) {
     const response = await withMockLatency(mockGoogleSignIn);
     return toSignInResult(response.data);
   }

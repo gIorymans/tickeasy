@@ -40,6 +40,19 @@ export function profileErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     const messages: Record<string, string> = {
       ORG_PROFILE_FORBIDDEN: "Quyền của bạn đã thay đổi. Hãy tải lại trang để cập nhật quyền truy cập.",
+      ORG_NOT_MEMBER: "Tài khoản không phải là thành viên hoạt động của tổ chức nào.",
+      ORG_REPRESENTATIVE_REQUIRED: "Chỉ Người đại diện tổ chức mới có quyền thực hiện thao tác này.",
+      ORG_REPRESENTATIVE_CANNOT_LEAVE: "Người đại diện phải chuyển tư cách trước khi rời tổ chức.",
+      ORG_TAX_CODE_CHANGE_FORBIDDEN: "Mã số thuế không thể thay đổi; pháp nhân mới phải đăng ký tổ chức mới.",
+      ORG_CHANGE_REQUEST_PENDING: "Đang có một yêu cầu thay đổi khác chờ xử lý cho tổ chức này.",
+      ORG_TRANSFER_TARGET_INVALID: "Người nhận chuyển giao phải là Quản lý tổ chức đang hoạt động.",
+      ORG_TRANSFER_INVALID_OR_EXPIRED: "Yêu cầu chuyển giao Người đại diện không hợp lệ hoặc đã hết hạn.",
+      ORG_CLOSURE_NOT_ELIGIBLE: "Tổ chức chưa đủ điều kiện đóng (còn sự kiện chưa kết thúc, quyết toán chưa chi hoặc công nợ chưa xử lý).",
+      ORG_CONSTRAINT_CHECK_UNAVAILABLE: "Hệ thống kiểm tra điều kiện đóng đang tạm thời không khả dụng. Vui lòng thử lại sau.",
+      AUTH_OTP_INVALID_OR_EXPIRED: "Mã xác thực không đúng hoặc đã hết hạn. Vui lòng kiểm tra lại.",
+      AUTH_OTP_MAX_ATTEMPTS: "Đã vượt quá số lần nhập mã xác thực cho phép. Vui lòng gửi lại mã mới.",
+      STEP_UP_TOKEN_INVALID_OR_EXPIRED: "Phiên xác thực đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.",
+      VALIDATION_ERROR: "Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại biểu mẫu.",
       ORG_PROFILE_CONFLICT: "Dữ liệu đã thay đổi hoặc có yêu cầu đang chờ. Hãy tải lại hồ sơ trước khi thử lại.",
       ORG_PROFILE_OTP_INVALID: "Mã xác thực không đúng. Kiểm tra lại mã gồm 6 chữ số.",
       ORG_PROFILE_OTP_EXPIRED: "Mã đã hết hạn hoặc hết lượt thử. Hãy gửi lại mã.",
@@ -50,6 +63,7 @@ export function profileErrorMessage(error: unknown): string {
       ORG_PROFILE_STORAGE: "Không lưu được dữ liệu mô phỏng trong trình duyệt. Kiểm tra quyền lưu trữ rồi thử lại.",
     };
     if (messages[error.code]) return messages[error.code];
+    if (error.message && error.message !== error.code) return error.message;
   }
   return "Không kết nối được dịch vụ hồ sơ tổ chức. Dữ liệu đã nhập vẫn được giữ; vui lòng thử lại.";
 }

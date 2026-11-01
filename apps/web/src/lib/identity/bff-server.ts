@@ -30,6 +30,13 @@ interface TokenRefreshResult {
   expiresIn: number;
 }
 
+class TokenRefreshError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "TokenRefreshError";
+  }
+}
+
 /** Single-flight mutex map ensuring only one concurrent refresh request runs for a given refresh token. */
 const inFlightRefreshes = new Map<string, Promise<TokenRefreshResult>>();
 
@@ -63,11 +70,15 @@ export async function singleFlightRefresh(refreshToken: string): Promise<TokenRe
         cache: "no-store",
       });
 
+      const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(`Token refresh rejected by gateway with status ${response.status}`);
+        const code =
+          body && typeof body === "object" && "code" in body && typeof body.code === "string"
+            ? body.code
+            : "AUTH_REFRESH_TOKEN_INVALID";
+        throw new TokenRefreshError(code);
       }
 
-      const body: unknown = await response.json().catch(() => null);
       const data =
         body && typeof body === "object" && "data" in body
           ? (body as { data: Record<string, unknown> }).data
@@ -134,6 +145,18 @@ function isLogoutEndpoint(targetPath: string, method: string): boolean {
   return method === "DELETE" && targetPath === "/api/v1/sessions/current";
 }
 
+/** Public auth requests must never be retried with credentials from an older session. */
+function canRefreshRequest(targetPath: string): boolean {
+  return !(
+    targetPath === "/api/v1/sessions" ||
+    targetPath === "/api/v1/sessions/current/refresh" ||
+    targetPath.startsWith("/api/v1/email-verifications") ||
+    targetPath.startsWith("/api/v1/oauth/google") ||
+    targetPath.startsWith("/api/v1/password-resets") ||
+    targetPath === "/api/v1/registrations"
+  );
+}
+
 /**
  * Main BFF forwarding handler for Identity requests.
  * Manages HttpOnly cookie boundaries, CSRF validation, single-flight refresh rotation, and 401 retries.
@@ -179,13 +202,13 @@ export async function forwardToIdentityGateway(
       redirect: "manual",
       cache: "no-store",
     });
-  } catch (cause) {
+  } catch {
     return Response.json(
       {
         success: false,
         status: 502,
         code: "GATEWAY_UNREACHABLE",
-        message: `Failed to reach Identity Gateway: ${String(cause)}`,
+        message: "Identity Gateway is unavailable",
       },
       { status: 502, headers: { "Cache-Control": "no-store" } },
     );
@@ -243,12 +266,12 @@ export async function forwardToIdentityGateway(
 
   // 3. Handle Logout (DELETE /api/v1/sessions/current)
   if (isLogoutEndpoint(targetPath, request.method)) {
-    const response = new Response(upstreamResponse.body, {
-      status: upstreamResponse.status,
-      headers: upstreamResponse.headers,
-    });
+    const payload = await upstreamResponse.json().catch(() => ({
+      success: upstreamResponse.ok,
+      data: { loggedOut: upstreamResponse.ok },
+    }));
     const nextResponse = NextResponse.json(
-      await upstreamResponse.json().catch(() => ({ success: true, data: { loggedOut: true } })),
+      payload,
       { status: upstreamResponse.status },
     );
 
@@ -259,7 +282,7 @@ export async function forwardToIdentityGateway(
   }
 
   // 4. Handle 401 Unauthorized -> Refresh Rotation & Single-Flight Retry Once
-  if (upstreamResponse.status === 401 && refreshCookie) {
+  if (upstreamResponse.status === 401 && refreshCookie && canRefreshRequest(targetPath)) {
     try {
       const refreshed = await singleFlightRefresh(refreshCookie);
 
@@ -283,13 +306,9 @@ export async function forwardToIdentityGateway(
         if (val) responseHeaders.set(name, val);
       }
 
-      const clientResponse = new Response(retryResponse.body, {
-        status: retryResponse.status,
-        headers: responseHeaders,
-      });
-
+      const retryPayload = await retryResponse.json().catch(() => null);
       const nextClientResponse = NextResponse.json(
-        await retryResponse.json().catch(() => null),
+        retryPayload,
         { status: retryResponse.status, headers: responseHeaders },
       );
 
@@ -305,21 +324,41 @@ export async function forwardToIdentityGateway(
       );
 
       return nextClientResponse;
-    } catch {
+    } catch (error) {
       // Refresh failed (invalid/expired refresh token): clear cookies
+      const accountLocked =
+        error instanceof TokenRefreshError && error.code === "AUTH_ACCOUNT_LOCKED";
       const errorResponse = NextResponse.json(
         {
           success: false,
-          status: 401,
-          code: "AUTH_SESSION_EXPIRED",
-          message: "Session has expired, please sign in again",
+          status: accountLocked ? 403 : 401,
+          code: accountLocked ? "AUTH_ACCOUNT_LOCKED" : "AUTH_SESSION_EXPIRED",
+          message: accountLocked
+            ? "Account is locked, please contact support"
+            : "Session has expired, please sign in again",
         },
-        { status: 401, headers: { "Cache-Control": "no-store" } },
+        { status: accountLocked ? 403 : 401, headers: { "Cache-Control": "no-store" } },
       );
       errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
       errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
       return errorResponse;
     }
+  }
+
+  // An access cookie without a usable refresh credential is an ended session, not a guest.
+  if (upstreamResponse.status === 401 && sessionCookie && canRefreshRequest(targetPath)) {
+    const errorResponse = NextResponse.json(
+      {
+        success: false,
+        status: 401,
+        code: "AUTH_SESSION_EXPIRED",
+        message: "Session has expired, please sign in again",
+      },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+    errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
+    errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    return errorResponse;
   }
 
   // 5. Standard Upstream Forwarding

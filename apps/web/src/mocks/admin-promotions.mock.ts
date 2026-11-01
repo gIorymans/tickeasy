@@ -99,8 +99,8 @@ function buildUsages(code: string, count: number, lastUsedMs: number, discount: 
     const event = events.find((item) => item.id === eventId) ?? events[0];
     return {
       id: `${code}-use-${index}`,
-      order_code: `TE${(2610_0000 + count * 7 - index * 13).toString().padStart(8, "0")}`,
-      event_name: { ...event.name },
+      order_id: `TE${(2610_0000 + count * 7 - index * 13).toString().padStart(8, "0")}`,
+      account_id: `mock-acc-${index}`,
       discount_amount: discount(index),
       used_at: new Date(lastUsedMs - index * 3.7 * 3_600_000).toISOString(),
     };

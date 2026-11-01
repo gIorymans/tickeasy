@@ -535,6 +535,7 @@
       "representativeName": "Representative's full name",
       "representativeIdNumber": "Representative's ID card number",
       "address": "Address",
+      "cityCode": "City or province code",
       "contactEmail": "Contact email",
       "phone": "Phone number",
       "bankCode": "Bank",

@@ -33,6 +33,7 @@ export interface ApplicationFormDto {
   representative_name: string;
   representative_id_number: string;
   address: string;
+  city_code: string;
   contact_email: string;
   phone: string;
   /** True once `phone` was confirmed by SMS code; editing the number clears it. */
@@ -92,6 +93,7 @@ export const APPLICATION_FIELD_KEYS = [
   "representativeName",
   "representativeIdNumber",
   "address",
+  "cityCode",
   "contactEmail",
   "phone",
   "bankCode",
@@ -121,6 +123,7 @@ export interface ApplicationForm {
   representativeName: string;
   representativeIdNumber: string;
   address: string;
+  cityCode: string;
   contactEmail: string;
   phone: string;
   phoneVerified: boolean;

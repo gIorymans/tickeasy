@@ -41,8 +41,7 @@ function toBlockers(data: DeletionEligibility): Blocker[] {
 }
 
 /**
- * Shows what deletion does, then the gateway's blockers, and only when there are none sends a
- * fresh email code to re-authenticate before anonymization.
+ * Shows what deletion does, then deletes directly when the server reports no blockers (D8).
  */
 export function DeleteAccountSection({
     email,
@@ -54,17 +53,13 @@ export function DeleteAccountSection({
     const t = useTranslations("Profile.deletion");
     const { actionError } = useProfileErrorMessages();
     const eligibility = useDeletionEligibility();
-    const { send } = controller;
+    const { remove } = controller;
     // A failed recheck must not leave an outdated answer on screen.
     const data = eligibility.isError ? undefined : eligibility.data;
     const blockers = data ? toBlockers(data) : [];
-    const sendError =
-        send.error && send.variables?.purpose === "DELETE_ACCOUNT"
-            ? send.error
-            : null;
     const isChecking = eligibility.isFetching;
     const check = () => {
-        send.reset();
+        remove.reset();
         void eligibility.refetch();
     };
 
@@ -129,32 +124,26 @@ export function DeleteAccountSection({
                         </p>
                         <ProfileFeedback
                             error={
-                                sendError
-                                    ? actionError(sendError, "sendFailed")
+                                remove.error
+                                    ? actionError(remove.error, "saveFailed")
                                     : null
                             }
                         />
                         <div className="flex flex-wrap items-center gap-md">
                             <Button
                                 variant="secondary"
-                                disabled={send.isPending || isChecking}
-                                onClick={() =>
-                                    send.mutate(
-                                        { purpose: "DELETE_ACCOUNT", target: "" },
-                                        {
-                                            // An obligation appeared since the check: show it.
-                                            onError: (error) => {
-                                                if (isDeletionBlocked(error)) void eligibility.refetch();
-                                            },
-                                        },
-                                    )
-                                }
+                                disabled={remove.isPending || isChecking}
+                                onClick={() => remove.mutate(undefined, {
+                                    onError: (error) => {
+                                        if (isDeletionBlocked(error)) void eligibility.refetch();
+                                    },
+                                })}
                             >
-                                {send.isPending ? t("sending") : t("send")}
+                                {remove.isPending ? t("deleting") : t("confirm")}
                             </Button>
                             <Button
                                 variant="tertiary"
-                                disabled={send.isPending || isChecking}
+                                disabled={remove.isPending || isChecking}
                                 onClick={check}
                             >
                                 {isChecking ? t("checking") : t("recheck")}

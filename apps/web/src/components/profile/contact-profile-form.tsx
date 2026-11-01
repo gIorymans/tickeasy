@@ -13,7 +13,7 @@ import type { ProfileDto } from "@/types/profile";
 import { ProfileButton as Button } from "./profile-button";
 import { ProfileFeedback } from "./profile-section";
 
-/** New phone/email remain drafts until their own destination has received and verified an OTP. */
+/** Phone is an optional contact field; email changes are outside the Sprint 1 contract (D13/D18). */
 export function ContactProfileForm({
     kind,
     profile,
@@ -31,11 +31,9 @@ export function ContactProfileForm({
     const issueMessage = useAuthIssueMessage();
     const { actionError } = useProfileErrorMessages();
     const [editing, setEditing] = useState(false);
-    // Last value a code was sent to, offered again if the code dialog was closed unverified.
-    const [draft, setDraft] = useState<string | null>(null);
     const isPhone = kind === "PHONE";
     const current = isPhone ? profile.account.phone : profile.account.email;
-    const { send } = controller;
+    const { save } = controller;
     const {
         register,
         handleSubmit,
@@ -44,12 +42,10 @@ export function ContactProfileForm({
     } = useForm<{ target: string }>({
         defaultValues: { target: "" },
     });
-    const pending = send.isPending;
+    const pending = save.isPending;
     const actionLabel = isPhone
         ? current
-            ? profile.phone_verified
-                ? t("phone.change")
-                : t("phone.verify")
+            ? t("phone.change")
             : t("phone.add")
         : t("email.change");
 
@@ -57,7 +53,7 @@ export function ContactProfileForm({
         if (isPhone) {
             const phone = normalizePhone(value);
             if (!PHONE_PATTERN.test(phone)) return t("phone.format");
-            return phone === current && profile.phone_verified
+            return phone === current
                 ? t("phone.same")
                 : true;
         }
@@ -85,36 +81,18 @@ export function ContactProfileForm({
                         )}
                     </p>
                     {isPhone && current && (
-                        <p
-                            className={
-                                profile.phone_verified
-                                    ? "text-label-sm text-success"
-                                    : "text-label-sm text-ink-subtle"
-                            }
-                        >
-                            {profile.phone_verified
-                                ? t("phone.verified")
-                                : t("phone.unverified")}
-                        </p>
+                        <p className="text-body-sm text-ink-subtle">Số điện thoại liên hệ, không dùng để đăng nhập.</p>
                     )}
                 </div>
-                {!editing && (
+                {!editing && isPhone && (
                     <Button
                         variant="tertiary"
                         className="-mx-sm"
                         onClick={() => {
-                            send.reset();
+                            save.reset();
                             onEdit();
                             setEditing(true);
-                            // An unverified number is offered for verification as it is.
-                            reset({
-                                target:
-                                    draft && draft !== current
-                                        ? draft
-                                        : isPhone && current && !profile.phone_verified
-                                          ? current
-                                          : "",
-                            });
+                            reset({ target: current ?? "" });
                         }}
                     >
                         {actionLabel}
@@ -130,8 +108,7 @@ export function ContactProfileForm({
                             ? normalizePhone(target)
                             : target.trim().toLowerCase();
                         try {
-                            await send.mutateAsync({ purpose: kind, target: value });
-                            setDraft(value);
+                            await save.mutateAsync({ phone: value });
                             setEditing(false);
                         } catch {
                             /* The mutation's error is rendered inline. */
@@ -151,14 +128,14 @@ export function ContactProfileForm({
                     />
                     <ProfileFeedback
                         error={
-                            send.error && send.variables?.purpose === kind
-                                ? actionError(send.error, "sendFailed")
+                            save.error
+                                ? actionError(save.error, "saveFailed")
                                 : null
                         }
                     />
                     <div className="flex flex-wrap items-center gap-md">
                         <Button type="submit" variant="secondary" disabled={pending}>
-                            {pending ? t("otp.sending") : t("otp.send")}
+                            {pending ? t("personal.saving") : "Lưu số điện thoại"}
                         </Button>
                         <Button
                             variant="tertiary"

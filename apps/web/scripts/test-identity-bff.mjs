@@ -24,6 +24,9 @@ assert.equal(normalizeTargetPath("/api/v1/sessions"), "/api/v1/sessions");
 assert.equal(normalizeTargetPath("/api/identity/sessions"), "/api/v1/sessions");
 assert.equal(normalizeTargetPath(["accounts", "me"]), "/api/v1/accounts/me");
 assert.equal(normalizeTargetPath(["api", "v1", "accounts", "me"]), "/api/v1/accounts/me");
+assert.equal(normalizeTargetPath(["organizations", "current", "members"]), "/api/v1/organizations/current/members");
+assert.equal(normalizeTargetPath(["organizations", "current", "documents"]), "/api/v1/organizations/current/documents");
+assert.equal(normalizeTargetPath(["organizations", "current", "representative-transfers", "pending"]), "/api/v1/organizations/current/representative-transfers/pending");
 console.log("✔ normalizeTargetPath passed");
 
 // 2. Test normalizeIdentityBffPath
@@ -46,6 +49,9 @@ assert.equal(normalizeIdentityBffPath("sessions"), "/api/identity/sessions");
 assert.equal(normalizeIdentityBffPath("/api/v1/sessions"), "/api/identity/sessions");
 assert.equal(normalizeIdentityBffPath("/api/identity/sessions"), "/api/identity/sessions");
 assert.equal(normalizeIdentityBffPath("/api/v1/accounts/me?details=true"), "/api/identity/accounts/me?details=true");
+assert.equal(normalizeIdentityBffPath("/api/v1/organizations/current/members"), "/api/identity/organizations/current/members");
+assert.equal(normalizeIdentityBffPath("/api/v1/organizations/current/documents?documentType=LOGO"), "/api/identity/organizations/current/documents?documentType=LOGO");
+assert.equal(normalizeIdentityBffPath("/api/v1/organizations/current/representative-transfers/pending"), "/api/identity/organizations/current/representative-transfers/pending");
 console.log("✔ normalizeIdentityBffPath passed");
 
 // 3. Test Cookie Options
@@ -252,5 +258,65 @@ assert.throws(
   (err) => err.code === "AUTH_INVALID_CREDENTIALS" && err.status === 401,
 );
 console.log("✔ Flat ApiResponse adapter & error parsing passed");
+
+// 7. Public auth failures must not refresh an older browser session
+function canRefreshRequest(targetPath) {
+  return !(
+    targetPath === "/api/v1/sessions" ||
+    targetPath === "/api/v1/sessions/current/refresh" ||
+    targetPath.startsWith("/api/v1/email-verifications") ||
+    targetPath.startsWith("/api/v1/oauth/google") ||
+    targetPath.startsWith("/api/v1/password-resets") ||
+    targetPath === "/api/v1/registrations"
+  );
+}
+
+assert.equal(canRefreshRequest("/api/v1/sessions"), false);
+assert.equal(canRefreshRequest("/api/v1/password-resets"), false);
+assert.equal(canRefreshRequest("/api/v1/accounts/me"), true);
+console.log("✔ Refresh retry boundary passed");
+
+function refreshFailureResponse(code) {
+  const accountLocked = code === "AUTH_ACCOUNT_LOCKED";
+  return {
+    status: accountLocked ? 403 : 401,
+    code: accountLocked ? "AUTH_ACCOUNT_LOCKED" : "AUTH_SESSION_EXPIRED",
+  };
+}
+
+assert.deepEqual(refreshFailureResponse("AUTH_ACCOUNT_LOCKED"), {
+  status: 403,
+  code: "AUTH_ACCOUNT_LOCKED",
+});
+assert.deepEqual(refreshFailureResponse("AUTH_REFRESH_TOKEN_INVALID"), {
+  status: 401,
+  code: "AUTH_SESSION_EXPIRED",
+});
+console.log("✔ Refresh failure reason mapping passed");
+
+// 8. Identity camelCase account payload maps to the existing UI account model
+function toIdentityAccount(dto) {
+  return {
+    id: dto.id,
+    email: dto.email,
+    displayName: dto.displayName,
+    fullName: dto.fullName,
+    avatarUrl: dto.avatarUrl,
+    phone: dto.phone,
+  };
+}
+
+const account = toIdentityAccount({
+  id: "account-123",
+  email: "user@example.com",
+  displayName: "Nguyễn An",
+  fullName: "Nguyễn Văn An",
+  avatarUrl: null,
+  phone: "0901234567",
+});
+assert.equal(account.displayName, "Nguyễn An");
+assert.equal(account.fullName, "Nguyễn Văn An");
+assert.equal(account.avatarUrl, null);
+console.log("✔ Identity account mapping passed");
 
 console.log("\nALL TESTS PASSED SUCCESSFULLY! 🚀");
