@@ -69,7 +69,7 @@ public interface WaitingRoomService {
 
   /**
    * Records a SigNoz alert notification. Firing alerts switch on the rooms they apply to; resolved
-   * alerts let them drain and switch off once the queue is empty.
+   * alerts let them switch off after the recovery hold, once the queue is empty.
    *
    * @param authorization {@code Authorization} header of the webhook call
    * @param request alert notification
@@ -80,6 +80,17 @@ public interface WaitingRoomService {
    *     WAITING_ROOM_UNAVAILABLE} when Redis fails
    */
   Mono<WaitingRoomAlertResponse> handleAlert(String authorization, WaitingRoomAlertRequest request);
+
+  /**
+   * Tells whether a buyer may book a session: the room is off, or the buyer holds a valid pass.
+   * Fails open when Redis fails, so a storage outage does not block all bookings.
+   *
+   * @param accountId buyer account id
+   * @param sessionId event session id; a malformed id is left for the owning service to reject
+   * @param passId queue pass sent by the buyer, or {@code null} when none
+   * @return {@code true} when the buyer may book
+   */
+  Mono<Boolean> hasAdmission(String accountId, String sessionId, String passId);
 
   /**
    * Result of {@link #createEntry}.
