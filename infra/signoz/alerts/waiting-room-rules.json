@@ -1,0 +1,51 @@
+[
+  {
+    "alert": "WaitingRoom Traffic RPS",
+    "description": "Queue and reservation POST requests reach 500 RPS.",
+    "query": "sum(rate({\"http.server.requests.count\", \"service.name\"=~\"api-gateway|booking\", method=\"POST\", uri=~\"/api/v1/(waiting-room-entries|reservations).*\"}[30s]))",
+    "target": 500,
+    "evalWindow": "30s"
+  },
+  {
+    "alert": "WaitingRoom Booking Latency P95",
+    "description": "Booking p95 latency reaches 500 ms. Ignored below 1 RPS, where one slow request decides the percentile.",
+    "query": "histogram_quantile(0.95, sum by (le) (rate({\"http.server.requests.bucket\", \"service.name\"=\"booking\", uri!~\"/actuator.*\"}[30s]))) and on() (sum(rate({\"http.server.requests.count\", \"service.name\"=\"booking\", uri!~\"/actuator.*\"}[30s])) > 1)",
+    "target": 500,
+    "evalWindow": "30s"
+  },
+  {
+    "alert": "WaitingRoom Booking Latency P99",
+    "description": "Booking p99 latency reaches 1000 ms. Ignored below 1 RPS, where one slow request decides the percentile.",
+    "query": "histogram_quantile(0.99, sum by (le) (rate({\"http.server.requests.bucket\", \"service.name\"=\"booking\", uri!~\"/actuator.*\"}[30s]))) and on() (sum(rate({\"http.server.requests.count\", \"service.name\"=\"booking\", uri!~\"/actuator.*\"}[30s])) > 1)",
+    "target": 1000,
+    "evalWindow": "30s"
+  },
+  {
+    "alert": "WaitingRoom Booking Error Rate",
+    "description": "Booking HTTP 500, 503 and 504 responses exceed 10 percent. Ignored below 1 RPS.",
+    "query": "(100 * sum(rate({\"http.server.requests.count\", \"service.name\"=\"booking\", status=~\"500|503|504\"}[30s])) / sum(rate({\"http.server.requests.count\", \"service.name\"=\"booking\"}[30s]))) and on() (sum(rate({\"http.server.requests.count\", \"service.name\"=\"booking\"}[30s])) > 1)",
+    "target": 10,
+    "evalWindow": "30s"
+  },
+  {
+    "alert": "WaitingRoom Booking CPU",
+    "description": "Booking process CPU reaches 80 percent.",
+    "query": "100 * max({\"process.cpu.usage\", \"service.name\"=\"booking\"})",
+    "target": 80,
+    "evalWindow": "1m"
+  },
+  {
+    "alert": "WaitingRoom Booking Heap",
+    "description": "Booking JVM heap reaches 85 percent.",
+    "query": "100 * sum({\"jvm.memory.used\", \"service.name\"=\"booking\", area=\"heap\"}) / sum({\"jvm.memory.max\", \"service.name\"=\"booking\", area=\"heap\"} > 0)",
+    "target": 85,
+    "evalWindow": "1m"
+  },
+  {
+    "alert": "WaitingRoom Booking Connection Pool",
+    "description": "Booking HikariCP pool usage reaches 90 percent.",
+    "query": "100 * sum({\"hikaricp.connections.active\", \"service.name\"=\"booking\"}) / sum({\"hikaricp.connections.max\", \"service.name\"=\"booking\"})",
+    "target": 90,
+    "evalWindow": "1m"
+  }
+]

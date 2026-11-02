@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { bookingDetailsPath } from "@/config/routes";
+import { bookingDetailsPath, waitingRoomPath } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
 import { API_ERROR_CODES, isApiError, type ApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
@@ -114,6 +114,11 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
     onError: (error) => {
       // An ended session is handled globally (sign-in with the reason); nothing to show here.
       if (getSessionEndReason(error)) return;
+      // The waiting room switched on under load; the selection is kept for the return to step 1.
+      if (isApiError(error) && error.code === API_ERROR_CODES.admissionRequired) {
+        router.replace(waitingRoomPath(sessionId));
+        return;
+      }
       setFailure(toFailure(error));
       refreshBooking();
     },

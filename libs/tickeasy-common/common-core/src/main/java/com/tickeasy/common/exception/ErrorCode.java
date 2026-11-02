@@ -35,6 +35,8 @@ public enum ErrorCode {
       "Waiting room webhook secret is not configured on the gateway"),
   WAITING_ROOM_UNAVAILABLE(
       "ERR_WAITING_ROOM_UNAVAILABLE", 503, "Waiting room storage is unavailable, please retry"),
+  GATEWAY_ADMISSION_REQUIRED(
+      "GATEWAY_ADMISSION_REQUIRED", 403, "Join the waiting room before booking this session"),
 
   MALFORMED_REQUEST(
       "ERR_MALFORMED_REQUEST", 400, "Request body is missing, not valid JSON or has a wrong type"),

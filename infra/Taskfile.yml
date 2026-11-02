@@ -60,6 +60,11 @@ tasks:
     cmds:
       - "{{.INFRA}} cost {{.CLI_ARGS}}"
 
+  signoz:alerts:
+    desc: Create or update the SigNoz webhook channel and waiting room alert rules
+    cmds:
+      - powershell -NoProfile -ExecutionPolicy Bypass -File "{{.TASKFILE_DIR}}/scripts/signoz-alerts.ps1"
+
   local:up:
     desc: Run the stack on this machine with Docker Desktop
     dir: "{{.TASKFILE_DIR}}/compose"

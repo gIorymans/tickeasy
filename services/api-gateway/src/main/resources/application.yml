@@ -215,6 +215,7 @@ tickeasy:
       event-interval: ${WAITING_ROOM_EVENT_INTERVAL:5s}
       event-stream-timeout: ${WAITING_ROOM_EVENT_STREAM_TIMEOUT:30m}
       alert-expiry: ${WAITING_ROOM_ALERT_EXPIRY:6h}
+      alert-recovery-hold: ${WAITING_ROOM_ALERT_RECOVERY_HOLD:10m}
       webhook-secret: ${WAITING_ROOM_WEBHOOK_SECRET:}
 
 jwt:

@@ -33,6 +33,12 @@ public class WaitingRoomProperties {
    */
   private Duration alertExpiry = Duration.ofHours(6);
 
+  /**
+   * How long a resolved alert still counts as firing, so the room does not switch off as soon as
+   * metrics dip below a threshold. Must not exceed {@link #alertExpiry}.
+   */
+  private Duration alertRecoveryHold = Duration.ofMinutes(10);
+
   /** Shared secret the SigNoz webhook sends as a Bearer token or Basic auth password. */
   private String webhookSecret;
 
@@ -98,6 +104,14 @@ public class WaitingRoomProperties {
 
   public void setAlertExpiry(Duration alertExpiry) {
     this.alertExpiry = alertExpiry;
+  }
+
+  public Duration getAlertRecoveryHold() {
+    return alertRecoveryHold;
+  }
+
+  public void setAlertRecoveryHold(Duration alertRecoveryHold) {
+    this.alertRecoveryHold = alertRecoveryHold;
   }
 
   public String getWebhookSecret() {
