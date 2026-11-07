@@ -13,6 +13,8 @@ import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.server.PathContainer;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -26,7 +28,8 @@ import reactor.core.publisher.Mono;
  * tickets then needs a queue pass, whatever the event's own waiting room setting, so SigNoz alerts
  * also protect events that normally skip the queue. While the room is off requests pass untouched.
  * Rejections return 403 {@code GATEWAY_ADMISSION_REQUIRED}, which the Web App answers by opening
- * the waiting room.
+ * the waiting room. When Redis fails the request is refused with 503 rather than let through, and a
+ * hold that Booking creates (201) uses up the pass it was made with.
  */
 @Component
 public class WaitingRoomAdmissionFilter implements GlobalFilter, Ordered {
@@ -53,7 +56,7 @@ public class WaitingRoomAdmissionFilter implements GlobalFilter, Ordered {
     PathContainer path = request.getPath().pathWithinApplication();
     if (HttpMethod.GET.equals(request.getMethod()) && BOOKING_CONTEXT.matches(path)) {
       String sessionId = BOOKING_CONTEXT.matchAndExtract(path).getUriVariables().get("sessionId");
-      return checkAdmission(exchange, chain, sessionId);
+      return checkAdmission(exchange, chain, sessionId, false);
     }
     if (HttpMethod.POST.equals(request.getMethod()) && RESERVATIONS.matches(path)) {
       return ServerWebExchangeUtils.cacheRequestBody(
@@ -63,13 +66,17 @@ public class WaitingRoomAdmissionFilter implements GlobalFilter, Ordered {
                   exchange.mutate().request(cached).build(),
                   chain,
                   readSessionId(
-                      exchange.getAttribute(ServerWebExchangeUtils.CACHED_REQUEST_BODY_ATTR))));
+                      exchange.getAttribute(ServerWebExchangeUtils.CACHED_REQUEST_BODY_ATTR)),
+                  true));
     }
     return chain.filter(exchange);
   }
 
   private Mono<Void> checkAdmission(
-      ServerWebExchange exchange, GatewayFilterChain chain, String sessionId) {
+      ServerWebExchange exchange,
+      GatewayFilterChain chain,
+      String sessionId,
+      boolean consumesPass) {
     String accountId = exchange.getAttribute(JwtAuthenticationFilter.USER_ID_ATTRIBUTE);
     // Without a session or account there is nothing to check; Booking rejects such requests.
     if (sessionId == null || accountId == null) {
@@ -81,8 +88,30 @@ public class WaitingRoomAdmissionFilter implements GlobalFilter, Ordered {
         .flatMap(
             admitted ->
                 admitted
-                    ? chain.filter(exchange)
+                    ? forward(exchange, chain, consumesPass, accountId, sessionId, passId)
                     : Mono.error(new BusinessException(ErrorCode.GATEWAY_ADMISSION_REQUIRED)));
+  }
+
+  private Mono<Void> forward(
+      ServerWebExchange exchange,
+      GatewayFilterChain chain,
+      boolean consumesPass,
+      String accountId,
+      String sessionId,
+      String passId) {
+    if (!consumesPass || passId == null) {
+      return chain.filter(exchange);
+    }
+    return chain
+        .filter(exchange)
+        .then(
+            Mono.defer(
+                () -> {
+                  HttpStatusCode status = exchange.getResponse().getStatusCode();
+                  return status != null && status.value() == HttpStatus.CREATED.value()
+                      ? waitingRoomService.consumePass(accountId, sessionId, passId)
+                      : Mono.empty();
+                }));
   }
 
   private String readSessionId(DataBuffer body) {

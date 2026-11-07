@@ -146,7 +146,11 @@ public class WaitingRoomRedisRepository {
           -- interval regardless of how many instances call it.
           local last = tonumber(redis.call('HGET', sk, 'lastAdmitAt') or '0')
           if now - last < interval then return {'SKIPPED', '0'} end
-          redis.call('HSET', sk, 'lastAdmitAt', str(now))
+          -- The next batch is due one interval after the previous due time, not after this tick,
+          -- so a tick that lands just short of the interval does not push every later batch back.
+          -- After a pause longer than one interval the cadence restarts from now.
+          local due = last + interval
+          redis.call('HSET', sk, 'lastAdmitAt', str(now - due < interval and due or now))
 
           if redis.call('ZCARD', qk) == 0 then
             redis.call('SREM', ACTIVE_SESSIONS, sid)
@@ -205,6 +209,16 @@ public class WaitingRoomRedisRepository {
           if pass == '' then return {'0'} end
           local p = redis.call('HMGET', pass_key(pass), 'accountId', 'sessionId')
           return {(p[1] == acc and p[2] == sid) and '1' or '0'}
+          """);
+
+  private static final RedisScript<List<String>> CONSUME_PASS_SCRIPT =
+      script(
+          """
+          local sid, acc, pass = ARGV[1], ARGV[2], ARGV[3]
+          local p = redis.call('HMGET', pass_key(pass), 'accountId', 'sessionId')
+          if p[1] ~= acc or p[2] ~= sid then return {'0'} end
+          redis.call('DEL', pass_key(pass))
+          return {'1'}
           """);
 
   private static final RedisScript<List<String>> MODE_SCRIPT =
@@ -365,6 +379,19 @@ public class WaitingRoomRedisRepository {
                 accountId,
                 passId == null ? "" : passId,
                 String.valueOf(properties.getAlertExpiry().toMillis())))
+        .map(values -> "1".equals(values.get(0)));
+  }
+
+  /**
+   * Deletes a pass issued to this account for this session.
+   *
+   * @param sessionId event session id
+   * @param accountId buyer account id
+   * @param passId queue pass id
+   * @return {@code true} when the pass existed and was deleted
+   */
+  public Mono<Boolean> consumePass(String sessionId, String accountId, String passId) {
+    return run(CONSUME_PASS_SCRIPT, List.of(sessionId, accountId, passId))
         .map(values -> "1".equals(values.get(0)));
   }
 

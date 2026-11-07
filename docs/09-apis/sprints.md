@@ -268,7 +268,7 @@
 <details>
 <summary>Load test</summary>
 
-- [ ] `POST waiting-room-entries` và SSE `waiting-room-entries/{entryId}/events` khi đông người vào cùng lúc: p95, tỷ lệ lỗi, số kết nối SSE giữ được; ngưỡng tham chiếu NFR02 và mục 2.1 [ticket-reservation-flow.md](../03-architecture/ticket-reservation-flow.md)
+- [x] `POST waiting-room-entries` và SSE `waiting-room-entries/{entryId}/events` khi đông người vào cùng lúc: p95, tỷ lệ lỗi, số kết nối SSE giữ được; ngưỡng tham chiếu NFR02 và mục 2.1 [ticket-reservation-flow.md](../03-architecture/ticket-reservation-flow.md)
 
 </details>
 

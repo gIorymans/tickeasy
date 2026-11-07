@@ -8,6 +8,7 @@ import java.net.InetSocketAddress;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -60,8 +61,20 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    return limit(exchange, () -> chain.filter(exchange));
+  }
+
+  /**
+   * Applies the matching policy, then runs {@code next} when the request is allowed. Also used for
+   * endpoints served by the gateway's own controllers, which global filters do not reach.
+   *
+   * @param exchange current exchange, already authenticated when the policy is keyed by user
+   * @param next rest of the chain
+   * @return completion of {@code next}, or {@code ERR_RATE_LIMIT_EXCEEDED}
+   */
+  public Mono<Void> limit(ServerWebExchange exchange, Supplier<Mono<Void>> next) {
     if (!properties.isEnabled()) {
-      return chain.filter(exchange);
+      return next.get();
     }
 
     String policyName = resolvePolicyName(exchange);
@@ -78,7 +91,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                 headers.set(REMAINING_HEADER, String.valueOf(decision.remaining()));
               }
               if (decision.allowed()) {
-                return chain.filter(exchange);
+                return next.get();
               }
               long retryAfterSeconds = Math.max(1, (decision.retryAfterMillis() + 999) / 1000);
               headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
