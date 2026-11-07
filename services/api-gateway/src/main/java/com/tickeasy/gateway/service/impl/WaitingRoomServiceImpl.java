@@ -62,6 +62,11 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
     if (properties.getAdmittedEntryTtl().compareTo(properties.getPassTtl()) < 0) {
       throw new IllegalStateException("Waiting room admitted-entry-ttl must not be below pass-ttl");
     }
+    if (properties.getAlertRecoveryHold().isNegative()
+        || properties.getAlertRecoveryHold().compareTo(properties.getAlertExpiry()) > 0) {
+      throw new IllegalStateException(
+          "Waiting room alert-recovery-hold must be between zero and alert-expiry");
+    }
     if (!StringUtils.hasText(properties.getWebhookSecret())) {
       log.warn("Waiting room webhook secret is not set; SigNoz alerts will be rejected");
     }
@@ -147,6 +152,35 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
                         .processedAlerts(signals.size())
                         .skippedAlerts(alertCount - signals.size())
                         .build()));
+  }
+
+  @Override
+  public Mono<Boolean> hasAdmission(String accountId, String sessionId, String passId) {
+    if (!SESSION_ID_PATTERN.matcher(sessionId).matches()) {
+      return Mono.just(true);
+    }
+    return guard(
+        repository.hasAdmission(sessionId, accountId, passId),
+        "admission check for session " + sessionId);
+  }
+
+  @Override
+  public Mono<Void> consumePass(String accountId, String sessionId, String passId) {
+    return repository
+        .consumePass(sessionId, accountId, passId)
+        .doOnNext(
+            consumed -> {
+              if (consumed) {
+                log.info("Account {} used its queue pass for session {}", accountId, sessionId);
+              }
+            })
+        .then()
+        .onErrorResume(
+            e -> {
+              // The hold already succeeded; the pass still expires with its TTL.
+              log.warn("Waiting room could not consume a pass of session {}", sessionId, e);
+              return Mono.empty();
+            });
   }
 
   private Mono<EntryView> findOwnedEntry(String accountId, String entryId) {
@@ -282,7 +316,7 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
     if (authorization.startsWith("Bearer ")) {
       provided = authorization.substring(7);
     } else if (authorization.startsWith("Basic ")) {
-      // SigNoz webhook channels can only send Basic auth; the password carries the secret.
+      // A SigNoz webhook channel set up with Basic auth carries the secret as the password.
       try {
         String credentials =
             new String(

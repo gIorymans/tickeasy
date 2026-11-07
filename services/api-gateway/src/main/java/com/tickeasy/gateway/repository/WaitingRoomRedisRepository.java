@@ -20,7 +20,7 @@ import reactor.core.publisher.Mono;
  * <p>Keys per session: {@code waiting_room:state:{sessionId}} (hash: mode, seq, admittedSeq,
  * soldOutSeq, lastAdmitAt), {@code waiting_room:queue:{sessionId}} (sorted set of entry ids scored
  * by a per-session sequence for strict FIFO), {@code waiting_room:alerts:{sessionId}} (firing
- * SigNoz alerts scored by last firing time). Global alerts live in {@code
+ * SigNoz alerts scored by last firing time, backdated once resolved). Global alerts live in {@code
  * waiting_room:global_alerts}. Entries and passes live in {@code waiting_room:entry:{entryId}} and
  * {@code waiting_room:pass:{passId}}; inventory is read from {@code inventory_total:{sessionId}},
  * which Booking maintains.
@@ -146,7 +146,11 @@ public class WaitingRoomRedisRepository {
           -- interval regardless of how many instances call it.
           local last = tonumber(redis.call('HGET', sk, 'lastAdmitAt') or '0')
           if now - last < interval then return {'SKIPPED', '0'} end
-          redis.call('HSET', sk, 'lastAdmitAt', str(now))
+          -- The next batch is due one interval after the previous due time, not after this tick,
+          -- so a tick that lands just short of the interval does not push every later batch back.
+          -- After a pause longer than one interval the cadence restarts from now.
+          local due = last + interval
+          redis.call('HSET', sk, 'lastAdmitAt', str(now - due < interval and due or now))
 
           if redis.call('ZCARD', qk) == 0 then
             redis.call('SREM', ACTIVE_SESSIONS, sid)
@@ -197,6 +201,26 @@ public class WaitingRoomRedisRepository {
   private static final RedisScript<List<String>> STATE_SCRIPT =
       script("return session_state(ARGV[1], now_ms(), tonumber(ARGV[2]))");
 
+  private static final RedisScript<List<String>> ADMISSION_SCRIPT =
+      script(
+          """
+          local sid, acc, pass = ARGV[1], ARGV[2], ARGV[3]
+          if session_state(sid, now_ms(), tonumber(ARGV[4]))[2] == '0' then return {'1'} end
+          if pass == '' then return {'0'} end
+          local p = redis.call('HMGET', pass_key(pass), 'accountId', 'sessionId')
+          return {(p[1] == acc and p[2] == sid) and '1' or '0'}
+          """);
+
+  private static final RedisScript<List<String>> CONSUME_PASS_SCRIPT =
+      script(
+          """
+          local sid, acc, pass = ARGV[1], ARGV[2], ARGV[3]
+          local p = redis.call('HMGET', pass_key(pass), 'accountId', 'sessionId')
+          if p[1] ~= acc or p[2] ~= sid then return {'0'} end
+          redis.call('DEL', pass_key(pass))
+          return {'1'}
+          """);
+
   private static final RedisScript<List<String>> MODE_SCRIPT =
       script(
           """
@@ -215,11 +239,19 @@ public class WaitingRoomRedisRepository {
           """
           local sid, alert, firing = ARGV[1], ARGV[2], ARGV[3] == '1'
           local key = sid == '' and GLOBAL_ALERTS or alerts_key(sid)
+          local now, expiry, hold = now_ms(), tonumber(ARGV[4]), tonumber(ARGV[5])
           if firing then
-            redis.call('ZADD', key, str(now_ms()), alert)
+            redis.call('ZADD', key, str(now), alert)
           else
-            redis.call('ZREM', key, alert)
+            -- Backdates the score so the alert expires once the hold has passed. Unknown alerts
+            -- stay absent and a repeated notification never extends the hold.
+            local score = redis.call('ZSCORE', key, alert)
+            local hold_score = now - expiry + hold
+            if score and tonumber(score) > hold_score then
+              redis.call('ZADD', key, str(hold_score), alert)
+            end
           end
+          redis.call('ZREMRANGEBYSCORE', key, '-inf', '(' .. str(now - expiry))
           return {'OK'}
           """);
 
@@ -331,6 +363,39 @@ public class WaitingRoomRedisRepository {
   }
 
   /**
+   * Tells whether an account may book a session: the room is off, or the pass was issued to this
+   * account for this session and has not expired.
+   *
+   * @param sessionId event session id
+   * @param accountId buyer account id
+   * @param passId queue pass sent by the buyer, or {@code null} when none
+   * @return {@code true} when the account may book
+   */
+  public Mono<Boolean> hasAdmission(String sessionId, String accountId, String passId) {
+    return run(
+            ADMISSION_SCRIPT,
+            List.of(
+                sessionId,
+                accountId,
+                passId == null ? "" : passId,
+                String.valueOf(properties.getAlertExpiry().toMillis())))
+        .map(values -> "1".equals(values.get(0)));
+  }
+
+  /**
+   * Deletes a pass issued to this account for this session.
+   *
+   * @param sessionId event session id
+   * @param accountId buyer account id
+   * @param passId queue pass id
+   * @return {@code true} when the pass existed and was deleted
+   */
+  public Mono<Boolean> consumePass(String sessionId, String accountId, String passId) {
+    return run(CONSUME_PASS_SCRIPT, List.of(sessionId, accountId, passId))
+        .map(values -> "1".equals(values.get(0)));
+  }
+
+  /**
    * Sets the manual mode of a session and records who changed it.
    *
    * @param sessionId event session id
@@ -350,7 +415,8 @@ public class WaitingRoomRedisRepository {
   }
 
   /**
-   * Records a SigNoz alert as firing or resolved.
+   * Records a SigNoz alert as firing or resolved. A resolved alert keeps counting as firing for the
+   * configured recovery hold.
    *
    * @param sessionId event session id, or {@code null} for a platform-wide alert
    * @param alertKey identity of the alert, stable across its firing and resolved notifications
@@ -359,7 +425,12 @@ public class WaitingRoomRedisRepository {
    */
   public Mono<Void> recordAlert(String sessionId, String alertKey, boolean firing) {
     List<String> args =
-        List.of(StringUtils.hasText(sessionId) ? sessionId : "", alertKey, firing ? "1" : "0");
+        List.of(
+            StringUtils.hasText(sessionId) ? sessionId : "",
+            alertKey,
+            firing ? "1" : "0",
+            String.valueOf(properties.getAlertExpiry().toMillis()),
+            String.valueOf(properties.getAlertRecoveryHold().toMillis()));
     return run(ALERT_SCRIPT, args).then();
   }
 

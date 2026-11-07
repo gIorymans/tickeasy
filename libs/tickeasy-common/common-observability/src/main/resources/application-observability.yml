@@ -14,6 +14,14 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    # SigNoz latency alerts compute p95/p99 from these buckets; the bounds limit the bucket count.
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s
   tracing:
     sampling:
       probability: ${TRACING_SAMPLING_PROBABILITY:1.0} # 100% sampling for dev, use environment variable in prod (e.g. 0.1)
@@ -29,6 +37,7 @@ management:
     logging:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
 
+---
 # Cấu hình log riêng khi chạy Prod (Chuyển sang dạng JSON)
 spring:
   config:

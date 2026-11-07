@@ -69,7 +69,7 @@ public interface WaitingRoomService {
 
   /**
    * Records a SigNoz alert notification. Firing alerts switch on the rooms they apply to; resolved
-   * alerts let them drain and switch off once the queue is empty.
+   * alerts let them switch off after the recovery hold, once the queue is empty.
    *
    * @param authorization {@code Authorization} header of the webhook call
    * @param request alert notification
@@ -80,6 +80,32 @@ public interface WaitingRoomService {
    *     WAITING_ROOM_UNAVAILABLE} when Redis fails
    */
   Mono<WaitingRoomAlertResponse> handleAlert(String authorization, WaitingRoomAlertRequest request);
+
+  /**
+   * Tells whether a buyer may book a session: the room is off, or the buyer holds a valid pass.
+   * Fails closed: Redis times out when the gateway is overloaded, exactly when the room matters
+   * most, and Booking cannot hold tickets without Redis either.
+   *
+   * @param accountId buyer account id
+   * @param sessionId event session id; a malformed id is left for the owning service to reject
+   * @param passId queue pass sent by the buyer, or {@code null} when none
+   * @return {@code true} when the buyer may book
+   * @throws com.tickeasy.common.exception.BusinessException {@code WAITING_ROOM_UNAVAILABLE} when
+   *     Redis fails
+   */
+  Mono<Boolean> hasAdmission(String accountId, String sessionId, String passId);
+
+  /**
+   * Ends a queue pass once it has been used for a hold, so the next hold needs a new turn while the
+   * room is on. A pass of another account or session is left untouched. Never fails: the hold has
+   * already succeeded and an unconsumed pass still expires with its TTL.
+   *
+   * @param accountId buyer account id
+   * @param sessionId event session id the hold was made for
+   * @param passId queue pass sent with the hold
+   * @return completion signal
+   */
+  Mono<Void> consumePass(String accountId, String sessionId, String passId);
 
   /**
    * Result of {@link #createEntry}.

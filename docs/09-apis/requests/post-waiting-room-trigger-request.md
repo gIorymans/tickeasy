@@ -24,7 +24,7 @@ Content-Type: application/json
 }
 
 ### SigNoz báo cảnh báo đã hết (resolved)
-# Mong đợi: 200. Phòng chờ chuyển sang xả dần: vẫn bật cho đến khi hàng chờ rỗng rồi tự tắt.
+# Mong đợi: 200. Cảnh báo vẫn được tính thêm WAITING_ROOM_ALERT_RECOVERY_HOLD (mặc định 10 phút), phòng chờ tự tắt sau đó khi hàng chờ đã rỗng.
 POST {{baseUrl}}/api/v1/internal/waiting-room/trigger
 Authorization: Bearer {{webhookSecret}}
 Content-Type: application/json
