@@ -159,12 +159,27 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
     if (!SESSION_ID_PATTERN.matcher(sessionId).matches()) {
       return Mono.just(true);
     }
+    return guard(
+        repository.hasAdmission(sessionId, accountId, passId),
+        "admission check for session " + sessionId);
+  }
+
+  @Override
+  public Mono<Void> consumePass(String accountId, String sessionId, String passId) {
     return repository
-        .hasAdmission(sessionId, accountId, passId)
+        .consumePass(sessionId, accountId, passId)
+        .doOnNext(
+            consumed -> {
+              if (consumed) {
+                log.info("Account {} used its queue pass for session {}", accountId, sessionId);
+              }
+            })
+        .then()
         .onErrorResume(
             e -> {
-              log.warn("Waiting room admission check failed for session {}", sessionId, e);
-              return Mono.just(true);
+              // The hold already succeeded; the pass still expires with its TTL.
+              log.warn("Waiting room could not consume a pass of session {}", sessionId, e);
+              return Mono.empty();
             });
   }
 

@@ -1,7 +1,8 @@
 """Holds many SSE connections to the waiting room and reports what they received.
 
 Standard library only. Joins N accounts while the room is on, opens one stream per entry and follows
-each until ADMITTED, then prints one JSON line. See s1-waiting-room-load-case.md.
+each until ADMITTED or, with --hold-seconds, keeps them all open for that long once every stream has
+been attempted. Prints one JSON line. See s1-waiting-room-load-case.md.
 """
 import argparse
 import asyncio
@@ -59,6 +60,7 @@ class Stats:
         self.connected = self.connect_failed = self.dropped = 0
         self.open_now = self.open_peak = 0
         self.events = self.admitted = 0
+        self.errors = {}
         self.first_event_ms = []
         self.event_gaps_ms = []
 
@@ -87,8 +89,10 @@ async def follow(args, stats, account, semaphore):
                 stats.connect_failed += 1
                 writer.close()
                 return
-        except (OSError, asyncio.TimeoutError, ValueError, KeyError, IndexError):
+        except (OSError, asyncio.TimeoutError, ValueError, KeyError, IndexError) as e:
             stats.connect_failed += 1
+            name = type(e).__name__
+            stats.errors[name] = stats.errors.get(name, 0) + 1
             return
     stats.connected += 1
     stats.open_now += 1
@@ -136,13 +140,24 @@ async def main():
     parser.add_argument("--jwt-secret", dest="secret", type=lambda v: v.encode(), required=True)
     parser.add_argument("--idle-timeout", type=float, default=30)
     parser.add_argument("--open-concurrency", type=int, default=100)
+    parser.add_argument("--hold-seconds", type=int, default=0)
     args = parser.parse_args()
 
     stats = Stats()
     semaphore = asyncio.Semaphore(args.open_concurrency)
     start = time.monotonic()
     prefix = uuid.uuid4().hex[:8]
-    await asyncio.gather(*(follow(args, stats, f"sse-{prefix}-{i}", semaphore) for i in range(args.connections)))
+    tasks = [asyncio.create_task(follow(args, stats, f"sse-{prefix}-{i}", semaphore)) for i in range(args.connections)]
+    opened_seconds = open_at_end = None
+    if args.hold_seconds:
+        while stats.connected + stats.connect_failed + stats.join_failed < args.connections:
+            await asyncio.sleep(0.5)
+        opened_seconds = round(time.monotonic() - start, 1)
+        await asyncio.sleep(args.hold_seconds)
+        open_at_end = stats.open_now
+        for task in tasks:
+            task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
     print(
         json.dumps(
             {
@@ -151,7 +166,10 @@ async def main():
                 "join_failed": stats.join_failed,
                 "connected": stats.connected,
                 "connect_failed": stats.connect_failed,
+                "errors": stats.errors,
+                "opened_seconds": opened_seconds,
                 "open_peak": stats.open_peak,
+                "open_at_end": open_at_end,
                 "dropped": stats.dropped,
                 "admitted": stats.admitted,
                 "events": stats.events,

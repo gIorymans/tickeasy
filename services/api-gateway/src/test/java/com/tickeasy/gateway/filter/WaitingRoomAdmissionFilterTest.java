@@ -3,6 +3,8 @@ package com.tickeasy.gateway.filter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -15,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
@@ -105,6 +108,53 @@ class WaitingRoomAdmissionFilterTest {
                     .block())
         .isInstanceOf(BusinessException.class);
     assertThat(forwarded.get()).isNull();
+  }
+
+  @Test
+  void consumesPassWhenBookingCreatesTheHold() {
+    when(service.hasAdmission(ACCOUNT, SESSION, "pass-1")).thenReturn(Mono.just(true));
+    when(service.consumePass(ACCOUNT, SESSION, "pass-1")).thenReturn(Mono.empty());
+
+    filter.filter(reservationWithPass(), respondWith(HttpStatus.CREATED)).block();
+
+    verify(service).consumePass(ACCOUNT, SESSION, "pass-1");
+  }
+
+  @Test
+  void keepsPassWhenTheHoldFails() {
+    when(service.hasAdmission(ACCOUNT, SESSION, "pass-1")).thenReturn(Mono.just(true));
+
+    filter.filter(reservationWithPass(), respondWith(HttpStatus.CONFLICT)).block();
+
+    verify(service, never()).consumePass(ACCOUNT, SESSION, "pass-1");
+  }
+
+  @Test
+  void doesNotForwardWhenTheAdmissionCheckFails() {
+    when(service.hasAdmission(ACCOUNT, SESSION, null))
+        .thenReturn(Mono.error(new BusinessException(ErrorCode.WAITING_ROOM_UNAVAILABLE)));
+
+    assertThatThrownBy(
+            () ->
+                filter
+                    .filter(authenticated(MockServerHttpRequest.get(CONTEXT_PATH).build()), chain)
+                    .block())
+        .isInstanceOf(BusinessException.class);
+    assertThat(forwarded.get()).isNull();
+  }
+
+  private static MockServerWebExchange reservationWithPass() {
+    return authenticated(
+        MockServerHttpRequest.post("/api/v1/reservations")
+            .header(WaitingRoomAdmissionFilter.QUEUE_PASS_HEADER, "pass-1")
+            .body("{\"session_id\":\"" + SESSION + "\"}"));
+  }
+
+  private static GatewayFilterChain respondWith(HttpStatus status) {
+    return exchange -> {
+      exchange.getResponse().setStatusCode(status);
+      return Mono.empty();
+    };
   }
 
   @Test
