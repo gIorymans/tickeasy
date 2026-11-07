@@ -2,7 +2,7 @@
 
 Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.large`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
 
-Địa chỉ và tài khoản từng dịch vụ: 
+Địa chỉ và tài khoản từng dịch vụ:
 
 Địa chỉ dịch vụ dev (host `tickeasy-dev`, cần bật Tailscale; chạy local thì thay bằng `localhost`):
 
@@ -24,9 +24,9 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 | Đường dẫn | Nội dung |
 |---|---|
 | `compose/` | Project `tickeasy-infra`: `compose.yaml` (6 dịch vụ lõi), `.env.example`, `kafka-topics.txt` và `minio-buckets.txt` (danh sách topic, bucket cần tạo), `postgres/init/` (script tạo các database của service) |
-| `signoz/` | Project `signoz`: `casting.yaml` (Foundry), `pours/` (compose đã sinh, không sửa tay), `compose.override.yaml` (chỉnh tay, hiện đặt giới hạn RAM ClickHouse) |
+| `signoz/` | Project `signoz`: `casting.yaml` (Foundry), `pours/` (compose đã sinh, không sửa tay), `compose.override.yaml` (chỉnh tay, hiện đặt giới hạn RAM ClickHouse), `alerts/` (alert rule bật phòng chờ, áp dụng bằng `task signoz:alerts`) |
 | `terraform/` | EC2, ổ data, security group không inbound, mật khẩu ngẫu nhiên, auth key Tailscale; `templates/` chứa cloud-init và `.env` của máy chủ |
-| `scripts/` | `infra.ps1` điều phối các lệnh `task` (PowerShell 5.1); `init-data.sh` tạo topic Kafka và bucket MinIO từ hai file danh sách, `deploy` tự gọi |
+| `scripts/` | `infra.ps1` điều phối các lệnh `task` (PowerShell 5.1); `signoz-alerts.ps1` tạo kênh webhook và alert rule qua API SigNoz; `init-data.sh` tạo topic Kafka và bucket MinIO từ hai file danh sách, `deploy` tự gọi |
 | `Taskfile.yml` | Định nghĩa lệnh `task`, được include từ `Taskfile.yml` ở gốc repo |
 | `guides/` | [GUIDE.md](guides/GUIDE.md) hướng dẫn kết nối cho team; [BUILDSTEP.md](guides/BUILDSTEP.md) kế hoạch dựng hạ tầng; [MIGSTEP.md](guides/MIGSTEP.md) các bước chuyển sang SigNoz kèm kết quả kiểm chứng (đã hoàn tất) |
 

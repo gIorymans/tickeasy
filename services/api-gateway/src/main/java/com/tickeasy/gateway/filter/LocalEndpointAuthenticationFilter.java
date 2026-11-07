@@ -12,9 +12,9 @@ import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Mono;
 
 /**
- * Applies {@link JwtAuthenticationFilter} to endpoints served by the gateway's own controllers.
- * Global filters only run for proxied routes, so without this filter local endpoints would skip
- * authentication and accept forged identity headers.
+ * Applies {@link JwtAuthenticationFilter} and {@link RateLimitFilter} to endpoints served by the
+ * gateway's own controllers. Global filters only run for proxied routes, so without this filter
+ * local endpoints would skip authentication, accept forged identity headers and have no rate limit.
  */
 @Component
 public class LocalEndpointAuthenticationFilter implements WebFilter, Ordered {
@@ -29,9 +29,12 @@ public class LocalEndpointAuthenticationFilter implements WebFilter, Ordered {
           .toList();
 
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
+  private final RateLimitFilter rateLimitFilter;
 
-  public LocalEndpointAuthenticationFilter(JwtAuthenticationFilter jwtAuthenticationFilter) {
+  public LocalEndpointAuthenticationFilter(
+      JwtAuthenticationFilter jwtAuthenticationFilter, RateLimitFilter rateLimitFilter) {
     this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    this.rateLimitFilter = rateLimitFilter;
   }
 
   @Override
@@ -40,7 +43,11 @@ public class LocalEndpointAuthenticationFilter implements WebFilter, Ordered {
     if (LOCAL_PATHS.stream().noneMatch(pattern -> pattern.matches(path))) {
       return chain.filter(exchange);
     }
-    return jwtAuthenticationFilter.authenticate(exchange).flatMap(chain::filter);
+    return jwtAuthenticationFilter
+        .authenticate(exchange)
+        .flatMap(
+            authenticated ->
+                rateLimitFilter.limit(authenticated, () -> chain.filter(authenticated)));
   }
 
   @Override
