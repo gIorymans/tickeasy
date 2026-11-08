@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -30,4 +32,8 @@ public interface OrganizationMembershipRepository
       UUID accountId, MembershipStatus status);
 
   Optional<OrganizationMembership> findByOrgIdAndAccountId(UUID orgId, UUID accountId);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select m from OrganizationMembership m where m.id = :id")
+  Optional<OrganizationMembership> findByIdForUpdate(@Param("id") UUID id);
 }
