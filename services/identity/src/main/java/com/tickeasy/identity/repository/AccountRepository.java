@@ -16,6 +16,8 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
   Optional<Account> findByGoogleId(String googleId);
 
+  Optional<Account> findByEmailIgnoreCase(String email);
+
   boolean existsByEmail(String email);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)

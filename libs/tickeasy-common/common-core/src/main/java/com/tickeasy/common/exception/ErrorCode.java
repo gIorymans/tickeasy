@@ -545,7 +545,60 @@ public enum ErrorCode {
   ORG_CONSTRAINT_CHECK_UNAVAILABLE(
       "ORG_CONSTRAINT_CHECK_UNAVAILABLE",
       503,
-      "Organization constraints cannot be checked right now");
+      "Organization constraints cannot be checked right now"),
+  ORG_ROLE_CODE_INVALID(
+      "ORG_ROLE_CODE_INVALID", 400, "Role must be ORG_MANAGER, EVENT_MANAGER or CHECKIN_STAFF"),
+  ORG_MEMBER_NOT_FOUND(
+      "ORG_MEMBER_NOT_FOUND", 404, "Active member not found in the current organization"),
+  ORG_MEMBER_SELF_MANAGEMENT_FORBIDDEN(
+      "ORG_MEMBER_SELF_MANAGEMENT_FORBIDDEN",
+      409,
+      "Members cannot change or remove their own membership here; use leave organization"),
+  ORG_MEMBER_REPRESENTATIVE_PROTECTED(
+      "ORG_MEMBER_REPRESENTATIVE_PROTECTED",
+      409,
+      "Representative cannot be demoted or removed; transfer representative status first"),
+  ORG_INVITATION_EMAIL_INVALID(
+      "ORG_INVITATION_EMAIL_INVALID",
+      400,
+      "Invitation email is required and must be a valid email address"),
+  ORG_INVITATION_IDS_INVALID(
+      "ORG_INVITATION_IDS_INVALID",
+      400,
+      "invitationIds must contain 1 to 100 distinct invitation identifiers"),
+  ORG_INVITATION_NOT_FOUND("ORG_INVITATION_NOT_FOUND", 404, "Invitation not found"),
+  ORG_INVITATION_ALREADY_PENDING(
+      "ORG_INVITATION_ALREADY_PENDING",
+      409,
+      "A pending invitation already exists for this email in the organization"),
+  ORG_INVITATION_ACCOUNT_IN_ORGANIZATION(
+      "ORG_INVITATION_ACCOUNT_IN_ORGANIZATION",
+      409,
+      "Invited account already belongs to an organization"),
+  ORG_INVITATION_ACCOUNT_HAS_APPLICATION(
+      "ORG_INVITATION_ACCOUNT_HAS_APPLICATION",
+      409,
+      "Invited account has an organizer application in progress"),
+  ORG_INVITATION_ACCOUNT_UNAVAILABLE(
+      "ORG_INVITATION_ACCOUNT_UNAVAILABLE", 409, "Invited account is locked or deleted"),
+  ORG_INVITATION_PLATFORM_STAFF_FORBIDDEN(
+      "ORG_INVITATION_PLATFORM_STAFF_FORBIDDEN",
+      409,
+      "Platform staff accounts cannot join an organization"),
+  ORG_INVITATION_EXPIRED("ORG_INVITATION_EXPIRED", 410, "Invitation has expired"),
+  ORG_INVITATION_REVOKED("ORG_INVITATION_REVOKED", 410, "Invitation has been revoked"),
+  ORG_INVITATION_ALREADY_RESPONDED(
+      "ORG_INVITATION_ALREADY_RESPONDED", 409, "Invitation has already been accepted or rejected"),
+  ORG_INVITATION_NOT_EXPIRED(
+      "ORG_INVITATION_NOT_EXPIRED", 409, "Only expired invitations can be resent"),
+  ORG_INVITATION_EMAIL_MISMATCH(
+      "ORG_INVITATION_EMAIL_MISMATCH",
+      403,
+      "Invitation was sent to a different email address than the signed-in account"),
+  ORG_INVITATION_ORGANIZATION_UNAVAILABLE(
+      "ORG_INVITATION_ORGANIZATION_UNAVAILABLE",
+      409,
+      "Inviting organization is no longer accepting members");
 
   private final String code;
   private final int status;

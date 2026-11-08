@@ -47,6 +47,8 @@ tickeasy:
       mock-enabled: ${GOOGLE_OAUTH_MOCK:false}
   encryption:
     aes-key: ${IDENTITY_AES_KEY}
+  invitation:
+    web-base-url: ${WEB_BASE_URL:http://localhost:3000}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
