@@ -314,16 +314,16 @@
 <details>
 <summary>Danh sách API (29)</summary>
 
-- [ ] PATCH api/v1/organizations/current/members/{memberId}
-- [ ] DELETE api/v1/organizations/current/members/{memberId}
-- [ ] GET api/v1/organizations/current/invitations
-- [ ] POST api/v1/organizations/current/invitations
-- [ ] POST api/v1/organizations/current/invitations/{invitationId}/resend
-- [ ] DELETE api/v1/organizations/current/invitations/{invitationId}
-- [ ] POST api/v1/organizations/current/invitations/revocations
-- [ ] GET api/v1/invitations/{invitationToken}
-- [ ] POST api/v1/invitations/{invitationToken}/acceptance
-- [ ] POST api/v1/invitations/{invitationToken}/rejection
+- [x] PATCH api/v1/organizations/current/members/{memberId}
+- [x] DELETE api/v1/organizations/current/members/{memberId}
+- [x] GET api/v1/organizations/current/invitations
+- [x] POST api/v1/organizations/current/invitations
+- [x] POST api/v1/organizations/current/invitations/{invitationId}/resend
+- [x] DELETE api/v1/organizations/current/invitations/{invitationId}
+- [x] POST api/v1/organizations/current/invitations/revocations
+- [x] GET api/v1/invitations/{invitationToken}
+- [x] POST api/v1/invitations/{invitationToken}/acceptance
+- [x] POST api/v1/invitations/{invitationToken}/rejection
 - [ ] GET api/v1/platform-staff/me
 - [ ] GET api/v1/admin/queue-counts
 - [ ] GET api/v1/admin/search
