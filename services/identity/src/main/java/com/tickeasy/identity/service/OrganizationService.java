@@ -13,7 +13,6 @@ import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
 import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.enums.OrganizationUploadDocumentType;
@@ -34,8 +33,6 @@ public interface OrganizationService {
 
   OrganizationDocumentUploadResponse uploadOrganizationDocument(
       UUID accountId, OrganizationUploadDocumentType documentType, MultipartFile file);
-
-  List<OrganizationMemberResponse> getOrganizationMembers(UUID accountId);
 
   List<OrganizationChangeRequestResponse> getChangeRequests(UUID accountId);
 
