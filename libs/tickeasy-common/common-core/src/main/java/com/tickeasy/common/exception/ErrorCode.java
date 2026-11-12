@@ -622,7 +622,49 @@ public enum ErrorCode {
       404,
       "Submitted organizer application or change request not found"),
   ADMIN_DOCUMENT_NOT_AVAILABLE(
-      "ADMIN_DOCUMENT_NOT_AVAILABLE", 404, "The record has no document to view");
+      "ADMIN_DOCUMENT_NOT_AVAILABLE", 404, "The record has no document to view"),
+  ADMIN_ORG_APP_NOT_FOUND(
+      "ADMIN_ORG_APP_NOT_FOUND", 404, "Submitted organizer application not found"),
+  ADMIN_ORG_APP_SEARCH_QUERY_INVALID(
+      "ADMIN_ORG_APP_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
+  ADMIN_ORG_APP_SORT_INVALID(
+      "ADMIN_ORG_APP_SORT_INVALID",
+      400,
+      "sort must be submittedAt, -submittedAt, legalName or -legalName"),
+  ADMIN_ORG_APP_TIME_RANGE_INVALID(
+      "ADMIN_ORG_APP_TIME_RANGE_INVALID", 400, "submittedFrom must not be after submittedTo"),
+  ADMIN_ORG_APP_INVALID_STATE(
+      "ADMIN_ORG_APP_INVALID_STATE", 409, "Application status does not allow this action"),
+  ADMIN_ORG_APP_ALREADY_CLAIMED(
+      "ADMIN_ORG_APP_ALREADY_CLAIMED",
+      409,
+      "Application is already being reviewed by another admin"),
+  ADMIN_ORG_APP_CLAIM_REQUIRED(
+      "ADMIN_ORG_APP_CLAIM_REQUIRED",
+      409,
+      "Only the admin who claimed the application can perform this action"),
+  ADMIN_ORG_APP_CONCURRENT_UPDATE(
+      "ADMIN_ORG_APP_CONCURRENT_UPDATE",
+      409,
+      "Application was changed by another request; reload it and try again"),
+  ADMIN_ORG_APP_APPLICANT_UNAVAILABLE(
+      "ADMIN_ORG_APP_APPLICANT_UNAVAILABLE", 409, "Applicant account is no longer active"),
+  ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION(
+      "ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION", 409, "Applicant has joined another organization"),
+  ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF(
+      "ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF",
+      409,
+      "Applicant has become platform staff and cannot own an organization"),
+  ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID(
+      "ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID",
+      400,
+      "fields must list 1 to 20 distinct supplementable application fields"),
+  ADMIN_ORG_APP_NOTE_INVALID(
+      "ADMIN_ORG_APP_NOTE_INVALID", 400, "note is required and must not exceed 2000 characters"),
+  ADMIN_ORG_APP_REJECTION_REASON_INVALID(
+      "ADMIN_ORG_APP_REJECTION_REASON_INVALID",
+      400,
+      "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER");
 
   private final String code;
   private final int status;
