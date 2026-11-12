@@ -49,6 +49,9 @@ tickeasy:
     aes-key: ${IDENTITY_AES_KEY}
   invitation:
     web-base-url: ${WEB_BASE_URL:http://localhost:3000}
+  admin:
+    review-sla-business-days: ${ADMIN_REVIEW_SLA_BUSINESS_DAYS:2}
+    document-view-url-expiry: ${ADMIN_DOCUMENT_VIEW_URL_EXPIRY:5m}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
