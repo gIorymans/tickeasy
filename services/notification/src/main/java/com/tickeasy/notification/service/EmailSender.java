@@ -23,4 +23,16 @@ public interface EmailSender {
   default void sendOtpEmail(String to, String purpose, String subject, String body) {
     sendEmail(to, subject, body);
   }
+
+  /**
+   * Sends an email with an HTML body and a plain text alternative for clients without HTML.
+   *
+   * @param to recipient email address
+   * @param subject email subject
+   * @param textBody plain text alternative
+   * @param htmlBody HTML body
+   */
+  default void sendHtmlEmail(String to, String subject, String textBody, String htmlBody) {
+    sendEmail(to, subject, textBody);
+  }
 }
