@@ -3,6 +3,7 @@ package com.tickeasy.identity.repository;
 import com.tickeasy.identity.model.entity.OrganizationChangeRequest;
 import com.tickeasy.identity.model.enums.ChangeRequestStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -18,4 +19,9 @@ public interface OrganizationChangeRequestRepository
 
   boolean existsByOrgIdAndRequestTypeAndStatusIn(
       UUID orgId, ChangeRequestType requestType, Collection<ChangeRequestStatus> statuses);
+
+  long countByStatusIn(Collection<ChangeRequestStatus> statuses);
+
+  long countByStatusInAndCreatedAtBefore(
+      Collection<ChangeRequestStatus> statuses, Instant createdBefore);
 }
