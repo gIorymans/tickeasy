@@ -1,16 +1,18 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileText, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { ExternalLink, FileText, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { DOCUMENT_ZOOM_STEPS } from "@/config/admin-ui";
 import { QUERY_KEYS } from "@/hooks/query-keys";
 import { cn } from "@/lib/cn";
-import { openRecordDocuments } from "@/services/admin-review-service";
-import type { DocumentPageDto } from "@/types/admin";
+import { isApiError } from "@/lib/api/api-error";
+import { openRecordDocuments } from "@/services/admin-audit-service";
+import type { DocumentPage, DocumentRecordType } from "@/types/admin";
 import { ADMIN_ICON_CONTROL_CLASS, adminButtonVariants } from "./admin-button-variants";
+import { useDocumentLabel } from "./admin-document-label";
 import { AdminNotice } from "./admin-notice";
 
 /**
@@ -18,13 +20,20 @@ import { AdminNotice } from "./admin-notice";
  * admin presses "Xem giấy tờ" (no thumbnails); each opening is recorded in the audit log by the
  * gateway, which the frame says up front. Pages can be zoomed, turned by 90° and viewed one side
  * at a time.
+ * @param recordType kind of record, as Identity names it
  * @param recordId record whose documents are opened (the audit log is refreshed afterwards)
  */
-export function AdminDocumentViewer({ recordId }: { recordId: string }) {
+export function AdminDocumentViewer({
+  recordType,
+  recordId,
+}: {
+  recordType: DocumentRecordType;
+  recordId: string;
+}) {
   const t = useTranslations("AdminUi.documents");
   const queryClient = useQueryClient();
   const open = useMutation({
-    mutationFn: () => openRecordDocuments(recordId),
+    mutationFn: () => openRecordDocuments(recordType, recordId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(recordId) }),
   });
   const { reset } = open;
@@ -39,7 +48,7 @@ export function AdminDocumentViewer({ recordId }: { recordId: string }) {
         <DocumentPages pages={open.data} onReopen={() => open.mutate()} isReopening={open.isPending} />
       ) : (
         <div className="flex flex-col items-start gap-admin-md">
-          {open.isError && <AdminNotice tone="danger" message={t("openFailed")} />}
+          {open.isError && <AdminNotice tone="danger" message={t(openErrorKey(open.error))} />}
           <button
             type="button"
             disabled={open.isPending}
@@ -63,11 +72,12 @@ function DocumentPages({
   onReopen,
   isReopening,
 }: {
-  pages: DocumentPageDto[];
+  pages: DocumentPage[];
   onReopen: () => void;
   isReopening: boolean;
 }) {
   const t = useTranslations("AdminUi.documents");
+  const documentLabel = useDocumentLabel();
   const [pageId, setPageId] = useState(pages[0]?.id ?? "");
   const [zoomIndex, setZoomIndex] = useState(0);
   const [rotation, setRotation] = useState(0);
@@ -105,11 +115,11 @@ function DocumentPages({
                 item.id === page.id && "bg-admin-table-header",
               )}
             >
-              {item.label}
+              {documentLabel(item.id)}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-admin-xs">
+        <div className={cn("flex items-center gap-admin-xs", page.isPdf && "hidden")}>
           <button
             type="button"
             aria-label={t("zoomOut")}
@@ -142,7 +152,20 @@ function DocumentPages({
         </div>
       </div>
 
-      {failedId === page.id ? (
+      {page.isPdf ? (
+        <div className="flex flex-col items-start gap-admin-md rounded-admin-sm border border-admin-border bg-admin-surface p-admin-lg">
+          <p className="text-admin-body-md text-admin-ink-muted">{t("pdfNotice")}</p>
+          <a
+            href={page.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={adminButtonVariants({ variant: "secondary" })}
+          >
+            <ExternalLink aria-hidden size={16} strokeWidth={1.75} />
+            {t("openPdf")}
+          </a>
+        </div>
+      ) : failedId === page.id ? (
         <AdminNotice
           tone="danger"
           message={t("imageFailed")}
@@ -173,7 +196,7 @@ function DocumentPages({
           >
             <Image
               src={page.url}
-              alt={page.label}
+              alt={documentLabel(page.id)}
               width={1200}
               height={800}
               unoptimized
@@ -195,4 +218,11 @@ function DocumentPages({
       )}
     </div>
   );
+}
+
+/** Message key for a failed opening: a missing record or document is not a network problem. */
+function openErrorKey(error: unknown): "openFailed" | "notFound" | "noDocuments" {
+  if (isApiError(error) && error.code === "ADMIN_DOCUMENT_RECORD_NOT_FOUND") return "notFound";
+  if (isApiError(error) && error.code === "ADMIN_DOCUMENT_NOT_AVAILABLE") return "noDocuments";
+  return "openFailed";
 }

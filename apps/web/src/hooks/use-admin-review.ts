@@ -1,11 +1,11 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchAuditLog } from "@/services/admin-audit-service";
 import {
   decideEventReview,
   decideLegalChange,
   decideOrganizerApplication,
-  fetchAuditLog,
   fetchEventReview,
   fetchEventReviews,
   fetchLegalChange,

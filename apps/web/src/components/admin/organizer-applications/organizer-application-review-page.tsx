@@ -407,7 +407,7 @@ function ApplicationReviewWorkspace({
             {/* 5. Legal Documents Section */}
             <section className="flex flex-col gap-admin-md">
               <h2 className="text-admin-title-md text-admin-ink">{t("sections.documents")}</h2>
-              <AdminDocumentViewer recordId={application.id} />
+              <AdminDocumentViewer recordType="ORGANIZER_APPLICATION" recordId={application.id} />
             </section>
 
             {/* 6. BTC Service Contract Acceptance Section */}
