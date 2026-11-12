@@ -17,7 +17,6 @@ import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
 import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.enums.OrganizationUploadDocumentType;
@@ -89,13 +88,6 @@ public class OrganizationController {
             ApiResponse.success(
                 organizationService.uploadOrganizationDocument(
                     currentAccountId(), documentType, file)));
-  }
-
-  /** Returns members used by the organization profile and representative transfer flow. */
-  @GetMapping("/members")
-  public ResponseEntity<ApiResponse<List<OrganizationMemberResponse>>> getMembers() {
-    return ResponseEntity.ok(
-        ApiResponse.success(organizationService.getOrganizationMembers(currentAccountId())));
   }
 
   /** Returns legal and bank change requests of the current organization. */
