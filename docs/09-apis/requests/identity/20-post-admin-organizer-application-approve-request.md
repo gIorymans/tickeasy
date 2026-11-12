@@ -1,7 +1,7 @@
 # Chuyển language mode sang HTTP để dùng Send Request nếu editor chưa nhận diện .md.
 # Chỉ dùng dữ liệu dành riêng cho kiểm tra thủ công. Không tự gửi lên môi trường dùng chung.
 # Token lấy qua Gateway; không tự đặt X-User-Id, X-User-Role hoặc X-Organization-Id.
-# Dữ liệu chuẩn bị: chạy seed-organizer-applications-data.sql (README.md mục 1), cần migration V007.
+# Dữ liệu chuẩn bị: chạy seed-organizer-applications-data.sql (README.md mục 1), cần migration V008.
 @baseUrl = http://localhost:8080
 @password = P@ssw0rd
 @base = {{baseUrl}}/api/v1/admin/organizer-applications

@@ -1,7 +1,7 @@
 # Chuyển language mode sang HTTP để dùng Send Request nếu editor chưa nhận diện .md.
 # Chỉ dùng dữ liệu dành riêng cho kiểm tra thủ công. Không tự gửi lên môi trường dùng chung.
 # Token lấy qua Gateway; không tự đặt X-User-Id, X-User-Role hoặc X-Organization-Id.
-# Dữ liệu chuẩn bị: chạy seed-organizer-applications-data.sql (README.md mục 1), cần migration V007.
+# Dữ liệu chuẩn bị: chạy seed-organizer-applications-data.sql (README.md mục 1), cần migration V008.
 @baseUrl = http://localhost:8080
 @password = P@ssw0rd
 @base = {{baseUrl}}/api/v1/admin/organizer-applications
@@ -76,5 +76,5 @@ Authorization: Bearer {{buyerToken}}
 #     -H "Authorization: Bearer $t" \
 #     http://localhost:8080/api/v1/admin/organizer-applications/00000000-0000-4000-8000-000000000301/claim & done; wait
 # Mong đợi đúng một admin thắng: mọi request của admin kia trả 409 ADMIN_ORG_APP_ALREADY_CLAIMED và
-# nhật ký chỉ có một mục CLAIMED. Request trùng của chính admin thắng nhận 200 nếu đọc sau khi claim
-# commit, hoặc 409 nếu đọc trước đó. Chạy lại seed sau khi thử.
+# nhật ký chỉ có một mục CLAIMED. Request trùng của chính admin thắng (bấm đúp) luôn nhận 200.
+# Chạy lại seed sau khi thử.
