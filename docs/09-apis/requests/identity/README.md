@@ -60,7 +60,7 @@ docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERRO
 
 Hồ sơ: `...0221` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0222` REVIEWING (cá nhân), `...0223` DRAFT (admin không thấy), `...0224` tổ chức APPROVED. Yêu cầu thay đổi của `...0224`: `...0231` thay đổi pháp lý có giấy tờ mới, `...0232` đóng tổ chức không có giấy tờ.
 
-Nhóm API duyệt hồ sơ ban tổ chức (16-22) dùng seed riêng [seed-organizer-applications-data.sql](seed-organizer-applications-data.sql), cần thêm migration V007 và chạy lại được nhiều lần (đưa hồ sơ về trạng thái ban đầu):
+Nhóm API duyệt hồ sơ ban tổ chức (16-22) dùng seed riêng [seed-organizer-applications-data.sql](seed-organizer-applications-data.sql), cần thêm migration V007-V008 và chạy lại được nhiều lần (đưa hồ sơ về trạng thái ban đầu, xóa cả hồ sơ mà tài khoản seed tạo qua API):
 
 ```bash
 docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERROR_STOP=1 < docs/09-apis/requests/identity/seed-organizer-applications-data.sql
@@ -73,6 +73,11 @@ docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERRO
 | `oa-buyer@tickeasy.test` | Người mua vé, không có vai trò nền tảng |
 
 Hồ sơ: `...0301` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0302` PENDING vừa nộp (cá nhân), `...0303` REVIEWING do `oa-admin-2` giữ, `...0304` PENDING nhưng người nộp đã là thành viên tổ chức `...0307` (duyệt bị chặn), `...0305` DRAFT (admin không thấy), `...0306` REJECTED, `...0307` tổ chức đang hoạt động. Id đầy đủ có dạng `00000000-0000-4000-8000-000000000301`.
+
+Hành vi hệ thống đi kèm, không có API riêng:
+
+- Hồ sơ NEED_INFO nộp lại được giao thẳng cho admin đã yêu cầu bổ sung (REVIEWING, nhật ký `ASSIGNED`, actor null) nếu người này còn là Quản lý nền tảng; nếu không, hồ sơ về hàng đợi PENDING.
+- Job hạn bổ sung chạy mỗi `ADMIN_SUPPLEMENT_JOB_DELAY` (mặc định 5 phút): gửi một lần sự kiện `ORGANIZER_APPLICATION_SUPPLEMENT_REMINDER` khi còn dưới 3 ngày, và chuyển hồ sơ quá hạn sang EXPIRED (sự kiện `ORGANIZER_APPLICATION_EXPIRED`, nhật ký `EXPIRED`). Để thử nhanh, đặt `supplement_deadline_at` của một hồ sơ NEED_INFO về quá khứ hoặc trong 3 ngày tới rồi chờ một chu kỳ.
 
 Sau khi sửa `libs/tickeasy-common`, khởi động lại service bằng `.\run.ps1 identity notification -Install`; nếu không, service vẫn dùng JAR `common-core` cũ trong `~/.m2` và các lỗi nghiệp vụ mới trả `ERR_INTERNAL`.
 
