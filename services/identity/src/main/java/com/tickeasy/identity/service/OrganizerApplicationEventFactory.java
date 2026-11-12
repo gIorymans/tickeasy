@@ -5,6 +5,7 @@ import com.tickeasy.common.outbox.OutboxMessage;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,8 @@ public class OrganizerApplicationEventFactory {
   public static final String ORGANIZATION_APPROVED = "ORGANIZATION_APPROVED";
   public static final String SUPPLEMENT_REQUESTED = "ORGANIZER_APPLICATION_SUPPLEMENT_REQUESTED";
   public static final String APPLICATION_REJECTED = "ORGANIZER_APPLICATION_REJECTED";
+  public static final String SUPPLEMENT_REMINDER = "ORGANIZER_APPLICATION_SUPPLEMENT_REMINDER";
+  public static final String APPLICATION_EXPIRED = "ORGANIZER_APPLICATION_EXPIRED";
 
   private static final String AGGREGATE_TYPE = "ORGANIZATION";
 
@@ -41,6 +44,24 @@ public class OrganizerApplicationEventFactory {
     payload.put("supplementDeadlineAt", organization.getSupplementDeadlineAt().toString());
     payload.put("requestedAt", organization.getVerifiedAt().toString());
     return message(organization, SUPPLEMENT_REQUESTED, payload);
+  }
+
+  /** Sent once per supplement request, a few days before its deadline. */
+  public OutboxMessage supplementReminder(Organization organization, Account applicant) {
+    Map<String, Object> payload = basePayload(organization, applicant);
+    payload.put("fields", organization.getSupplementFields());
+    payload.put("note", organization.getVerificationNote());
+    payload.put("supplementDeadlineAt", organization.getSupplementDeadlineAt().toString());
+    return message(organization, SUPPLEMENT_REMINDER, payload);
+  }
+
+  /** The supplement deadline passed; the applicant may start a new application. */
+  public OutboxMessage applicationExpired(
+      Organization organization, Account applicant, Instant expiredAt) {
+    Map<String, Object> payload = basePayload(organization, applicant);
+    payload.put("supplementDeadlineAt", organization.getSupplementDeadlineAt().toString());
+    payload.put("expiredAt", expiredAt.toString());
+    return message(organization, APPLICATION_EXPIRED, payload);
   }
 
   public OutboxMessage applicationRejected(Organization organization, Account applicant) {

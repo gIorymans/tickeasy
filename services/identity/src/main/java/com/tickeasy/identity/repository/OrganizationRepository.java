@@ -44,6 +44,28 @@ public interface OrganizationRepository
   @Query("select organization from Organization organization where organization.id = :id")
   Optional<Organization> findByIdForUpdate(UUID id);
 
+  /** NEED_INFO applications whose supplement deadline has passed, earliest deadline first. */
+  @Query(
+      """
+      select organization.id from Organization organization
+      where organization.verificationStatus = com.tickeasy.identity.model.enums.VerificationStatus.NEED_INFO
+        and organization.supplementDeadlineAt <= :now
+      order by organization.supplementDeadlineAt
+      """)
+  List<UUID> findSupplementExpiredIds(Instant now, Pageable pageable);
+
+  /** NEED_INFO applications due within the reminder window that have not been reminded yet. */
+  @Query(
+      """
+      select organization.id from Organization organization
+      where organization.verificationStatus = com.tickeasy.identity.model.enums.VerificationStatus.NEED_INFO
+        and organization.supplementDeadlineAt > :now
+        and organization.supplementDeadlineAt <= :remindBefore
+        and organization.supplementRemindedAt is null
+      order by organization.supplementDeadlineAt
+      """)
+  List<UUID> findSupplementReminderDueIds(Instant now, Instant remindBefore, Pageable pageable);
+
   long countByVerificationStatusIn(Collection<VerificationStatus> verificationStatuses);
 
   long countByVerificationStatusInAndSubmittedAtBefore(

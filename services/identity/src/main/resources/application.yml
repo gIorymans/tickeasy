@@ -53,6 +53,10 @@ tickeasy:
     review-sla-business-days: ${ADMIN_REVIEW_SLA_BUSINESS_DAYS:2}
     document-view-url-expiry: ${ADMIN_DOCUMENT_VIEW_URL_EXPIRY:5m}
     supplement-deadline-days: ${ADMIN_SUPPLEMENT_DEADLINE_DAYS:14}
+    supplement-reminder-days: ${ADMIN_SUPPLEMENT_REMINDER_DAYS:3}
+    supplement-job:
+      enabled: ${ADMIN_SUPPLEMENT_JOB_ENABLED:true}
+      delay: ${ADMIN_SUPPLEMENT_JOB_DELAY:5m}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}

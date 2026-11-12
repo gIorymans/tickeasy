@@ -78,6 +78,17 @@ public class PlatformStaffServiceImpl implements PlatformStaffService {
     return account;
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isActiveStaff(UUID accountId) {
+    boolean activeAccount =
+        accountRepository
+            .findById(accountId)
+            .filter(account -> account.getStatus() == AccountStatus.ACTIVE)
+            .isPresent();
+    return activeAccount && !loadPlatformRoles(accountId).isEmpty();
+  }
+
   /** Locked, inactive or deleted staff lose admin access even if the role row remains. */
   private Account findActiveAccount(UUID accountId) {
     return accountRepository

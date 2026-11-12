@@ -138,6 +138,10 @@ public class Organization extends BaseEntity {
   @Column(name = "supplement_deadline_at")
   private Instant supplementDeadlineAt;
 
+  /** When the deadline reminder was sent for the current supplement request; null until then. */
+  @Column(name = "supplement_reminded_at")
+  private Instant supplementRemindedAt;
+
   @Column(name = "submitted_at")
   private Instant submittedAt;
 

@@ -58,7 +58,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Review decisions write the application, the audit entry and, for decisions the applicant must
@@ -86,6 +88,8 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
   private final OutboxWriter outboxWriter;
   private final ReviewSlaCalculator slaCalculator;
   private final Duration supplementDeadline;
+  private final TransactionTemplate transactionTemplate;
+  private final TransactionTemplate readOnlyTransactionTemplate;
 
   public AdminOrganizerApplicationServiceImpl(
       PlatformStaffService platformStaffService,
@@ -99,6 +103,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
       OrganizerApplicationEventFactory eventFactory,
       OutboxWriter outboxWriter,
       ReviewSlaCalculator slaCalculator,
+      PlatformTransactionManager transactionManager,
       @Value("${tickeasy.admin.supplement-deadline-days:14}") int supplementDeadlineDays) {
     this.platformStaffService = platformStaffService;
     this.auditLogService = auditLogService;
@@ -112,6 +117,9 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     this.outboxWriter = outboxWriter;
     this.slaCalculator = slaCalculator;
     this.supplementDeadline = Duration.ofDays(supplementDeadlineDays);
+    this.transactionTemplate = new TransactionTemplate(transactionManager);
+    this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
+    this.readOnlyTransactionTemplate.setReadOnly(true);
   }
 
   @Override
@@ -152,9 +160,38 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return toDetail(application, applicant, reviewerNames, Instant.now());
   }
 
+  /**
+   * Runs the claim in its own transaction. When the version check fails, the winning claim may be
+   * the caller's own duplicate request (a double click); a fresh read then answers it like a repeat
+   * claim instead of reporting another admin.
+   */
   @Override
-  @Transactional
   public AdminOrganizerApplicationSummaryResponse claim(UUID staffAccountId, UUID applicationId) {
+    try {
+      return transactionTemplate.execute(
+          status -> claimInTransaction(staffAccountId, applicationId));
+    } catch (BusinessException exception) {
+      if (exception.getErrorCode() != ErrorCode.ADMIN_ORG_APP_ALREADY_CLAIMED) {
+        throw exception;
+      }
+      AdminOrganizerApplicationSummaryResponse heldByCaller =
+          readOnlyTransactionTemplate.execute(
+              status -> {
+                Organization application = requireSubmitted(applicationId);
+                boolean claimedByCaller =
+                    application.getVerificationStatus() == VerificationStatus.REVIEWING
+                        && staffAccountId.equals(application.getClaimedBy());
+                return claimedByCaller ? toSummary(application) : null;
+              });
+      if (heldByCaller != null) {
+        return heldByCaller;
+      }
+      throw exception;
+    }
+  }
+
+  private AdminOrganizerApplicationSummaryResponse claimInTransaction(
+      UUID staffAccountId, UUID applicationId) {
     platformStaffService.requireActiveStaff(staffAccountId);
     Organization application = requireSubmitted(applicationId);
 
@@ -250,6 +287,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     application.setVerificationStatus(VerificationStatus.NEED_INFO);
     application.setSupplementFields(fields);
     application.setSupplementDeadlineAt(now.plus(supplementDeadline));
+    application.setSupplementRemindedAt(null);
     application.setVerificationNote(note);
     application.setRejectionReason(null);
     application.setVerifiedBy(staffAccountId);
