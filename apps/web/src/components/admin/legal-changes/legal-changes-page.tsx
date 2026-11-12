@@ -143,8 +143,8 @@ export function LegalChangesPage() {
   const selectedRows = rows.filter((row) => selected.has(row.id));
 
   // Queue counts for figure description under header
-  const pendingCount = queueCounts.data?.legalChanges.pending ?? (meta?.counts_by_status.SUBMITTED ?? 0);
-  const overdueCount = queueCounts.data?.legalChanges.overdue ?? 0;
+  const pendingCount = queueCounts.data?.legalChanges?.pending ?? (meta?.counts_by_status.SUBMITTED ?? 0);
+  const overdueCount = queueCounts.data?.legalChanges?.overdue ?? 0;
 
   const handleClaim = async (row: LegalChangeRowDto) => {
     setClaimingId(row.id);

@@ -117,8 +117,8 @@ export function OrganizerApplicationsPage() {
   const selectedRows = rows.filter((row) => selected.has(row.id));
 
   // Queue counts for figure description under header
-  const pendingCount = queueCounts.data?.organizerApplications.pending ?? (meta?.counts_by_status.SUBMITTED ?? 12);
-  const overdueCount = queueCounts.data?.organizerApplications.overdue ?? 3;
+  const pendingCount = queueCounts.data?.organizerApplications?.pending ?? (meta?.counts_by_status.SUBMITTED ?? 0);
+  const overdueCount = queueCounts.data?.organizerApplications?.overdue ?? 0;
 
   const tableState: AdminTableState = query.isPending
     ? { status: "loading" }

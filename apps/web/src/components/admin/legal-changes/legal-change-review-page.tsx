@@ -420,7 +420,7 @@ function LegalChangeReviewWorkspace({
                   {t("documentsSectionTitle")}
                 </h2>
               </div>
-              <AdminDocumentViewer recordId={legalChange.id} />
+              <AdminDocumentViewer recordType="ORGANIZATION_CHANGE_REQUEST" recordId={legalChange.id} />
             </section>
 
             {/* History of submissions / corrections */}

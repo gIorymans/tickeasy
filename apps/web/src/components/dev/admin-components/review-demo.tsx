@@ -156,7 +156,7 @@ function ReviewWorkspace({ application }: { application: OrganizerApplicationRow
           </section>
           <section className="flex flex-col gap-admin-md">
             <h2 className="text-admin-title-md text-admin-ink">Giấy tờ</h2>
-            <AdminDocumentViewer recordId={application.id} />
+            <AdminDocumentViewer recordType="ORGANIZER_APPLICATION" recordId={application.id} />
           </section>
           <section className="flex flex-col gap-admin-md">
             <h2 className="text-admin-title-md text-admin-ink">So sánh thay đổi quan trọng (mẫu sự kiện)</h2>

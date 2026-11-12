@@ -11,7 +11,7 @@ export const QUERY_KEYS = {
   admin: ["admin"] as const,
   adminStaff: ["admin", "staff"] as const,
   adminQueueCounts: ["admin", "queue-counts"] as const,
-  adminSearch: (locale: string, term: string) => ["admin", "search", locale, term] as const,
+  adminSearch: (term: string) => ["admin", "search", term] as const,
   adminSystemParameters: ["admin", "system-parameters"] as const,
   /** @param queryKey serialized list query */
   adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
