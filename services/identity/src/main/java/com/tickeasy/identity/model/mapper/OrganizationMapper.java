@@ -9,6 +9,7 @@ import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
 import java.util.List;
+import java.util.UUID;
 import org.mapstruct.Builder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -59,8 +60,13 @@ public interface OrganizationMapper {
   @Mapping(target = "status", source = "membership.status")
   @Mapping(target = "joinedAt", source = "membership.joinedAt")
   @Mapping(target = "leftAt", source = "membership.leftAt")
+  @Mapping(target = "eventIds", source = "eventIds")
   OrganizationMemberResponse toOrganizationMemberResponse(
-      OrganizationMembership membership, Account account, Role role, String avatarUrl);
+      OrganizationMembership membership,
+      Account account,
+      Role role,
+      String avatarUrl,
+      List<UUID> eventIds);
 
   default void updateProfile(
       UpdateOrganizationProfileRequest request, @MappingTarget Organization organization) {
