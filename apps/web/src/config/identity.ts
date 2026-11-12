@@ -65,5 +65,7 @@ export const IDENTITY_API_PATHS = {
   closureEligibility: "/api/v1/organizations/current/closure-eligibility",
   closureRequests: "/api/v1/organizations/current/closure-requests",
   organizationMembers: "/api/v1/organizations/current/members",
+  organizationInvitations: "/api/v1/organizations/current/invitations",
+  invitations: "/api/v1/invitations",
   pendingRepresentativeTransfer: "/api/v1/organizations/current/representative-transfers/pending",
 } as const;
