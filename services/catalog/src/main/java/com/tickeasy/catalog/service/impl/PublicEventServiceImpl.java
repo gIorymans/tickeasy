@@ -42,7 +42,11 @@ public class PublicEventServiceImpl implements PublicEventService {
    * holding tickets can read the notice; they are never listed or suggested.
    */
   static final Set<EventStatus> DETAIL_STATUSES =
-      Set.of(EventStatus.PUBLISHED, EventStatus.COMPLETED, EventStatus.CANCELLED);
+      Set.of(
+          EventStatus.APPROVED,
+          EventStatus.PUBLISHED,
+          EventStatus.COMPLETED,
+          EventStatus.CANCELLED);
 
   /** Upper bound of the city picker, well above the number of cities in Vietnam. */
   private static final int MAX_CITIES = 100;
