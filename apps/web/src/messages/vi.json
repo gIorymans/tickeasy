@@ -826,7 +826,7 @@
   },
   "AdminSearch": {
     "label": "Tìm kiếm toàn nền tảng",
-    "placeholder": "Email, tổ chức, mã số thuế, sự kiện, mã đơn hàng",
+    "placeholder": "Email, tổ chức, mã số thuế, mã hồ sơ",
     "placeholderShort": "Tìm kiếm",
     "minLength": "Nhập ít nhất {count, number} ký tự để tìm.",
     "searching": "Đang tìm...",
@@ -834,17 +834,14 @@
     "empty": "Không có kết quả cho “{term}”.",
     "groups": {
       "users": "Người dùng",
-      "organizations": "Tổ chức",
-      "events": "Sự kiện",
-      "orders": "Đơn hàng"
+      "organizations": "Tổ chức và hồ sơ ban tổ chức",
+      "legalChanges": "Thay đổi pháp lý"
     },
     "details": {
       "email": "Email",
       "taxCode": "Mã số thuế",
-      "eventCode": "Mã sự kiện",
-      "organization": "Ban tổ chức",
-      "buyer": "Người mua",
-      "event": "Sự kiện"
+      "organization": "Tên hiển thị",
+      "recordCode": "Mã hồ sơ"
     }
   },
   "Login": {
@@ -965,7 +962,17 @@
       "sides": "Chọn giấy tờ",
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
-      "rotate": "Xoay 90 độ"
+      "rotate": "Xoay 90 độ",
+      "pdfNotice": "Giấy tờ dạng PDF mở trong thẻ mới; đường dẫn hết hạn sau ít phút.",
+      "openPdf": "Mở tệp PDF",
+      "notFound": "Không tìm thấy hồ sơ đã nộp để mở giấy tờ.",
+      "noDocuments": "Hồ sơ không có giấy tờ nào.",
+      "types": {
+        "ID_CARD_FRONT": "CCCD mặt trước",
+        "ID_CARD_BACK": "CCCD mặt sau",
+        "BUSINESS_LICENSE": "Giấy chứng nhận đăng ký kinh doanh",
+        "SUPPORTING_DOCUMENT": "Tài liệu bổ sung {position, number}"
+      }
     },
     "audit": {
       "title": "Nhật ký thao tác",
@@ -973,7 +980,11 @@
       "failed": "Chưa tải được nhật ký thao tác.",
       "retry": "Thử lại",
       "empty": "Chưa có thao tác nào.",
-      "system": "Hệ thống"
+      "system": "Hệ thống",
+      "actions": {
+        "DOCUMENT_VIEWED": "Mở xem giấy tờ",
+        "DOCUMENT_VIEWED_WITH": "Mở xem giấy tờ: {documents}"
+      }
     },
     "move": {
       "up": "Lên",

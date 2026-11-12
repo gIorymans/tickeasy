@@ -174,7 +174,7 @@ export function EventReviewsPage() {
 
   // Queue count for figure description under header
   const pendingCount =
-    queueCounts.data?.eventReviews.pending ??
+    queueCounts.data?.eventReviews?.pending ??
     ((meta?.counts_by_status.NEW_SUBMITTED ?? 0) + (meta?.counts_by_status.CHANGE_SUBMITTED ?? 0));
 
   const handleClaim = async (row: EventReviewRowDto) => {

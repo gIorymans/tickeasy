@@ -2,8 +2,6 @@ import { addWorkingDays } from "@/lib/admin/sla";
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
-  AuditEntryDto,
-  DocumentPageDto,
   OrganizationType,
   OrganizerApplicationListMeta,
   OrganizerApplicationDetailDto,
@@ -303,11 +301,23 @@ export function mockGetOrganizerApplication(id: string): ApiResponse<OrganizerAp
   return { data: row ? buildApplicationDetail(row) : null, meta: {} };
 }
 
-/** In-memory audit logs per record, newest first, so actions taken on the dev page show up. */
-const AUDIT_LOGS = new Map<string, AuditEntryDto[]>();
+/**
+ * Audit entry kept by the mock review flows that still have no backend. The audit log on screen
+ * reads Identity, so these entries are not displayed.
+ */
+export interface MockAuditEntry {
+  id: string;
+  occurred_at: string;
+  actor: { account_id: string; name: string } | null;
+  action: string;
+  note: string | null;
+}
+
+/** In-memory audit logs per record, newest first, written by the mock review decisions. */
+const AUDIT_LOGS = new Map<string, MockAuditEntry[]>();
 
 /** Starting history of a record; the supplement round appears only on resubmitted applications. */
-function seedAuditLog(recordId: string): AuditEntryDto[] {
+function seedAuditLog(recordId: string): MockAuditEntry[] {
   // Debts and organizations seed their own history in admin-debts.mock.ts and
   // admin-organizations.mock.ts.
   if (recordId.startsWith("debt-") || recordId.startsWith("org-")) return [];
@@ -323,7 +333,7 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
     ];
   }
 
-  const start: AuditEntryDto = {
+  const start: MockAuditEntry = {
     id: `${recordId}-1`,
     occurred_at: new Date(LOAD_TIME - 6 * 24 * HOUR_MS).toISOString(),
     actor: null,
@@ -355,11 +365,11 @@ function seedAuditLog(recordId: string): AuditEntryDto[] {
  * Starts the audit log of a record with its own seeded history instead of the review default.
  * Does nothing once the log exists, so entries added during the session are kept.
  */
-export function seedMockAuditLog(recordId: string, entries: AuditEntryDto[]): void {
+export function seedMockAuditLog(recordId: string, entries: MockAuditEntry[]): void {
   if (!AUDIT_LOGS.has(recordId)) AUDIT_LOGS.set(recordId, entries);
 }
 
-export function auditLogOf(recordId: string): AuditEntryDto[] {
+export function auditLogOf(recordId: string): MockAuditEntry[] {
   const existing = AUDIT_LOGS.get(recordId);
   if (existing) return existing;
   const seeded = seedAuditLog(recordId);
@@ -376,68 +386,6 @@ export function appendMockAuditEntry(recordId: string, action: string, note: str
     action,
     note,
   });
-}
-
-/** Mock of `GET /api/v1/admin/audit-logs?record_id=`. */
-export function mockGetAuditLog(recordId: string): ApiResponse<AuditEntryDto[]> {
-  assertMockSession();
-  return { data: [...auditLogOf(recordId)], meta: {} };
-}
-
-function documentSvg(title: string, lines: string[], rotate: boolean): string {
-  const [width, height] = rotate ? [560, 860] : [860, 540];
-  const text = lines
-    .map((line, index) => `<text x="40" y="${150 + index * 44}" font-size="26" fill="#16181D">${line}</text>`)
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#FFFFFF" stroke="#B4BAC5" stroke-width="4"/><text x="40" y="80" font-size="30" font-weight="600" fill="#16181D">${title}</text>${text}<text x="40" y="${height - 40}" font-size="20" fill="#646A77">Bản mô phỏng dùng cho môi trường phát triển</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/**
- * Mock of `POST /api/v1/admin/document-views` with `{ record_id }`: returns short-lived URLs of
- * each document side and records the viewing in the audit log, as the gateway must.
- */
-export function mockOpenDocuments(recordId: string): ApiResponse<DocumentPageDto[]> {
-  assertMockSession();
-  const row = APPLICATIONS.find((r) => r.id === recordId);
-  const isBusiness = row?.org_type === "BUSINESS";
-  appendMockAuditEntry(
-    recordId,
-    `Mở xem giấy tờ (${isBusiness ? "CCCD hai mặt người đại diện, Giấy chứng nhận đăng ký doanh nghiệp" : "CCCD hai mặt, Giấy chứng nhận đăng ký hộ kinh doanh"})`,
-    null,
-  );
-  return {
-    data: [
-      {
-        id: "id-front",
-        label: isBusiness ? "CCCD người đại diện (mặt trước)" : "CCCD mặt trước",
-        url: documentSvg(
-          "CĂN CƯỚC CÔNG DÂN",
-          ["Số: 079 094 012 345", `Họ và tên: ${isBusiness ? "LÊ VĂN THÀNH" : row?.legal_name.toUpperCase() ?? "LÊ VĂN THÀNH"}`, "Ngày sinh: 14/03/1994"],
-          false,
-        ),
-      },
-      {
-        id: "id-back",
-        label: isBusiness ? "CCCD người đại diện (mặt sau)" : "CCCD mặt sau",
-        url: documentSvg("Mặt sau", ["Ngày cấp: 02/06/2021", "Nơi cấp: Cục Cảnh sát QLHC về TTXH"], false),
-      },
-      {
-        id: "registration",
-        label: isBusiness ? "Giấy chứng nhận đăng ký doanh nghiệp" : "Giấy chứng nhận đăng ký hộ kinh doanh",
-        url: documentSvg(
-          isBusiness ? "ĐĂNG KÝ DOANH NGHIỆP" : "ĐĂNG KÝ HỘ KINH DOANH",
-          [
-            isBusiness ? "Giấy chứng nhận ĐKDN" : "Đăng ký hộ kinh doanh",
-            `Tên: ${row?.legal_name ?? "Đơn vị"}`,
-            `Mã số: ${row?.tax_code ?? "0314567890"}`,
-          ],
-          true,
-        ),
-      },
-    ],
-    meta: {},
-  };
 }
 
 export type ApplicationDecision =

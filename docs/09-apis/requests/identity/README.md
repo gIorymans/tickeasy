@@ -1,6 +1,6 @@
 # Request REST Client - Identity
 
-> Kiểm tra thủ công nhóm API nhân sự tổ chức và lời mời của Identity qua Gateway.
+> Kiểm tra thủ công nhóm API nhân sự tổ chức, lời mời và khung làm việc Quản lý nền tảng của Identity qua Gateway.
 
 ## 1. Chuẩn bị dữ liệu
 
@@ -46,6 +46,20 @@ FROM outbox_events WHERE event_type = 'ORGANIZATION_INVITATION_SENT'
 ORDER BY created_at DESC LIMIT 5;
 ```
 
+Nhóm API khung làm việc admin (11-15) dùng seed riêng [seed-admin-workspace-data.sql](seed-admin-workspace-data.sql), cần thêm migration V006 và chạy lại được nhiều lần:
+
+```bash
+docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERROR_STOP=1 < docs/09-apis/requests/identity/seed-admin-workspace-data.sql
+```
+
+| Email | Vai trò |
+|---|---|
+| `platform-admin@tickeasy.test` | Quản lý nền tảng |
+| `platform-admin-2@tickeasy.test` | Quản lý nền tảng, đang xử lý hồ sơ `...0222` |
+| `ws-buyer@tickeasy.test` | Người mua vé, không có vai trò nền tảng |
+
+Hồ sơ: `...0221` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0222` REVIEWING (cá nhân), `...0223` DRAFT (admin không thấy), `...0224` tổ chức APPROVED. Yêu cầu thay đổi của `...0224`: `...0231` thay đổi pháp lý có giấy tờ mới, `...0232` đóng tổ chức không có giấy tờ.
+
 Sau khi sửa `libs/tickeasy-common`, khởi động lại service bằng `.\run.ps1 identity notification -Install`; nếu không, service vẫn dùng JAR `common-core` cũ trong `~/.m2` và các lỗi nghiệp vụ mới trả `ERR_INTERNAL`.
 
 Bản Postman có kiểm tra tự động: [identity-members-invitations.postman_collection.json](../../postman/identity-members-invitations.postman_collection.json). Biến của collection đã trỏ vào dữ liệu seed ở trên. Mọi request gửi token của tài khoản đăng nhập gần nhất; Runner tự chèn bước đăng nhập đúng vai trò ghi trong tên request.
@@ -64,3 +78,8 @@ Bản Postman có kiểm tra tự động: [identity-members-invitations.postman
 | 08 | GET api/v1/invitations/{invitationToken} | [08-get-invitation-request.md](08-get-invitation-request.md) |
 | 09 | POST api/v1/invitations/{invitationToken}/acceptance | [09-post-invitation-acceptance-request.md](09-post-invitation-acceptance-request.md) |
 | 10 | POST api/v1/invitations/{invitationToken}/rejection | [10-post-invitation-rejection-request.md](10-post-invitation-rejection-request.md) |
+| 11 | GET api/v1/platform-staff/me | [11-get-platform-staff-me-request.md](11-get-platform-staff-me-request.md) |
+| 12 | GET api/v1/admin/queue-counts | [12-get-admin-queue-counts-request.md](12-get-admin-queue-counts-request.md) |
+| 13 | GET api/v1/admin/search | [13-get-admin-search-request.md](13-get-admin-search-request.md) |
+| 14 | GET api/v1/admin/audit-logs | [14-get-admin-audit-logs-request.md](14-get-admin-audit-logs-request.md) |
+| 15 | POST api/v1/admin/document-views | [15-post-admin-document-views-request.md](15-post-admin-document-views-request.md) |

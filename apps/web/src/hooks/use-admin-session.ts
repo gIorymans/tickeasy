@@ -44,7 +44,11 @@ export function useAdminAccess(pathname: string): AdminAccess {
   if (query.isPending) return { status: "loading" };
 
   const { error } = query;
-  if (isApiError(error) && error.code === API_ERROR_CODES.unauthenticated) {
+  // The gateway answers ERR_UNAUTHORIZED when no session cookie is sent.
+  const isSignedOut =
+    isApiError(error) &&
+    (error.code === API_ERROR_CODES.unauthenticated || error.code === API_ERROR_CODES.unauthorized);
+  if (isSignedOut) {
     return { status: "signedOut" };
   }
   if (getSessionEndReason(error)) return { status: "sessionEnded" };

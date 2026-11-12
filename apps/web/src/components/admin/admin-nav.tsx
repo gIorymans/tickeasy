@@ -30,7 +30,7 @@ import {
 import { useAdminQueueCounts } from "@/hooks/use-admin-queue-counts";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import type { QueueCountDto } from "@/types/admin";
+import type { QueueCount, QueueCounts } from "@/types/admin";
 import { ADMIN_CONTROL_MIN_HEIGHT_CLASS, adminButtonVariants } from "./ui/admin-button-variants";
 import { AdminNotice } from "./ui/admin-notice";
 
@@ -110,7 +110,7 @@ export function AdminNav({ pathname, onNavigate }: AdminNavProps) {
 interface NavGroupProps {
   group: AdminNavGroup;
   pathname: string;
-  counts: Record<AdminQueueKey, QueueCountDto> | undefined;
+  counts: QueueCounts | undefined;
   onNavigate?: () => void;
 }
 
@@ -159,7 +159,7 @@ function NavGroup({ group, pathname, counts, onNavigate }: NavGroupProps) {
 interface NavItemProps {
   pageKey: Exclude<AdminPageKey, "inbox">;
   pathname: string;
-  count?: QueueCountDto;
+  count?: QueueCount;
   onNavigate?: () => void;
 }
 
@@ -196,7 +196,7 @@ function NavItem({ pageKey, pathname, count, onNavigate }: NavItemProps) {
  * `neutral-tag-surface` is the same grey as `nav-item-active`, so on the active item the plain
  * count sits on white to stay visible.
  */
-function NavCount({ count, isOnActiveItem }: { count: QueueCountDto; isOnActiveItem: boolean }) {
+function NavCount({ count, isOnActiveItem }: { count: QueueCount; isOnActiveItem: boolean }) {
   const t = useTranslations("AdminNav");
   const format = useFormatter();
   if (count.pending === 0 && count.overdue === 0) return null;

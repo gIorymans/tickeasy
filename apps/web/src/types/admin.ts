@@ -6,14 +6,16 @@ import type { LocalizedTextDto } from "./catalog";
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
 export type PlatformRoleCode = "PLATFORM_ADMIN";
 
-/** Gateway payload of the signed-in platform admin (identity `accounts` + `platform_staff_roles`). */
+/** Identity `PlatformStaffResponse` of `GET /api/v1/platform-staff/me`. */
 export interface PlatformStaffDto {
-  account_id: string;
+  accountId: string;
   email: string;
-  display_name: string | null;
-  full_name: string | null;
-  role_code: PlatformRoleCode;
-  assigned_at: string;
+  displayName: string | null;
+  fullName: string | null;
+  /** Platform roles, oldest assignment first. */
+  roles: { code: PlatformRoleCode; name: string; assignedAt: string }[];
+  /** Distinct permission codes of all platform roles, sorted. */
+  permissions: string[];
 }
 
 /** Signed-in platform admin as used by the UI. */
@@ -25,27 +27,36 @@ export interface PlatformStaff {
   roleCode: PlatformRoleCode;
 }
 
-/** Pending and overdue items of one review queue; overdue means past the SLA. */
+/**
+ * Identity `QueueCount`: `pending` waits for a decision (claimed or not), `unclaimed` has no
+ * reviewer yet and `overdue` is past the review SLA.
+ */
 export interface QueueCountDto {
+  pending: number;
+  unclaimed: number;
+  overdue: number;
+}
+
+/** Identity `AdminQueueCountsResponse` of `GET /api/v1/admin/queue-counts`. */
+export interface QueueCountsDto {
+  organizerApplications: QueueCountDto;
+  organizationChangeRequests: QueueCountDto;
+  slaBusinessDays: number;
+}
+
+/** Pending and overdue items of one review queue, as shown in the sidebar. */
+export interface QueueCount {
   pending: number;
   overdue: number;
 }
 
-/** Gateway payload of the review queue counts shown in the sidebar. */
-export interface QueueCountsDto {
-  organizer_applications: QueueCountDto;
-  legal_changes: QueueCountDto;
-  event_reviews: QueueCountDto;
-}
+/**
+ * Counts per sidebar queue. Event reviews belong to Catalog, which has no count endpoint yet, so
+ * that queue carries no count.
+ */
+export type QueueCounts = Partial<Record<AdminQueueKey, QueueCount>>;
 
-export type QueueCounts = Record<AdminQueueKey, QueueCountDto>;
-
-/** Multilingual text as stored by catalog-service (`vi`, `en`). */
-interface LocalizedText {
-  vi: string;
-  en: string;
-}
-
+/** Fixture shape of users in the mock admin screens that still have no backend. */
 export interface AdminSearchUserDto {
   id: string;
   email: string;
@@ -54,6 +65,7 @@ export interface AdminSearchUserDto {
   status: AccountStatus;
 }
 
+/** Fixture shape of organizations in the mock admin screens that still have no backend. */
 export interface AdminSearchOrganizationDto {
   id: string;
   legal_name: string;
@@ -62,34 +74,42 @@ export interface AdminSearchOrganizationDto {
   tax_code: string | null;
 }
 
-export interface AdminSearchEventDto {
-  /** Catalog `events` ObjectId, used as the event code. */
-  id: string;
-  name: LocalizedText;
-  organization_name: string;
-}
-
-export interface AdminSearchOrderDto {
-  /** Booking `orders` id, used as the order code. */
-  id: string;
-  buyer_account_id: string;
-  contact_email: string | null;
-  event_name: LocalizedText;
-}
-
-/** Gateway payload of `GET /api/v1/admin/search`, at most `limit` items per type. */
+/** Identity `AdminSearchResponse` of `GET /api/v1/admin/search`, at most `limit` items per type. */
 export interface AdminSearchDto {
-  users: AdminSearchUserDto[];
-  organizations: AdminSearchOrganizationDto[];
-  events: AdminSearchEventDto[];
-  orders: AdminSearchOrderDto[];
+  users: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    fullName: string | null;
+    status: AccountStatus | "LOCKED" | "DELETED";
+  }[];
+  /** Submitted organizer applications and organizations; both share the same id. */
+  organizations: {
+    id: string;
+    legalName: string | null;
+    displayName: string | null;
+    taxCode: string | null;
+    orgType: "INDIVIDUAL" | "BUSINESS" | null;
+    verificationStatus: OrganizerApplicationStatus;
+    status: string;
+    submittedAt: string | null;
+  }[];
+  /** Filled only when the term is the exact id of a change request. */
+  organizationChangeRequests: {
+    id: string;
+    organizationId: string;
+    organizationName: string | null;
+    requestType: "LEGAL_AND_BANK_CHANGE" | "CLOSURE_REQUEST";
+    status: string;
+    createdAt: string;
+  }[];
 }
 
-export type AdminSearchResultType = "users" | "organizations" | "events" | "orders";
+export type AdminSearchResultType = "users" | "organizations" | "legalChanges";
 
 /** One labelled detail line of a search result; `isCode` renders it in `code-md`. */
 export interface AdminSearchDetail {
-  label: "email" | "taxCode" | "eventCode" | "organization" | "buyer" | "event";
+  label: "email" | "taxCode" | "organization" | "recordCode";
   value: string;
   isCode: boolean;
 }
@@ -434,20 +454,55 @@ export interface OrganizerApplicationListMeta {
   counts_by_status: Record<Exclude<OrganizerApplicationStatus, "DRAFT">, number>;
 }
 
-/** One entry of a record's audit log; `actor` is null for system actions. */
-export interface AuditEntryDto {
+/** Platform staff action recorded by Identity in `admin_audit_logs`. */
+export type AuditActionCode = "DOCUMENT_VIEWED";
+
+/** Identity `AdminAuditLogResponse`; `actor` is null for actions the system took on its own. */
+export interface AuditLogDto {
   id: string;
-  occurred_at: string;
-  actor: { account_id: string; name: string } | null;
-  action: string;
+  occurredAt: string;
+  actor: { accountId: string; name: string | null } | null;
+  action: AuditActionCode;
+  targetType: DocumentRecordType;
+  targetId: string;
+  note: string | null;
+  metadata: { documentIds?: string[]; urlExpiresInSeconds?: number } | null;
+}
+
+/** One entry of a record's audit log as shown on detail pages. */
+export interface AuditEntry {
+  id: string;
+  occurredAt: string;
+  /** Null for system actions. */
+  actorName: string | null;
+  action: AuditActionCode;
+  /** Documents opened by a `DOCUMENT_VIEWED` entry. */
+  documentIds: string[];
   note: string | null;
 }
 
-/** One side of an identity or registration document, served through a short-lived URL. */
-export interface DocumentPageDto {
+/** Records whose documents can be opened through `POST /api/v1/admin/document-views`. */
+export type DocumentRecordType = "ORGANIZER_APPLICATION" | "ORGANIZATION_CHANGE_REQUEST";
+
+/** Identity `AdminDocumentViewResponse`; the opening is already in the audit log. */
+export interface DocumentViewDto {
+  recordType: DocumentRecordType;
+  recordId: string;
+  expiresAt: string;
+  documents: {
+    /** `ID_CARD_FRONT`, `ID_CARD_BACK`, `BUSINESS_LICENSE` or `SUPPORTING_DOCUMENT_<n>`. */
+    documentId: string;
+    documentType: "ID_CARD_FRONT" | "ID_CARD_BACK" | "BUSINESS_LICENSE" | "SUPPORTING_DOCUMENT";
+    url: string;
+  }[];
+}
+
+/** One document opened in the viewer, served through a short-lived URL. */
+export interface DocumentPage {
+  /** `documentId` from Identity; the viewer labels it. */
   id: string;
-  label: string;
   url: string;
+  isPdf: boolean;
 }
 
 /** Status of a legal or payout change request (business rule 3.5). */

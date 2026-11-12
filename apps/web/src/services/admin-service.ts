@@ -1,57 +1,57 @@
 import { ADMIN_SEARCH_LIMIT_PER_TYPE } from "@/config/admin";
 import {
-  adminEventReviewPath,
+  adminLegalChangePath,
   adminOrganizationPath,
+  adminOrganizerApplicationPath,
   adminUserPath,
 } from "@/config/admin-routes";
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
-import type { AppLocale } from "@/i18n/routing";
-import { apiRequest } from "@/lib/api/client";
-import {
-  mockAdminSearch,
-  mockGetCurrentPlatformStaff,
-  mockGetQueueCounts,
-} from "@/mocks/admin.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
+import { API_PATHS } from "@/config/api";
+import { identityDataRequest } from "@/lib/identity/client";
 import type {
   AdminSearchDto,
   AdminSearchGroup,
   PlatformStaff,
   PlatformStaffDto,
+  QueueCount,
+  QueueCountDto,
   QueueCounts,
   QueueCountsDto,
 } from "@/types/admin";
 
 function toPlatformStaff(dto: PlatformStaffDto): PlatformStaff {
   return {
-    accountId: dto.account_id,
+    accountId: dto.accountId,
     email: dto.email,
-    name: dto.display_name ?? dto.full_name ?? dto.email,
-    roleCode: dto.role_code,
+    name: dto.displayName ?? dto.fullName ?? dto.email,
+    // Identity answers 403 instead of a staff record without any platform role.
+    roleCode: dto.roles[0]?.code ?? "PLATFORM_ADMIN",
   };
+}
+
+function toQueueCount(dto: QueueCountDto): QueueCount {
+  return { pending: dto.pending, overdue: dto.overdue };
 }
 
 function toQueueCounts(dto: QueueCountsDto): QueueCounts {
   return {
-    organizerApplications: dto.organizer_applications,
-    legalChanges: dto.legal_changes,
-    eventReviews: dto.event_reviews,
+    organizerApplications: toQueueCount(dto.organizerApplications),
+    legalChanges: toQueueCount(dto.organizationChangeRequests),
   };
 }
 
 /**
- * Turns the search payload into display groups, in the order users, organizations, events,
- * orders; empty groups are dropped. Orders open their buyer, since the admin area has no order
- * screen and admins may not edit orders (business rule 7.1).
+ * Turns the search payload into display groups, in the order users, organizations, legal changes;
+ * empty groups are dropped. An organization still under review opens its application, an approved
+ * one opens the organization page.
  */
-function toSearchGroups(dto: AdminSearchDto, locale: AppLocale): AdminSearchGroup[] {
+function toSearchGroups(dto: AdminSearchDto): AdminSearchGroup[] {
   const groups: AdminSearchGroup[] = [
     {
       id: "users",
       items: dto.users.map((user) => ({
         id: `users:${user.id}`,
         type: "users",
-        title: user.display_name ?? user.full_name ?? user.email,
+        title: user.displayName ?? user.fullName ?? user.email,
         titleIsCode: false,
         details: [{ label: "email", value: user.email, isCode: false }],
         href: adminUserPath(user.id),
@@ -62,43 +62,27 @@ function toSearchGroups(dto: AdminSearchDto, locale: AppLocale): AdminSearchGrou
       items: dto.organizations.map((org) => ({
         id: `organizations:${org.id}`,
         type: "organizations",
-        title: org.legal_name,
+        title: org.legalName ?? org.displayName ?? org.id,
         titleIsCode: false,
         details: [
-          { label: "organization", value: org.display_name, isCode: false },
-          ...(org.tax_code ? [{ label: "taxCode" as const, value: org.tax_code, isCode: true }] : []),
+          ...(org.displayName ? [{ label: "organization" as const, value: org.displayName, isCode: false }] : []),
+          ...(org.taxCode ? [{ label: "taxCode" as const, value: org.taxCode, isCode: true }] : []),
         ],
-        href: adminOrganizationPath(org.id),
+        href:
+          org.verificationStatus === "APPROVED"
+            ? adminOrganizationPath(org.id)
+            : adminOrganizerApplicationPath(org.id),
       })),
     },
     {
-      id: "events",
-      items: dto.events.map((event) => ({
-        id: `events:${event.id}`,
-        type: "events",
-        title: event.name[locale],
+      id: "legalChanges",
+      items: dto.organizationChangeRequests.map((change) => ({
+        id: `legalChanges:${change.id}`,
+        type: "legalChanges",
+        title: change.organizationName ?? change.organizationId,
         titleIsCode: false,
-        details: [
-          { label: "organization", value: event.organization_name, isCode: false },
-          { label: "eventCode", value: event.id, isCode: true },
-        ],
-        href: adminEventReviewPath(event.id),
-      })),
-    },
-    {
-      id: "orders",
-      items: dto.orders.map((order) => ({
-        id: `orders:${order.id}`,
-        type: "orders",
-        title: order.id,
-        titleIsCode: true,
-        details: [
-          { label: "event", value: order.event_name[locale], isCode: false },
-          ...(order.contact_email
-            ? [{ label: "buyer" as const, value: order.contact_email, isCode: false }]
-            : []),
-        ],
-        href: adminUserPath(order.buyer_account_id),
+        details: [{ label: "recordCode", value: change.id, isCode: true }],
+        href: adminLegalChangePath(change.id),
       })),
     },
   ];
@@ -107,14 +91,12 @@ function toSearchGroups(dto: AdminSearchDto, locale: AppLocale): AdminSearchGrou
 
 /**
  * Loads the signed-in platform admin.
- * @throws ApiError `AUTH_UNAUTHENTICATED` without a session, a session-ended code, or
- *   `IDENTITY_PLATFORM_STAFF_REQUIRED` when the account has no platform role
+ * @throws ApiError `ERR_UNAUTHORIZED` without a session, a session-ended code, or
+ *   `IDENTITY_PLATFORM_STAFF_REQUIRED` when the account is not active platform staff
  */
 export async function fetchCurrentPlatformStaff(signal?: AbortSignal): Promise<PlatformStaff> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(mockGetCurrentPlatformStaff, signal)
-    : await apiRequest<PlatformStaffDto>(API_PATHS.currentPlatformStaff, { signal });
-  return toPlatformStaff(response.data);
+  const dto = await identityDataRequest<PlatformStaffDto>(API_PATHS.currentPlatformStaff, { signal });
+  return toPlatformStaff(dto);
 }
 
 /**
@@ -122,33 +104,24 @@ export async function fetchCurrentPlatformStaff(signal?: AbortSignal): Promise<P
  * @throws ApiError when the call failed
  */
 export async function fetchAdminQueueCounts(signal?: AbortSignal): Promise<QueueCounts> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(mockGetQueueCounts, signal)
-    : await apiRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal });
-  return toQueueCounts(response.data);
+  const dto = await identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal });
+  return toQueueCounts(dto);
 }
 
 /**
- * Global admin search across users, organizations, events and orders.
- * @param term trimmed search term
+ * Global admin search across accounts, organizer applications, organizations and change requests.
+ * @param term trimmed search term of at least two characters
  * @param signal aborts the request when a newer term replaces it
  * @throws ApiError when the call failed
  */
 export async function searchAdmin({
   term,
-  locale,
   signal,
 }: {
   term: string;
-  locale: AppLocale;
   signal?: AbortSignal;
 }): Promise<AdminSearchGroup[]> {
   const query = new URLSearchParams({ q: term, limit: String(ADMIN_SEARCH_LIMIT_PER_TYPE) });
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockAdminSearch(term), signal)
-    : await apiRequest<AdminSearchDto>(`${API_PATHS.adminSearch}?${query}`, {
-        signal,
-        headers: { "Accept-Language": locale },
-      });
-  return toSearchGroups(response.data, locale);
+  const dto = await identityDataRequest<AdminSearchDto>(`${API_PATHS.adminSearch}?${query}`, { signal });
+  return toSearchGroups(dto);
 }

@@ -324,11 +324,11 @@
 - [x] GET api/v1/invitations/{invitationToken}
 - [x] POST api/v1/invitations/{invitationToken}/acceptance
 - [x] POST api/v1/invitations/{invitationToken}/rejection
-- [ ] GET api/v1/platform-staff/me
-- [ ] GET api/v1/admin/queue-counts
-- [ ] GET api/v1/admin/search
-- [ ] GET api/v1/admin/audit-logs
-- [ ] POST api/v1/admin/document-views
+- [x] GET api/v1/platform-staff/me
+- [x] GET api/v1/admin/queue-counts
+- [x] GET api/v1/admin/search
+- [x] GET api/v1/admin/audit-logs
+- [x] POST api/v1/admin/document-views
 - [ ] GET api/v1/admin/organizer-applications
 - [ ] GET api/v1/admin/organizer-applications/{applicationId}
 - [ ] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
