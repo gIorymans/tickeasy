@@ -60,6 +60,20 @@ docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERRO
 
 Hồ sơ: `...0221` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0222` REVIEWING (cá nhân), `...0223` DRAFT (admin không thấy), `...0224` tổ chức APPROVED. Yêu cầu thay đổi của `...0224`: `...0231` thay đổi pháp lý có giấy tờ mới, `...0232` đóng tổ chức không có giấy tờ.
 
+Nhóm API duyệt hồ sơ ban tổ chức (16-22) dùng seed riêng [seed-organizer-applications-data.sql](seed-organizer-applications-data.sql), cần thêm migration V007 và chạy lại được nhiều lần (đưa hồ sơ về trạng thái ban đầu):
+
+```bash
+docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERROR_STOP=1 < docs/09-apis/requests/identity/seed-organizer-applications-data.sql
+```
+
+| Email | Vai trò |
+|---|---|
+| `oa-admin@tickeasy.test` | Quản lý nền tảng (`...0311`) |
+| `oa-admin-2@tickeasy.test` | Quản lý nền tảng (`...0312`), đang xử lý hồ sơ `...0303` |
+| `oa-buyer@tickeasy.test` | Người mua vé, không có vai trò nền tảng |
+
+Hồ sơ: `...0301` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0302` PENDING vừa nộp (cá nhân), `...0303` REVIEWING do `oa-admin-2` giữ, `...0304` PENDING nhưng người nộp đã là thành viên tổ chức `...0307` (duyệt bị chặn), `...0305` DRAFT (admin không thấy), `...0306` REJECTED, `...0307` tổ chức đang hoạt động. Id đầy đủ có dạng `00000000-0000-4000-8000-000000000301`.
+
 Sau khi sửa `libs/tickeasy-common`, khởi động lại service bằng `.\run.ps1 identity notification -Install`; nếu không, service vẫn dùng JAR `common-core` cũ trong `~/.m2` và các lỗi nghiệp vụ mới trả `ERR_INTERNAL`.
 
 Bản Postman có kiểm tra tự động: [identity-members-invitations.postman_collection.json](../../postman/identity-members-invitations.postman_collection.json). Biến của collection đã trỏ vào dữ liệu seed ở trên. Mọi request gửi token của tài khoản đăng nhập gần nhất; Runner tự chèn bước đăng nhập đúng vai trò ghi trong tên request.
@@ -83,3 +97,10 @@ Bản Postman có kiểm tra tự động: [identity-members-invitations.postman
 | 13 | GET api/v1/admin/search | [13-get-admin-search-request.md](13-get-admin-search-request.md) |
 | 14 | GET api/v1/admin/audit-logs | [14-get-admin-audit-logs-request.md](14-get-admin-audit-logs-request.md) |
 | 15 | POST api/v1/admin/document-views | [15-post-admin-document-views-request.md](15-post-admin-document-views-request.md) |
+| 16 | GET api/v1/admin/organizer-applications | [16-get-admin-organizer-applications-request.md](16-get-admin-organizer-applications-request.md) |
+| 17 | GET api/v1/admin/organizer-applications/{applicationId} | [17-get-admin-organizer-application-request.md](17-get-admin-organizer-application-request.md) |
+| 18 | POST api/v1/admin/organizer-applications/{applicationId}/claim | [18-post-admin-organizer-application-claim-request.md](18-post-admin-organizer-application-claim-request.md) |
+| 19 | POST api/v1/admin/organizer-applications/{applicationId}/release | [19-post-admin-organizer-application-release-request.md](19-post-admin-organizer-application-release-request.md) |
+| 20 | POST api/v1/admin/organizer-applications/{applicationId}/approve | [20-post-admin-organizer-application-approve-request.md](20-post-admin-organizer-application-approve-request.md) |
+| 21 | POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests | [21-post-admin-organizer-application-supplement-requests-request.md](21-post-admin-organizer-application-supplement-requests-request.md) |
+| 22 | POST api/v1/admin/organizer-applications/{applicationId}/rejections | [22-post-admin-organizer-application-rejections-request.md](22-post-admin-organizer-application-rejections-request.md) |
