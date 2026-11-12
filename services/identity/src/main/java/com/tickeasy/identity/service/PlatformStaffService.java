@@ -18,4 +18,7 @@ public interface PlatformStaffService {
    *     IDENTITY_PLATFORM_STAFF_REQUIRED} when the account is not active or holds no platform role
    */
   Account requireActiveStaff(UUID accountId);
+
+  /** Same check as {@link #requireActiveStaff(UUID)}, answered as a boolean. */
+  boolean isActiveStaff(UUID accountId);
 }

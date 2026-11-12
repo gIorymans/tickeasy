@@ -8,6 +8,8 @@ import com.tickeasy.identity.model.dto.request.OrganizerApplicationSubmitRequest
 import com.tickeasy.identity.model.dto.response.OrganizerApplicationResponse;
 import com.tickeasy.identity.model.dto.response.OrganizerDocumentResponse;
 import com.tickeasy.identity.model.entity.Organization;
+import com.tickeasy.identity.model.enums.AdminAuditAction;
+import com.tickeasy.identity.model.enums.AdminAuditTargetType;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizerDocumentType;
@@ -17,13 +19,16 @@ import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
+import com.tickeasy.identity.service.AdminAuditLogService;
 import com.tickeasy.identity.service.OrganizerApplicationChangePolicy;
 import com.tickeasy.identity.service.OrganizerApplicationService;
 import com.tickeasy.identity.service.OrganizerApplicationSubmissionPolicy;
+import com.tickeasy.identity.service.PlatformStaffService;
 import com.tickeasy.identity.storage.OrganizerDocumentStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
@@ -62,6 +67,8 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
   private final OrganizerApplicationChangePolicy changePolicy;
   private final OrganizerApplicationSubmissionPolicy submissionPolicy;
   private final OrganizerDocumentStorage documentStorage;
+  private final PlatformStaffService platformStaffService;
+  private final AdminAuditLogService auditLogService;
 
   @Override
   @Transactional
@@ -114,7 +121,18 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
     submissionPolicy.validateCompleteness(application, request);
     rejectReservedTaxCode(application);
 
-    application.setVerificationStatus(VerificationStatus.PENDING);
+    UUID previousReviewer = previousReviewerFor(application);
+    if (previousReviewer != null) {
+      // A resubmission goes back to the reviewer who asked for the supplement, if still active
+      // (account-authorization-business.md 3.4); they may release it to the queue.
+      application.setVerificationStatus(VerificationStatus.REVIEWING);
+      application.setClaimedBy(previousReviewer);
+      application.setClaimedAt(submittedAt);
+    } else {
+      application.setVerificationStatus(VerificationStatus.PENDING);
+      application.setClaimedBy(null);
+      application.setClaimedAt(null);
+    }
     application.setSubmittedAt(submittedAt);
     application.setContractVersion(request.contractVersion().trim());
     application.setContractAcceptedAt(submittedAt);
@@ -126,7 +144,25 @@ public class OrganizerApplicationServiceImpl implements OrganizerApplicationServ
       }
       throw exception;
     }
+    if (previousReviewer != null) {
+      auditLogService.record(
+          null,
+          AdminAuditAction.ASSIGNED,
+          AdminAuditTargetType.ORGANIZER_APPLICATION,
+          application.getId().toString(),
+          null,
+          Map.of("assignedTo", previousReviewer.toString(), "reason", "RESUBMISSION"));
+    }
     return organizerApplicationMapper.toResponse(application);
+  }
+
+  /** The staff member who requested the supplement, when this is a resubmission they can take. */
+  private UUID previousReviewerFor(Organization application) {
+    if (application.getVerificationStatus() != VerificationStatus.NEED_INFO) {
+      return null;
+    }
+    UUID reviewer = application.getVerifiedBy();
+    return reviewer != null && platformStaffService.isActiveStaff(reviewer) ? reviewer : null;
   }
 
   @Override
