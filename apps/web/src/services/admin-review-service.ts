@@ -2,11 +2,9 @@ import { API_PATHS, IS_MOCK_API } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import {
   mockDecideApplication,
-  mockGetAuditLog,
   mockGetOrganizerApplication,
   mockGetSystemParameters,
   mockListOrganizerApplications,
-  mockOpenDocuments,
   type ApplicationDecision,
   type ApplicationListQuery,
   type AssigneeFilter,
@@ -15,7 +13,6 @@ import {
   mockDecideLegalChange,
   mockGetLegalChange,
   mockListLegalChanges,
-  mockOpenLegalChangeDocuments,
   type LegalChangeListQuery,
   type LegalChangeSortKey,
 } from "@/mocks/admin-legal-changes.mock";
@@ -29,8 +26,6 @@ import {
 } from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type {
-  AuditEntryDto,
-  DocumentPageDto,
   EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
@@ -109,36 +104,6 @@ export async function fetchOrganizerApplication(id: string, signal?: AbortSignal
   return response.data;
 }
 
-/** Audit log of one record, newest first. @throws ApiError when the call failed */
-export async function fetchAuditLog(recordId: string, signal?: AbortSignal): Promise<AuditEntryDto[]> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetAuditLog(recordId), signal)
-    : await apiRequest<AuditEntryDto[]>(
-        `${API_PATHS.adminAuditLogs}?${new URLSearchParams({ record_id: recordId })}`,
-        { signal },
-      );
-  return response.data;
-}
-
-/**
- * Opens the documents of a record. The gateway records each opening in the audit log and
- * returns short-lived URLs, so documents are never loaded before the admin asks.
- * @throws ApiError when the call failed
- */
-export async function openRecordDocuments(recordId: string): Promise<DocumentPageDto[]> {
-  const isLegalChange = recordId.startsWith("lc-");
-  const response = IS_MOCK_API
-    ? await withMockLatency(() =>
-        isLegalChange ? mockOpenLegalChangeDocuments(recordId) : mockOpenDocuments(recordId),
-      )
-    : await apiRequest<DocumentPageDto[]>(API_PATHS.adminDocumentViews, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ record_id: recordId, type: isLegalChange ? "LEGAL_CHANGE" : "ORGANIZER_APPLICATION" }),
-      });
-  return response.data;
-}
-
 const DECISION_PATH: Record<ApplicationDecision["kind"], string> = {
   claim: "claim",
   release: "release",
@@ -210,21 +175,6 @@ export async function fetchLegalChange(id: string, signal?: AbortSignal): Promis
         `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}`,
         { signal },
       );
-  return response.data;
-}
-
-/**
- * Opens documents associated with a legal change request, recording the action in audit log.
- * @throws ApiError when the call failed
- */
-export async function openLegalChangeDocuments(recordId: string): Promise<DocumentPageDto[]> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockOpenLegalChangeDocuments(recordId))
-    : await apiRequest<DocumentPageDto[]>(API_PATHS.adminDocumentViews, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ record_id: recordId, type: "LEGAL_CHANGE" }),
-      });
   return response.data;
 }
 

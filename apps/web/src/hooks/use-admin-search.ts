@@ -1,9 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useLocale } from "next-intl";
 import { ADMIN_SEARCH_DEBOUNCE_MS, ADMIN_SEARCH_MIN_LENGTH } from "@/config/admin";
-import { routing, type AppLocale } from "@/i18n/routing";
 import { isApiError } from "@/lib/api/api-error";
 import { searchAdmin } from "@/services/admin-service";
 import type { AdminSearchGroup } from "@/types/admin";
@@ -26,14 +24,12 @@ export type AdminSearchState =
  * @returns the state and the term the shown results belong to (for highlighting)
  */
 export function useAdminSearch(draft: string): { state: AdminSearchState; term: string } {
-  const locale = useLocale();
-  const appLocale: AppLocale = routing.locales.find((item) => item === locale) ?? routing.defaultLocale;
   const term = useDebouncedValue(draft.trim().replace(/\s+/g, " "), ADMIN_SEARCH_DEBOUNCE_MS);
   const isEnabled = term.length >= ADMIN_SEARCH_MIN_LENGTH;
 
   const query = useQuery({
-    queryKey: QUERY_KEYS.adminSearch(appLocale, term),
-    queryFn: ({ signal }) => searchAdmin({ term, locale: appLocale, signal }),
+    queryKey: QUERY_KEYS.adminSearch(term),
+    queryFn: ({ signal }) => searchAdmin({ term, signal }),
     enabled: isEnabled,
     placeholderData: keepPreviousData,
     staleTime: 30_000,

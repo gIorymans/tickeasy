@@ -598,7 +598,31 @@ public enum ErrorCode {
   ORG_INVITATION_ORGANIZATION_UNAVAILABLE(
       "ORG_INVITATION_ORGANIZATION_UNAVAILABLE",
       409,
-      "Inviting organization is no longer accepting members");
+      "Inviting organization is no longer accepting members"),
+
+  IDENTITY_PLATFORM_STAFF_REQUIRED(
+      "IDENTITY_PLATFORM_STAFF_REQUIRED",
+      403,
+      "Only active platform staff can access the admin workspace"),
+  ADMIN_SEARCH_QUERY_INVALID(
+      "ADMIN_SEARCH_QUERY_INVALID", 400, "Search term must contain 2 to 100 characters"),
+  ADMIN_SEARCH_LIMIT_INVALID(
+      "ADMIN_SEARCH_LIMIT_INVALID", 400, "Search limit must be between 1 and 20 per type"),
+  ADMIN_AUDIT_LOG_TARGET_ID_INVALID(
+      "ADMIN_AUDIT_LOG_TARGET_ID_INVALID", 400, "targetId must not exceed 100 characters"),
+  ADMIN_AUDIT_LOG_TIME_RANGE_INVALID(
+      "ADMIN_AUDIT_LOG_TIME_RANGE_INVALID", 400, "from must not be after to"),
+  ADMIN_DOCUMENT_RECORD_TYPE_INVALID(
+      "ADMIN_DOCUMENT_RECORD_TYPE_INVALID",
+      400,
+      "recordType must be ORGANIZER_APPLICATION or ORGANIZATION_CHANGE_REQUEST"),
+  ADMIN_DOCUMENT_RECORD_ID_INVALID("ADMIN_DOCUMENT_RECORD_ID_INVALID", 400, "recordId is required"),
+  ADMIN_DOCUMENT_RECORD_NOT_FOUND(
+      "ADMIN_DOCUMENT_RECORD_NOT_FOUND",
+      404,
+      "Submitted organizer application or change request not found"),
+  ADMIN_DOCUMENT_NOT_AVAILABLE(
+      "ADMIN_DOCUMENT_NOT_AVAILABLE", 404, "The record has no document to view");
 
   private final String code;
   private final int status;

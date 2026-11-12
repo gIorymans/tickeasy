@@ -73,6 +73,11 @@ export function adminOrganizationPath(organizationId: string): string {
   return `${ADMIN_ROUTES.organizations}/${encodeURIComponent(organizationId)}`;
 }
 
+/** @param applicationId identity `organizations` id of an application under review */
+export function adminOrganizerApplicationPath(applicationId: string): string {
+  return `${ADMIN_ROUTES.organizerApplications}/${encodeURIComponent(applicationId)}`;
+}
+
 /** @param eventId catalog `events` id */
 export function adminEventReviewPath(eventId: string): string {
   return `${ADMIN_ROUTES.eventReviews}/${encodeURIComponent(eventId)}`;

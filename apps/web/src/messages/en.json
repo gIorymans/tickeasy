@@ -826,7 +826,7 @@
   },
   "AdminSearch": {
     "label": "Search the platform",
-    "placeholder": "Email, organization, tax code, event, order code",
+    "placeholder": "Email, organization, tax code, record ID",
     "placeholderShort": "Search",
     "minLength": "Type at least {count, number} characters to search.",
     "searching": "Searching...",
@@ -834,17 +834,14 @@
     "empty": "No results for “{term}”.",
     "groups": {
       "users": "Users",
-      "organizations": "Organizations",
-      "events": "Events",
-      "orders": "Orders"
+      "organizations": "Organizations and organizer applications",
+      "legalChanges": "Legal changes"
     },
     "details": {
       "email": "Email",
       "taxCode": "Tax code",
-      "eventCode": "Event code",
-      "organization": "Organizer",
-      "buyer": "Buyer",
-      "event": "Event"
+      "organization": "Display name",
+      "recordCode": "Record ID"
     }
   },
   "Login": {
@@ -965,7 +962,17 @@
       "sides": "Choose a document",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "rotate": "Rotate 90 degrees"
+      "rotate": "Rotate 90 degrees",
+      "pdfNotice": "PDF documents open in a new tab; the link expires after a few minutes.",
+      "openPdf": "Open PDF",
+      "notFound": "No submitted record was found to open documents for.",
+      "noDocuments": "This record has no documents.",
+      "types": {
+        "ID_CARD_FRONT": "ID card (front)",
+        "ID_CARD_BACK": "ID card (back)",
+        "BUSINESS_LICENSE": "Business registration certificate",
+        "SUPPORTING_DOCUMENT": "Supporting document {position, number}"
+      }
     },
     "audit": {
       "title": "Activity log",
@@ -973,7 +980,11 @@
       "failed": "The activity log could not be loaded.",
       "retry": "Try again",
       "empty": "No activity yet.",
-      "system": "System"
+      "system": "System",
+      "actions": {
+        "DOCUMENT_VIEWED": "Opened documents",
+        "DOCUMENT_VIEWED_WITH": "Opened documents: {documents}"
+      }
     },
     "move": {
       "up": "Up",
