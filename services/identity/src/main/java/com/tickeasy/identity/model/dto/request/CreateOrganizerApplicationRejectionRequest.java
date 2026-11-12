@@ -1,0 +1,21 @@
+package com.tickeasy.identity.model.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/**
+ * Rejects an application for a defect that a supplement cannot fix.
+ *
+ * @param reason a {@link com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason}
+ * @param note details sent to the applicant
+ */
+public record CreateOrganizerApplicationRejectionRequest(
+    @NotBlank(message = "ADMIN_ORG_APP_REJECTION_REASON_INVALID")
+        @Pattern(
+            regexp = "TAX_CODE_INVALID|FORGED_DOCUMENT|RISK_CRITERIA|IMPERSONATION|OTHER",
+            message = "ADMIN_ORG_APP_REJECTION_REASON_INVALID")
+        String reason,
+    @NotBlank(message = "ADMIN_ORG_APP_NOTE_INVALID")
+        @Size(max = 2000, message = "ADMIN_ORG_APP_NOTE_INVALID")
+        String note) {}

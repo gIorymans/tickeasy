@@ -1,6 +1,7 @@
 package com.tickeasy.identity.model.dto.response;
 
 import com.tickeasy.identity.model.enums.OrganizationType;
+import com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,7 @@ public record OrganizerApplicationResponse(
     String contractVersion,
     Instant contractAcceptedAt,
     String verificationNote,
+    OrganizerApplicationRejectionReason rejectionReason,
     List<String> supplementFields,
     Instant supplementDeadlineAt,
     Instant submittedAt,
