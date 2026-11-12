@@ -20,6 +20,32 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OrganizerApplicationChangePolicy {
 
+  /**
+   * Field names a reviewer may list in a supplement request. They are the names this policy checks
+   * on update and on document upload, so a requested field is always editable by the applicant.
+   */
+  public static final Set<String> SUPPLEMENTABLE_FIELDS =
+      Set.of(
+          "displayName",
+          "orgType",
+          "description",
+          "legalName",
+          "taxCode",
+          "address",
+          "cityCode",
+          "legalRepresentativeName",
+          "idCardNumber",
+          "bankCode",
+          "bankName",
+          "bankAccountNo",
+          "bankAccountHolder",
+          "contactEmail",
+          "contactPhone",
+          "idCardFrontKey",
+          "idCardBackKey",
+          "businessLicenseKey",
+          "logoKey");
+
   private final AesGcmEncryptionService encryptionService;
 
   /** Rejects actual changes outside the fields requested by the reviewing administrator. */

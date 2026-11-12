@@ -15,25 +15,23 @@ import com.tickeasy.identity.repository.OrganizationChangeRequestRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.service.AdminWorkspaceService;
 import com.tickeasy.identity.service.PlatformStaffService;
-import java.time.DayOfWeek;
+import com.tickeasy.identity.service.ReviewSlaCalculator;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Queue counts follow the review SLA of account-authorization-business.md 3.2. */
 @Service
+@RequiredArgsConstructor
 public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
 
-  private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
   private static final int DEFAULT_SEARCH_LIMIT = 5;
   private static final int MIN_SEARCH_TERM_LENGTH = 2;
   private static final char LIKE_ESCAPE = '!';
@@ -46,20 +44,7 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
   private final AccountRepository accountRepository;
   private final OrganizationRepository organizationRepository;
   private final OrganizationChangeRequestRepository changeRequestRepository;
-  private final int slaBusinessDays;
-
-  public AdminWorkspaceServiceImpl(
-      PlatformStaffService platformStaffService,
-      AccountRepository accountRepository,
-      OrganizationRepository organizationRepository,
-      OrganizationChangeRequestRepository changeRequestRepository,
-      @Value("${tickeasy.admin.review-sla-business-days:2}") int slaBusinessDays) {
-    this.platformStaffService = platformStaffService;
-    this.accountRepository = accountRepository;
-    this.organizationRepository = organizationRepository;
-    this.changeRequestRepository = changeRequestRepository;
-    this.slaBusinessDays = slaBusinessDays;
-  }
+  private final ReviewSlaCalculator slaCalculator;
 
   /**
    * PENDING items are unclaimed and REVIEWING items are claimed; both wait for a decision. An item
@@ -70,7 +55,7 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
   @Transactional(readOnly = true)
   public AdminQueueCountsResponse getQueueCounts(UUID staffAccountId) {
     platformStaffService.requireActiveStaff(staffAccountId);
-    Instant overdueBefore = subtractBusinessDays(Instant.now(), slaBusinessDays);
+    Instant overdueBefore = slaCalculator.overdueBefore(Instant.now());
 
     long applicationPending =
         organizationRepository.countByVerificationStatusIn(OPEN_APPLICATION_STATUSES);
@@ -92,7 +77,8 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
             applicationPending, applicationUnclaimed, applicationOverdue);
     AdminQueueCountsResponse.QueueCount changeRequests =
         new AdminQueueCountsResponse.QueueCount(changePending, changeUnclaimed, changeOverdue);
-    return new AdminQueueCountsResponse(applications, changeRequests, slaBusinessDays);
+    return new AdminQueueCountsResponse(
+        applications, changeRequests, slaCalculator.slaBusinessDays());
   }
 
   /**
@@ -187,24 +173,6 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
         changeRequest.getRequestType(),
         changeRequest.getStatus(),
         changeRequest.getCreatedAt());
-  }
-
-  /**
-   * Walks back day by day in Vietnam time, counting only Monday to Friday. Items submitted before
-   * the returned instant have waited longer than {@code businessDays}. Public holidays are not
-   * excluded yet.
-   */
-  private Instant subtractBusinessDays(Instant now, int businessDays) {
-    ZonedDateTime cursor = now.atZone(BUSINESS_ZONE);
-    int remaining = businessDays;
-    while (remaining > 0) {
-      cursor = cursor.minusDays(1);
-      DayOfWeek day = cursor.getDayOfWeek();
-      if (day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY) {
-        remaining--;
-      }
-    }
-    return cursor.toInstant();
   }
 
   /** Only the canonical 36-character form counts; UUID.fromString also accepts short forms. */
