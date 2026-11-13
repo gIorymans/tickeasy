@@ -15,6 +15,8 @@ export const QUERY_KEYS = {
   adminSystemParameters: ["admin", "system-parameters"] as const,
   /** @param queryKey serialized list query */
   adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
+  /** Tab counts share the list prefix so a decision refreshes both. */
+  adminApplicationCounts: (queryKey: string) => ["admin", "organizer-applications", "counts", queryKey] as const,
   adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
   adminLegalChanges: (queryKey: string) => ["admin", "legal-changes", queryKey] as const,
   adminLegalChange: (id: string) => ["admin", "legal-change", id] as const,

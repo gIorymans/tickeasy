@@ -16,12 +16,19 @@ import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { QUERY_KEYS } from "@/hooks/query-keys";
 import { useOrganizerApplication } from "@/hooks/use-admin-review";
 import { ORGANIZER_APPLICATION_TONE } from "@/lib/admin/status";
-import { MOCK_CURRENT_ADMIN } from "@/mocks/admin-review.mock";
-import { decideOrganizerApplication, type ApplicationDecision } from "@/services/admin-review-service";
-import type { OrganizerApplicationRowDto, OrganizerApplicationStatus } from "@/types/admin";
+import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
+import {
+  decideOrganizerApplication,
+  type OrganizerApplicationDecision,
+} from "@/services/admin-organizer-application-service";
+import type {
+  AdminReviewer,
+  OrganizerApplicationRow,
+  OrganizerApplicationStatus,
+  OrganizerApplicationSupplementField,
+} from "@/types/admin";
 
 // Dev tool, not a product screen: labels are Vietnamese only (TASK 05 owns the real review page).
-const DEFAULT_ID = "0a02c3e1-7b2d-4f5a-9e8c-1d6b3f0a4002";
 
 /** Approval criteria, word for word from business rule 3.2. */
 const CRITERIA = [
@@ -49,32 +56,36 @@ const SUPPLEMENT_GROUPS = [
     id: "documents",
     label: "Giấy tờ",
     fields: [
-      { id: "idFront", label: "CCCD mặt trước" },
-      { id: "idBack", label: "CCCD mặt sau" },
-      { id: "license", label: "Đăng ký hộ kinh doanh" },
+      { id: "idCardFrontKey", label: "CCCD mặt trước" },
+      { id: "idCardBackKey", label: "CCCD mặt sau" },
+      { id: "businessLicenseKey", label: "Đăng ký hộ kinh doanh" },
     ],
   },
   {
     id: "payout",
     label: "Nhận tiền",
     fields: [
-      { id: "bank", label: "Ngân hàng" },
-      { id: "accountNo", label: "Số tài khoản" },
-      { id: "holder", label: "Tên chủ tài khoản" },
+      { id: "bankName", label: "Ngân hàng" },
+      { id: "bankAccountNo", label: "Số tài khoản" },
+      { id: "bankAccountHolder", label: "Tên chủ tài khoản" },
     ],
   },
-  { id: "display", label: "Hiển thị", fields: [{ id: "displayName", label: "Tên hiển thị" }, { id: "logo", label: "Logo" }] },
+  { id: "display", label: "Hiển thị", fields: [{ id: "displayName", label: "Tên hiển thị" }, { id: "logoKey", label: "Logo" }] },
 ];
 
-/** Examples of non-fixable faults from business rule 3.4. */
+/** Catalog of non-fixable faults from business rule 3.4, by Identity reason code. */
 const REJECT_REASONS = [
-  { id: "taxCodeInvalid", label: "Mã số thuế không tồn tại hoặc ngừng hoạt động" },
-  { id: "forgedDocument", label: "Giấy tờ có dấu hiệu giả" },
-  { id: "riskCriteria", label: "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi" },
-  { id: "impersonation", label: "Có dấu hiệu mạo danh" },
-];
+  { id: "TAX_CODE_INVALID", label: "Mã số thuế không tồn tại hoặc ngừng hoạt động" },
+  { id: "FORGED_DOCUMENT", label: "Giấy tờ có dấu hiệu giả" },
+  { id: "RISK_CRITERIA", label: "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi" },
+  { id: "IMPERSONATION", label: "Có dấu hiệu mạo danh" },
+  { id: "OTHER", label: "Lý do khác (không thể khắc phục)" },
+] as const;
 
-const FIELD_LABEL = new Map(SUPPLEMENT_GROUPS.flatMap((group) => group.fields).map((field) => [field.id, field.label]));
+/** Field ids above are Identity supplement field names; a bank change also sets the bank code. */
+const SUPPLEMENT_TARGETS: Record<string, OrganizerApplicationSupplementField[]> = {
+  bankName: ["bankCode", "bankName"],
+};
 
 /** A critical event change (business rule 1.1 of event management) with 12 fields. */
 const EVENT_DIFF: DiffField[] = [
@@ -95,8 +106,12 @@ const EVENT_DIFF: DiffField[] = [
 /** Review workspace built from the shared parts: documents, change diff, audit log and decision panel. */
 export function ReviewDemo() {
   const searchParams = useSearchParams();
-  const id = searchParams.get("id") ?? DEFAULT_ID;
+  const id = searchParams.get("id");
   const query = useOrganizerApplication(id);
+
+  if (id === null) {
+    return <p className="text-admin-body-md text-admin-ink-muted">Thêm ?id=&lt;mã hồ sơ đã nộp&gt; vào địa chỉ để mở một hồ sơ.</p>;
+  }
 
   if (query.isPending) return <p role="status" className="text-admin-body-md text-admin-ink-muted">Đang tải hồ sơ...</p>;
   if (query.isError) {
@@ -112,20 +127,21 @@ export function ReviewDemo() {
       />
     );
   }
-  if (!query.data) return <p className="text-admin-body-md text-admin-ink-muted">Không tìm thấy hồ sơ mock với mã này.</p>;
+  if (!query.data) return <p className="text-admin-body-md text-admin-ink-muted">Không tìm thấy hồ sơ đã nộp với mã này.</p>;
   return <ReviewWorkspace key={query.data.id} application={query.data} />;
 }
 
-function ReviewWorkspace({ application }: { application: OrganizerApplicationRowDto }) {
+function ReviewWorkspace({ application }: { application: OrganizerApplicationRow }) {
   const tStatus = useTranslations("AdminStatus.organizerApplication");
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<OrganizerApplicationStatus>(application.status);
-  const [assignee, setAssignee] = useState(application.assignee);
+  const [assignee, setAssignee] = useState<AdminReviewer | null>(application.assignee);
+  const currentAdminId = useCurrentPlatformStaff()?.accountId ?? null;
 
-  const decide = async (decision: ApplicationDecision, next: { status: OrganizerApplicationStatus; mine: boolean | null }) => {
-    await decideOrganizerApplication(application.id, decision);
-    setStatus(next.status);
-    if (next.mine !== null) setAssignee(next.mine ? MOCK_CURRENT_ADMIN : null);
+  const decide = async (decision: OrganizerApplicationDecision) => {
+    const updated = await decideOrganizerApplication(application.id, decision);
+    setStatus(updated.status);
+    setAssignee(updated.assignee);
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(application.id) });
   };
 
@@ -136,22 +152,22 @@ function ReviewWorkspace({ application }: { application: OrganizerApplicationRow
     <AdminReviewLayout
       content={
         <>
-          <AdminPageHeader title={application.legal_name} description={`Lần nộp ${application.submission_count}`} />
+          <AdminPageHeader title={application.legalName} />
           <section className="flex flex-col gap-admin-md rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg">
             <h2 className="text-admin-title-md text-admin-ink">Thông tin pháp lý</h2>
             <dl className="grid grid-cols-1 gap-x-admin-xl gap-y-admin-md text-admin-body-md md:grid-cols-[auto_minmax(0,1fr)]">
               <dt className="text-admin-ink-muted">Loại</dt>
-              <dd>{application.org_type === "BUSINESS" ? "Doanh nghiệp" : "Cá nhân / Hộ kinh doanh"}</dd>
+              <dd>{application.orgType === "BUSINESS" ? "Doanh nghiệp" : "Cá nhân / Hộ kinh doanh"}</dd>
               <dt className="text-admin-ink-muted">Mã số thuế</dt>
               <dd className="group/row">
-                <AdminCode value={application.tax_code} />
+                <AdminCode value={application.taxCode} />
               </dd>
               <dt className="text-admin-ink-muted">Ngày nộp</dt>
               <dd>
-                <AdminDateTime value={application.submitted_at} />
+                <AdminDateTime value={application.submittedAt} />
               </dd>
               <dt className="text-admin-ink-muted">Email liên hệ</dt>
-              <dd className="break-all">{application.contact_email}</dd>
+              <dd className="break-all">{application.contactEmail}</dd>
             </dl>
           </section>
           <section className="flex flex-col gap-admin-md">
@@ -169,37 +185,37 @@ function ReviewWorkspace({ application }: { application: OrganizerApplicationRow
       panel={
         isOpen ? (
           <AdminDecisionPanel
-            key={`${status}-${assignee?.account_id ?? "none"}`}
+            key={`${status}-${assignee?.accountId ?? "none"}`}
             status={statusTag}
-            assignee={assignee && { name: assignee.name, isMe: assignee.account_id === MOCK_CURRENT_ADMIN.account_id }}
+            assignee={assignee && { name: assignee.name, isMe: assignee.accountId === currentAdminId }}
             criteria={CRITERIA}
             supplementGroups={SUPPLEMENT_GROUPS}
             rejection={{
-              title: `Từ chối hồ sơ ${application.legal_name}?`,
+              title: `Từ chối hồ sơ ${application.legalName}?`,
               consequences: [
                 "Hồ sơ chuyển sang Từ chối và người nộp nhận email kèm lý do.",
                 "Người nộp có thể đăng ký lại bằng hồ sơ mới.",
               ],
-              reasons: REJECT_REASONS,
+              reasons: [...REJECT_REASONS],
             }}
-            onClaim={() => decide({ kind: "claim" }, { status: "REVIEWING", mine: true })}
-            onRelease={() => decide({ kind: "release" }, { status: "SUBMITTED", mine: false })}
-            onApprove={() => decide({ kind: "approve" }, { status: "APPROVED", mine: null })}
+            onClaim={() => decide({ kind: "claim" })}
+            onRelease={() => decide({ kind: "release" })}
+            onApprove={() => decide({ kind: "approve" })}
             onRequestInfo={({ fieldIds, note }) =>
-              decide(
-                { kind: "requestInfo", fields: fieldIds.map((field) => FIELD_LABEL.get(field) ?? field), note },
-                { status: "NEEDS_INFO", mine: null },
-              )
+              decide({
+                kind: "requestInfo",
+                fields: fieldIds.flatMap(
+                  (field) => SUPPLEMENT_TARGETS[field] ?? [field as OrganizerApplicationSupplementField],
+                ),
+                note,
+              })
             }
             onReject={({ reasonId, note }) =>
-              decide(
-                {
-                  kind: "reject",
-                  reasonLabel: REJECT_REASONS.find((reason) => reason.id === reasonId)?.label ?? reasonId,
-                  note,
-                },
-                { status: "REJECTED", mine: null },
-              )
+              decide({
+                kind: "reject",
+                reason: REJECT_REASONS.find((reason) => reason.id === reasonId)?.id ?? "OTHER",
+                note,
+              })
             }
           />
         ) : (
