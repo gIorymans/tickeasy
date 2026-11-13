@@ -403,19 +403,160 @@ export interface DebtListMeta {
 }
 
 
-export interface OrganizerApplicationRowDto {
+/** Identity verification status of a submitted organizer application (`organizations.verification_status`). */
+export type OrganizerApplicationStatusDto = "PENDING" | "REVIEWING" | "NEED_INFO" | "APPROVED" | "REJECTED" | "EXPIRED";
+
+/** Catalog of reasons an application can be rejected (Identity `OrganizerApplicationRejectionReason`). */
+export type OrganizerApplicationRejectionReason =
+  | "TAX_CODE_INVALID"
+  | "FORGED_DOCUMENT"
+  | "RISK_CRITERIA"
+  | "IMPERSONATION"
+  | "OTHER";
+
+/** Application field a reviewer can ask the applicant to fix (Identity `SUPPLEMENTABLE_FIELDS`). */
+export type OrganizerApplicationSupplementField =
+  | "displayName"
+  | "orgType"
+  | "description"
+  | "legalName"
+  | "taxCode"
+  | "address"
+  | "cityCode"
+  | "legalRepresentativeName"
+  | "idCardNumber"
+  | "bankCode"
+  | "bankName"
+  | "bankAccountNo"
+  | "bankAccountHolder"
+  | "contactEmail"
+  | "contactPhone"
+  | "idCardFrontKey"
+  | "idCardBackKey"
+  | "businessLicenseKey"
+  | "logoKey";
+
+/** Identity `Reviewer`: a platform staff member; `name` is null when the account has gone. */
+export interface AdminReviewerDto {
+  accountId: string;
+  name: string | null;
+}
+
+/**
+ * Identity `AdminOrganizerApplicationSummaryResponse`: a queue row of
+ * `GET /api/v1/admin/organizer-applications`, also returned by every review action.
+ */
+export interface AdminOrganizerApplicationSummaryDto {
   id: string;
-  legal_name: string;
-  org_type: OrganizationType;
-  tax_code: string | null;
-  submitted_at: string;
-  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
-  sla_due_at: string | null;
-  status: OrganizerApplicationStatus;
-  assignee: { account_id: string; name: string } | null;
-  submission_count: number;
-  contact_email: string;
-  previous_assignee?: { account_id: string; name: string } | null;
+  status: OrganizerApplicationStatusDto;
+  orgType: OrganizationType | null;
+  legalName: string | null;
+  displayName: string | null;
+  taxCode: string | null;
+  contactEmail: string | null;
+  submittedAt: string | null;
+  /** Null unless the application is PENDING or REVIEWING. */
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  /** Staff member who made the latest decision; on an open application, the one who asked for a supplement. */
+  lastReviewer: AdminReviewerDto | null;
+  supplementDeadlineAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Identity `AdminOrganizerApplicationDetailResponse` of `GET /api/v1/admin/organizer-applications/{id}`. */
+export interface AdminOrganizerApplicationDetailDto {
+  id: string;
+  status: OrganizerApplicationStatusDto;
+  organizationStatus: string;
+  orgType: OrganizationType | null;
+  displayName: string | null;
+  description: string | null;
+  legalName: string | null;
+  taxCode: string | null;
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  idCardNumberMasked: string | null;
+  bankCode: string | null;
+  bankName: string | null;
+  bankAccountNoMasked: string | null;
+  bankAccountHolder: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  documentTypes: string[];
+  contractVersion: string | null;
+  contractAcceptedAt: string | null;
+  applicant: {
+    accountId: string;
+    email: string;
+    fullName: string | null;
+    displayName: string | null;
+    phone: string | null;
+    status: string;
+  } | null;
+  submittedAt: string | null;
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  supplementFields: OrganizerApplicationSupplementField[] | null;
+  supplementDeadlineAt: string | null;
+  verificationNote: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  lastReviewer: AdminReviewerDto | null;
+  lastReviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Staff member shown on review screens. */
+export interface AdminReviewer {
+  accountId: string;
+  /** Display name, or the account id when the name is unknown. */
+  name: string;
+}
+
+/** One row of the organizer application queue as the admin UI shows it. */
+export interface OrganizerApplicationRow {
+  id: string;
+  status: Exclude<OrganizerApplicationStatus, "DRAFT">;
+  orgType: OrganizationType | null;
+  legalName: string;
+  displayName: string | null;
+  taxCode: string | null;
+  contactEmail: string | null;
+  submittedAt: string | null;
+  slaDueAt: string | null;
+  assignee: AdminReviewer | null;
+  /** Staff member of the latest decision. */
+  lastReviewer: AdminReviewer | null;
+  /** An open application that already went through a supplement round. */
+  isResubmission: boolean;
+  supplementDeadlineAt: string | null;
+}
+
+/** A submitted organizer application on the review screen. */
+export interface OrganizerApplicationDetail extends OrganizerApplicationRow {
+  description: string | null;
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  /** Masked by Identity; only the last digits are readable. */
+  idCardNumberMasked: string | null;
+  bankName: string | null;
+  bankAccountNoMasked: string | null;
+  bankAccountHolder: string | null;
+  contactPhone: string | null;
+  contractVersion: string | null;
+  contractAcceptedAt: string | null;
+  applicant: AdminOrganizerApplicationDetailDto["applicant"];
+  supplementFields: OrganizerApplicationSupplementField[];
+  verificationNote: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  lastReviewedAt: string | null;
 }
 
 export interface OrganizerApplicationSubmissionDto {
@@ -427,35 +568,16 @@ export interface OrganizerApplicationSubmissionDto {
   note?: string | null;
 }
 
-export interface OrganizerApplicationDetailDto extends OrganizerApplicationRowDto {
-  representative_name: string;
-  representative_id_number?: string | null;
-  contact_address: string;
-  contact_phone: string;
-  contact_phone_verified: boolean;
-  bank_name: string;
-  bank_account_number: string;
-  bank_account_holder: string;
-  display_name: string;
-  description: string;
-  logo_url: string | null;
-  contract_terms_version: string;
-  contract_accepted_at: string;
-  contract_accepted_by: string;
-  submissions: OrganizerApplicationSubmissionDto[];
-}
-
-/** Status tabs of the queue with their counts, returned in `meta`. */
-export interface OrganizerApplicationListMeta {
-  total: number;
-  page: number;
-  page_size: number;
-  has_next: boolean;
-  counts_by_status: Record<Exclude<OrganizerApplicationStatus, "DRAFT">, number>;
-}
-
 /** Platform staff action recorded by Identity in `admin_audit_logs`. */
-export type AuditActionCode = "DOCUMENT_VIEWED";
+export type AuditActionCode =
+  | "DOCUMENT_VIEWED"
+  | "CLAIMED"
+  | "ASSIGNED"
+  | "RELEASED"
+  | "APPROVED"
+  | "SUPPLEMENT_REQUESTED"
+  | "REJECTED"
+  | "EXPIRED";
 
 /** Identity `AdminAuditLogResponse`; `actor` is null for actions the system took on its own. */
 export interface AuditLogDto {
@@ -466,7 +588,14 @@ export interface AuditLogDto {
   targetType: DocumentRecordType;
   targetId: string;
   note: string | null;
-  metadata: { documentIds?: string[]; urlExpiresInSeconds?: number } | null;
+  metadata: {
+    documentIds?: string[];
+    urlExpiresInSeconds?: number;
+    /** `SUPPLEMENT_REQUESTED`: fields the applicant must fix. */
+    fields?: OrganizerApplicationSupplementField[];
+    /** `REJECTED`: catalog reason. */
+    reason?: OrganizerApplicationRejectionReason;
+  } | null;
 }
 
 /** One entry of a record's audit log as shown on detail pages. */
@@ -478,6 +607,10 @@ export interface AuditEntry {
   action: AuditActionCode;
   /** Documents opened by a `DOCUMENT_VIEWED` entry. */
   documentIds: string[];
+  /** Fields of a `SUPPLEMENT_REQUESTED` entry. */
+  supplementFields: OrganizerApplicationSupplementField[];
+  /** Reason of a `REJECTED` entry. */
+  rejectionReason: OrganizerApplicationRejectionReason | null;
   note: string | null;
 }
 

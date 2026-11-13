@@ -4,3 +4,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+# The supplement deadline job would mutate fixtures between steps of integration tests.
+tickeasy:
+  admin:
+    supplement-job:
+      enabled: false

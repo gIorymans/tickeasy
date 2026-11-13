@@ -983,7 +983,16 @@
       "system": "System",
       "actions": {
         "DOCUMENT_VIEWED": "Opened documents",
-        "DOCUMENT_VIEWED_WITH": "Opened documents: {documents}"
+        "DOCUMENT_VIEWED_WITH": "Opened documents: {documents}",
+        "CLAIMED": "Claimed the application",
+        "ASSIGNED": "Handed back to the admin who asked for the supplement",
+        "RELEASED": "Returned the application to the queue",
+        "APPROVED": "Approved the application, organization activated",
+        "SUPPLEMENT_REQUESTED": "Asked for a supplement",
+        "SUPPLEMENT_REQUESTED_WITH": "Asked for a supplement: {fields}",
+        "REJECTED": "Rejected the application",
+        "REJECTED_WITH": "Rejected the application: {reason}",
+        "EXPIRED": "Supplement deadline passed, application expired"
       }
     },
     "move": {
@@ -1027,8 +1036,7 @@
     "claiming": "Claiming...",
     "claimSuccess": "Claimed application {name}.",
     "claimFailed": "Failed to claim application. Check network and try again.",
-    "resubmissionBadge": "Round {count}",
-    "previousAssignee": "Prev: {name}",
+    "previousAssignee": "Before: {name}",
     "drawer": {
       "title": "Application details",
       "status": "Status",
@@ -1038,9 +1046,8 @@
       "slaDueAt": "SLA deadline",
       "assignee": "Assignee",
       "unassigned": "Unassigned",
-      "previousAssignee": "Previous reviewer",
-      "submissionCount": "Submission round",
-      "contactEmail": "Contact email"
+      "contactEmail": "Contact email",
+      "lastReviewer": "Admin who asked for the supplement"
     },
     "emptyMessage": "No applications in this status.",
     "filteredEmptyMessage": "No results match current filters.",
@@ -1054,7 +1061,9 @@
       "slaDueAt": "SLA deadline",
       "assignee": "Assignee",
       "status": "Status"
-    }
+    },
+    "resubmitted": "Resubmitted",
+    "dismiss": "Dismiss"
   },
   "AdminStatus": {
     "organizerApplication": {
@@ -1853,11 +1862,10 @@
   },
   "AdminOrganizerApplicationReview": {
     "backToQueue": "Back to applications queue",
-    "submissionRound": "Submission {count}",
     "submittedAtPrefix": "Submitted at",
     "slaDuePrefix": "SLA Deadline",
     "successApproved": "Application approved. Organization has been activated.",
-    "successRequestedInfo": "Supplement request sent to the organizer. Supplement deadline is 14 days.",
+    "successRequestedInfo": "The supplement request was sent to the applicant.",
     "successRejected": "Application rejected.",
     "successReleased": "Application returned to queue.",
     "successClaimed": "Application claimed for review.",
@@ -1868,7 +1876,6 @@
       "display": "Display Information",
       "documents": "Legal Documents",
       "contract": "Organizer Service Contract",
-      "history": "Submission History",
       "auditLog": "Audit Log"
     },
     "fields": {
@@ -1882,7 +1889,6 @@
       "address": "Contact address",
       "email": "Contact email",
       "phone": "Contact phone number",
-      "phoneVerified": "Verified via SMS OTP",
       "bank": "Bank name",
       "accountNumber": "Account number",
       "accountHolder": "Account holder name",
@@ -1895,14 +1901,6 @@
       "contractAcceptedAt": "Accepted at",
       "contractAcceptedBy": "Accepted by",
       "contractNote": "Electronically accepted terms on fund withholding, platform fees, payment gateway fees, and liability for event cancellation debts."
-    },
-    "history": {
-      "roundTitle": "Submission {round}",
-      "firstSubmission": "Initial submission",
-      "resubmitted": "Resubmitted after request for information",
-      "requestedFields": "Requested correction fields",
-      "adminNote": "Admin note",
-      "reviewedBy": "Reviewing admin"
     },
     "criteria": {
       "complete": "Complete information and documents; clear photos, valid unexpired documents.",
@@ -1917,7 +1915,52 @@
     },
     "errorNotFound": "Organizer application not found.",
     "errorLoading": "Could not load organizer application. Please check your network connection and try again.",
-    "loading": "Loading organizer application..."
+    "loading": "Loading organizer application...",
+    "resubmitted": "Resubmitted after supplement",
+    "retry": "Try again",
+    "dismiss": "Dismiss",
+    "supplementGroups": {
+      "legal": "Legal",
+      "documents": "Documents",
+      "contact": "Contact",
+      "payout": "Payout",
+      "display": "Display"
+    },
+    "applicant": {
+      "title": "Applicant account",
+      "email": "Sign-in email",
+      "name": "Full name",
+      "phone": "Account phone"
+    },
+    "latestDecision": {
+      "title": "Latest decision",
+      "reviewer": "Decided by",
+      "reviewedAt": "Time",
+      "requestedFields": "Fields to fix",
+      "note": "Note to the applicant",
+      "deadline": "Supplement deadline",
+      "rejectionReason": "Rejection reason"
+    },
+    "closedPanel": {
+      "title": "Decision",
+      "message": "This application is closed ({status}); no further action is available.",
+      "waitingSupplement": "Waiting for the applicant's supplement. Once resubmitted, the application returns to the queue or to the admin who asked for it."
+    },
+    "errors": {
+      "ADMIN_ORG_APP_ALREADY_CLAIMED": "Another admin is already reviewing this application.",
+      "ADMIN_ORG_APP_CLAIM_REQUIRED": "Only the admin reviewing this application can do this.",
+      "ADMIN_ORG_APP_INVALID_STATE": "The application status has changed, so this action is no longer possible. The screen has been refreshed.",
+      "ADMIN_ORG_APP_CONCURRENT_UPDATE": "The application was just changed by another action. The screen has been refreshed; try again.",
+      "ADMIN_ORG_APP_APPLICANT_UNAVAILABLE": "The applicant's account is no longer active, so it cannot be approved.",
+      "ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION": "The applicant has joined another organization, so it cannot be approved.",
+      "ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF": "The applicant became platform staff and cannot own an organization.",
+      "ADMIN_ORG_APP_NOT_FOUND": "The application no longer exists.",
+      "ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID": "Select at least one field to fix.",
+      "ADMIN_ORG_APP_NOTE_INVALID": "A note is required and must not exceed 2,000 characters.",
+      "ADMIN_ORG_APP_REJECTION_REASON_INVALID": "Pick a rejection reason from the list.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "This account no longer has platform admin access.",
+      "generic": "The action did not go through. Check your connection and try again."
+    }
   },
   "AdminLegalChanges": {
     "summary": "{pending, number} pending, {overdue, number} overdue",
@@ -4095,6 +4138,36 @@
         "failed": "The code could not be checked. Check your connection and try again.",
         "resendTooSoon": "A new code cannot be sent yet. Wait for the countdown to finish, then try again."
       }
+    }
+  },
+  "AdminApplicationLabels": {
+    "supplementFields": {
+      "displayName": "Display name",
+      "orgType": "Organization type",
+      "description": "Organizer description",
+      "legalName": "Legal name",
+      "taxCode": "Tax code",
+      "address": "Contact address",
+      "cityCode": "Province/city",
+      "legalRepresentativeName": "Representative",
+      "idCardNumber": "Representative ID number",
+      "bankCode": "Bank",
+      "bankName": "Bank",
+      "bankAccountNo": "Account number",
+      "bankAccountHolder": "Account holder",
+      "contactEmail": "Contact email",
+      "contactPhone": "Contact phone",
+      "idCardFrontKey": "ID card, front",
+      "idCardBackKey": "ID card, back",
+      "businessLicenseKey": "Business registration certificate",
+      "logoKey": "Organizer logo"
+    },
+    "rejectionReasons": {
+      "TAX_CODE_INVALID": "Tax code does not exist or is inactive",
+      "FORGED_DOCUMENT": "Documents show signs of forgery",
+      "RISK_CRITERIA": "Linked to an organization locked for fraud or unrecovered debt",
+      "IMPERSONATION": "Signs of impersonation",
+      "OTHER": "Other reason (cannot be fixed)"
     }
   }
 }

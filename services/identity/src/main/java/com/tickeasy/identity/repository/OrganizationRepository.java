@@ -11,12 +11,14 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface OrganizationRepository extends JpaRepository<Organization, UUID> {
+public interface OrganizationRepository
+    extends JpaRepository<Organization, UUID>, JpaSpecificationExecutor<Organization> {
 
   List<Organization> findByOwnerAccountId(UUID ownerAccountId);
 
@@ -41,6 +43,28 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select organization from Organization organization where organization.id = :id")
   Optional<Organization> findByIdForUpdate(UUID id);
+
+  /** NEED_INFO applications whose supplement deadline has passed, earliest deadline first. */
+  @Query(
+      """
+      select organization.id from Organization organization
+      where organization.verificationStatus = com.tickeasy.identity.model.enums.VerificationStatus.NEED_INFO
+        and organization.supplementDeadlineAt <= :now
+      order by organization.supplementDeadlineAt
+      """)
+  List<UUID> findSupplementExpiredIds(Instant now, Pageable pageable);
+
+  /** NEED_INFO applications due within the reminder window that have not been reminded yet. */
+  @Query(
+      """
+      select organization.id from Organization organization
+      where organization.verificationStatus = com.tickeasy.identity.model.enums.VerificationStatus.NEED_INFO
+        and organization.supplementDeadlineAt > :now
+        and organization.supplementDeadlineAt <= :remindBefore
+        and organization.supplementRemindedAt is null
+      order by organization.supplementDeadlineAt
+      """)
+  List<UUID> findSupplementReminderDueIds(Instant now, Instant remindBefore, Pageable pageable);
 
   long countByVerificationStatusIn(Collection<VerificationStatus> verificationStatuses);
 
