@@ -11,17 +11,18 @@ import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
-import { useOrganizerApplications, useSystemParameters } from "@/hooks/use-admin-review";
+import { useOrganizerApplicationCounts, useOrganizerApplications } from "@/hooks/use-admin-review";
+import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
 import { downloadCsv } from "@/lib/admin/csv";
 import { ORGANIZER_APPLICATION_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import { MOCK_CURRENT_ADMIN, type ApplicationSortKey } from "@/mocks/admin-review.mock";
-import type { OrganizationType, OrganizerApplicationRowDto, OrganizerApplicationStatus } from "@/types/admin";
+import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
+import { APPLICATION_QUEUE_TABS, type ApplicationSortKey } from "@/services/admin-organizer-application-service";
+import type { OrganizationType, OrganizerApplicationRow } from "@/types/admin";
 import { DEV_REVIEW_PATH } from "./dev-paths";
 
 // Dev tool, not a product screen: headers and labels are Vietnamese only (TASK 04 owns the real queue).
-type QueueTab = Exclude<OrganizerApplicationStatus, "DRAFT">;
-const TABS: readonly QueueTab[] = ["SUBMITTED", "REVIEWING", "NEEDS_INFO", "APPROVED", "REJECTED", "EXPIRED"];
+const TABS = APPLICATION_QUEUE_TABS;
 const SORTS: readonly ApplicationSortKey[] = ["slaDueAt", "submittedAt", "legalName"];
 const TYPE_LABEL: Record<OrganizationType, string> = { INDIVIDUAL: "Cá nhân", BUSINESS: "Doanh nghiệp" };
 
@@ -52,19 +53,20 @@ export function QueueDemo() {
     page: list.page,
     pageSize: list.pageSize,
   });
-  const parameters = useSystemParameters();
+  const currentAdminId = useCurrentPlatformStaff()?.accountId ?? null;
+  const counts = useOrganizerApplicationCounts({ keyword: list.filters.q ?? "", type: typeFilter });
   const [forcedState, setForcedState] = useState<"none" | "loading" | "error">("none");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exportedCount, setExportedCount] = useState<number | null>(null);
   // The last previewed row stays set while the drawer closes, so its title does not blank out.
-  const [preview, setPreview] = useState<OrganizerApplicationRowDto | null>(null);
+  const [preview, setPreview] = useState<OrganizerApplicationRow | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const keywordId = useId();
   const typeId = useId();
 
-  const rows = query.data?.data ?? [];
-  const meta = query.data?.meta;
-  const dueSoonHours = parameters.data?.slaDueSoonHours ?? 24;
+  const rows = query.data?.rows ?? [];
+  const total = query.data?.total ?? 0;
+  const dueSoonHours = DEFAULT_SLA_DUE_SOON_HOURS;
   // Selection only counts rows of the current view; switching tab or page leaves nothing hidden selected.
   const selectedRows = rows.filter((row) => selected.has(row.id));
 
@@ -82,17 +84,17 @@ export function QueueDemo() {
           }
         : { status: "ready" };
 
-  const columns: AdminColumn<OrganizerApplicationRowDto>[] = [
-    { id: "legalName", header: "Tên pháp lý", sortKey: "legalName", cell: (row) => row.legal_name },
-    { id: "type", header: "Loại", isSecondary: true, cell: (row) => TYPE_LABEL[row.org_type] },
-    { id: "taxCode", header: "Mã số thuế", cell: (row) => <AdminCode value={row.tax_code} /> },
+  const columns: AdminColumn<OrganizerApplicationRow>[] = [
+    { id: "legalName", header: "Tên pháp lý", sortKey: "legalName", cell: (row) => row.legalName },
+    { id: "type", header: "Loại", isSecondary: true, cell: (row) => (row.orgType ? TYPE_LABEL[row.orgType] : "") },
+    { id: "taxCode", header: "Mã số thuế", cell: (row) => <AdminCode value={row.taxCode} /> },
     {
       id: "submittedAt",
       header: "Ngày nộp",
       sortKey: "submittedAt",
       align: "end",
       isSecondary: true,
-      cell: (row) => <AdminDateTime value={row.submitted_at} />,
+      cell: (row) => <AdminDateTime value={row.submittedAt} />,
     },
     {
       id: "slaDueAt",
@@ -100,7 +102,7 @@ export function QueueDemo() {
       sortKey: "slaDueAt",
       align: "end",
       cell: (row) => (
-        <AdminSlaDue dueAt={row.sla_due_at} dueSoonHours={dueSoonHours} nowMs={query.dataUpdatedAt} />
+        <AdminSlaDue dueAt={row.slaDueAt} dueSoonHours={dueSoonHours} nowMs={query.dataUpdatedAt} />
       ),
     },
     {
@@ -109,7 +111,7 @@ export function QueueDemo() {
       cell: (row) =>
         row.assignee === null ? (
           <AdminEmptyValue />
-        ) : row.assignee.account_id === MOCK_CURRENT_ADMIN.account_id ? (
+        ) : row.assignee.accountId === currentAdminId ? (
           tTable("mine")
         ) : (
           row.assignee.name
@@ -134,10 +136,10 @@ export function QueueDemo() {
       "ho-so-ban-to-chuc.csv",
       ["Tên pháp lý", "Loại", "Mã số thuế", "Ngày nộp", "Trạng thái"],
       picked.map((row) => [
-        row.legal_name,
-        TYPE_LABEL[row.org_type],
-        row.tax_code ?? "",
-        formatDateTime(row.submitted_at),
+        row.legalName,
+        (row.orgType ? TYPE_LABEL[row.orgType] : ""),
+        row.taxCode ?? "",
+        (row.submittedAt ? formatDateTime(row.submittedAt) : ""),
         tStatus(row.status),
       ]),
     );
@@ -159,7 +161,7 @@ export function QueueDemo() {
         tabs={TABS.map((tab) => ({
           id: tab,
           label: tStatus(tab),
-          count: meta?.counts_by_status[tab],
+          count: counts.data?.[tab],
           href: list.tabHref(tab),
         }))}
       />
@@ -244,14 +246,14 @@ export function QueueDemo() {
         rows={rows}
         state={tableState}
         getRowKey={(row) => row.id}
-        getRowLabel={(row) => row.legal_name}
+        getRowLabel={(row) => row.legalName}
         getRowHref={(row) => `${DEV_REVIEW_PATH}?id=${row.id}`}
         onPreviewRow={(row) => {
           setPreview(row);
           setIsPreviewOpen(true);
         }}
         activeRowKey={isPreviewOpen ? (preview?.id ?? null) : null}
-        isMine={(row) => row.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id}
+        isMine={(row) => currentAdminId !== null && row.assignee?.accountId === currentAdminId}
         sort={{ key: list.sort, direction: list.direction }}
         onSort={(key) => {
           const next = SORTS.find((item) => item === key);
@@ -273,11 +275,11 @@ export function QueueDemo() {
         phone={{ statusColumnId: "status", fieldColumnIds: ["taxCode", "slaDueAt", "assignee"] }}
         keyboardNavigation
         footer={
-          meta && meta.total > 0 ? (
+          total > 0 ? (
             <AdminPagination
               page={list.page}
               pageSize={list.pageSize}
-              total={meta.total}
+              total={total}
               onPageChange={list.setPage}
               onPageSizeChange={list.setPageSize}
             />
@@ -288,7 +290,7 @@ export function QueueDemo() {
       <AdminDrawer
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-        title={preview?.legal_name ?? ""}
+        title={preview?.legalName ?? ""}
         detailHref={preview ? `${DEV_REVIEW_PATH}?id=${preview.id}` : DEV_REVIEW_PATH}
       >
         {preview && (
@@ -298,23 +300,21 @@ export function QueueDemo() {
               <AdminStatusTag tone={ORGANIZER_APPLICATION_TONE[preview.status]} label={tStatus(preview.status)} />
             </dd>
             <dt className="text-admin-ink-muted">Loại</dt>
-            <dd>{TYPE_LABEL[preview.org_type]}</dd>
+            <dd>{(preview.orgType ? TYPE_LABEL[preview.orgType] : "")}</dd>
             <dt className="text-admin-ink-muted">Mã số thuế</dt>
             <dd className="group/row">
-              <AdminCode value={preview.tax_code} />
+              <AdminCode value={preview.taxCode} />
             </dd>
             <dt className="text-admin-ink-muted">Ngày nộp</dt>
             <dd>
-              <AdminDateTime value={preview.submitted_at} />
+              <AdminDateTime value={preview.submittedAt} />
             </dd>
             <dt className="text-admin-ink-muted">Hạn SLA</dt>
             <dd>
-              <AdminSlaDue dueAt={preview.sla_due_at} dueSoonHours={dueSoonHours} nowMs={query.dataUpdatedAt} />
+              <AdminSlaDue dueAt={preview.slaDueAt} dueSoonHours={dueSoonHours} nowMs={query.dataUpdatedAt} />
             </dd>
-            <dt className="text-admin-ink-muted">Lần nộp</dt>
-            <dd className="text-admin-number-md">{preview.submission_count}</dd>
             <dt className="text-admin-ink-muted">Email liên hệ</dt>
-            <dd className="break-all">{preview.contact_email}</dd>
+            <dd className="break-all">{preview.contactEmail}</dd>
           </dl>
         )}
       </AdminDrawer>

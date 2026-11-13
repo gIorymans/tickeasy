@@ -329,13 +329,13 @@
 - [x] GET api/v1/admin/search
 - [x] GET api/v1/admin/audit-logs
 - [x] POST api/v1/admin/document-views
-- [ ] GET api/v1/admin/organizer-applications
-- [ ] GET api/v1/admin/organizer-applications/{applicationId}
-- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/release
-- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/rejections
+- [x] GET api/v1/admin/organizer-applications
+- [x] GET api/v1/admin/organizer-applications/{applicationId}
+- [x] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/release
+- [x] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/rejections
 - [ ] GET api/v1/admin/organization-change-requests
 - [ ] GET api/v1/admin/organization-change-requests/{changeRequestId}
 - [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)

@@ -3,20 +3,25 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAuditLog } from "@/services/admin-audit-service";
 import {
+  decideOrganizerApplication,
+  fetchOrganizerApplication,
+  fetchOrganizerApplicationCounts,
+  fetchOrganizerApplications,
+  type ApplicationListFilters,
+  type ApplicationListQuery,
+  type OrganizerApplicationDecision,
+} from "@/services/admin-organizer-application-service";
+import {
   decideEventReview,
   decideLegalChange,
-  decideOrganizerApplication,
   fetchEventReview,
   fetchEventReviews,
   fetchLegalChange,
   fetchLegalChanges,
-  fetchOrganizerApplication,
-  fetchOrganizerApplications,
   fetchSystemParameters,
   removeEventBanner,
   removeEventDescription,
   type ApplicationDecision,
-  type ApplicationListQuery,
   type EventReviewListQuery,
   type LegalChangeListQuery,
 } from "@/services/admin-review-service";
@@ -43,7 +48,17 @@ export function useOrganizerApplications(query: ApplicationListQuery) {
   });
 }
 
-/** One application for the quick-look drawer; idle while no id is given. */
+/** Applications per queue tab under the current filters. */
+export function useOrganizerApplicationCounts(filters: ApplicationListFilters) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminApplicationCounts(JSON.stringify(filters)),
+    queryFn: ({ signal }) => fetchOrganizerApplicationCounts(filters, signal),
+    placeholderData: keepPreviousData,
+    retry: retryOnServerError,
+  });
+}
+
+/** One application for the review screen; idle while no id is given. */
 export function useOrganizerApplication(id: string | null) {
   return useQuery({
     queryKey: QUERY_KEYS.adminApplication(id ?? ""),
@@ -53,15 +68,19 @@ export function useOrganizerApplication(id: string | null) {
   });
 }
 
-/** Records a decision on an organizer application (claim, release, approve, requestInfo, reject). */
+/**
+ * Records a decision on an organizer application (claim, release, approve, requestInfo, reject).
+ * Refreshes the queue, the tab counts, the record, its audit log and the sidebar counts, also after
+ * a refusal: a 409 means someone else changed the record.
+ */
 export function useDecideOrganizerApplication() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
+    mutationFn: ({ id, decision }: { id: string; decision: OrganizerApplicationDecision }) =>
       decideOrganizerApplication(id, decision),
-    onSuccess: (_data, variables) => {
+    onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "organizer-applications"] });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "organizer-application", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminApplication(variables.id) });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
     },

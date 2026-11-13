@@ -5,6 +5,7 @@ import { useId } from "react";
 import { useAuditLog } from "@/hooks/use-admin-review";
 import type { AuditEntry } from "@/types/admin";
 import { AdminDateTime } from "./admin-cells";
+import { useRejectionReasonLabel, useSupplementFieldList } from "./admin-application-labels";
 import { useDocumentLabel } from "./admin-document-label";
 import { adminButtonVariants } from "./admin-button-variants";
 import { AdminNotice } from "./admin-notice";
@@ -17,11 +18,33 @@ import { AdminNotice } from "./admin-notice";
 export function AdminAuditLog({ recordId }: { recordId: string }) {
   const t = useTranslations("AdminUi.audit");
   const documentLabel = useDocumentLabel();
+  const fieldList = useSupplementFieldList();
+  const reasonLabel = useRejectionReasonLabel();
   const describeAction = (entry: AuditEntry): string => {
-    if (entry.action !== "DOCUMENT_VIEWED") return entry.action;
-    if (entry.documentIds.length === 0) return t("actions.DOCUMENT_VIEWED");
-    const documents = entry.documentIds.map(documentLabel);
-    return t("actions.DOCUMENT_VIEWED_WITH", { documents: documents.join(", ") });
+    switch (entry.action) {
+      case "DOCUMENT_VIEWED": {
+        if (entry.documentIds.length === 0) return t("actions.DOCUMENT_VIEWED");
+        const documents = entry.documentIds.map(documentLabel);
+        return t("actions.DOCUMENT_VIEWED_WITH", { documents: documents.join(", ") });
+      }
+      case "SUPPLEMENT_REQUESTED":
+        return entry.supplementFields.length === 0
+          ? t("actions.SUPPLEMENT_REQUESTED")
+          : t("actions.SUPPLEMENT_REQUESTED_WITH", { fields: fieldList(entry.supplementFields) });
+      case "REJECTED":
+        return entry.rejectionReason === null
+          ? t("actions.REJECTED")
+          : t("actions.REJECTED_WITH", { reason: reasonLabel(entry.rejectionReason) });
+      case "CLAIMED":
+      case "ASSIGNED":
+      case "RELEASED":
+      case "APPROVED":
+      case "EXPIRED":
+        return t(`actions.${entry.action}`);
+      default:
+        // Actions added to Identity later still show, by their code.
+        return entry.action;
+    }
   };
   const titleId = useId();
   const query = useAuditLog(recordId);
