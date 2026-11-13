@@ -19,6 +19,8 @@ function toAuditEntry(dto: AuditLogDto): AuditEntry {
     actorName: dto.actor ? (dto.actor.name ?? dto.actor.accountId) : null,
     action: dto.action,
     documentIds: dto.metadata?.documentIds ?? [],
+    supplementFields: dto.metadata?.fields ?? [],
+    rejectionReason: dto.metadata?.reason ?? null,
     note: dto.note,
   };
 }

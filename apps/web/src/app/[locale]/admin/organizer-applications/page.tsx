@@ -4,6 +4,7 @@ import { buildAdminPageMetadata } from "@/components/admin/admin-page-metadata";
 import { resolvePageLocale } from "@/i18n/page-locale";
 
 export const generateMetadata = buildAdminPageMetadata("organizerApplications");
+export const instant = false;
 
 /** Screen Hàng đợi hồ sơ ban tổ chức (TASK 04). */
 export default async function Page() {

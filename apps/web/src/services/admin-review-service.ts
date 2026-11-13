@@ -1,12 +1,8 @@
 import { API_PATHS, IS_MOCK_API } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import {
-  mockDecideApplication,
-  mockGetOrganizerApplication,
   mockGetSystemParameters,
-  mockListOrganizerApplications,
   type ApplicationDecision,
-  type ApplicationListQuery,
   type AssigneeFilter,
 } from "@/mocks/admin-review.mock";
 import {
@@ -33,16 +29,12 @@ import type {
   LegalChangeDetailDto,
   LegalChangeListMeta,
   LegalChangeRowDto,
-  OrganizerApplicationDetailDto,
-  OrganizerApplicationListMeta,
-  OrganizerApplicationRowDto,
   SystemParameters,
   SystemParametersDto,
 } from "@/types/admin";
 
 export type {
   ApplicationDecision,
-  ApplicationListQuery,
   AssigneeFilter,
   EventReviewListQuery,
   EventReviewSortKey,
@@ -64,46 +56,6 @@ export async function fetchSystemParameters(signal?: AbortSignal): Promise<Syste
   };
 }
 
-const SORT_PARAM: Record<ApplicationListQuery["sort"], string> = {
-  slaDueAt: "sla_due_at",
-  submittedAt: "submitted_at",
-  legalName: "legal_name",
-};
-
-/**
- * One page of the organizer application queue with the tab counts.
- * @throws ApiError when the call failed
- */
-export async function fetchOrganizerApplications(query: ApplicationListQuery, signal?: AbortSignal) {
-  if (IS_MOCK_API) return withMockLatency(() => mockListOrganizerApplications(query), signal);
-  const params = new URLSearchParams({
-    status: query.status,
-    sort: `${query.direction === "desc" ? "-" : ""}${SORT_PARAM[query.sort]}`,
-    page: String(query.page),
-    page_size: String(query.pageSize),
-  });
-  if (query.keyword) params.set("q", query.keyword);
-  if (query.type) params.set("type", query.type);
-  if (query.fromDate) params.set("from", query.fromDate);
-  if (query.toDate) params.set("to", query.toDate);
-  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
-  return apiRequest<OrganizerApplicationRowDto[], OrganizerApplicationListMeta>(
-    `${API_PATHS.adminOrganizerApplications}?${params}`,
-    { signal },
-  );
-}
-
-/** @throws ApiError when the call failed */
-export async function fetchOrganizerApplication(id: string, signal?: AbortSignal): Promise<OrganizerApplicationDetailDto | null> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetOrganizerApplication(id), signal)
-    : await apiRequest<OrganizerApplicationDetailDto | null>(
-        `${API_PATHS.adminOrganizerApplications}/${encodeURIComponent(id)}`,
-        { signal },
-      );
-  return response.data;
-}
-
 const DECISION_PATH: Record<ApplicationDecision["kind"], string> = {
   claim: "claim",
   release: "release",
@@ -111,25 +63,6 @@ const DECISION_PATH: Record<ApplicationDecision["kind"], string> = {
   requestInfo: "supplement-requests",
   reject: "rejections",
 };
-
-/**
- * Records one decision on an organizer application.
- * @throws ApiError when the gateway refuses it (e.g. claimed by someone else) or the call failed
- */
-export async function decideOrganizerApplication(id: string, decision: ApplicationDecision): Promise<void> {
-  if (IS_MOCK_API) {
-    await withMockLatency(() => mockDecideApplication(id, decision));
-    return;
-  }
-  await apiRequest<null>(
-    `${API_PATHS.adminOrganizerApplications}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(decision),
-    },
-  );
-}
 
 /* ==========================================================================
    Legal & Payout Account Change Services (TASK 06)
