@@ -336,13 +336,13 @@
 - [x] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
 - [x] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
 - [x] POST api/v1/admin/organizer-applications/{applicationId}/rejections
-- [ ] GET api/v1/admin/organization-change-requests
-- [ ] GET api/v1/admin/organization-change-requests/{changeRequestId}
-- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/release
-- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
+- [x] GET api/v1/admin/organization-change-requests
+- [x] GET api/v1/admin/organization-change-requests/{changeRequestId}
+- [x] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/release
+- [x] **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
 
 </details>
 
