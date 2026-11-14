@@ -701,7 +701,15 @@
       "startCorrection": "Bổ sung hồ sơ",
       "openWorkspace": "Vào không gian tổ chức",
       "summaryTitle": "Thông tin đã nộp",
-      "notProvided": "Chưa có"
+      "notProvided": "Chưa có",
+      "rejectionReasons": {
+        "TAX_CODE_INVALID": "Mã số thuế không tồn tại hoặc ngừng hoạt động",
+        "FORGED_DOCUMENT": "Giấy tờ có dấu hiệu giả",
+        "RISK_CRITERIA": "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi",
+        "IMPERSONATION": "Có dấu hiệu mạo danh",
+        "OTHER": "Lý do khác, xem ghi chú của admin"
+      },
+      "rejectionReasonUnknown": "Hồ sơ không đạt tiêu chí duyệt"
     }
   },
   "AdminShell": {
