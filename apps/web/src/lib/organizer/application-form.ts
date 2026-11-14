@@ -44,6 +44,19 @@ const requiredText = (max: number) =>
 const patternText = (pattern: RegExp, key: ApplicationIssueKey) =>
   z.string().trim().min(1, issue("required")).regex(pattern, issue(key));
 
+/**
+ * Identity returns the ID card and bank account numbers masked (`********2345`). Left as they
+ * are, they mean "keep the saved number": the save request omits them. A new value must still
+ * match the full format.
+ */
+const MASKED_SAVED_VALUE = /^\*+\d{4}$/;
+const sensitiveText = (pattern: RegExp, key: ApplicationIssueKey) =>
+  z
+    .string()
+    .trim()
+    .min(1, issue("required"))
+    .refine((value) => pattern.test(value) || MASKED_SAVED_VALUE.test(value), issue(key));
+
 const documentRef = z.object({ key: z.string(), fileName: z.string(), contentType: z.string() }).nullable();
 
 export const applicationFormSchema = z
@@ -56,14 +69,14 @@ export const applicationFormSchema = z
     householdLicense: documentRef,
     businessLicense: documentRef,
     representativeName: requiredText(NAME_MAX_LENGTH),
-    representativeIdNumber: patternText(ID_CARD_NUMBER_PATTERN, "idNumberFormat"),
+    representativeIdNumber: sensitiveText(ID_CARD_NUMBER_PATTERN, "idNumberFormat"),
     address: requiredText(NAME_MAX_LENGTH),
     cityCode: requiredText(50),
     contactEmail: patternText(EMAIL_PATTERN, "emailFormat"),
     phone: patternText(PHONE_PATTERN, "phoneFormat"),
     phoneVerified: z.boolean(),
     bankCode: z.string().min(1, issue("selectRequired")),
-    bankAccountNumber: patternText(BANK_ACCOUNT_PATTERN, "bankAccountFormat"),
+    bankAccountNumber: sensitiveText(BANK_ACCOUNT_PATTERN, "bankAccountFormat"),
     bankAccountHolder: requiredText(NAME_MAX_LENGTH),
     displayName: requiredText(DISPLAY_NAME_MAX_LENGTH),
     logo: documentRef,
@@ -164,6 +177,9 @@ export function getLockedFields(application: OrganizerApplication | null): Reado
     ...getStepFields(step, "INDIVIDUAL"),
     ...getStepFields(step, "BUSINESS"),
   ]);
+  // Identity requires accepting the current contract on every submission, corrections included,
+  // and the contract may have a newer version than the one accepted before.
+  open.add("acceptedContractVersion");
   return new Set(all.filter((field) => !open.has(field)));
 }
 

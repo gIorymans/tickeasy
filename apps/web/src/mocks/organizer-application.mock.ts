@@ -174,7 +174,7 @@ function buildPreset(preset: Exclude<MockApplicationPreset, "none">): Applicatio
         status: "REJECTED",
         review_due_at: null,
         rejection: {
-          reason: "Mã số thuế ngừng hoạt động",
+          reason: "TAX_CODE_INVALID",
           note: "Theo tra cứu của cơ quan thuế ngày 15/10/2026, mã số thuế 0316789012 đã ngừng hoạt động từ 01/09/2026.",
         },
       };

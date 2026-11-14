@@ -14,8 +14,10 @@ import {
   mockSubmitApplication,
   mockUploadDocument,
 } from "@/mocks/organizer-application.mock";
+import type { OrganizerApplicationRejectionReason } from "@/types/admin";
 import type {
   ApplicationDto,
+  ApplicationFieldKey,
   ApplicationForm,
   ApplicationFormDto,
   Bank,
@@ -50,7 +52,9 @@ interface IdentityApplicationDto {
   contactPhone: string | null;
   contractVersion: string | null;
   verificationNote: string | null;
-  supplementFields: string[];
+  /** Null unless the application is NEED_INFO. */
+  supplementFields: string[] | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
   supplementDeadlineAt: string | null;
   submittedAt: string | null;
   updatedAt: string;
@@ -131,6 +135,41 @@ function documentFromKey(key: string | null, label: string): DocumentRef | null 
   return key ? { key, fileName: label, contentType: "application/octet-stream" } : null;
 }
 
+/**
+ * Identity names supplement fields after its own columns; the form names them after its inputs.
+ * The bank is one picker on the form, so Identity's bank code and bank name both open it.
+ */
+const FIELD_FROM_IDENTITY: Record<string, ApplicationFieldKey> = {
+  orgType: "orgType",
+  legalName: "legalName",
+  taxCode: "taxCode",
+  legalRepresentativeName: "representativeName",
+  idCardNumber: "representativeIdNumber",
+  idCardFrontKey: "idCardFront",
+  idCardBackKey: "idCardBack",
+  businessLicenseKey: "businessLicense",
+  address: "address",
+  cityCode: "cityCode",
+  contactEmail: "contactEmail",
+  contactPhone: "phone",
+  bankCode: "bankCode",
+  bankName: "bankCode",
+  bankAccountNo: "bankAccountNumber",
+  bankAccountHolder: "bankAccountHolder",
+  displayName: "displayName",
+  logoKey: "logo",
+  description: "description",
+};
+
+/** Form fields the reviewer reopened, once each, in the order Identity sent them. */
+function toRequestedFields(supplementFields: string[] | null): ApplicationFieldKey[] {
+  const fields = (supplementFields ?? []).flatMap((field) => {
+    const key = FIELD_FROM_IDENTITY[field];
+    return key ? [key] : [];
+  });
+  return [...new Set(fields)];
+}
+
 function toIdentityApplication(dto: IdentityApplicationDto): OrganizerApplication {
   const statusMap: Record<IdentityApplicationDto["verificationStatus"], OrganizerApplication["status"]> = {
     DRAFT: "DRAFT",
@@ -171,13 +210,14 @@ function toIdentityApplication(dto: IdentityApplicationDto): OrganizerApplicatio
     submittedAt: dto.submittedAt,
     reviewDueAt: null,
     correctionDueAt: dto.supplementDeadlineAt,
-    requestedCorrections: dto.supplementFields.map((field) => ({
-      field: field as OrganizerApplication["requestedCorrections"][number]["field"],
-      note: dto.verificationNote ?? "Cập nhật theo yêu cầu xét duyệt.",
+    requestedCorrections: toRequestedFields(dto.supplementFields).map((field) => ({
+      field,
+      note: dto.verificationNote ?? "",
     })),
-    rejection: dto.verificationStatus === "REJECTED"
-      ? { reason: "REJECTED", note: dto.verificationNote ?? "Hồ sơ không được chấp thuận." }
-      : null,
+    rejection:
+      dto.verificationStatus === "REJECTED"
+        ? { reason: dto.rejectionReason, note: dto.verificationNote ?? "" }
+        : null,
   };
 }
 
