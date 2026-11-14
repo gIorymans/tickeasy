@@ -12,18 +12,23 @@ import {
   type OrganizerApplicationDecision,
 } from "@/services/admin-organizer-application-service";
 import {
-  decideEventReview,
   decideLegalChange,
+  fetchLegalChange,
+  fetchLegalChangeCounts,
+  fetchLegalChanges,
+  type LegalChangeDecision,
+  type LegalChangeListFilters,
+  type LegalChangeListQuery,
+} from "@/services/admin-legal-change-service";
+import {
+  decideEventReview,
   fetchEventReview,
   fetchEventReviews,
-  fetchLegalChange,
-  fetchLegalChanges,
   fetchSystemParameters,
   removeEventBanner,
   removeEventDescription,
   type ApplicationDecision,
   type EventReviewListQuery,
-  type LegalChangeListQuery,
 } from "@/services/admin-review-service";
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
@@ -87,7 +92,7 @@ export function useDecideOrganizerApplication() {
   });
 }
 
-/** One page of the legal change requests queue (TASK 06). */
+/** One page of the legal change queue (TASK 06); the previous page stays shown while the next loads. */
 export function useLegalChanges(query: LegalChangeListQuery) {
   return useQuery({
     queryKey: QUERY_KEYS.adminLegalChanges(JSON.stringify(query)),
@@ -97,7 +102,17 @@ export function useLegalChanges(query: LegalChangeListQuery) {
   });
 }
 
-/** Single legal change request detail for the review screen. */
+/** Legal change requests per queue tab under the current filters. */
+export function useLegalChangeCounts(filters: LegalChangeListFilters) {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminLegalChangeCounts(JSON.stringify(filters)),
+    queryFn: ({ signal }) => fetchLegalChangeCounts(filters, signal),
+    placeholderData: keepPreviousData,
+    retry: retryOnServerError,
+  });
+}
+
+/** One legal change request for the review screen; idle while no id is given. */
 export function useLegalChange(id: string | null) {
   return useQuery({
     queryKey: QUERY_KEYS.adminLegalChange(id ?? ""),
@@ -107,15 +122,18 @@ export function useLegalChange(id: string | null) {
   });
 }
 
-/** Records a decision on a legal change request (claim, release, approve, requestInfo, reject). */
+/**
+ * Records a decision on a legal change request (claim, release, approve, requestInfo, reject).
+ * Refreshes the queue, the tab counts, the record, its audit log and the sidebar counts, also after
+ * a refusal: a 409 means someone else changed the record.
+ */
 export function useDecideLegalChange() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
-      decideLegalChange(id, decision),
-    onSuccess: (_data, variables) => {
+    mutationFn: ({ id, decision }: { id: string; decision: LegalChangeDecision }) => decideLegalChange(id, decision),
+    onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "legal-changes"] });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "legal-change", variables.id] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminLegalChange(variables.id) });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
     },
