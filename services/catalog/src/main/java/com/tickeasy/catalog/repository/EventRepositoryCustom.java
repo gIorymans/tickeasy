@@ -3,7 +3,9 @@ package com.tickeasy.catalog.repository;
 import com.tickeasy.catalog.model.entity.Event;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.bson.types.ObjectId;
 
 /**
@@ -47,4 +49,22 @@ public interface EventRepositoryCustom {
 
   /** Only bumps {@code revision}, for changes to child documents; false if changed concurrently. */
   boolean touchIfUnchanged(Event event);
+
+  /**
+   * Sets {@code isFeatured} on an undeleted PUBLISHED event. Home-page placement is not event
+   * content, so neither {@code revision} nor {@code updatedAt} changes and organizer edits in
+   * progress are not invalidated.
+   *
+   * @return false if the event is missing, deleted or no longer PUBLISHED
+   */
+  boolean markFeaturedIfPublished(UUID eventId);
+
+  /** Clears {@code isFeatured} without touching revision or update time; false if missing. */
+  boolean unmarkFeatured(UUID eventId);
+
+  /** Number of undeleted events per category ID, any status; categories without events absent. */
+  Map<ObjectId, Long> countUndeletedByCategory();
+
+  /** Slugs of the undeleted events of one category, for public cache eviction. */
+  List<String> findUndeletedSlugsByCategory(ObjectId categoryId);
 }
