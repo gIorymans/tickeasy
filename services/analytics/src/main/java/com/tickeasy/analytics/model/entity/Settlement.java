@@ -82,6 +82,9 @@ public class Settlement {
   @Column(name = "finalized_at")
   private Instant finalizedAt;
 
+  @Column(name = "approved_by")
+  private UUID approvedBy;
+
   @Column(name = "payout_due_at")
   private Instant payoutDueAt;
 
