@@ -525,6 +525,69 @@ public enum ErrorCode {
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),
   INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported"),
 
+  // Analytics: organizer settlements and debts.
+  ANALYTICS_IDENTITY_UNAVAILABLE(
+      "ANALYTICS_IDENTITY_UNAVAILABLE", 503, "Organization access cannot be verified right now"),
+  ANALYTICS_SETTLEMENT_ID_INVALID(
+      "ANALYTICS_SETTLEMENT_ID_INVALID", 400, "Settlement ID must be a canonical UUID"),
+  ANALYTICS_SETTLEMENT_NOT_FOUND(
+      "ANALYTICS_SETTLEMENT_NOT_FOUND",
+      404,
+      "Settlement does not exist or belongs to another organization"),
+  ANALYTICS_SETTLEMENT_STATUS_INVALID(
+      "ANALYTICS_SETTLEMENT_STATUS_INVALID",
+      400,
+      "status must be CALCULATED, ON_HOLD, APPROVED, PARTIALLY_PAID, PAID or CANCELLED"),
+  ANALYTICS_EVENT_ID_INVALID("ANALYTICS_EVENT_ID_INVALID", 400, "eventId must be a canonical UUID"),
+  ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT(
+      "ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT",
+      409,
+      "Settlement already has a successful payout; refund requests are no longer accepted"),
+  ANALYTICS_SETTLEMENT_NOT_HOLDABLE(
+      "ANALYTICS_SETTLEMENT_NOT_HOLDABLE", 409, "Settlement status does not allow a new hold"),
+  ANALYTICS_SETTLEMENT_HOLD_RELEASED(
+      "ANALYTICS_SETTLEMENT_HOLD_RELEASED",
+      409,
+      "The hold for this refund request was already released"),
+  ANALYTICS_SETTLEMENT_ORGANIZATION_MISMATCH(
+      "ANALYTICS_SETTLEMENT_ORGANIZATION_MISMATCH",
+      403,
+      "Settlement of the event belongs to another organization"),
+  ANALYTICS_DEBT_ID_INVALID("ANALYTICS_DEBT_ID_INVALID", 400, "Debt ID must be a canonical UUID"),
+  ANALYTICS_DEBT_NOT_FOUND(
+      "ANALYTICS_DEBT_NOT_FOUND", 404, "Debt does not exist or belongs to another organization"),
+  ANALYTICS_DEBT_STATUS_INVALID(
+      "ANALYTICS_DEBT_STATUS_INVALID", 400, "status must be UNPAID or PAID"),
+  ANALYTICS_DEBT_ALREADY_PAID("ANALYTICS_DEBT_ALREADY_PAID", 409, "Debt is already paid"),
+  ANALYTICS_DEBT_PAYMENT_PENDING(
+      "ANALYTICS_DEBT_PAYMENT_PENDING",
+      409,
+      "A payment of this debt is still waiting for verification"),
+  ANALYTICS_DEBT_PAYMENT_AMOUNT_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_INVALID", 400, "amount is required and must be positive"),
+  ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH(
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH",
+      409,
+      "amount must equal the remaining debt; partial payments are not supported"),
+  ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_INVALID",
+      400,
+      "bankTransRef is required and must not exceed 100 characters"),
+  ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN(
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN",
+      409,
+      "This bank transaction reference was already submitted"),
+  ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID",
+      400,
+      "paidAt is required and must not be in the future"),
+  ANALYTICS_DEBT_PAYMENT_NOTE_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_NOTE_INVALID", 400, "note must not exceed 2000 characters"),
+  ANALYTICS_DEBT_PAYMENT_PROOF_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID",
+      400,
+      "proof is required and must be a PNG, JPEG or PDF file of at most 10 MB"),
+
   // Identity service
   AUTH_EMAIL_ALREADY_EXISTS("AUTH_EMAIL_ALREADY_EXISTS", 409, "Email is already registered"),
   AUTH_INVALID_CREDENTIALS("AUTH_INVALID_CREDENTIALS", 401, "Invalid email or password"),

@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package tickeasy.analytics.v1;
+
+option java_package = "com.tickeasy.common.grpc.analytics";
+option java_multiple_files = true;
+
+// Internal settlement holds for organizer refund requests; never exposed through the public gateway.
+// All identifiers must be canonical UUID strings; malformed input is INVALID_ARGUMENT.
+// Business rejections are FAILED_PRECONDITION or PERMISSION_DENIED with the ErrorCode name in the
+// "error-code" trailer.
+service SettlementHold {
+  // Read-only check before Catalog accepts a refund request. Never fails because of a payout;
+  // refund_allowed is false once the settlement has any successful payout.
+  rpc CheckRefundEligibility(CheckRefundEligibilityRequest)
+      returns (CheckRefundEligibilityResponse);
+  // Holds the event's settlement for a refund request. Idempotent by refund_request_id.
+  // No settlement yet: nothing is stored and outcome is NO_SETTLEMENT.
+  // Revokes an unpaid approval (APPROVED -> CALCULATED -> ON_HOLD) in the same transaction.
+  // Rejects with ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT once any payout succeeded.
+  rpc PlaceRefundHold(PlaceRefundHoldRequest) returns (PlaceRefundHoldResponse);
+  // Compensation and refund completion: releases only this request's hold. Idempotent; an unknown
+  // request returns released = false. A revoked approval does not come back.
+  rpc ReleaseRefundHold(ReleaseRefundHoldRequest) returns (ReleaseRefundHoldResponse);
+}
+
+message CheckRefundEligibilityRequest {
+  string organization_id = 1;
+  string event_id = 2;
+}
+
+message CheckRefundEligibilityResponse {
+  bool settlement_exists = 1;
+  // Empty when settlement_exists is false.
+  string settlement_id = 2;
+  // CALCULATED, ON_HOLD, APPROVED, PARTIALLY_PAID, PAID or CANCELLED; empty without settlement.
+  string settlement_status = 3;
+  // Sum of successful payouts in the smallest currency unit.
+  int64 paid_amount = 4;
+  bool refund_allowed = 5;
+}
+
+message PlaceRefundHoldRequest {
+  string organization_id = 1;
+  string event_id = 2;
+  string refund_request_id = 3;
+}
+
+enum PlaceRefundHoldOutcome {
+  PLACE_REFUND_HOLD_OUTCOME_UNSPECIFIED = 0;
+  // The event has no settlement yet; Catalog's request status blocks settlement creation instead.
+  NO_SETTLEMENT = 1;
+  // The hold is ACTIVE, created by this call or by an earlier call with the same request.
+  HOLD_PLACED = 2;
+}
+
+message PlaceRefundHoldResponse {
+  PlaceRefundHoldOutcome outcome = 1;
+  // Empty when outcome is NO_SETTLEMENT.
+  string settlement_id = 2;
+  string settlement_status = 3;
+  string hold_id = 4;
+  // True when this call withdrew an approval that had not been paid out.
+  bool approval_revoked = 5;
+}
+
+message ReleaseRefundHoldRequest {
+  string refund_request_id = 1;
+}
+
+message ReleaseRefundHoldResponse {
+  // False when no hold exists for the request; true also when it was released earlier.
+  bool released = 1;
+  string settlement_id = 2;
+  string settlement_status = 3;
+}
