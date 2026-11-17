@@ -1,11 +1,27 @@
 package com.tickeasy.analytics.repository;
 
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
+import jakarta.persistence.LockModeType;
 import java.util.*;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
 
-public interface OrganizerDebtRepository extends JpaRepository<OrganizerDebt, UUID> {
+public interface OrganizerDebtRepository
+    extends JpaRepository<OrganizerDebt, UUID>, JpaSpecificationExecutor<OrganizerDebt> {
   Optional<OrganizerDebt> findBySettlementId(UUID id);
 
   List<OrganizerDebt> findByOrgId(UUID id);
+
+  Optional<OrganizerDebt> findByIdAndOrgId(UUID id, UUID orgId);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select d from OrganizerDebt d where d.id=:id and d.orgId=:orgId")
+  Optional<OrganizerDebt> findByIdAndOrgIdForUpdate(
+      @Param("id") UUID id, @Param("orgId") UUID orgId);
+
+  @Query(
+      "select coalesce(sum(d.amount), 0) from OrganizerDebt d"
+          + " where d.orgId=:orgId and d.status=:status")
+  long sumAmountByOrgIdAndStatus(
+      @Param("orgId") UUID orgId, @Param("status") OrganizerDebt.Status status);
 }
