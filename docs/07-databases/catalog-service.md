@@ -15,6 +15,7 @@
 | `events` | Thông tin sự kiện, chính sách, phí nền tảng đã khóa, quy trình duyệt và hạng vé |
 | `event_sessions` | Cấu hình tĩnh của suất diễn và khung giờ soát vé |
 | `event_change_requests` | Yêu cầu sửa đổi thông tin sự kiện cần admin duyệt |
+| `featured_events` | Sự kiện nổi bật trên trang chủ do admin ghim và thứ tự hiển thị |
 
 ---
 
@@ -114,7 +115,7 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `isSalePaused` | `Boolean` | Có | Tạm dừng mở bán mà không đổi vòng đời chính của sự kiện |
 | `pausedBy` | `ObjectId?` | Không | Người tạm dừng mở bán |
 | `pausedAt` | `Date?` | Không | Thời điểm tạm dừng mở bán |
-| `isFeatured` | `Boolean` | Có | Đánh dấu sự kiện nổi bật |
+| `isFeatured` | `Boolean` | Có | Đánh dấu sự kiện nổi bật; bản sao của việc có bản ghi trong `featured_events`, cập nhật cùng transaction |
 | `minPrice` | `Number` | Có | Giá vé thấp nhất |
 | `maxPrice` | `Number` | Có | Giá vé cao nhất |
 | `feeRateBp` | `Number?` | Không | Tỷ lệ phí nền tảng đã khóa, tính theo basis point; có giá trị từ lần duyệt đầu tiên |
@@ -194,6 +195,20 @@ Lưu yêu cầu sửa đổi thông tin sự kiện cần admin duyệt.
 | `reviewedBy` | `ObjectId?` | Không | Admin duyệt |
 | `reviewedAt` | `Date?` | Không | Thời điểm duyệt |
 | `reviewNote` | `String?` | Không | Ghi chú duyệt |
+
+**2.8. Collection featured_events**
+
+Lưu sự kiện nổi bật do admin ghim lên trang chủ và thứ tự hiển thị. Thêm hoặc gỡ một bản ghi luôn cập nhật `events.isFeatured` trong cùng transaction, vì tìm kiếm công khai và Elasticsearch đọc trường đó.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `_id` | `ObjectId` | Có | Khóa chính |
+| `eventId` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện Catalog, duy nhất |
+| `displayOrder` | `Number` | Có | Thứ tự hiển thị, tăng dần |
+| `featuredAt` | `Date` | Có | Thời điểm ghim |
+| `featuredBy` | `UUID?` (BSON Binary subtype 4) | Không | UUID tài khoản admin ghim; null với dữ liệu chuyển từ `events.isFeatured` cũ |
+
+Chỉ ghim được sự kiện `PUBLISHED`. Sự kiện đã ghim mà sau đó bị hủy hoặc kết thúc vẫn giữ bản ghi để admin thấy cảnh báo và tự gỡ.
 
 ---
 
