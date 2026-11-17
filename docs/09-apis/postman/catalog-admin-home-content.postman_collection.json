@@ -1,0 +1,3716 @@
+{
+  "info": {
+    "_postman_id": "937cf61d-b896-57eb-86bf-3acaf5a1f60d",
+    "name": "Tickeasy Catalog - Danh mục và sự kiện nổi bật",
+    "description": "Kiểm thử thủ công 8 API admin của Catalog (danh mục và sự kiện nổi bật trang chủ) qua Gateway; tương ứng file request 39-46 trong docs/09-apis/requests/catalog.\n\nTrước mỗi lần chạy, nạp lại dữ liệu test (local):\n1. Identity: tài khoản admin@tickeasy.test, rep@tickeasy.test, other-user@tickeasy.test (mật khẩu P@ssw0rd) và tổ chức ...a1 \"Tickeasy Test Org\".\n2. Catalog (MongoDB): migration V007 một lần, rồi fixture trước mỗi lần chạy:\ndocker cp services/catalog/src/main/resources/db/fixtures/admin-catalog-content.js tickeasy-infra-mongodb-1:/tmp/\ndocker exec tickeasy-infra-mongodb-1 mongosh --quiet \"<CATALOG_MONGO_URI>\" --file /tmp/admin-catalog-content.js\nFixture tạo 2 danh mục (Kịch ...a1 đang bật, Hội thảo ...a2 đang tắt) và 8 sự kiện ...201-...208; sự kiện 01, 02, 03 (CANCELLED), 08 (COMPLETED) đang được ghim.\n\nRunner chạy theo thứ tự folder 00 → 09; folder 09 gom các ca không phải admin và thiếu token (Gateway chỉ cho 20 lần đăng nhập mỗi phút). Folder sau dựa vào trạng thái folder trước (danh mục vừa tạo, sự kiện vừa ghim), nên chạy lẻ thì gửi theo thứ tự trong folder.\n\nToken: mọi request gửi token của tài khoản đăng nhập gần nhất (biến accessToken, email ở currentAccount). Tên request ghi vai trò mà kết quả mong đợi được viết cho, ví dụ [Quản lý nền tảng]; mỗi folder có sẵn bước Đăng nhập đúng vai trò. Token sắp hết hạn được tự đăng nhập lại bằng chính tài khoản hiện tại.\n\nDanh mục tạo trong folder 02 có slug bắt đầu bằng fixture-admin-<runId>, nên lần chạy fixture sau sẽ dọn chúng.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+          "",
+          "function expiresSoon(token) {",
+          "  try {",
+          "    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+          "    const claims = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));",
+          "    return !claims.exp || claims.exp * 1000 - Date.now() < 30000;",
+          "  } catch (error) {",
+          "    return true;",
+          "  }",
+          "}",
+          "",
+          "// An empty id leaves \"//\" in the path and the request lands on another endpoint; stop early.",
+          "const SOURCES = {",
+          "  createdCategoryId: 'folder 02 \"Tạo danh mục, slug tự sinh\"',",
+          "  categoryOrderIds: 'folder 04 \"Lấy danh sách để đảo thứ tự\"',",
+          "  featuredOrderIds: 'folder 08 \"Lấy danh sách để đảo thứ tự\"',",
+          "};",
+          "const used = (pm.request.url.toString() + ' ' + (pm.request.body ? pm.request.body.toString() : ''))",
+          "  .match(/\\{\\{\\w+\\}\\}/g) || [];",
+          "const emptyVars = used.map((p) => p.slice(2, -2))",
+          "  .filter((name) => name in SOURCES && !pm.variables.get(name));",
+          "if (emptyVars.length) {",
+          "  throw new Error('Biến đang trống: ' + emptyVars.map((n) => n + ' (gửi ' + SOURCES[n] + ' trước)').join(', '));",
+          "}",
+          "",
+          "const header = pm.request.headers.get('Authorization') || '';",
+          "const token = pm.variables.get('accessToken');",
+          "const account = pm.variables.get('currentAccount');",
+          "if (header.indexOf('{{accessToken}}') !== -1 && !token) {",
+          "  console.warn('Chưa đăng nhập: gửi một request Đăng nhập trước.');",
+          "} else if (header.indexOf('{{accessToken}}') !== -1 && account && expiresSoon(token)) {",
+          "  pm.sendRequest({",
+          "    url: pm.variables.get('baseUrl') + '/api/v1/sessions',",
+          "    method: 'POST',",
+          "    header: { 'Content-Type': 'application/json' },",
+          "    body: { mode: 'raw', raw: JSON.stringify({ email: account, password: pm.variables.get('password') }) },",
+          "  }, (error, response) => {",
+          "    if (error || response.code !== 200) {",
+          "      console.warn('Đăng nhập lại thất bại cho ' + account, error || response.text());",
+          "      return;",
+          "    }",
+          "    saveVar('accessToken', response.json().data.accessToken);",
+          "    console.log('Token hết hạn, đã đăng nhập lại: ' + account);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Đăng nhập",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 GET admin/categories - Danh sách danh mục",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Danh sách đủ, gồm cả danh mục tắt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('trả về mảng', () => pm.expect(result).to.be.an('array'));",
+                  "pm.test('sắp theo displayOrder tăng dần', () => {",
+                  "  const orders = result.map((c) => c.displayOrder);",
+                  "  pm.expect(orders).to.eql([...orders].sort((a, b) => a - b));",
+                  "});",
+                  "const drama = result.find((c) => c.id === pm.collectionVariables.get('dramaCategoryId'));",
+                  "pm.test('có danh mục fixture Kịch, eventCount = 6 (không tính sự kiện đã xóa mềm)', () => pm.expect(drama && drama.eventCount).to.eql(6));",
+                  "pm.test('có danh mục đang tắt', () => pm.expect(result.some((c) => c.active === false)).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 POST admin/categories - Tạo danh mục",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Tạo danh mục, slug tự sinh",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "// Unique per run; the fixture cleanup removes slugs starting with fixture-admin-.",
+                  "saveVar('runId', String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "const expected = 'fixture-admin-' + pm.collectionVariables.get('runId') + '-am-nhac-doi-song';",
+                  "pm.test('slug bỏ dấu, chữ thường, nối bằng -', () => pm.expect(result.slug).to.eql(expected));",
+                  "pm.test('tên đã trim', () => pm.expect(result.name.vi).to.eql('Fixture admin ' + pm.collectionVariables.get('runId') + ' Âm nhạc & Đời sống!'));",
+                  "pm.test('mặc định active = true, eventCount = 0', () => { pm.expect(result.active).to.eql(true); pm.expect(result.eventCount).to.eql(0); });",
+                  "saveVar('createdCategoryId', result.id);",
+                  "saveVar('createdCategorySlug', result.slug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"  Fixture admin {{runId}} Âm nhạc & Đời sống!  \", \"en\": \"Music & Life\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Tạo danh mục tắt, slug nhập tay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('active = false', () => pm.expect(result.active).to.eql(false));",
+                  "pm.test('slug giữ nguyên', () => pm.expect(result.slug).to.eql('fixture-admin-' + pm.collectionVariables.get('runId') + '-the-thao'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Thể thao {{runId}}\", \"en\": \"Sports\" },\n  \"slug\": \"fixture-admin-{{runId}}-the-thao\",\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Slug nhập tay bị trùng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_CONFLICT', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Trùng\", \"en\": \"Duplicate\" },\n  \"slug\": \"fixture-admin-kich\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Slug tự sinh bị trùng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_CONFLICT', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Fixture admin {{runId}} Âm nhạc & Đời sống\", \"en\": \"Again\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Không sinh được slug từ tên",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_UNAVAILABLE', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_UNAVAILABLE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"!!!\", \"en\": \"Symbols\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Slug sai định dạng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Sai slug\", \"en\": \"Bad slug\" },\n  \"slug\": \"Bad Slug\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Thiếu name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_NAME_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NAME_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"fixture-admin-no-name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Thiếu name.en",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_NAME_EN_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NAME_EN_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Chỉ tiếng Việt\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] name.vi để trống",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_NAME_VI_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NAME_VI_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"   \", \"en\": \"Blank\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Tên dài hơn 100 ký tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_NAME_TOO_LONG', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NAME_TOO_LONG'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"en\": \"Long\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 PATCH admin/categories/{categoryId} - Sửa danh mục",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Đổi tên (slug giữ nguyên)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('tên mới', () => pm.expect(result.name.vi).to.eql('Kịch nói (fixture)'));",
+                  "pm.test('slug không đổi', () => pm.expect(result.slug).to.eql('fixture-admin-kich'));",
+                  "pm.test('eventCount = 6', () => pm.expect(result.eventCount).to.eql(6));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Kịch nói (fixture)\", \"en\": \"Drama (fixture)\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Bật lại danh mục đang tắt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "pm.test('active = true', () => pm.expect(pm.response.json().data.active).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{forumCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{forumCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Đổi slug danh mục vừa tạo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('slug mới', () => pm.expect(result.slug).to.eql('fixture-admin-' + pm.collectionVariables.get('runId') + '-am-nhac'));",
+                  "pm.test('active = false', () => pm.expect(result.active).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{createdCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{createdCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"fixture-admin-{{runId}}-am-nhac\",\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Gửi lại slug của chính nó",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"fixture-admin-kich\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Slug trùng danh mục khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_CONFLICT', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"fixture-admin-hoi-thao\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Body rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_PATCH_EMPTY', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_PATCH_EMPTY'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] name.vi để trống",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_NAME_VI_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NAME_VI_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \" \", \"en\": \"Drama\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Slug sai định dạng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_SLUG_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_SLUG_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"kich--noi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] categoryId không phải ObjectId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_ID_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_ID_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "abc"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_CATEGORY_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/507f1f77bcf86cd7994392ff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "507f1f77bcf86cd7994392ff"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 PUT admin/categories/order - Sắp thứ tự danh mục",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Lấy danh sách để đảo thứ tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const ids = pm.response.json().data.map((c) => c.id).reverse();",
+                  "saveVar('categoryOrderIds', JSON.stringify(ids));",
+                  "console.log('Thứ tự mới: ' + JSON.stringify(ids));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Đảo ngược thứ tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "const sent = JSON.parse(pm.collectionVariables.get('categoryOrderIds'));",
+                  "pm.test('trả về đúng thứ tự đã gửi', () => pm.expect(result.map((c) => c.id)).to.eql(sent));",
+                  "pm.test('displayOrder đánh lại từ 1', () => pm.expect(result.map((c) => c.displayOrder)).to.eql(sent.map((_, i) => i + 1)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": {{categoryOrderIds}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Thiếu danh mục",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_CATEGORY_ORDER_MISMATCH', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_ORDER_MISMATCH'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\"{{dramaCategoryId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Trùng id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_ORDER_DUPLICATED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_ORDER_DUPLICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\"{{dramaCategoryId}}\", \"{{dramaCategoryId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Danh sách rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_ORDER_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_ORDER_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] id sai định dạng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_CATEGORY_ID_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_CATEGORY_ID_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\"abc\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 GET admin/featured-events - Danh sách nổi bật",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Danh sách nổi bật, gồm cả sự kiện đã hủy/kết thúc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('trả về mảng', () => pm.expect(result).to.be.an('array'));",
+                  "pm.test('sắp theo displayOrder tăng dần', () => {",
+                  "  const orders = result.map((e) => e.displayOrder);",
+                  "  pm.expect(orders).to.eql([...orders].sort((a, b) => a - b));",
+                  "});",
+                  "pm.test('có sự kiện CANCELLED và COMPLETED để UI cảnh báo', () => {",
+                  "  const statuses = result.map((e) => e.status);",
+                  "  pm.expect(statuses).to.include.members(['CANCELLED', 'COMPLETED']);",
+                  "});",
+                  "const event1 = result.find((e) => e.eventId === pm.collectionVariables.get('eventIdPrefix') + '01');",
+                  "pm.test('tên tổ chức lấy từ Identity', () => pm.expect(event1 && event1.organization.name).to.eql('Tickeasy Test Org'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 POST admin/featured-events - Ghim sự kiện",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Ghim sự kiện PUBLISHED (04)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('eventId đúng', () => pm.expect(result.eventId).to.eql(pm.collectionVariables.get('eventIdPrefix') + '04'));",
+                  "pm.test('thêm vào cuối danh sách', () => pm.expect(result.displayOrder).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}04\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Ghim sự kiện thuộc tổ chức Identity không biết (07)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "pm.test('organization.name = null, API vẫn thành công', () => pm.expect(pm.response.json().data.organization.name).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}07\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Đã nằm trong danh sách nổi bật",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_ALREADY_EXISTS', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_ALREADY_EXISTS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}04\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Sự kiện APPROVED chưa publish (05)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_NOT_PUBLISHED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_NOT_PUBLISHED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}05\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Sự kiện đã xóa mềm (06)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_EVENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}06\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Sự kiện không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_EVENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}ee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Thiếu eventId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_EVENT_ID_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_ID_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] eventId không phải UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_EVENT_ID_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_ID_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 DELETE admin/featured-events/{eventId} - Bỏ ghim",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Bỏ ghim sự kiện 07",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/{{eventIdPrefix}}07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "{{eventIdPrefix}}07"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Bỏ ghim lần hai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/{{eventIdPrefix}}07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "{{eventIdPrefix}}07"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Sự kiện có nhưng chưa từng ghim (05)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/{{eventIdPrefix}}05",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "{{eventIdPrefix}}05"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Sự kiện không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('code = CATALOG_EVENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/{{eventIdPrefix}}ee",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "{{eventIdPrefix}}ee"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] eventId không phải UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_EVENT_ID_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_ID_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "abc"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 PUT admin/featured-events/order - Sắp thứ tự nổi bật",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý nền tảng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('platformAdminEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('platformAdminEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{platformAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Lấy danh sách để đảo thứ tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const ids = pm.response.json().data.map((e) => e.eventId).reverse();",
+                  "saveVar('featuredOrderIds', JSON.stringify(ids));",
+                  "console.log('Thứ tự mới: ' + JSON.stringify(ids));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Đảo ngược thứ tự",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code = SUCCESS', () => pm.expect(pm.response.json().code).to.eql('SUCCESS'));",
+                  "const result = pm.response.json().data;",
+                  "const sent = JSON.parse(pm.collectionVariables.get('featuredOrderIds'));",
+                  "pm.test('trả về đúng thứ tự đã gửi', () => pm.expect(result.map((e) => e.eventId)).to.eql(sent));",
+                  "pm.test('displayOrder đánh lại từ 1', () => pm.expect(result.map((e) => e.displayOrder)).to.eql(sent.map((_, i) => i + 1)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": {{featuredOrderIds}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Thiếu sự kiện",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_ORDER_MISMATCH', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_ORDER_MISMATCH'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\"{{eventIdPrefix}}01\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Có sự kiện chưa ghim",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "// Current featured set plus event 05, which is not featured.",
+                  "const ids = JSON.parse(pm.collectionVariables.get('featuredOrderIds') || '[]');",
+                  "ids.push(pm.collectionVariables.get('eventIdPrefix') + '05');",
+                  "saveVar('featuredOrderIdsPlusOne', JSON.stringify(ids));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_ORDER_MISMATCH', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_ORDER_MISMATCH'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": {{featuredOrderIdsPlusOne}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Trùng id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_ORDER_DUPLICATED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_ORDER_DUPLICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\"{{eventIdPrefix}}01\", \"{{eventIdPrefix}}01\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] Danh sách rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_FEATURED_EVENT_ORDER_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('CATALOG_FEATURED_EVENT_ORDER_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý nền tảng] id không phải UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('platformAdminEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = CATALOG_EVENT_ID_INVALID', () => pm.expect(pm.response.json().code).to.eql('CATALOG_EVENT_ID_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\"abc\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Phân quyền - Không phải admin, thiếu token",
+      "item": [
+        {
+          "name": "Đăng nhập: Quản lý tổ chức",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const saveVar = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); if (pm.globals.has(key)) pm.globals.set(key, value); };",
+                  "const result = pm.response.json().data;",
+                  "// The latest login is the account every following request is sent as.",
+                  "saveVar('accessToken', result.accessToken);",
+                  "saveVar('currentAccount', pm.collectionVariables.get('repEmail'));",
+                  "console.log('Đang đăng nhập: ' + pm.collectionVariables.get('repEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{repEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - GET admin/categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - POST admin/categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": { \"vi\": \"Không quyền\", \"en\": \"Forbidden\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - PATCH admin/categories/{categoryId}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{dramaCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{dramaCategoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - PUT admin/categories/order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryIds\": [\"{{dramaCategoryId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - GET admin/featured-events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - POST admin/featured-events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventIdPrefix}}04\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - DELETE admin/featured-events/{eventId}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/{{eventIdPrefix}}04",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "{{eventIdPrefix}}04"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Quản lý tổ chức] Không phải admin - PUT admin/featured-events/order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedAccount = pm.collectionVariables.get('repEmail');",
+                  "const currentAccount = pm.collectionVariables.get('currentAccount');",
+                  "if (currentAccount !== expectedAccount) {",
+                  "  console.warn('Đang đăng nhập ' + currentAccount + ', kết quả mong đợi viết cho ' + expectedAccount);",
+                  "}",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code = ERR_FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('ERR_FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\"{{eventIdPrefix}}01\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Không đăng nhập] Thiếu token - GET admin/categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('code = ERR_UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('ERR_UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Không đăng nhập] Thiếu token - GET admin/featured-events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('code = ERR_UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('ERR_UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/featured-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "featured-events"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "password",
+      "value": "P@ssw0rd"
+    },
+    {
+      "key": "platformAdminEmail",
+      "value": "admin@tickeasy.test"
+    },
+    {
+      "key": "repEmail",
+      "value": "rep@tickeasy.test"
+    },
+    {
+      "key": "buyerEmail",
+      "value": "other-user@tickeasy.test"
+    },
+    {
+      "key": "dramaCategoryId",
+      "value": "507f1f77bcf86cd7994392a1"
+    },
+    {
+      "key": "forumCategoryId",
+      "value": "507f1f77bcf86cd7994392a2"
+    },
+    {
+      "key": "eventIdPrefix",
+      "value": "00000000-0000-4000-8000-0000000002"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "createdCategoryId",
+      "value": ""
+    },
+    {
+      "key": "createdCategorySlug",
+      "value": ""
+    },
+    {
+      "key": "categoryOrderIds",
+      "value": ""
+    },
+    {
+      "key": "featuredOrderIds",
+      "value": ""
+    },
+    {
+      "key": "featuredOrderIdsPlusOne",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "currentAccount",
+      "value": ""
+    }
+  ]
+}
