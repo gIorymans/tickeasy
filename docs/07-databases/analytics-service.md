@@ -12,6 +12,8 @@
 | `settlements` | Phiên quyết toán tài chính cho từng sự kiện sau khi kết thúc |
 | `settlement_lines` | Bảng kê chi tiết các khoản mục cấu thành số tiền quyết toán |
 | `settlement_payouts` | Lịch sử chuyển khoản giải ngân cho BTC |
+| `settlement_holds` | Từng nguyên nhân giữ settlement ở `ON_HOLD` |
+| `settlement_approval_revocations` | Lịch sử approval bị thu hồi trước khi giải ngân |
 | `organizer_debts` | Phần nghĩa vụ BTC còn thiếu sau khi đã bù trừ trong settlement cùng sự kiện |
 | `organizer_debt_payments` | Ghi nhận các lần BTC thanh toán công nợ |
 | `inbox_events` | Đánh dấu event Kafka đã xử lý để chống cộng dồn trùng |
@@ -94,7 +96,8 @@ Lưu phiên quyết toán tài chính của từng sự kiện sau khi kết th�
 | `org_net_amount` | bigint | Có | Số tiền giải ngân cho BTC sau khi bù nghĩa vụ cùng sự kiện, không âm, mặc định 0 |
 | `debt_amount` | bigint | Có | Phần nghĩa vụ còn thiếu sau bù trừ cùng sự kiện, không âm, mặc định 0 |
 | `calculated_at` | timestamptz | Không | Thời điểm hệ thống tự động lập báo cáo (mốc D+3), mặc định `NOW()` |
-| `finalized_at` | timestamptz | Không | Thời điểm admin duyệt chốt số liệu |
+| `finalized_at` | timestamptz | Không | Thời điểm admin duyệt chốt số liệu; về null khi approval bị thu hồi |
+| `approved_by` | uuid | Không | Admin duyệt approval đang có hiệu lực; về null khi approval bị thu hồi |
 | `payout_due_at` | timestamptz | Không | Hạn chót giải ngân theo thỏa thuận (chậm nhất D+15) |
 | `on_hold_reason` | varchar(255) | Không | Lý do tạm hoãn quyết toán (khiếu nại, tranh chấp) |
 | `note` | text | Không | Ghi chú của kế toán |
@@ -238,6 +241,36 @@ Read-Model chỉ số kinh doanh toàn sàn theo ngày cho Admin Dashboard (FR06
 | `new_organizers_count` | int | Không | Số BTC mới tham gia sàn, mặc định 0 |
 | `new_events_count` | int | Không | Số sự kiện mới được tạo, mặc định 0 |
 | `updated_at` | timestamptz | Không | Thời điểm cập nhật, mặc định `NOW()` |
+
+**2.11. Bảng settlement_holds**
+
+Mỗi bản ghi là một nguyên nhân giữ settlement. Settlement ở `ON_HOLD` khi còn ít nhất một hold `ACTIVE`; release một hold không ảnh hưởng các hold khác.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `settlement_id` | uuid | Có | Khóa ngoại |
+| `reason_type` | varchar(50) | Có | `REFUND_REQUEST` |
+| `reference_id` | uuid | Có | ID nguồn của nguyên nhân, với `REFUND_REQUEST` là `refund_request_id` |
+| `status` | varchar(20) | Có | `ACTIVE`, `RELEASED` |
+| `created_at` | timestamptz | Có | Thời điểm tạo hold |
+| `released_at` | timestamptz | Không | Thời điểm release |
+
+Cặp `reason_type`, `reference_id` là duy nhất để tạo và release hold idempotent. Index `(settlement_id, status)` phục vụ kiểm tra còn hold `ACTIVE`.
+
+**2.12. Bảng settlement_approval_revocations**
+
+Dấu vết bất biến của approval bị thu hồi khi phát sinh yêu cầu hoàn tiền trên settlement `APPROVED` chưa có payout. Bản ghi không được sửa, xóa hoặc dùng làm căn cứ giải ngân.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `settlement_id` | uuid | Có | Khóa ngoại |
+| `approved_by` | uuid | Không | Admin đã duyệt approval bị thu hồi |
+| `approved_at` | timestamptz | Không | Thời điểm duyệt, lấy từ `settlements.finalized_at` |
+| `revoked_at` | timestamptz | Có | Thời điểm thu hồi |
+| `revoke_reason` | varchar(255) | Có | Lý do thu hồi, ví dụ `ORGANIZER_REFUND_REQUESTED` |
+| `refund_request_id` | uuid | Không | Yêu cầu hoàn tiền kích hoạt việc thu hồi |
 
 ---
 
