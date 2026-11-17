@@ -146,6 +146,16 @@ export const API_PATHS = {
    */
   adminVouchers: "/api/v1/admin/vouchers",
   adminDocumentViews: "/api/v1/admin/document-views",
+  /**
+   * Home page categories (TASK 15). `GET` lists all, `POST` creates, `PATCH ${adminCategories}/{id}`
+   * changes name, slug or `active`, `PUT ${adminCategories}/order` saves the full order.
+   */
+  adminCategories: "/api/v1/admin/categories",
+  /**
+   * Pinned home page events (TASK 16). `GET` lists them, `POST { eventId }` pins,
+   * `DELETE ${adminFeaturedEvents}/{eventId}` unpins, `PUT ${adminFeaturedEvents}/order` reorders.
+   */
+  adminFeaturedEvents: "/api/v1/admin/featured-events",
 } as const;
 
 /** How often the unread notification badge is refreshed. */

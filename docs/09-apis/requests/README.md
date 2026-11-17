@@ -7,7 +7,7 @@ Các file giữ đuôi `.md` và nội dung HTTP thuần; chọn language mode *
 
 | Service | Hướng dẫn và danh sách request | Số API |
 |---|---|---|
-| Catalog | [catalog/README.md](catalog/README.md) | 37 |
+| Catalog | [catalog/README.md](catalog/README.md) | 46 |
 | Identity | [identity/README.md](identity/README.md) | 22 |
 
 Quy ước tên file: `<NN>-<method>-<name-api>-request.md`, ví dụ

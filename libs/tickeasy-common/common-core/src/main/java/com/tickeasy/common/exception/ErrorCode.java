@@ -463,6 +463,63 @@ public enum ErrorCode {
   CATALOG_FAQ_QUESTION_REQUIRED("CATALOG_FAQ_QUESTION_REQUIRED", 400, "FAQ question is required"),
   CATALOG_FAQ_ANSWER_REQUIRED("CATALOG_FAQ_ANSWER_REQUIRED", 400, "FAQ answer is required"),
 
+  // Admin category management.
+  CATALOG_CATEGORY_ID_INVALID(
+      "CATALOG_CATEGORY_ID_INVALID", 400, "Category ID must be a valid ObjectId"),
+  CATALOG_CATEGORY_NOT_FOUND("CATALOG_CATEGORY_NOT_FOUND", 404, "Category not found"),
+  CATALOG_CATEGORY_NAME_REQUIRED(
+      "CATALOG_CATEGORY_NAME_REQUIRED", 400, "Category name is required"),
+  CATALOG_CATEGORY_NAME_VI_REQUIRED(
+      "CATALOG_CATEGORY_NAME_VI_REQUIRED", 400, "Vietnamese category name must not be blank"),
+  CATALOG_CATEGORY_NAME_EN_REQUIRED(
+      "CATALOG_CATEGORY_NAME_EN_REQUIRED", 400, "English category name must not be blank"),
+  CATALOG_CATEGORY_NAME_TOO_LONG(
+      "CATALOG_CATEGORY_NAME_TOO_LONG", 400, "Category name must be at most 100 characters"),
+  CATALOG_CATEGORY_SLUG_INVALID(
+      "CATALOG_CATEGORY_SLUG_INVALID",
+      400,
+      "Slug must be 1-64 lowercase letters, digits or single hyphens between them"),
+  CATALOG_CATEGORY_SLUG_UNAVAILABLE(
+      "CATALOG_CATEGORY_SLUG_UNAVAILABLE",
+      400,
+      "A slug cannot be generated from the Vietnamese name; provide one"),
+  CATALOG_CATEGORY_SLUG_CONFLICT(
+      "CATALOG_CATEGORY_SLUG_CONFLICT", 409, "Another category already uses this slug"),
+  CATALOG_CATEGORY_PATCH_EMPTY(
+      "CATALOG_CATEGORY_PATCH_EMPTY", 400, "Category patch must contain at least one field"),
+  CATALOG_CATEGORY_ORDER_REQUIRED(
+      "CATALOG_CATEGORY_ORDER_REQUIRED", 400, "categoryIds must contain at least one ID"),
+  CATALOG_CATEGORY_ORDER_ID_REQUIRED(
+      "CATALOG_CATEGORY_ORDER_ID_REQUIRED", 400, "categoryIds must not contain null"),
+  CATALOG_CATEGORY_ORDER_DUPLICATED(
+      "CATALOG_CATEGORY_ORDER_DUPLICATED", 400, "categoryIds must not repeat an ID"),
+  CATALOG_CATEGORY_ORDER_MISMATCH(
+      "CATALOG_CATEGORY_ORDER_MISMATCH",
+      409,
+      "categoryIds must list every existing category exactly once"),
+  CATALOG_CATEGORY_CONCURRENT_UPDATE(
+      "CATALOG_CATEGORY_CONCURRENT_UPDATE", 409, "Categories changed; reload and retry"),
+
+  // Admin featured events.
+  CATALOG_FEATURED_EVENT_NOT_PUBLISHED(
+      "CATALOG_FEATURED_EVENT_NOT_PUBLISHED", 409, "Only published events can be featured"),
+  CATALOG_FEATURED_EVENT_ALREADY_EXISTS(
+      "CATALOG_FEATURED_EVENT_ALREADY_EXISTS", 409, "Event is already featured"),
+  CATALOG_FEATURED_EVENT_NOT_FOUND(
+      "CATALOG_FEATURED_EVENT_NOT_FOUND", 404, "Event is not featured"),
+  CATALOG_FEATURED_EVENT_ORDER_REQUIRED(
+      "CATALOG_FEATURED_EVENT_ORDER_REQUIRED", 400, "eventIds must contain at least one ID"),
+  CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED(
+      "CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED", 400, "eventIds must not contain null"),
+  CATALOG_FEATURED_EVENT_ORDER_DUPLICATED(
+      "CATALOG_FEATURED_EVENT_ORDER_DUPLICATED", 400, "eventIds must not repeat an ID"),
+  CATALOG_FEATURED_EVENT_ORDER_MISMATCH(
+      "CATALOG_FEATURED_EVENT_ORDER_MISMATCH",
+      409,
+      "eventIds must list every featured event exactly once"),
+  CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE(
+      "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE", 409, "Featured events changed; reload and retry"),
+
   // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),

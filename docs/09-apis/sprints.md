@@ -646,14 +646,14 @@
 <details>
 <summary>Danh sách API (22)</summary>
 
-- [ ] GET api/v1/admin/categories
-- [ ] POST api/v1/admin/categories
-- [ ] PATCH api/v1/admin/categories/{categoryId}
-- [ ] PUT api/v1/admin/categories/order
-- [ ] GET api/v1/admin/featured-events
-- [ ] POST api/v1/admin/featured-events
-- [ ] DELETE api/v1/admin/featured-events/{eventId}
-- [ ] PUT api/v1/admin/featured-events/order
+- [x] GET api/v1/admin/categories
+- [x] POST api/v1/admin/categories
+- [x] PATCH api/v1/admin/categories/{categoryId}
+- [x] PUT api/v1/admin/categories/order
+- [x] GET api/v1/admin/featured-events
+- [x] POST api/v1/admin/featured-events
+- [x] DELETE api/v1/admin/featured-events/{eventId}
+- [x] PUT api/v1/admin/featured-events/order
 - [ ] GET api/v1/organizations/current/events/{eventId}/refund-impact
 - [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests
 - [ ] **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)
