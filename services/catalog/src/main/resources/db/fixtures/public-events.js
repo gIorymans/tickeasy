@@ -14,6 +14,7 @@ const ids = {
 
 if (process.env.FIXTURE_CLEANUP === 'true') {
   db.events.deleteMany({_id: {$in: ids.events.map(id => UUID(id))}});
+  db.featured_events.deleteMany({eventId: {$in: ids.events.map(id => UUID(id))}});
   db.event_sessions.deleteMany({eventId: {$in: ids.events.map(id => UUID(id))}});
   db.seat_maps.deleteOne({_id: ObjectId(ids.seatMap)});
   db.categories.deleteMany({_id: {$in: ids.categories.map(id => ObjectId(id))}});

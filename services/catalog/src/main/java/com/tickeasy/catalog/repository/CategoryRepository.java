@@ -13,4 +13,10 @@ public interface CategoryRepository extends MongoRepository<Category, ObjectId> 
   Optional<Category> findBySlug(String slug);
 
   List<Category> findByIsActiveTrueOrderByDisplayOrderAsc();
+
+  /** Admin view: every category, active or not, in display order. */
+  List<Category> findAllByOrderByDisplayOrderAsc();
+
+  /** The category shown last, used to append a new one. */
+  Optional<Category> findFirstByOrderByDisplayOrderDesc();
 }
