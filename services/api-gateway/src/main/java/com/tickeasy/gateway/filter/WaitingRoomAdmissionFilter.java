@@ -119,8 +119,12 @@ public class WaitingRoomAdmissionFilter implements GlobalFilter, Ordered {
       return null;
     }
     try {
-      JsonNode sessionId =
-          objectMapper.readTree(body.toString(StandardCharsets.UTF_8)).path("session_id");
+      JsonNode root = objectMapper.readTree(body.toString(StandardCharsets.UTF_8));
+      // Booking takes camelCase JSON; session_id is still read for clients built on the old mock.
+      JsonNode sessionId = root.path("sessionId");
+      if (!sessionId.isTextual()) {
+        sessionId = root.path("session_id");
+      }
       return sessionId.isTextual() ? sessionId.asText() : null;
     } catch (JsonProcessingException e) {
       return null;

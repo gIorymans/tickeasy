@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/payment/payment-failed.v1.schema.json",
+  "title": "PAYMENT_FAILED v1 payload",
+  "description": "Emitted by Payment when a transaction leaves PENDING without success: the provider reports a failure or a buyer cancellation, or the payment session expires. Emitted once per transaction (UPDATE ... WHERE status = 'PENDING'). Topic payment-events, key orderId. Booking cancels the PENDING_PAYMENT order and releases its seats or GA stock right away, unless another transaction of the same order is still PENDING or SUCCESS.",
+  "type": "object",
+  "required": [
+    "paymentTransactionId",
+    "orderId",
+    "buyerAccountId",
+    "provider",
+    "status",
+    "amount",
+    "currency",
+    "failedAt"
+  ],
+  "properties": {
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "orderId": { "type": "string", "format": "uuid" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "provider": { "type": "string", "enum": ["MOMO", "VNPAY", "FAKE_PROVIDER"] },
+    "status": { "type": "string", "enum": ["FAILED", "CANCELLED", "EXPIRED"] },
+    "providerTransId": { "type": ["string", "null"] },
+    "providerResultCode": {
+      "type": ["string", "null"],
+      "description": "Raw provider result code, e.g. MoMo resultCode."
+    },
+    "failureReason": {
+      "type": ["string", "null"],
+      "maxLength": 255,
+      "description": "Sanitized reason, no PII."
+    },
+    "amount": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "const": "VND" },
+    "failedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000002",
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000002",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "provider": "MOMO",
+      "status": "CANCELLED",
+      "providerTransId": null,
+      "providerResultCode": "1006",
+      "failureReason": "Buyer cancelled the transaction",
+      "amount": 1500000,
+      "currency": "VND",
+      "failedAt": "2026-11-12T08:11:00Z"
+    }
+  ]
+}

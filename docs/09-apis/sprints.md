@@ -240,7 +240,7 @@
 - [x] POST api/v1/admin/vouchers/{voucherId}/pause
 - [x] POST api/v1/admin/vouchers/{voucherId}/activate
 - [x] GET api/v1/admin/vouchers/{voucherId}/usages
-- [ ] GET api/v1/payment-methods
+- [x] GET api/v1/payment-methods
 
 </details>
 
@@ -467,10 +467,10 @@
 <details>
 <summary>Danh sách công việc (4)</summary>
 
-- [ ] Consumer `EVENT_APPROVED` dựng read model và tồn kho Redis
-- [ ] Worker hết hạn giữ chỗ, thời gian ân hạn và đền bù khi thanh toán thất bại
-- [ ] Ticketing: phát vé sau thanh toán
-- [ ] Consumer ghi sổ cho Analytics
+- [x] Consumer `EVENT_APPROVED` dựng read model và tồn kho Redis
+- [x] Worker hết hạn giữ chỗ, thời gian ân hạn và đền bù khi thanh toán thất bại
+- [x] Ticketing: phát vé sau thanh toán
+- [x] Consumer ghi sổ cho Analytics
 
 </details>
 
@@ -479,23 +479,23 @@
 <details>
 <summary>Danh sách API (17)</summary>
 
-- [ ] **GET api/v1/event-sessions/{sessionId}/booking-context** (!Important: tải cao, Redis cache)
-- [ ] **GET api/v1/event-sessions/{sessionId}/seats** (!Important: tải cao, Redis, realtime)
-- [ ] **POST api/v1/reservations** (!Important: Lua script, Redis, concurrency)
-- [ ] GET api/v1/reservations/{reservationId}
-- [ ] **DELETE api/v1/reservations/{reservationId}** (!Important: Lua script, Redis, idempotent)
-- [ ] GET api/v1/reservations/{reservationId}/checkout
-- [ ] PUT api/v1/reservations/{reservationId}/recipient
-- [ ] **PUT api/v1/reservations/{reservationId}/voucher** (!Important: concurrency, Redis)
-- [ ] DELETE api/v1/reservations/{reservationId}/voucher
-- [ ] **POST api/v1/orders** (!Important: idempotency key, transaction, outbox)
-- [ ] GET api/v1/orders
-- [ ] GET api/v1/orders/{orderId}
-- [ ] **POST api/v1/orders/{orderId}/payment-sessions** (!Important: idempotency key, gRPC, MoMo)
+- [x] **GET api/v1/event-sessions/{sessionId}/booking-context** (!Important: tải cao, Redis cache)
+- [x] **GET api/v1/event-sessions/{sessionId}/seats** (!Important: tải cao, Redis, realtime)
+- [x] **POST api/v1/reservations** (!Important: Lua script, Redis, concurrency)
+- [x] GET api/v1/reservations/{reservationId}
+- [x] **DELETE api/v1/reservations/{reservationId}** (!Important: Lua script, Redis, idempotent)
+- [x] GET api/v1/reservations/{reservationId}/checkout
+- [x] PUT api/v1/reservations/{reservationId}/recipient
+- [x] **PUT api/v1/reservations/{reservationId}/voucher** (!Important: concurrency, Redis)
+- [x] DELETE api/v1/reservations/{reservationId}/voucher
+- [x] **POST api/v1/orders** (!Important: idempotency key, transaction, outbox)
+- [x] GET api/v1/orders
+- [x] GET api/v1/orders/{orderId}
+- [x] **POST api/v1/orders/{orderId}/payment-sessions** (!Important: idempotency key, gRPC, MoMo)
 - [ ] **POST api/v1/payments/webhook/momo** (!Important: idempotent, saga, Kafka)
-- [ ] GET api/v1/accounts/me/tickets
-- [ ] GET api/v1/tickets/{ticketId}
-- [ ] GET api/v1/tickets/{ticketId}/qr-credential
+- [x] GET api/v1/accounts/me/tickets
+- [x] GET api/v1/tickets/{ticketId}
+- [x] GET api/v1/tickets/{ticketId}/qr-credential
 
 </details>
 
@@ -506,9 +506,9 @@
 <details>
 <summary>Unit test</summary>
 
-- [ ] Lua script giữ chỗ: ghế đã giữ bị từ chối, tồn kho vé đứng không âm, nhả chỗ gọi lặp không lỗi
-- [ ] Hạn mức vé mỗi tài khoản tính cả vé `PAID`, `PENDING_PAYMENT` và `HELD`
-- [ ] Tính tiền checkout: giá ưu đãi, giảm nhóm, voucher, phí, giá trị biên
+- [x] Lua script giữ chỗ: ghế đã giữ bị từ chối, tồn kho vé đứng không âm, nhả chỗ gọi lặp không lỗi
+- [x] Hạn mức vé mỗi tài khoản tính cả vé `PAID`, `PENDING_PAYMENT` và `HELD`
+- [x] Tính tiền checkout: giá ưu đãi, giảm nhóm, voucher, phí, giá trị biên
 - [ ] Webhook MoMo: sai chữ ký bị từ chối, chỉ chuyển trạng thái từ `PENDING`
 - [ ] QR động: HMAC theo `ticketId` và `step`, chấp nhận lệch ±1 bước
 
@@ -517,7 +517,7 @@
 <details>
 <summary>Integration test</summary>
 
-- [ ] Nhiều request giữ cùng ghế hoặc tranh vé cuối cùng lúc trên Redis thật: không bán vượt (NFR03)
+- [x] Nhiều request giữ cùng ghế hoặc tranh vé cuối cùng lúc trên Redis thật: không bán vượt (NFR03)
 - [ ] Áp cùng voucher đồng thời khi mã còn ít lượt: không dùng vượt giới hạn
 - [ ] `POST orders` gửi lặp cùng idempotency key chỉ tạo một đơn; đơn và outbox cùng transaction
 - [ ] Webhook MoMo gửi trùng chỉ phát một event và một lần phát vé (NFR05)

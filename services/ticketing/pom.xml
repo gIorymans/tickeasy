@@ -28,6 +28,30 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-storage</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-outbox</artifactId>
+        </dependency>
+
+        <!-- gRPC clients to Booking and Catalog -->
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-grpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
+
+        <!-- gRPC server for Booking -->
+        <dependency>
+            <groupId>org.springframework.grpc</groupId>
+            <artifactId>spring-grpc-server-spring-boot-starter</artifactId>
+        </dependency>
 
         <!-- JPA + PostgreSQL -->
         <dependency>

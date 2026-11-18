@@ -153,9 +153,3 @@ export function VoucherField({ applied, voucher }: VoucherFieldProps) {
     </div>
   );
 }
-
-/** Replaces the voucher entry when every ticket costs 0 ₫ (discount-promotion-business 3.2). */
-export function FreeOrderNote() {
-  const t = useTranslations("Booking.voucher");
-  return <p className="text-body-sm text-ink-subtle">{t("freeOrder")}</p>;
-}

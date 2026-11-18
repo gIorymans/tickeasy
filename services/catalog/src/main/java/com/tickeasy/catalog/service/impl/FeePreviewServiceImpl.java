@@ -60,7 +60,7 @@ public class FeePreviewServiceImpl implements FeePreviewService {
       Breakdown ticketBreakdown = breakdown(ticket.getPrice(), platformRate, gatewayRate);
       ticketFees.add(
           new FeePreviewResponse.TicketTypeFee(
-              ticket.getId().toHexString(), name, ticketBreakdown, List.copyOf(tierFees)));
+              ticket.getId(), name, ticketBreakdown, List.copyOf(tierFees)));
     }
     return new FeePreviewResponse(
         "VND",

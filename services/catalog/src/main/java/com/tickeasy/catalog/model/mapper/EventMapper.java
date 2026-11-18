@@ -89,7 +89,7 @@ public class EventMapper {
             .map(
                 session ->
                     new EventSummaryResponse.Session(
-                        session.getId().toHexString(), session.getStartsAt(), session.getStatus()))
+                        session.getId(), session.getStartsAt(), session.getStatus()))
             .toList());
   }
 

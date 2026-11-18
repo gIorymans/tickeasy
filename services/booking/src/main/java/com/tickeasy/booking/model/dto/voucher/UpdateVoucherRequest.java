@@ -1,6 +1,7 @@
 package com.tickeasy.booking.model.dto.voucher;
 
 import com.tickeasy.booking.model.entity.Voucher;
+import com.tickeasy.common.validation.Patterns;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import java.time.Instant;
@@ -40,8 +41,7 @@ public class UpdateVoucherRequest {
   @Min(value = 0, message = "VOUCHER_LIMIT_INVALID")
   private Long minOrderAmount;
 
-  private List<
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "VOUCHER_TICKET_TYPE_INVALID") String>
+  private List<@Pattern(regexp = Patterns.UUID, message = "VOUCHER_TICKET_TYPE_INVALID") String>
       ticketTypeIds;
 
   private Boolean excludeAutomaticOffers;

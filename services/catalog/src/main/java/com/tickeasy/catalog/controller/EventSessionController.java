@@ -70,7 +70,7 @@ public class EventSessionController {
   public ResponseEntity<ApiResponse<EventSessionResponse>> patch(
       @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
           String eventId,
-      @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_SESSION_ID_INVALID")
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_SESSION_ID_INVALID")
           String sessionId,
       @Valid @RequestBody PatchEventSessionRequest request) {
     UserContext actor = UserContextHolder.requireOrganization();
@@ -90,7 +90,7 @@ public class EventSessionController {
   public ResponseEntity<ApiResponse<Void>> delete(
       @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
           String eventId,
-      @PathVariable @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_SESSION_ID_INVALID")
+      @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_SESSION_ID_INVALID")
           String sessionId) {
     UserContext actor = UserContextHolder.requireOrganization();
     sessions.delete(

@@ -41,7 +41,7 @@
                   "message": "Request successful",
                   "data": [
                     {
-                      "id": "507f1f77bcf86cd799439051",
+                      "id": "00000000-0000-4000-8000-000000000b51",
                       "name": {
                         "vi": "Vé đứng",
                         "en": "Standing"
@@ -243,7 +243,7 @@
                   "code": "SUCCESS",
                   "message": "Resource created",
                   "data": {
-                    "id": "507f1f77bcf86cd799439051",
+                    "id": "00000000-0000-4000-8000-000000000b51",
                     "name": {
                       "vi": "Vé đứng",
                       "en": "Standing"
@@ -722,7 +722,7 @@
                 },
                 "example": {
                   "data": {
-                    "id": "507f1f77bcf86cd799439051",
+                    "id": "00000000-0000-4000-8000-000000000b51",
                     "name": {
                       "vi": "Vé đứng mới",
                       "en": "New standing"
@@ -1007,9 +1007,10 @@
         "required": true,
         "schema": {
           "type": "string",
-          "pattern": "^[0-9a-fA-F]{24}$"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
-        "example": "507f1f77bcf86cd799439051"
+        "example": "00000000-0000-4000-8000-000000000b51"
       },
       "priceTierId": {
         "name": "priceTierId",
@@ -1168,7 +1169,8 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           },
           "currency": {
             "const": "VND"

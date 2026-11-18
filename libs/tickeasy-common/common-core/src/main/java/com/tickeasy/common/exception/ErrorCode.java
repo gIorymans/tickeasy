@@ -44,8 +44,7 @@ public enum ErrorCode {
   // Voucher Error Codes
   VOUCHER_NOT_FOUND(
       "ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist or belongs to another organization"),
-  VOUCHER_EVENT_ID_INVALID(
-      "ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a 24-character hexadecimal id"),
+  VOUCHER_EVENT_ID_INVALID("ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a canonical UUID"),
   VOUCHER_CODE_INVALID(
       "ERR_VOUCHER_CODE_INVALID",
       400,
@@ -66,11 +65,11 @@ public enum ErrorCode {
       400,
       "Usage limits must be at least 1, the minimum order amount at least 0, and maxUsage not below the uses so far"),
   VOUCHER_TICKET_TYPE_INVALID(
-      "ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be 24-character hexadecimal ids"),
+      "ERR_VOUCHER_TICKET_TYPE_INVALID", 400, "ticketTypeIds must be canonical UUIDs"),
   VOUCHER_TARGET_INVALID(
       "ERR_VOUCHER_TARGET_INVALID",
       400,
-      "targetType must be ALL, CATEGORY or EVENT; CATEGORY and EVENT need 24-character hexadecimal targetIds, ALL takes none"),
+      "targetType must be ALL, CATEGORY or EVENT; CATEGORY takes category ObjectIds, EVENT event UUIDs"),
   VOUCHER_STATUS_INVALID(
       "ERR_VOUCHER_STATUS_INVALID",
       400,
@@ -462,6 +461,217 @@ public enum ErrorCode {
   CATALOG_FAQ_REQUIRED("CATALOG_FAQ_REQUIRED", 400, "FAQ entry must not be null"),
   CATALOG_FAQ_QUESTION_REQUIRED("CATALOG_FAQ_QUESTION_REQUIRED", 400, "FAQ question is required"),
   CATALOG_FAQ_ANSWER_REQUIRED("CATALOG_FAQ_ANSWER_REQUIRED", 400, "FAQ answer is required"),
+
+  // Ticketing service
+  TICKET_ID_INVALID("TICKET_ID_INVALID", 400, "Ticket ID must be a canonical UUID"),
+  TICKET_TIMEFRAME_INVALID("TICKET_TIMEFRAME_INVALID", 400, "timeframe must be UPCOMING or PAST"),
+  TICKET_NOT_FOUND("TICKET_NOT_FOUND", 404, "Ticket not found"),
+  TICKET_ACCESS_DENIED("TICKET_ACCESS_DENIED", 403, "Ticket belongs to another account"),
+  TICKET_BOOKING_UNAVAILABLE(
+      "TICKET_BOOKING_UNAVAILABLE", 503, "Ticket owner cannot be verified right now, please retry"),
+  TICKET_CATALOG_UNAVAILABLE(
+      "TICKET_CATALOG_UNAVAILABLE", 503, "Session schedule is unavailable right now, please retry"),
+  TICKET_SESSION_NOT_FOUND(
+      "TICKET_SESSION_NOT_FOUND", 404, "Session of the ticket no longer exists in Catalog"),
+
+  // Booking service: session booking context, seats and reservations (holds).
+  BOOKING_SESSION_ID_INVALID(
+      "BOOKING_SESSION_ID_INVALID", 400, "Session ID must be a canonical UUID"),
+  BOOKING_SESSION_NOT_FOUND("BOOKING_SESSION_NOT_FOUND", 404, "Session not found"),
+  BOOKING_ZONE_ID_INVALID("BOOKING_ZONE_ID_INVALID", 400, "zoneId must be 1-100 characters"),
+  BOOKING_RESERVATION_ID_INVALID(
+      "BOOKING_RESERVATION_ID_INVALID", 400, "Reservation ID must be a canonical UUID"),
+  BOOKING_RESERVATION_NOT_FOUND(
+      "BOOKING_RESERVATION_NOT_FOUND",
+      404,
+      "Reservation does not exist, has been purged or belongs to another account"),
+  BOOKING_ITEMS_REQUIRED(
+      "BOOKING_ITEMS_REQUIRED", 400, "Select at least one seat or general admission ticket"),
+  BOOKING_ITEMS_TOO_MANY(
+      "BOOKING_ITEMS_TOO_MANY", 400, "seatIds and gaItems must each have at most 10 entries"),
+  BOOKING_SEAT_ID_INVALID(
+      "BOOKING_SEAT_ID_INVALID", 400, "Every seat ID must be a 24-character hexadecimal ObjectId"),
+  BOOKING_SEAT_DUPLICATED("BOOKING_SEAT_DUPLICATED", 400, "seatIds must not repeat a seat"),
+  BOOKING_TICKET_TYPE_ID_INVALID(
+      "BOOKING_TICKET_TYPE_ID_INVALID",
+      400,
+      "ticketTypeId is required and must be a canonical UUID"),
+  BOOKING_TICKET_TYPE_DUPLICATED(
+      "BOOKING_TICKET_TYPE_DUPLICATED", 400, "gaItems must not repeat a ticket type"),
+  BOOKING_QUANTITY_INVALID(
+      "BOOKING_QUANTITY_INVALID", 400, "quantity is required and must be between 1 and 10"),
+  BOOKING_SEAT_NOT_FOUND(
+      "BOOKING_SEAT_NOT_FOUND", 404, "Seat does not exist in this session or is not for sale"),
+  BOOKING_TICKET_TYPE_NOT_FOUND(
+      "BOOKING_TICKET_TYPE_NOT_FOUND", 404, "Ticket type does not belong to the session's event"),
+  BOOKING_TICKET_TYPE_NOT_GA(
+      "BOOKING_TICKET_TYPE_NOT_GA",
+      400,
+      "Numbered ticket types are booked by seatIds, not by quantity"),
+  BOOKING_SESSION_NOT_ON_SALE(
+      "BOOKING_SESSION_NOT_ON_SALE",
+      409,
+      "Session is cancelled, has started or its event is not on sale"),
+  BOOKING_SALE_NOT_STARTED("BOOKING_SALE_NOT_STARTED", 409, "Ticket sales have not started yet"),
+  BOOKING_SALE_ENDED("BOOKING_SALE_ENDED", 409, "Ticket sales have ended"),
+  BOOKING_SALES_PAUSED("BOOKING_SALES_PAUSED", 409, "Ticket sales of this event are paused"),
+  BOOKING_TICKET_TYPE_NOT_ON_SALE(
+      "BOOKING_TICKET_TYPE_NOT_ON_SALE", 409, "A selected ticket type is outside its sale window"),
+  BOOKING_MAX_PER_ORDER_EXCEEDED(
+      "BOOKING_MAX_PER_ORDER_EXCEEDED",
+      400,
+      "A selected ticket type exceeds its maximum tickets per order"),
+  BOOKING_TICKET_LIMIT_EXCEEDED(
+      "BOOKING_TICKET_LIMIT_EXCEEDED",
+      400,
+      "Paid, pending and requested tickets exceed the account limit for this event"),
+  BOOKING_ORPHAN_SEAT(
+      "BOOKING_ORPHAN_SEAT", 400, "The selection would leave a single empty seat in a row"),
+  BOOKING_RESERVATION_ALREADY_ACTIVE(
+      "BOOKING_RESERVATION_ALREADY_ACTIVE",
+      409,
+      "The account already holds tickets for this event; continue or release that reservation"),
+  BOOKING_SEAT_UNAVAILABLE(
+      "BOOKING_SEAT_UNAVAILABLE", 409, "A selected seat has just been held or sold"),
+  BOOKING_TICKETS_SOLD_OUT(
+      "BOOKING_TICKETS_SOLD_OUT", 409, "Not enough tickets left for a selected ticket type"),
+  BOOKING_INVENTORY_UNAVAILABLE(
+      "BOOKING_INVENTORY_UNAVAILABLE",
+      503,
+      "Ticket inventory of this session is not ready, please retry"),
+
+  // Booking service: checkout of a reservation (recipient, voucher and price summary).
+  BOOKING_RESERVATION_EXPIRED(
+      "BOOKING_RESERVATION_EXPIRED", 409, "The hold has expired; select the tickets again"),
+  BOOKING_RESERVATION_RELEASED(
+      "BOOKING_RESERVATION_RELEASED", 409, "The hold has been released; select the tickets again"),
+  BOOKING_RECIPIENT_NAME_INVALID(
+      "BOOKING_RECIPIENT_NAME_INVALID",
+      400,
+      "fullName is required and must be at most 255 characters"),
+  BOOKING_RECIPIENT_EMAIL_INVALID(
+      "BOOKING_RECIPIENT_EMAIL_INVALID",
+      400,
+      "email is required, must be a valid address and at most 255 characters"),
+  BOOKING_RECIPIENT_PHONE_INVALID(
+      "BOOKING_RECIPIENT_PHONE_INVALID",
+      400,
+      "phone is required and must be a Vietnamese mobile number (0 or +84 followed by 9 digits)"),
+  BOOKING_RECIPIENT_IDENTITY_INVALID(
+      "BOOKING_RECIPIENT_IDENTITY_INVALID", 400, "identityNumber must be a 12-digit citizen ID"),
+  BOOKING_RECIPIENT_IDENTITY_REQUIRED(
+      "BOOKING_RECIPIENT_IDENTITY_REQUIRED",
+      400,
+      "This event checks the identity of ticket holders; identityNumber is required"),
+  BOOKING_VOUCHER_CODE_INVALID(
+      "BOOKING_VOUCHER_CODE_INVALID",
+      400,
+      "code is required and must be 3-50 letters, digits, hyphens or underscores"),
+  BOOKING_VOUCHER_NOT_FOUND("BOOKING_VOUCHER_NOT_FOUND", 404, "Voucher code does not exist"),
+  BOOKING_VOUCHER_PAUSED("BOOKING_VOUCHER_PAUSED", 409, "Voucher is paused"),
+  BOOKING_VOUCHER_NOT_STARTED("BOOKING_VOUCHER_NOT_STARTED", 409, "Voucher is not valid yet"),
+  BOOKING_VOUCHER_EXPIRED("BOOKING_VOUCHER_EXPIRED", 409, "Voucher has expired"),
+  BOOKING_VOUCHER_EXHAUSTED("BOOKING_VOUCHER_EXHAUSTED", 409, "Voucher has no uses left"),
+  BOOKING_VOUCHER_ACCOUNT_LIMIT_REACHED(
+      "BOOKING_VOUCHER_ACCOUNT_LIMIT_REACHED",
+      400,
+      "This account has already used the voucher the allowed number of times"),
+  BOOKING_VOUCHER_EVENT_NOT_APPLICABLE(
+      "BOOKING_VOUCHER_EVENT_NOT_APPLICABLE", 400, "Voucher does not apply to this event"),
+  BOOKING_VOUCHER_TICKET_TYPE_NOT_APPLICABLE(
+      "BOOKING_VOUCHER_TICKET_TYPE_NOT_APPLICABLE",
+      400,
+      "Voucher does not apply to the selected ticket types"),
+  BOOKING_VOUCHER_NOT_COMBINABLE(
+      "BOOKING_VOUCHER_NOT_COMBINABLE",
+      400,
+      "Voucher cannot be combined with the early bird or group prices of the selected tickets"),
+  BOOKING_VOUCHER_MIN_ORDER_NOT_MET(
+      "BOOKING_VOUCHER_MIN_ORDER_NOT_MET",
+      400,
+      "Eligible tickets do not reach the minimum order amount of the voucher"),
+  BOOKING_VOUCHER_FREE_ORDER(
+      "BOOKING_VOUCHER_FREE_ORDER", 400, "Vouchers do not apply to free tickets"),
+
+  // Booking service: orders created from a reservation and their payment sessions.
+  BOOKING_ORDER_ID_INVALID("BOOKING_ORDER_ID_INVALID", 400, "Order ID must be a canonical UUID"),
+  BOOKING_ORDER_NOT_FOUND("BOOKING_ORDER_NOT_FOUND", 404, "Order not found"),
+  BOOKING_ORDER_STATUS_INVALID(
+      "BOOKING_ORDER_STATUS_INVALID",
+      400,
+      "status must be one of PENDING_PAYMENT, PAID, CANCELLATION_PENDING, CANCELLED"),
+  BOOKING_RESERVATION_ALREADY_ORDERED(
+      "BOOKING_RESERVATION_ALREADY_ORDERED",
+      409,
+      "An order has already been created from this reservation"),
+  BOOKING_PRICE_CHANGED(
+      "BOOKING_PRICE_CHANGED",
+      409,
+      "The amount to pay changed since the checkout was shown; review the new amount"),
+  BOOKING_EXPECTED_PAYABLE_AMOUNT_INVALID(
+      "BOOKING_EXPECTED_PAYABLE_AMOUNT_INVALID",
+      400,
+      "expectedPayableAmount must be a positive whole number of VND"),
+  BOOKING_RECIPIENT_REQUIRED(
+      "BOOKING_RECIPIENT_REQUIRED", 409, "Enter the ticket recipient before creating the order"),
+  BOOKING_FREE_ORDER_UNSUPPORTED(
+      "BOOKING_FREE_ORDER_UNSUPPORTED",
+      409,
+      "Orders with nothing to pay cannot be created yet; remove the free tickets or the voucher"),
+  BOOKING_ORDER_ALREADY_PAID("BOOKING_ORDER_ALREADY_PAID", 409, "The order has already been paid"),
+  BOOKING_ORDER_CANCELLED("BOOKING_ORDER_CANCELLED", 409, "The order has been cancelled"),
+  BOOKING_ORDER_PAYMENT_EXPIRED(
+      "BOOKING_ORDER_PAYMENT_EXPIRED",
+      409,
+      "The time to pay for the order has ended; select the tickets again"),
+  BOOKING_PAYMENT_METHOD_CODE_INVALID(
+      "BOOKING_PAYMENT_METHOD_CODE_INVALID",
+      400,
+      "methodCode is required, at most 50 characters of A-Z, 0-9 and _"),
+  BOOKING_PAYMENT_UNAVAILABLE(
+      "BOOKING_PAYMENT_UNAVAILABLE", 503, "Payment cannot be reached right now, please retry"),
+
+  // Payment service
+  PAYMENT_ORDER_ID_INVALID("PAYMENT_ORDER_ID_INVALID", 400, "orderId must be a canonical UUID"),
+  PAYMENT_BUYER_ACCOUNT_ID_INVALID(
+      "PAYMENT_BUYER_ACCOUNT_ID_INVALID", 400, "buyerAccountId must be a canonical UUID"),
+  PAYMENT_TRANSACTION_ID_INVALID(
+      "PAYMENT_TRANSACTION_ID_INVALID", 400, "paymentTransactionId must be a canonical UUID"),
+  PAYMENT_METHOD_CODE_REQUIRED("PAYMENT_METHOD_CODE_REQUIRED", 400, "methodCode is required"),
+  PAYMENT_AMOUNT_INVALID("PAYMENT_AMOUNT_INVALID", 400, "amount must be a positive VND integer"),
+  PAYMENT_CURRENCY_UNSUPPORTED("PAYMENT_CURRENCY_UNSUPPORTED", 400, "Only VND is supported"),
+  PAYMENT_EXPIRES_AT_INVALID(
+      "PAYMENT_EXPIRES_AT_INVALID", 400, "expiresAt is required and must be in the future"),
+  PAYMENT_IDEMPOTENCY_KEY_INVALID(
+      "PAYMENT_IDEMPOTENCY_KEY_INVALID", 400, "idempotencyKey is required, at most 255 characters"),
+  PAYMENT_IDEMPOTENCY_KEY_CONFLICT(
+      "PAYMENT_IDEMPOTENCY_KEY_CONFLICT",
+      409,
+      "idempotencyKey was already used for another order or amount"),
+  PAYMENT_METHOD_NOT_FOUND("PAYMENT_METHOD_NOT_FOUND", 404, "Payment method does not exist"),
+  PAYMENT_METHOD_INACTIVE("PAYMENT_METHOD_INACTIVE", 409, "Payment method is not active"),
+  PAYMENT_PROVIDER_UNSUPPORTED(
+      "PAYMENT_PROVIDER_UNSUPPORTED",
+      409,
+      "No payment provider is configured for this method in the current environment"),
+  PAYMENT_PROVIDER_UNAVAILABLE(
+      "PAYMENT_PROVIDER_UNAVAILABLE", 503, "Payment provider cannot be reached, please retry"),
+  PAYMENT_ORDER_ALREADY_PAID(
+      "PAYMENT_ORDER_ALREADY_PAID", 409, "Order already has a successful payment transaction"),
+  PAYMENT_TRANSACTION_NOT_FOUND(
+      "PAYMENT_TRANSACTION_NOT_FOUND", 404, "Payment transaction does not exist"),
+  PAYMENT_TRANSACTION_PROVIDER_MISMATCH(
+      "PAYMENT_TRANSACTION_PROVIDER_MISMATCH",
+      409,
+      "Payment transaction was not created with the fake provider"),
+  PAYMENT_RESULT_REQUIRED(
+      "PAYMENT_RESULT_REQUIRED",
+      400,
+      "result is required and must be SUCCESS, FAILED or CANCELLED"),
+  PAYMENT_FAILURE_REASON_TOO_LONG(
+      "PAYMENT_FAILURE_REASON_TOO_LONG", 400, "failureReason must be at most 255 characters"),
+  PAYMENT_CALLBACK_SIGNATURE_INVALID(
+      "PAYMENT_CALLBACK_SIGNATURE_INVALID", 400, "Payment callback signature is invalid"),
 
   // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),

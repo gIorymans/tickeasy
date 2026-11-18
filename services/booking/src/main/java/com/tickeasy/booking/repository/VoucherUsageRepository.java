@@ -13,6 +13,8 @@ public interface VoucherUsageRepository extends JpaRepository<VoucherUsage, UUID
 
   boolean existsByVoucherIdAndAccountId(UUID voucherId, UUID accountId);
 
+  long countByVoucherIdAndAccountId(UUID voucherId, UUID accountId);
+
   Page<VoucherUsage> findByVoucherId(UUID voucherId, Pageable pageable);
 
   /** Discount granted per voucher; a voucher never used is absent from the result. */

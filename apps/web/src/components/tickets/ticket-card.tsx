@@ -9,7 +9,7 @@ import { StubPerforation } from "@/components/ui/stub-perforation";
 import { ticketDetailPath } from "@/config/routes";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { Link } from "@/i18n/navigation";
-import { qrOpensAt, ticketDisplayStatus } from "@/lib/tickets/ticket-groups";
+import { qrOpensAt, ticketDisplayStatus, venueLine } from "@/lib/tickets/ticket-groups";
 import type { Ticket, TicketGroup } from "@/types/ticket";
 import { TicketNotices } from "./ticket-notices";
 import { TicketStatusTag } from "./ticket-status-tag";
@@ -93,7 +93,7 @@ export function TicketCard({ card, now, hasQrShortcut = false }: TicketCardProps
   const status = ticketDisplayStatus(ticket, card, now);
   const startDate = describeDate(card.session.startsAt);
   const headingId = `ticket-${ticket.id}`;
-  const venue = `${card.event.venueName} · ${card.event.cityName}`;
+  const venue = venueLine(card.event);
 
   let action: ReactNode = null;
   if (status === "valid" && hasQrShortcut) {

@@ -48,6 +48,13 @@ export function useBuyerOrder(orderId: string) {
   const order = query.data?.data;
   const paymentExpires = order?.payment?.expires_at;
   const orderExpires = order?.expires_at;
+  // The order itself still waits for payment, whether or not a payment link is known.
+  const isPaymentOpen = Boolean(
+    order?.status === "PENDING_PAYMENT" &&
+    orderExpires &&
+    now !== null &&
+    Date.parse(orderExpires) > now,
+  );
   const canContinuePayment = Boolean(
     order?.status === "PENDING_PAYMENT" &&
     order.payment?.pay_url &&
@@ -65,7 +72,7 @@ export function useBuyerOrder(orderId: string) {
       Date.parse(paymentExpires) > Date.now() + offset &&
       Date.parse(orderExpires) > Date.now() + offset,
     );
-  return { query, order, canContinuePayment, isPaymentStillValid };
+  return { query, order, canContinuePayment, isPaymentOpen, isPaymentStillValid };
 }
 
 /** Email delivery exposes inline feedback and locks repeat submissions while pending/cooling down. */

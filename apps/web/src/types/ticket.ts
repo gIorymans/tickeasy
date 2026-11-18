@@ -37,14 +37,15 @@ export interface TicketDto {
   refund: { status: RefundStatus; refund_amount: number; reason: RefundReason } | null;
   event: {
     id: string;
-    slug: string;
+    /** Null while Ticketing does not return it: the ticket payload only carries `eventId`. */
+    slug: string | null;
     name: LocalizedTextDto;
-    status: EventStatus;
-    venue_name: LocalizedTextDto;
-    city_name: LocalizedTextDto;
+    status: EventStatus | null;
+    venue_name: LocalizedTextDto | null;
+    city_name: LocalizedTextDto | null;
   };
   /** UTC ISO 8601 instants of the session the ticket is valid for (checkin-business 1.1). */
-  session: { id: string; starts_at: string; ends_at: string; status: SessionStatus };
+  session: { id: string; starts_at: string; ends_at: string; status: SessionStatus | null };
   /**
    * Assumed: the latest important change of the session time or venue that the organizer made and
    * the platform approved (event-management-business 1.1), while it is still recent. Null fields did
@@ -106,7 +107,7 @@ export interface Ticket {
 export interface TicketGroup {
   key: string;
   orderId: string;
-  event: { id: string; slug: string; name: string; venueName: string; cityName: string };
+  event: { id: string; slug: string | null; name: string; venueName: string; cityName: string };
   session: { id: string; startsAt: string; endsAt: string };
   /** The organizer cancelled the session or the whole event. */
   isCancelled: boolean;
@@ -133,8 +134,9 @@ export interface GroupRefundSummary {
  */
 export interface TicketDetailDto extends TicketDto {
   event: TicketDto["event"] & {
-    venue_address: LocalizedTextDto;
-    venue_location: { type: "Point"; coordinates: [longitude: number, latitude: number] };
+    /** Null while the ticket detail does not return the venue. */
+    venue_address: LocalizedTextDto | null;
+    venue_location: { type: "Point"; coordinates: [longitude: number, latitude: number] } | null;
   };
   session: TicketDto["session"] & {
     /** UTC ISO 8601, `event_sessions.checkinOpensAt`. */
@@ -148,7 +150,8 @@ export interface TicketDetailDto extends TicketDto {
   entry_instructions: LocalizedTextDto | null;
   /** Ticket recipient (`tickets.customer_name`, `tickets.customer_phone`). */
   recipient: { name: string | null; phone: string };
-  refund_policy: RefundPolicyDto;
+  /** Null while the ticket detail does not return the policy of its order. */
+  refund_policy: RefundPolicyDto | null;
 }
 
 /** Assumed: why the gateway refuses a buyer cancellation right now (buyer-order-cancellation-flow 3). */

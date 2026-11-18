@@ -150,7 +150,6 @@ function fromTickets(orderId: string): BuyerOrderDto | null {
     expires_at: null,
     event: {
       id: first.event.id,
-      slug: snapshot.slug,
       name: first.event.name,
       venue_name: first.event.venue_name,
       venue_address: detail.venue.address,
@@ -159,10 +158,7 @@ function fromTickets(orderId: string): BuyerOrderDto | null {
     session: first.session,
     pricing: {
       subtotal_amount: paid + discount,
-      group_discount_amount: 0,
-      voucher: snapshot.voucher
-        ? { code: snapshot.voucher.code, discount_amount: discount }
-        : null,
+      voucher: snapshot.voucher ? { code: snapshot.voucher.code } : null,
       discount_amount: discount,
       payable_amount: paid,
     },
@@ -191,7 +187,6 @@ function fromTickets(orderId: string): BuyerOrderDto | null {
       phone: account.phone,
     },
     payment: {
-      transaction_id: `txn-${orderId}`,
       provider_trans_id: `MM${orderId.replaceAll("-", "").slice(-16)}`,
       method_name: "MoMo",
       pay_url: null,
@@ -269,7 +264,6 @@ function fromStored(orderId: string): BuyerOrderDto | null {
       phone: recipient?.phone ?? null,
     },
     payment: {
-      transaction_id: payment.transaction_id,
       provider_trans_id:
         dto.payment?.status === "SUCCESS" ? payment.transaction_id : null,
       method_name: "MoMo",

@@ -6,11 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { API_ERROR_CODES, isApiError, type ApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
 import { paymentFingerprint, type PaymentRequestContent } from "@/lib/booking/payment-attempt";
-import { toCheckoutPricing } from "@/services/checkout-service";
-import { createOrder, fetchPaymentMethods } from "@/services/payment-service";
+import { paymentResultPath } from "@/config/routes";
+import { getPathname } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
+import {
+  createOrder,
+  fetchPaymentMethods,
+  IS_PAYMENT_MOCKED,
+  realOrderFingerprint,
+} from "@/services/payment-service";
 import { useBookingStore } from "@/stores/booking-store";
 import type { Checkout } from "@/types/checkout";
-import type { PriceChangedDetailDto } from "@/types/payment";
+import type { CreatedOrder, PriceChangedDetailDto } from "@/types/payment";
 import { QUERY_KEYS } from "./query-keys";
 import { isTransientBookingError } from "./use-session-booking";
 
@@ -30,16 +37,27 @@ export function usePaymentMethods() {
 
 /** Why the payment transaction was not opened, while the buyer can still pay on this page. */
 export type PayFailure =
-  /** The gateway priced the hold at another total; the summary now shows `current`. */
+  /** The gateway prices the hold at another total and created no order; the summary now shows `current`. */
   | { kind: "priceChanged"; previous: number; current: number }
   /** The voucher stopped applying (expired, used up) and was removed from the order. */
   | { kind: "voucherInvalid"; code: string }
+  /** The total is 0 ₫, which Tickeasy does not support: no order was created. */
+  | { kind: "freeOrderUnsupported" }
   | { kind: "network" }
   | { kind: "unknown" };
 
+/**
+ * Where the browser goes once the order exists: the provider page (the dev fake checkout page for
+ * `FAKE_PROVIDER`), or the result page itself for an order that is already paid.
+ */
+function handoffUrl(order: CreatedOrder, locale: AppLocale): string {
+  if (order.payUrl) return order.payUrl;
+  return new URL(getPathname({ href: paymentResultPath(order.orderId), locale }), window.location.origin).toString();
+}
+
 function priceChangedDetail(error: ApiError): PriceChangedDetailDto | null {
   const [detail] = error.details;
-  return typeof detail === "object" && detail !== null && "payable_amount" in detail
+  return typeof detail === "object" && detail !== null && "payableAmount" in detail
     ? (detail as PriceChangedDetailDto)
     : null;
 }
@@ -62,7 +80,7 @@ export interface PaymentAction {
  * @param checkout step 3 data of the hold, priced by the gateway
  */
 export function useCreatePayment(checkout: Checkout): PaymentAction {
-  const locale = useLocale();
+  const locale = useLocale() as AppLocale;
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<PayFailure | null>(null);
   // Blocks a second click fired before the pending state re-renders the button.
@@ -74,7 +92,12 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
     mutationFn: (content: PaymentRequestContent) => {
       const idempotencyKey = useBookingStore
         .getState()
-        .claimIdempotencyKey(reservationId, paymentFingerprint(content));
+        .claimIdempotencyKey(
+          reservationId,
+          // The real order body is the hold and the total on screen: the same key replays the same
+          // order, and a new total after `BOOKING_PRICE_CHANGED` is a new request.
+          IS_PAYMENT_MOCKED ? paymentFingerprint(content) : realOrderFingerprint(content.payableAmount),
+        );
       return createOrder(
         {
           reservation_id: reservationId,
@@ -84,10 +107,11 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
           terms_accepted: true,
         },
         idempotencyKey,
+        { sessionId: checkout.sessionId },
       );
     },
     onSuccess: (order) => {
-      useBookingStore.getState().setPaymentStage({ kind: "handoff", payUrl: order.payUrl });
+      useBookingStore.getState().setPaymentStage({ kind: "handoff", payUrl: handoffUrl(order, locale) });
     },
     onError: (error, content) => {
       lockRef.current = false;
@@ -97,7 +121,11 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
         setFailure({ kind: "unknown" });
         return;
       }
-      if (error.code === API_ERROR_CODES.reservationNotFound) {
+      if (
+        error.code === API_ERROR_CODES.reservationNotFound ||
+        error.code === API_ERROR_CODES.orderCancelled ||
+        error.code === API_ERROR_CODES.orderPaymentExpired
+      ) {
         setPaymentStage({ kind: "holdEnded" });
         return;
       }
@@ -106,18 +134,24 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
         return;
       }
       if (error.code === API_ERROR_CODES.priceChanged) {
+        // No order was created: show the new total at once, then read the whole checkout again
+        // because the line prices may have changed too. The buyer presses pay again to confirm.
         const detail = priceChangedDetail(error);
         if (detail) {
-          const pricing = toCheckoutPricing(detail);
-          queryClient.setQueryData<Checkout>(checkoutKey, (current) => (current ? { ...current, pricing } : current));
+          queryClient.setQueryData<Checkout>(checkoutKey, (current) =>
+            current ? { ...current, pricing: { ...current.pricing, payable: detail.payableAmount } } : current,
+          );
         }
-        // The line prices changed too: read the whole checkout again.
         void queryClient.invalidateQueries({ queryKey: checkoutKey });
         setFailure({
           kind: "priceChanged",
           previous: content.payableAmount,
-          current: detail?.payable_amount ?? content.payableAmount,
+          current: detail?.payableAmount ?? content.payableAmount,
         });
+        return;
+      }
+      if (error.code === API_ERROR_CODES.freeOrderUnsupported) {
+        setFailure({ kind: "freeOrderUnsupported" });
         return;
       }
       if (error.code.startsWith(VOUCHER_ERROR_PREFIX) && content.voucherCode) {

@@ -242,7 +242,10 @@ public class AdminVoucherServiceImpl implements AdminVoucherService {
         .orElseThrow(() -> new BusinessException(ErrorCode.VOUCHER_NOT_FOUND));
   }
 
-  /** {@code ALL} takes no ids; {@code CATEGORY} and {@code EVENT} need at least one. */
+  /**
+   * {@code ALL} takes no ids; {@code CATEGORY} needs at least one category ObjectId and {@code
+   * EVENT} at least one event UUID.
+   */
   private static void validateTarget(Voucher voucher) {
     boolean all = voucher.getTargetType() == Voucher.TargetType.ALL;
     if (all && !voucher.getTargetIds().isEmpty()) {
@@ -254,6 +257,7 @@ public class AdminVoucherServiceImpl implements AdminVoucherService {
           ErrorCode.VOUCHER_TARGET_INVALID,
           "targetIds must list at least one id when targetType is " + voucher.getTargetType());
     }
+    VoucherRules.requireTargetIdFormat(voucher.getTargetType(), voucher.getTargetIds());
   }
 
   private static VoucherStatus parseStatus(String status) {

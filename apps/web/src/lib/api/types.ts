@@ -30,6 +30,8 @@ export interface GatewayErrorBody {
   status: number;
   code: string;
   message?: string;
+  /** Machine-readable context of the error, e.g. the seat or class that was refused. */
+  details?: unknown[];
 }
 
 /** Error response envelope: `{ error: { code, message, details } }`. */
