@@ -8,24 +8,39 @@ import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.PlatformConfig;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.service.FeePreviewService;
+import com.tickeasy.catalog.service.FeeResolutionService;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
-import com.tickeasy.common.enums.FeeSource;
 import com.tickeasy.common.exception.ErrorCode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Read-only estimate from the locked event fee or, before approval, the platform default. */
 @Service
-@RequiredArgsConstructor
 public class FeePreviewServiceImpl implements FeePreviewService {
   private static final BigDecimal BASIS_POINTS = BigDecimal.valueOf(10_000);
   private final EventAccessLoader loader;
   private final PlatformConfigRepository configs;
+  private final FeeResolutionService feeResolver;
+
+  @Autowired
+  public FeePreviewServiceImpl(
+      EventAccessLoader loader,
+      PlatformConfigRepository configs,
+      FeeResolutionService feeResolver) {
+    this.loader = loader;
+    this.configs = configs;
+    this.feeResolver = feeResolver;
+  }
+
+  public FeePreviewServiceImpl(EventAccessLoader loader, PlatformConfigRepository configs) {
+    this(loader, configs, new FeeResolutionServiceImpl(configs, null));
+  }
 
   /** Computes fees per list price and per price tier; nothing is persisted. */
   @Override
@@ -38,8 +53,12 @@ public class FeePreviewServiceImpl implements FeePreviewService {
         || (!locked && config.getDefaultFeeRateBp() == null)) {
       throw new EventException(ErrorCode.CATALOG_FINANCE_CONFIG_UNAVAILABLE);
     }
-    int platformRate = locked ? event.getFeeRateBp() : config.getDefaultFeeRateBp();
-    int gatewayRate = config.getGatewayPaymentFeeRateBp();
+
+    FeeResolutionService.ResolvedFee resolvedFee =
+        feeResolver.resolveEffectiveFee(event, Instant.now());
+    int platformRate = resolvedFee.feeRateBp();
+    int gatewayRate = resolvedFee.gatewayPaymentFeeRateBp();
+
     List<Event.TicketClass> classes =
         event.getTicketClasses() == null ? List.of() : event.getTicketClasses();
     List<FeePreviewResponse.TicketTypeFee> ticketFees = new ArrayList<>();
@@ -65,7 +84,7 @@ public class FeePreviewServiceImpl implements FeePreviewService {
     return new FeePreviewResponse(
         "VND",
         platformRate,
-        locked ? event.getFeeSource() : FeeSource.PLATFORM_DEFAULT,
+        resolvedFee.feeSource(),
         locked,
         gatewayRate,
         config.getFinanceConfigVersion(),
