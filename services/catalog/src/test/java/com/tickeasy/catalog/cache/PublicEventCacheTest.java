@@ -195,7 +195,6 @@ class PublicEventCacheTest {
             "id-1", "slug-1", null, null, null, null, null, null, null, null, false, false, null,
             null, null, null, null, null, null, null, null, null, null);
     cache.storeDetail("detail", detail);
-    verify(redis).set("detail", detail, Duration.ofSeconds(123));
     verify(redis, org.mockito.Mockito.timeout(2000)).set("detail", detail, Duration.ofSeconds(123));
     when(redis.get("detail")).thenReturn(detail);
     assertThat(cache.readDetail("detail")).isSameAs(detail);
@@ -212,7 +211,6 @@ class PublicEventCacheTest {
     properties.setEventListTtl(Duration.ofSeconds(17));
     PageResponse<PublicEventSummaryResponse> page = PageResponse.of(List.of(), 0, 20, 0);
     cache.storeList("list", page);
-    verify(redis).set("list", page, Duration.ofSeconds(17));
     verify(redis, org.mockito.Mockito.timeout(2000)).set("list", page, Duration.ofSeconds(17));
   }
 
