@@ -263,8 +263,6 @@ function openProfile(scenario: MockProfileScenario, asGoogle: boolean) {
 }
 
 const ADMIN_FAILURE_LABEL: Record<MockAdminFailure, string> = {
-  counts: "Số việc chờ trên thanh điều hướng tải lỗi",
-  search: "Tìm kiếm toàn cục tải lỗi",
   page: "Trang Việc cần xử lý lỗi khi hiển thị (thử trang lỗi hệ thống)",
 };
 

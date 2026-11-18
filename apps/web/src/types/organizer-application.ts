@@ -1,3 +1,5 @@
+import type { OrganizerApplicationRejectionReason } from "./admin";
+
 /**
  * Organizer (BTC) application, business rules 3.1-3.4. identity-service only stores
  * `organizations.verification_status` (PENDING, APPROVED, REJECTED); the seven states below follow
@@ -66,7 +68,7 @@ export interface ApplicationDto {
   correction_due_at: string | null;
   requested_corrections: RequestedCorrectionDto[];
   /** Reason picked from the admin catalog plus the admin note, when REJECTED. */
-  rejection: { reason: string; note: string } | null;
+  rejection: { reason: OrganizerApplicationRejectionReason | null; note: string } | null;
 }
 
 export interface BankDto {
@@ -145,7 +147,8 @@ export interface OrganizerApplication {
   reviewDueAt: string | null;
   correctionDueAt: string | null;
   requestedCorrections: { field: ApplicationFieldKey; note: string }[];
-  rejection: { reason: string; note: string } | null;
+  /** `reason` is the Identity catalog code; null for an older rejection made without one. */
+  rejection: { reason: OrganizerApplicationRejectionReason | null; note: string } | null;
 }
 
 export type Bank = BankDto;

@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: analytics-service
+  grpc:
+    server:
+      port: ${ANALYTICS_GRPC_PORT:9096}
   profiles:
     active: dev
   config:
@@ -25,6 +28,10 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:analytics-service}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -34,6 +41,11 @@ spring:
 tickeasy:
   inbox:
     enabled: true
+  analytics:
+    identity:
+      grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
+      grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
@@ -42,10 +54,6 @@ tickeasy:
       secret-key: ${MINIO_SECRET_KEY:}
       bucket: ${MINIO_ANALYTICS_BUCKET:tickeasy-analytics-private}
       presigned-url-expiry: ${MINIO_PRESIGNED_URL_EXPIRY:15m}
-
-grpc:
-  server:
-    port: 9096
 
 management:
   endpoints:

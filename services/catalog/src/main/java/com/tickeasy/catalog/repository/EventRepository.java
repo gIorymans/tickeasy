@@ -32,6 +32,9 @@ public interface EventRepository extends MongoRepository<Event, UUID>, EventRepo
   Page<Event> findByOrgIdAndStatusAndDeletedAtIsNull(
       UUID orgId, EventStatus status, Pageable pageable);
 
+  /** One undeleted event by ID. */
+  Optional<Event> findByIdAndDeletedAtIsNull(UUID id);
+
   /** One undeleted event of the organization; foreign or missing events are indistinguishable. */
   Optional<Event> findByIdAndOrgIdAndDeletedAtIsNull(UUID id, UUID orgId);
 

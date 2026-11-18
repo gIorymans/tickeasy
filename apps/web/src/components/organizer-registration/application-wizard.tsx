@@ -93,7 +93,12 @@ export function ApplicationWizard({ application, emptyForm }: ApplicationWizardP
 
   const issuesOf = useCallback(
     (index: number): StepIssue[] => {
-      const issues = getStepIssues(APPLICATION_STEPS[index], values);
+      // A locked field cannot be changed, and Identity accepted it when the application was submitted.
+      // Masked values (ID card, bank account) would otherwise fail the format rules and block a
+      // correction that never touches them.
+      const issues = getStepIssues(APPLICATION_STEPS[index], values).filter(
+        (issue) => !lockedFields?.has(issue.field),
+      );
       const contractVersion = contract.data?.version;
       if (
         APPLICATION_STEPS[index] === "contract" &&
@@ -105,7 +110,7 @@ export function ApplicationWizard({ application, emptyForm }: ApplicationWizardP
       }
       return issues;
     },
-    [values, contract.data?.version],
+    [values, contract.data?.version, lockedFields],
   );
 
   // On the last step, list what is still missing anywhere so the applicant can jump to it.

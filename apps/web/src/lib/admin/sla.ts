@@ -4,6 +4,12 @@
  * yet, so they are not excluded.
  */
 
+/**
+ * Below this much working time left, an SLA shows as "due soon". Identity serves no system
+ * parameter for it yet, so screens backed by Identity use this default.
+ */
+export const DEFAULT_SLA_DUE_SOON_HOURS = 24;
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 /** Asia/Ho_Chi_Minh is UTC+7 all year (no daylight saving). */

@@ -154,7 +154,9 @@ export function AddFeaturedEventDialog({ onClose, onPinned }: AddFeaturedEventDi
                       <div className="flex min-w-0 flex-col gap-admin-xs">
                         <span className="break-words text-admin-body-md text-admin-ink">{nameOf(event)}</span>
                         <span className="font-admin-mono text-admin-label-sm break-all text-admin-ink-muted">{event.id}</span>
-                        <span className="text-admin-body-sm text-admin-ink-muted">{event.organizer_name}</span>
+                        {event.organizer_name && (
+                          <span className="text-admin-body-sm text-admin-ink-muted">{event.organizer_name}</span>
+                        )}
                         <span className="flex flex-wrap items-center gap-admin-sm text-admin-body-sm">
                           <FeaturedEventStateTag state={event.state} />
                           <AdminDateTime value={event.next_session_at} />

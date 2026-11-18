@@ -139,6 +139,26 @@ synchronization indexes; Spring does not create `@Indexed` indexes) after V004. 
 requests: [public-events.js](src/main/resources/db/fixtures/public-events.js).
 Description HTML is returned as authored; clients must sanitize it before rendering.
 
+## Admin categories and featured events
+
+Eight PLATFORM_ADMIN APIs under `/api/v1/admin/categories` and `/api/v1/admin/featured-events`.
+See [OpenAPI](src/main/resources/openapi/admin-catalog-content.json) and manual request files
+**39–46**. Apply [V007](src/main/resources/db/migration/V007__admin_catalog_content.js) first
+(unique `categories.slug`, `featured_events` indexes, backfill from `events.isFeatured`).
+Fixture: [admin-catalog-content.js](src/main/resources/db/fixtures/admin-catalog-content.js).
+
+- Lists are not paginated. The order APIs take every ID exactly once and renumber `displayOrder`
+  1..n in one MongoDB transaction; write conflicts answer `409 *_CONCURRENT_UPDATE`.
+- A missing category slug is generated from `name.vi`. Deactivating a category does not hide its
+  events. Category writes evict the public detail cache of its events after commit.
+- Only PUBLISHED events can be pinned, without limit. `featured_events` holds order and audit;
+  `events.isFeatured` mirrors it in the same transaction without bumping the event revision, and
+  the public search sees it after the next synchronization. The public home order does not use
+  `displayOrder` yet.
+- Organization names come from Identity `OrganizationDirectory.GetOrganizationSummaries` (one
+  batched call); if Identity fails the list still answers with `organization.name = null`.
+  Sold-out state is not returned because Booking has no inventory data yet.
+
 ## Search and finance seed
 
 Only PUBLISHED events enter the search index. Synchronization is eventual:

@@ -1,40 +1,238 @@
-import { IS_MOCK_API } from "@/config/api";
-import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { ApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
-import { MOCK_STAFF_COOKIE, mockGetStaff, mockStaffCommand, mockGetInvitation, mockRespondInvitation } from "@/mocks/org-staff.mock";
-import type { StaffCommand } from "@/types/org-staff";
+import { inviteStaffSchema } from "@/lib/organization/staff";
+import { fetchOrgEventLedger } from "@/services/org-event-service";
+import type { LocalizedTextDto } from "@/types/catalog";
+import type { OrgRoleCode } from "@/types/organization";
+import type { OrgInvitation, OrgInvitationStatus, OrgStaffData, OrgStaffMember, StaffCommand } from "@/types/org-staff";
 
-function requireAdapter() {
-  if (!IS_MOCK_API) throw new ApiError("STAFF_UNAVAILABLE", "Staff Gateway contract is not connected", 503);
+/**
+ * Assigning staff to events has no REST endpoint yet (`/organizations/current/events/{id}/staff`
+ * is planned for sprint 3); the screen hides the assignment controls until it exists.
+ */
+export const IS_STAFF_ASSIGNMENT_AVAILABLE = false;
+
+/** Largest page Identity accepts (`PageRequest.MAX_SIZE`); the invitation panel has no pager. */
+const INVITATION_PAGE_SIZE = 100;
+
+/** Identity `OrganizationMemberResponse`. */
+interface MemberDto {
+  membershipId: string;
+  accountId: string;
+  fullName: string | null;
+  email: string;
+  avatarUrl: string | null;
+  roleCode: OrgRoleCode;
+  isRepresentative: boolean;
+  status: "ACTIVE" | "IN_ACTIVE";
+  joinedAt: string;
+  leftAt: string | null;
+  eventIds: string[];
 }
 
-/** Load the typed staff projection; real calls must go through Gateway once contracted. */
-export async function loadOrgStaff(eventId?: string, signal?: AbortSignal) {
-  requireAdapter();
-  return withMockLatency(() => mockGetStaff(eventId), signal, readMockCookie(MOCK_STAFF_COOKIE) === "loading" ? 8000 : 300);
+/** Identity `OrganizationInvitationResponse`; the token is never returned. */
+interface InvitationDto {
+  id: string;
+  email: string;
+  roleCode: OrgRoleCode;
+  status: OrgInvitationStatus;
+  invitedByAccountId: string;
+  invitedByName: string | null;
+  expiresAt: string;
+  lastSentAt: string;
+  sendCount: number;
+  respondedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
 }
 
-/** Submit one authorized staff action; the mock never sends real email. */
-export async function submitStaffCommand(command: StaffCommand) {
-  if (command.type === "leave" && !IS_IDENTITY_MOCK) {
-    return identityDataRequest<{ left: boolean }>(IDENTITY_API_PATHS.currentMembership, {
-      method: "DELETE",
-    });
+/** Identity `InvitationDetailResponse`, readable by the token holder before sign-in. */
+interface InvitationDetailDto {
+  invitationId: string;
+  organizationId: string;
+  organizationName: string | null;
+  email: string;
+  roleCode: OrgRoleCode;
+  invitedByName: string | null;
+  status: OrgInvitationStatus;
+  expiresAt: string;
+  respondedAt: string | null;
+}
+
+interface PageDto<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+const membersPath = IDENTITY_API_PATHS.organizationMembers;
+const invitationsPath = IDENTITY_API_PATHS.organizationInvitations;
+
+function memberPath(memberId: string) {
+  return `${membersPath}/${encodeURIComponent(memberId)}`;
+}
+
+function invitationPath(invitationId: string) {
+  return `${invitationsPath}/${encodeURIComponent(invitationId)}`;
+}
+
+function tokenPath(token: string) {
+  return `${IDENTITY_API_PATHS.invitations}/${encodeURIComponent(token)}`;
+}
+
+function toMember(dto: MemberDto): OrgStaffMember {
+  return {
+    id: dto.membershipId,
+    account_id: dto.accountId,
+    full_name: dto.fullName,
+    email: dto.email,
+    role_code: dto.roleCode,
+    is_representative: dto.isRepresentative,
+    event_ids: dto.eventIds ?? [],
+    status: dto.status,
+    joined_at: dto.joinedAt,
+    left_at: dto.leftAt,
+  };
+}
+
+function toInvitation(dto: InvitationDto, organization: { id: string; name: string }): OrgInvitation {
+  return {
+    id: dto.id,
+    org_id: organization.id,
+    organization_name: organization.name,
+    email: dto.email,
+    role_code: dto.roleCode,
+    invited_by_name: dto.invitedByName ?? "",
+    event_ids: [],
+    expires_at: dto.expiresAt,
+    status: dto.status,
+  };
+}
+
+function toInvitationDetail(dto: InvitationDetailDto): OrgInvitation {
+  return {
+    id: dto.invitationId,
+    org_id: dto.organizationId,
+    organization_name: dto.organizationName ?? "",
+    email: dto.email,
+    role_code: dto.roleCode,
+    invited_by_name: dto.invitedByName ?? "",
+    event_ids: [],
+    expires_at: dto.expiresAt,
+    status: dto.status,
+  };
+}
+
+/** Event names from Catalog for the "assigned events" column, read only when some member has assignments. */
+async function readAssignedEventNames(
+  members: MemberDto[],
+  signal?: AbortSignal,
+): Promise<{ id: string; name: LocalizedTextDto }[]> {
+  const hasAssignments = members.some((member) => member.eventIds?.length);
+  if (!hasAssignments) return [];
+  const events = await fetchOrgEventLedger("vi", signal);
+  return events.map(({ id, name }) => ({ id, name }));
+}
+
+/** Open invitations and expired ones that can still be resent; answered ones are history. */
+async function readOpenInvitations(signal?: AbortSignal): Promise<InvitationDto[]> {
+  const read = (status: OrgInvitationStatus) =>
+    identityDataRequest<PageDto<InvitationDto>>(
+      `${invitationsPath}?status=${status}&page=0&size=${INVITATION_PAGE_SIZE}`,
+      { signal },
+    );
+  const [pending, expired] = await Promise.all([read("PENDING"), read("EXPIRED")]);
+  return [...pending.content, ...expired.content];
+}
+
+/**
+ * Loads members, the events they can be assigned to and, for managers, open invitations.
+ * @param includeInvitations only ORG_MANAGER may list invitations; others would get 403
+ * @throws ApiError `ERR_FORBIDDEN` for check-in staff, `ORG_NOT_MEMBER` without a membership
+ */
+export async function loadOrgStaff(
+  includeInvitations = false,
+  organization: { id: string; name: string } = { id: "", name: "" },
+  signal?: AbortSignal,
+): Promise<{ data: OrgStaffData }> {
+  const [allMembers, invitations] = await Promise.all([
+    identityDataRequest<MemberDto[]>(membersPath, { signal }),
+    includeInvitations ? readOpenInvitations(signal) : Promise.resolve([]),
+  ]);
+  const members = allMembers.filter((member) => member.status === "ACTIVE");
+  const events = await readAssignedEventNames(members, signal);
+  return {
+    data: {
+      members: members.map(toMember),
+      events,
+      invitations: invitations.map((invitation) => toInvitation(invitation, organization)),
+    },
+  };
+}
+
+/**
+ * Sends one staff action to Identity. Writes are not retried: a repeated invitation would be
+ * rejected as already pending rather than duplicated, but the caller decides when to resend.
+ * @throws ApiError with the Identity error code (for example `ORG_INVITATION_ALREADY_PENDING`)
+ */
+export async function submitStaffCommand(command: StaffCommand): Promise<void> {
+  switch (command.type) {
+    case "leave":
+      await identityDataRequest<{ left: boolean }>(IDENTITY_API_PATHS.currentMembership, { method: "DELETE" });
+      return;
+    case "invite": {
+      const parsed = inviteStaffSchema.safeParse(command.values);
+      if (!parsed.success) throw new ApiError("ORG_INVITATION_EMAIL_INVALID", "Invalid invitation email", 400);
+      await identityDataRequest<InvitationDto>(invitationsPath, {
+        method: "POST",
+        body: JSON.stringify({ email: parsed.data.email, roleCode: parsed.data.role_code }),
+      });
+      return;
+    }
+    case "role":
+      await identityDataRequest<MemberDto>(memberPath(command.id), {
+        method: "PATCH",
+        body: JSON.stringify({ roleCode: command.role }),
+      });
+      return;
+    case "remove":
+      await identityDataRequest<unknown>(memberPath(command.id), { method: "DELETE" });
+      return;
+    case "resend":
+      await identityDataRequest<InvitationDto>(`${invitationPath(command.id)}/resend`, { method: "POST" });
+      return;
+    case "revoke":
+      if (command.ids.length === 1) {
+        await identityDataRequest<InvitationDto>(invitationPath(command.ids[0]), { method: "DELETE" });
+        return;
+      }
+      await identityDataRequest<unknown>(`${invitationsPath}/revocations`, {
+        method: "POST",
+        body: JSON.stringify({ invitationIds: command.ids }),
+      });
+      return;
+    case "assign":
+      throw new ApiError("STAFF_ASSIGNMENT_UNAVAILABLE", "Event staff assignment is not available yet", 501);
+    default:
+      throw new ApiError("STAFF_COMMAND_UNSUPPORTED", "Unsupported staff command", 400);
   }
-  requireAdapter();
-  return withMockLatency(() => mockStaffCommand(command), undefined, 500);
 }
 
-/** Read a token-addressed invitation without requiring membership in the target organization. */
-export async function loadInvitation(id: string, signal?: AbortSignal) {
-  requireAdapter();
-  return withMockLatency(() => mockGetInvitation(id), signal);
+/** Reads a token-addressed invitation; works before sign-in. */
+export async function loadInvitation(token: string, signal?: AbortSignal): Promise<{ data: OrgInvitation }> {
+  const detail = await identityDataRequest<InvitationDetailDto>(tokenPath(token), { signal });
+  return { data: toInvitationDetail(detail) };
 }
 
-/** Respond as the current account, verifying its email and organization eligibility again. */
-export async function respondInvitation(id: string, accept: boolean) {
-  requireAdapter();
-  return withMockLatency(() => mockRespondInvitation(id, accept), undefined, 500);
+/**
+ * Accepts or rejects as the signed-in account; Identity checks the invited email and, on
+ * acceptance, that the account belongs to no organization. Returns the invitation as stored after.
+ * @throws ApiError `ERR_UNAUTHORIZED` without a session, `ORG_INVITATION_*` otherwise
+ */
+export async function respondInvitation(token: string, accept: boolean): Promise<{ data: OrgInvitation }> {
+  await identityDataRequest<unknown>(`${tokenPath(token)}/${accept ? "acceptance" : "rejection"}`, { method: "POST" });
+  return loadInvitation(token);
 }

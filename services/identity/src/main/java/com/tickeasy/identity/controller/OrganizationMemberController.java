@@ -9,23 +9,32 @@ import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
 import com.tickeasy.identity.model.dto.response.RemoveOrganizationMemberResponse;
 import com.tickeasy.identity.service.OrganizationMemberService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Role changes and removals of members in the current organization. */
+/** Members of the current organization: list, role changes and removals. */
 @RestController
 @RequestMapping("/api/v1/organizations/current/members")
 @RequiredArgsConstructor
 public class OrganizationMemberController {
 
   private final OrganizationMemberService organizationMemberService;
+
+  /** Lists members with their event assignments for ORG_MANAGER and EVENT_MANAGER. */
+  @GetMapping
+  public ResponseEntity<ApiResponse<List<OrganizationMemberResponse>>> listMembers() {
+    return ResponseEntity.ok(
+        ApiResponse.success(organizationMemberService.listMembers(currentAccountId())));
+  }
 
   /** Changes a member's role; demoting another ORG_MANAGER requires the representative. */
   @PatchMapping("/{memberId}")

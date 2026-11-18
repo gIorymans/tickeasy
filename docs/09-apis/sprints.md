@@ -324,18 +324,18 @@
 - [x] GET api/v1/invitations/{invitationToken}
 - [x] POST api/v1/invitations/{invitationToken}/acceptance
 - [x] POST api/v1/invitations/{invitationToken}/rejection
-- [ ] GET api/v1/platform-staff/me
-- [ ] GET api/v1/admin/queue-counts
-- [ ] GET api/v1/admin/search
-- [ ] GET api/v1/admin/audit-logs
-- [ ] POST api/v1/admin/document-views
-- [ ] GET api/v1/admin/organizer-applications
-- [ ] GET api/v1/admin/organizer-applications/{applicationId}
-- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/release
-- [ ] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
-- [ ] POST api/v1/admin/organizer-applications/{applicationId}/rejections
+- [x] GET api/v1/platform-staff/me
+- [x] GET api/v1/admin/queue-counts
+- [x] GET api/v1/admin/search
+- [x] GET api/v1/admin/audit-logs
+- [x] POST api/v1/admin/document-views
+- [x] GET api/v1/admin/organizer-applications
+- [x] GET api/v1/admin/organizer-applications/{applicationId}
+- [x] **POST api/v1/admin/organizer-applications/{applicationId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/release
+- [x] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
+- [x] POST api/v1/admin/organizer-applications/{applicationId}/rejections
 - [ ] GET api/v1/admin/organization-change-requests
 - [ ] GET api/v1/admin/organization-change-requests/{changeRequestId}
 - [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
@@ -646,14 +646,14 @@
 <details>
 <summary>Danh sách API (22)</summary>
 
-- [ ] GET api/v1/admin/categories
-- [ ] POST api/v1/admin/categories
-- [ ] PATCH api/v1/admin/categories/{categoryId}
-- [ ] PUT api/v1/admin/categories/order
-- [ ] GET api/v1/admin/featured-events
-- [ ] POST api/v1/admin/featured-events
-- [ ] DELETE api/v1/admin/featured-events/{eventId}
-- [ ] PUT api/v1/admin/featured-events/order
+- [x] GET api/v1/admin/categories
+- [x] POST api/v1/admin/categories
+- [x] PATCH api/v1/admin/categories/{categoryId}
+- [x] PUT api/v1/admin/categories/order
+- [x] GET api/v1/admin/featured-events
+- [x] POST api/v1/admin/featured-events
+- [x] DELETE api/v1/admin/featured-events/{eventId}
+- [x] PUT api/v1/admin/featured-events/order
 - [ ] GET api/v1/organizations/current/events/{eventId}/refund-impact
 - [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests
 - [ ] **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)

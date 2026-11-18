@@ -20,6 +20,11 @@ public class LoggingEmailSender implements EmailSender {
   }
 
   @Override
+  public void sendHtmlEmail(String to, String subject, String textBody, String htmlBody) {
+    log.info("[DEV EMAIL SENDER] Delivered HTML email to: {}, subject: {}", to, subject);
+  }
+
+  @Override
   public void sendOtpEmail(String to, String purpose, String subject, String body) {
     log.info(
         "[DEV EMAIL SENDER] Delivered OTP email to: {}, purpose: {}, subject: {}",

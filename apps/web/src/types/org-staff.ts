@@ -15,7 +15,10 @@ export interface OrgStaffMember {
   left_at: string | null;
 }
 
-/** Provisional UI contract: invitation persistence/API is not specified in Identity yet. */
+/** Identity `OrganizationInvitationStatus`; an open invitation past `expires_at` is EXPIRED. */
+export type OrgInvitationStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "REVOKED" | "EXPIRED";
+
+/** Invitation shown to managers and, by token, to the invited person. */
 export interface OrgInvitation {
   id: string;
   org_id: string;
@@ -25,7 +28,7 @@ export interface OrgInvitation {
   invited_by_name: string;
   event_ids: string[];
   expires_at: string;
-  status: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+  status: OrgInvitationStatus;
 }
 
 export interface OrgStaffData {

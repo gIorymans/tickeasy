@@ -3,7 +3,6 @@ import { addWorkingDays } from "@/lib/admin/sla";
 import { getSystemParameterValues } from "./system-parameters-store.mock";
 import type { ApiResponse } from "@/lib/api/types";
 import type {
-  DocumentPageDto,
   LegalChangeDetailDto,
   LegalChangeListMeta,
   LegalChangeRowDto,
@@ -446,98 +445,6 @@ export function mockGetLegalChange(id: string): ApiResponse<LegalChangeDetailDto
     data: row ? { ...row } : null,
     meta: {},
   };
-}
-
-function documentSvg(title: string, lines: string[], rotate: boolean): string {
-  const [width, height] = rotate ? [560, 860] : [860, 540];
-  const text = lines
-    .map((line, index) => `<text x="40" y="${150 + index * 44}" font-size="24" fill="#16181D">${line}</text>`)
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#FFFFFF" stroke="#B4BAC5" stroke-width="4"/><text x="40" y="80" font-size="28" font-weight="600" fill="#16181D">${title}</text>${text}<text x="40" y="${height - 40}" font-size="18" fill="#646A77">Bản mô phỏng Tickeasy Admin · Thay đổi pháp lý</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/** Mock of opening documents for a legal change record. */
-export function mockOpenLegalChangeDocuments(recordId: string): ApiResponse<DocumentPageDto[]> {
-  assertMockSession();
-  const row = LEGAL_CHANGES.find((r) => r.id === recordId);
-  appendMockAuditEntry(
-    recordId,
-    `Mở xem giấy tờ pháp lý mới (${row?.change_type ?? "Đề xuất thay đổi"})`,
-    null,
-  );
-
-  const docs: DocumentPageDto[] = [];
-  if (row?.change_type === "REPRESENTATIVE" || row?.change_type === "COMBINED") {
-    docs.push(
-      {
-        id: "rep-front",
-        label: "CCCD người đại diện mới (mặt trước)",
-        url: documentSvg(
-          "CĂN CƯỚC CÔNG DÂN (NGƯỜI ĐẠI DIỆN MỚI)",
-          [
-            `Họ và tên: ${row.proposed_representative_name.toUpperCase()}`,
-            `Số: ${row.proposed_representative_id_number ?? "079094012345"}`,
-            "Quốc tịch: Việt Nam",
-          ],
-          false,
-        ),
-      },
-      {
-        id: "rep-back",
-        label: "CCCD người đại diện mới (mặt sau)",
-        url: documentSvg("MẶT SAU CCCD", ["Ngày cấp: 15/05/2023", "Nơi cấp: Cục Cảnh sát QLHC về TTXH"], false),
-      },
-    );
-  }
-
-  if (row?.change_type === "LEGAL_INFO" || row?.change_type === "COMBINED") {
-    docs.push({
-      id: "reg-amendment",
-      label: "Giấy phép đăng ký kinh doanh thay đổi (mới nhất)",
-      url: documentSvg(
-        "ĐĂNG KÝ DOANH NGHIỆP THAY ĐỔI",
-        [
-          `Tên: ${row.proposed_legal_name}`,
-          `Mã số doanh nghiệp: ${row.tax_code}`,
-          `Địa chỉ mới: ${row.proposed_contact_address}`,
-          `Người đại diện: ${row.proposed_representative_name}`,
-        ],
-        true,
-      ),
-    });
-  }
-
-  if (row?.change_type === "PAYOUT_ACCOUNT" || row?.change_type === "COMBINED") {
-    docs.push({
-      id: "bank-confirmation",
-      label: "Giấy xác nhận tài khoản ngân hàng chính thức",
-      url: documentSvg(
-        "XÁC NHẬN MỞ TÀI KHOẢN NGÂN HÀNG",
-        [
-          `Ngân hàng: ${row.proposed_bank_name}`,
-          `Số tài khoản: ${row.proposed_bank_account_number}`,
-          `Chủ tài khoản: ${row.proposed_bank_account_holder}`,
-          "Tình trạng: Tài khoản thanh toán đang hoạt động",
-        ],
-        true,
-      ),
-    });
-  }
-
-  if (docs.length === 0) {
-    docs.push({
-      id: "doc-general",
-      label: "Văn bản đề nghị thay đổi thông tin",
-      url: documentSvg(
-        "VĂN BẢN ĐỀ NGHỊ THAY ĐỔI",
-        [`Đơn vị: ${row?.legal_name ?? ""}`, `Lý do: ${row?.reason ?? ""}`],
-        false,
-      ),
-    });
-  }
-
-  return { data: docs, meta: {} };
 }
 
 const DECISION_LOG: Record<ApplicationDecision["kind"], string> = {
