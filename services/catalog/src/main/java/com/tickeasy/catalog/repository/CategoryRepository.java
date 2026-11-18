@@ -12,6 +12,8 @@ public interface CategoryRepository extends MongoRepository<Category, ObjectId> 
 
   Optional<Category> findBySlug(String slug);
 
+  Optional<Category> findByIdAndIsActiveTrue(ObjectId id);
+
   List<Category> findByIsActiveTrueOrderByDisplayOrderAsc();
 
   /** Admin view: every category, active or not, in display order. */

@@ -13,6 +13,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import co.elastic.clients.elasticsearch.core.search.FieldCollapse;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.common.exception.ErrorCode;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ public class EventSearchClient {
   private static final String[] CITY_SOURCE = {"cityCode", "cityNameVi", "cityNameEn"};
 
   private final ElasticsearchOperations elasticsearch;
+  private final ObservationRegistry observations;
 
   /** One page of hits and the total number of matches. */
   public record Result(List<EventSearchDocument> items, long total) {
@@ -168,7 +171,11 @@ public class EventSearchClient {
 
   private Result execute(NativeQuery query) {
     try {
-      SearchHits<EventSearchDocument> hits = elasticsearch.search(query, EventSearchDocument.class);
+      SearchHits<EventSearchDocument> hits =
+          Observation.createNotStarted("catalog.elasticsearch.search", observations)
+              .lowCardinalityKeyValue("db.system", "elasticsearch")
+              .lowCardinalityKeyValue("db.operation", "search")
+              .observe(() -> elasticsearch.search(query, EventSearchDocument.class));
       return new Result(
           hits.getSearchHits().stream().map(SearchHit::getContent).toList(), hits.getTotalHits());
     } catch (NoSuchIndexException exception) {

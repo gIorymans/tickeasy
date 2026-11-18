@@ -784,7 +784,107 @@ public enum ErrorCode {
   ADMIN_ORG_APP_REJECTION_REASON_INVALID(
       "ADMIN_ORG_APP_REJECTION_REASON_INVALID",
       400,
-      "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER");
+      "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
+
+  // Catalog Sprint 2
+  CATALOG_EVENT_STATUS_NOT_EDITABLE(
+      "CATALOG_EVENT_STATUS_NOT_EDITABLE", 409, "Event status does not allow this operation"),
+  CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL(
+      "CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL",
+      409,
+      "Changing this field on an approved event requires an approved change request"),
+  CATALOG_EVENT_SESSIONS_REQUIRED(
+      "CATALOG_EVENT_SESSIONS_REQUIRED", 409, "Event must have at least one session"),
+  CATALOG_EVENT_TICKET_TYPES_REQUIRED(
+      "CATALOG_EVENT_TICKET_TYPES_REQUIRED", 409, "Event must have at least one ticket class"),
+  CATALOG_EVENT_SUBMIT_INVALID_STATUS(
+      "CATALOG_EVENT_SUBMIT_INVALID_STATUS",
+      409,
+      "Only draft or rejected events can be submitted for approval"),
+  CATALOG_EVENT_SUBMISSION_NOT_PENDING(
+      "CATALOG_EVENT_SUBMISSION_NOT_PENDING", 409, "Event does not have a pending submission"),
+  CATALOG_EVENT_SALE_WINDOW_REQUIRED(
+      "CATALOG_EVENT_SALE_WINDOW_REQUIRED",
+      409,
+      "Event sale start and end times are required before submission"),
+  CATALOG_EVENT_BANNER_REQUIRED(
+      "CATALOG_EVENT_BANNER_REQUIRED", 409, "Event banner is required before submission"),
+  CATALOG_SUBMISSION_ALREADY_CLAIMED(
+      "CATALOG_SUBMISSION_ALREADY_CLAIMED",
+      409,
+      "Event submission is already claimed by another admin"),
+  CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU(
+      "CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU",
+      409,
+      "Event submission must be claimed by you before reviewing"),
+  CATALOG_REJECTION_REASON_REQUIRED(
+      "CATALOG_REJECTION_REASON_REQUIRED",
+      400,
+      "Rejection reason is required and must not exceed 1000 characters"),
+  CATALOG_CHANGE_REQUEST_NOT_FOUND(
+      "CATALOG_CHANGE_REQUEST_NOT_FOUND", 404, "Event change request not found"),
+  CATALOG_CHANGE_REQUEST_ID_INVALID(
+      "CATALOG_CHANGE_REQUEST_ID_INVALID",
+      400,
+      "Change request ID must be a 24-character hex ObjectId"),
+  CATALOG_CHANGE_REQUEST_ALREADY_PENDING(
+      "CATALOG_CHANGE_REQUEST_ALREADY_PENDING", 409, "Event already has a pending change request"),
+  CATALOG_CHANGE_REQUEST_NOT_PENDING(
+      "CATALOG_CHANGE_REQUEST_NOT_PENDING", 409, "Change request is no longer pending"),
+  CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED(
+      "CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED",
+      409,
+      "Change request is already claimed by another admin"),
+  CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU(
+      "CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU",
+      409,
+      "Change request must be claimed by you before reviewing"),
+  CATALOG_CHANGE_REQUEST_EMPTY_DIFF(
+      "CATALOG_CHANGE_REQUEST_EMPTY_DIFF",
+      400,
+      "Change request must contain at least one valid field change"),
+  CATALOG_CHANGE_REQUEST_REASON_REQUIRED(
+      "CATALOG_CHANGE_REQUEST_REASON_REQUIRED", 400, "Change request reason is required"),
+  CATALOG_EVENT_CANNOT_PAUSE_SALE(
+      "CATALOG_EVENT_CANNOT_PAUSE_SALE",
+      409,
+      "Event cannot be paused in its current state or is already paused"),
+  CATALOG_EVENT_CANNOT_RESUME_SALE(
+      "CATALOG_EVENT_CANNOT_RESUME_SALE", 409, "Event sales are not currently paused"),
+  CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN(
+      "CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN",
+      403,
+      "Organization cannot resume sales that were paused by system admin"),
+  CATALOG_MODERATION_REASON_REQUIRED(
+      "CATALOG_MODERATION_REASON_REQUIRED",
+      400,
+      "Reason is required for sales pause or content removal"),
+  CATALOG_MODERATION_INVALID_TARGET(
+      "CATALOG_MODERATION_INVALID_TARGET", 400, "Invalid content removal target fields"),
+  CATALOG_FEE_OVERRIDE_NOT_FOUND(
+      "CATALOG_FEE_OVERRIDE_NOT_FOUND", 404, "Fee rate override not found"),
+  CATALOG_FEE_OVERRIDE_ID_INVALID(
+      "CATALOG_FEE_OVERRIDE_ID_INVALID",
+      400,
+      "Fee rate override ID must be a 24-character hex ObjectId"),
+  CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE(
+      "CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE",
+      409,
+      "An active fee rate override already exists for this scope and target"),
+  CATALOG_EVENT_FEE_ALREADY_LOCKED(
+      "CATALOG_EVENT_FEE_ALREADY_LOCKED",
+      409,
+      "Cannot modify event fee override after the event has been approved and locked"),
+  CATALOG_FEE_RATE_OUT_OF_RANGE(
+      "CATALOG_FEE_RATE_OUT_OF_RANGE", 400, "Fee rate basis points must be between 0 and 10000"),
+  CATALOG_INVALID_EFFECTIVE_DATE_RANGE(
+      "CATALOG_INVALID_EFFECTIVE_DATE_RANGE",
+      400,
+      "Effective to timestamp must be after effective from timestamp"),
+  CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE(
+      "CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE",
+      400,
+      "System parameter value is outside the permitted range");
 
   private final String code;
   private final int status;
