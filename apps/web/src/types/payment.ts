@@ -9,16 +9,16 @@ import type { CheckoutItemDto, CheckoutLine, CheckoutPricing, CheckoutPricingDto
 /** Values of payment-service `payment_methods.provider`. */
 export type PaymentProvider = "MOMO" | "VNPAY" | "FAKE_PROVIDER";
 
-/** `GET /api/v1/payment-methods`: one row of `payment_methods`. */
+/** `GET /api/v1/payment-methods` (payment 01): one row of `payment_methods`, camelCase. */
 export interface PaymentMethodDto {
   code: string;
   provider: PaymentProvider;
-  /** Brand name as configured (`display_name`), e.g. "MoMo"; not translated. */
-  display_name: string;
-  icon_url: string | null;
-  display_order: number;
+  /** Brand name as configured, e.g. "MoMo"; not translated. */
+  displayName: string;
+  iconUrl: string | null;
+  displayOrder: number;
   /** Disabled methods are never offered to the buyer. */
-  is_active: boolean;
+  isActive: boolean;
 }
 
 /**
@@ -60,8 +60,13 @@ export interface CreatedOrderDto {
   };
 }
 
-/** Assumed `details[0]` of `BOOKING_PRICE_CHANGED` (409): the totals the gateway priced now. */
-export type PriceChangedDetailDto = CheckoutPricingDto;
+/**
+ * `details[0]` of `BOOKING_PRICE_CHANGED` (409, booking 10): the total the gateway prices now. No
+ * order was created, so the same hold can be sent again with the new `expectedPayableAmount`.
+ */
+export interface PriceChangedDetailDto {
+  payableAmount: number;
+}
 
 export interface PaymentMethod {
   code: string;
@@ -72,8 +77,28 @@ export interface PaymentMethod {
 
 export interface CreatedOrder {
   orderId: string;
-  transactionId: string;
+  transactionId: string | null;
+  /** Provider page to open; null when the order needs no payment page (already paid). */
+  payUrl: string | null;
+  provider: PaymentProvider | null;
+}
+
+/**
+ * `data` of `POST /api/v1/orders/{orderId}/payment-sessions` as Booking sends it (docs/09-apis/
+ * requests/booking/13). The buyer is sent to `payUrl`; the redirect back proves nothing.
+ */
+export interface ApiPaymentSession {
+  orderId: string;
+  paymentTransactionId: string;
+  methodCode: string;
+  provider: PaymentProvider;
+  status: string;
   payUrl: string;
+  qrCodeUrl: string | null;
+  deeplink: string | null;
+  amount: number;
+  currency: string;
+  expiresAt: string;
 }
 
 // Payment result (TASK 10). The browser comes back from MoMo to the result page, which never trusts
@@ -132,10 +157,10 @@ export type PaymentResult =
   | { kind: "pending" }
   | { kind: "paid" }
   /**
-   * The payment failed or the buyer cancelled it on MoMo. `hold` is the hold the gateway still
-   * keeps (pay again), or null once the tickets were released (choose again).
+   * The payment failed, the buyer cancelled it on MoMo or its payment window ran out. `hold` is the
+   * hold the gateway still keeps (pay again), or null once the tickets were released (choose again).
    */
-  | { kind: "failed"; reason: "failed" | "cancelled"; hold: Reservation | null }
+  | { kind: "failed"; reason: "failed" | "cancelled" | "expired"; hold: Reservation | null }
   /**
    * MoMo confirmed the payment after the hold had ended and the tickets were no longer available:
    * the gateway refunds 100% automatically (pricing-fee-business 7).
@@ -153,4 +178,10 @@ export interface PaymentOrder {
   pricing: CheckoutPricing;
   contactEmail: string | null;
   result: PaymentResult;
+  /** Name of the payment method the buyer paid with ("Ví MoMo"); null when the order has none yet. */
+  paymentMethodName: string | null;
+  /** Payment page of an order still waiting for payment; null once there is none to open. */
+  continuePayment: { payUrl: string; expiresAt: string | null } | null;
+  /** Gateway clock minus browser clock, to tell whether `continuePayment` is still open. */
+  clockOffsetMs: number;
 }

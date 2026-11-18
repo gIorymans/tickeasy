@@ -1,86 +1,131 @@
 package com.tickeasy.catalog.event.payload;
 
-import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.common.enums.DiscountType;
+import com.tickeasy.common.enums.EventSessionStatus;
+import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.enums.FeeSource;
 import com.tickeasy.common.enums.PriceTierType;
 import com.tickeasy.common.enums.RefundPolicyType;
 import com.tickeasy.common.enums.SeatType;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
+/**
+ * Payload of {@code EVENT_APPROVED} v1: the full sale snapshot Booking needs to build its read
+ * model and Redis inventory. Field names and shapes follow {@code
+ * libs/tickeasy-contracts/event-contracts/schemas/event-lifecycle/event-approved.v1.schema.json};
+ * any change there is a contract change for every consumer.
+ *
+ * @param catalogEventId UUID of the event
+ * @param categoryId ObjectId hex of the category, null when the event has none
+ * @param approvedAt moment of this approval
+ * @param revision event revision after the approval, so consumers can drop older snapshots
+ * @param currency always VND
+ */
 public record EventApprovedPayload(
-    UUID eventId,
-    UUID orgId,
+    String catalogEventId,
+    String orgId,
+    String categoryId,
     String slug,
-    Category.LocalizedString name,
-    VenueInfo venue,
+    LocalizedText name,
+    EventStatus status,
     Instant saleStartAt,
     Instant saleEndAt,
+    Instant approvedAt,
+    Long revision,
     Integer feeRateBp,
     FeeSource feeSource,
-    Instant firstApprovedAt,
-    SalesPolicyInfo salesPolicy,
-    RefundPolicyInfo refundPolicy,
-    List<CustomZoneInfo> customZones,
-    List<TicketClassInfo> ticketClasses,
-    List<SessionInfo> sessions) {
+    String currency,
+    boolean salesPaused,
+    LocalizedText venueName,
+    LocalizedText venueAddress,
+    VenueLocation venueLocation,
+    LocalizedText cityName,
+    SalesPolicy salesPolicy,
+    RefundPolicy refundPolicy,
+    List<TicketType> ticketTypes,
+    List<Session> sessions) {
 
-  public record VenueInfo(Category.LocalizedString name, String cityCode, Integer maxCapacity) {}
+  /** Vietnamese text is required, English optional. */
+  public record LocalizedText(String vi, String en) {}
 
-  public record SalesPolicyInfo(
+  public record VenueLocation(double lat, double lng) {}
+
+  public record SalesPolicy(
       Integer maxTicketsPerAccount,
       boolean waitingRoomEnabled,
       boolean recipientIdentityRequired) {}
 
-  public record RefundPolicyInfo(
-      RefundPolicyType type, Integer version, String configVersion, List<RefundTierInfo> tiers) {}
+  public record RefundPolicy(
+      RefundPolicyType type, String version, String configVersion, List<RefundTier> tiers) {}
 
-  public record RefundTierInfo(int cutoffHoursBeforeStart, int refundRateBp) {}
+  public record RefundTier(int minHoursBeforeSession, int refundRateBp) {}
 
-  public record CustomZoneInfo(String id, String name, String color, Integer capacity) {}
-
-  public record TicketClassInfo(
-      String id,
-      String name,
+  /**
+   * @param ticketTypeId UUID of the ticket class
+   * @param zoneIds seat map zones the ticket class sells
+   */
+  public record TicketType(
+      String ticketTypeId,
+      LocalizedText name,
+      SeatType seatType,
       Long price,
       Integer totalQuantity,
-      SeatType seatType,
-      List<String> zones,
       Integer maxPerOrder,
       Instant saleStartAt,
       Instant saleEndAt,
-      List<PriceTierInfo> priceTiers,
-      List<GroupDiscountInfo> groupDiscounts) {}
+      List<String> zoneIds,
+      List<PriceTier> priceTiers,
+      List<GroupDiscount> groupDiscounts) {}
 
-  public record PriceTierInfo(
-      String id,
+  /**
+   * @param priceTierId ObjectId hex
+   */
+  public record PriceTier(
+      String priceTierId,
       PriceTierType type,
       Long price,
       Instant startsAt,
       Instant endsAt,
       Integer quantity) {}
 
-  public record GroupDiscountInfo(
-      String id,
-      Category.LocalizedString name,
+  /**
+   * @param groupDiscountId ObjectId hex
+   * @param discountRateBp set for PERCENTAGE only
+   * @param discountAmount set for FIXED_AMOUNT only
+   */
+  public record GroupDiscount(
+      String groupDiscountId,
       Integer minQuantity,
       DiscountType discountType,
-      Integer discountValue) {}
+      Integer discountRateBp,
+      Long discountAmount) {}
 
-  public record SessionInfo(
+  /**
+   * @param sessionId UUID of the session
+   * @param seatMapId ObjectId hex of the session seat map snapshot, null without one
+   * @param seats numbered seats of the seat map; empty for general admission only
+   */
+  public record Session(
       String sessionId,
       Integer sessionNo,
       Instant startsAt,
       Instant endsAt,
       Instant checkinOpensAt,
       Instant checkinClosesAt,
+      EventSessionStatus status,
       String seatMapId,
-      List<SeatMapZoneInfo> zones,
-      List<SeatInfo> seats) {}
+      List<Zone> zones,
+      List<Seat> seats) {}
 
-  public record SeatMapZoneInfo(String id, String name, String type, Integer capacity) {}
+  /**
+   * @param type SEATED or GA
+   */
+  public record Zone(String zoneId, String name, String color, String type, Integer capacity) {}
 
-  public record SeatInfo(String id, String zoneId, String row, Integer number, String status) {}
+  /**
+   * @param seatId ObjectId hex of the seat
+   */
+  public record Seat(
+      String seatId, String zoneId, String row, Integer col, String label, Integer x, Integer y) {}
 }

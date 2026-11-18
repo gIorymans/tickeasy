@@ -52,9 +52,7 @@ public class EventOverviewServiceImpl implements EventOverviewService {
             .map(
                 ticket ->
                     new EventOverviewResponse.TicketClass(
-                        ticket.getId().toHexString(),
-                        texts.toResponse(ticket.getName()),
-                        ticket.getPrice()))
+                        ticket.getId(), texts.toResponse(ticket.getName()), ticket.getPrice()))
             .toList(),
         eventSessions.stream()
             .flatMap(
@@ -63,8 +61,8 @@ public class EventOverviewServiceImpl implements EventOverviewService {
                         .map(
                             ticket ->
                                 new EventOverviewResponse.Inventory(
-                                    session.getId().toHexString(),
-                                    ticket.getId().toHexString(),
+                                    session.getId(),
+                                    ticket.getId(),
                                     ticket.getTotalQuantity(),
                                     0,
                                     0L,
@@ -75,7 +73,7 @@ public class EventOverviewServiceImpl implements EventOverviewService {
             .map(
                 session ->
                     new EventOverviewResponse.Session(
-                        session.getId().toHexString(),
+                        session.getId(),
                         session.getStartsAt(),
                         session.getStatus(),
                         session.getCheckinOpensAt(),

@@ -146,6 +146,9 @@ class SprintOneFeePreviewTest {
   }
 
   private Event.TicketClass ticket(long price) {
-    return Event.TicketClass.builder().id(new ObjectId()).price(price).build();
+    return Event.TicketClass.builder()
+        .id(java.util.UUID.randomUUID().toString())
+        .price(price)
+        .build();
   }
 }

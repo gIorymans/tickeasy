@@ -43,11 +43,40 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="text-body-sm text-ink-muted">{children}</p>;
 }
 
-/** "Đang xác nhận thanh toán với MoMo": no failure is reported while the gateway may still confirm. */
+/**
+ * "Tiếp tục thanh toán": the provider page of an order still waiting for payment, offered only
+ * while the payment window the gateway reported is open.
+ */
+function ContinuePaymentLink({ order }: { order: PaymentOrder | null }) {
+  const t = useTranslations("PaymentResult");
+  const pending = order?.continuePayment ?? null;
+  const deadline = pending?.expiresAt ? toLocalDeadline(pending.expiresAt, order?.clockOffsetMs ?? 0) : null;
+  const isOver = useIsPast(deadline);
+  if (!pending || isOver) return null;
+  return (
+    <ButtonLink href={pending.payUrl} variant="secondary" className={FULL_WIDTH_ON_PHONE}>
+      {t("continuePayment")}
+    </ButtonLink>
+  );
+}
+
+/** Name of the method the order is paid with, or a neutral word before the order is read. */
+function useProviderName(order: PaymentOrder | null): string {
+  const t = useTranslations("PaymentResult");
+  return order?.paymentMethodName ?? t("providerFallback");
+}
+
+/** "Đang xác nhận thanh toán với {provider}": no failure is reported while the gateway may still confirm. */
 export function ConfirmingPanel({ order, isReconnecting }: { order: PaymentOrder | null; isReconnecting: boolean }) {
   const t = useTranslations("PaymentResult.confirming");
+  const provider = useProviderName(order);
   return (
-    <OutcomeMessage headingLevel={1} title={t("title")} body={t("body")}>
+    <OutcomeMessage
+      headingLevel={1}
+      title={t("title", { provider })}
+      body={t("body", { provider })}
+      actions={<ContinuePaymentLink order={order} />}
+    >
       {order && <OrderFacts orderId={order.id} />}
       {isReconnecting && <Note>{t("reconnecting")}</Note>}
     </OutcomeMessage>
@@ -58,15 +87,19 @@ export function ConfirmingPanel({ order, isReconnecting }: { order: PaymentOrder
 export function ProcessingPanel({ order, isReconnecting }: { order: PaymentOrder | null; isReconnecting: boolean }) {
   const t = useTranslations("PaymentResult.processing");
   const email = order?.contactEmail;
+  const provider = useProviderName(order);
   return (
     <OutcomeMessage
       headingLevel={1}
       title={t("title")}
-      body={email ? t("body", { email }) : t("bodyNoEmail")}
+      body={email ? t("body", { email, provider }) : t("bodyNoEmail", { provider })}
       actions={
-        <ButtonLink href={ROUTES.orders} className={FULL_WIDTH_ON_PHONE}>
-          {t("orders")}
-        </ButtonLink>
+        <>
+          <ContinuePaymentLink order={order} />
+          <ButtonLink href={ROUTES.orders} className={FULL_WIDTH_ON_PHONE}>
+            {t("orders")}
+          </ButtonLink>
+        </>
       }
     >
       {order && <OrderFacts orderId={order.id} />}
@@ -88,13 +121,14 @@ function QrOpenNote({ sessionStartsAt }: { sessionStartsAt: string }) {
 
 export function PaidPanel({ order, calendar }: { order: PaymentOrder; calendar: ReactNode }) {
   const t = useTranslations("PaymentResult.paid");
+  const provider = useProviderName(order);
   return (
     <OutcomeMessage
       headingLevel={1}
       tone="success"
       title={t("title")}
       footer={calendar}
-      body={order.contactEmail ? t("body") : t("bodyNoEmail")}
+      body={order.contactEmail ? t("body", { provider }) : t("bodyNoEmail", { provider })}
       actions={
         <ButtonLink href={ROUTES.myTickets} className={FULL_WIDTH_ON_PHONE}>
           {t("myTickets")}
@@ -123,13 +157,14 @@ export function FailedPanel({ order, result }: { order: PaymentOrder; result: Fa
   const isHoldOver = useIsPast(holdDeadline);
   const keptHold: Reservation | null = hold && !isHoldOver ? hold : null;
   const title = t(`${result.reason}Title`);
+  const provider = useProviderName(order);
 
   if (keptHold) {
     return (
       <OutcomeMessage
         headingLevel={1}
         title={title}
-        body={t(`${result.reason}Kept`, { time: formatTime(keptHold.expiresAt) })}
+        body={t(`${result.reason}Kept`, { time: formatTime(keptHold.expiresAt), provider })}
         actions={
           <Button onClick={() => router.push(bookingPaymentPath(keptHold.sessionId))} className={FULL_WIDTH_ON_PHONE}>
             {t("payAgain")}
@@ -142,7 +177,7 @@ export function FailedPanel({ order, result }: { order: PaymentOrder; result: Fa
     <OutcomeMessage
       headingLevel={1}
       title={title}
-      body={t(`${result.reason}Released`)}
+      body={t(`${result.reason}Released`, { provider })}
       actions={
         <ButtonLink
           href={bookingTicketsPath(order.sessionId)}
@@ -158,16 +193,17 @@ export function FailedPanel({ order, result }: { order: PaymentOrder; result: Fa
 
 type LateRefundResult = Extract<PaymentResult, { kind: "lateRefund" }>;
 
-/** MoMo confirmed after the hold ended and the tickets were gone: refunded 100% automatically. */
+/** The provider confirmed after the hold ended and the tickets were gone: refunded 100% automatically. */
 export function LateRefundPanel({ order, result }: { order: PaymentOrder; result: LateRefundResult }) {
   const t = useTranslations("PaymentResult.lateRefund");
   const { formatPrice } = useEventFormatters();
   const amount = formatPrice(result.refundAmount);
+  const provider = useProviderName(order);
   return (
     <OutcomeMessage
       headingLevel={1}
       title={result.isRefunded ? t("refundedTitle") : t("title")}
-      body={result.isRefunded ? t("refundedBody", { amount }) : t("body", { amount })}
+      body={result.isRefunded ? t("refundedBody", { amount, provider }) : t("body", { amount, provider })}
       actions={
         <ButtonLink href={ROUTES.orders} className={FULL_WIDTH_ON_PHONE}>
           {t("track")}

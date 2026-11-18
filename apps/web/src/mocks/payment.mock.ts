@@ -38,18 +38,18 @@ const MOCK_PAYMENT_METHODS: PaymentMethodDto[] = [
   {
     code: "VNPAY_QR",
     provider: "VNPAY",
-    display_name: "VNPAY",
-    icon_url: null,
-    display_order: 2,
-    is_active: false,
+    displayName: "VNPAY",
+    iconUrl: null,
+    displayOrder: 2,
+    isActive: false,
   },
   {
     code: "MOMO_WALLET",
     provider: "MOMO",
-    display_name: "MoMo",
-    icon_url: "/mocks/payment-methods/momo.svg",
-    display_order: 1,
-    is_active: true,
+    displayName: "MoMo",
+    iconUrl: "/mocks/payment-methods/momo.svg",
+    displayOrder: 1,
+    isActive: true,
   },
 ];
 
@@ -75,7 +75,7 @@ export function mockGetPaymentMethods(): ApiResponse<PaymentMethodDto[]> {
   if (scenario === "payment-methods-error") fail("PAYMENT_UNAVAILABLE", "Mock payment methods failure", 503);
   const methods =
     scenario === "payment-methods-empty"
-      ? MOCK_PAYMENT_METHODS.map((method) => ({ ...method, is_active: false }))
+      ? MOCK_PAYMENT_METHODS.map((method) => ({ ...method, isActive: false }))
       : MOCK_PAYMENT_METHODS;
   return { data: methods, meta: {} };
 }
@@ -153,7 +153,7 @@ export function mockCreateOrder(request: CreateOrderRequestDto, idempotencyKey: 
   }
   const pricing = priceReservation(state, reservation);
   if (pricing.payable_amount !== request.expected_payable_amount) {
-    const detail: PriceChangedDetailDto = pricing;
+    const detail: PriceChangedDetailDto = { payableAmount: pricing.payable_amount };
     fail(API_ERROR_CODES.priceChanged, "Payable amount changed", 409, detail);
   }
 

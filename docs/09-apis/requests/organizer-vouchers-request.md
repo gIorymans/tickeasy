@@ -4,7 +4,8 @@
 @baseUrl = http://localhost:8080
 @organizerEmail = org@tickeasy.test
 @organizerPassword = 123456789@
-@eventId = 6650c2f1a1b2c3d4e5f6a001
+# eventId và ticketTypeIds là UUID; voucher cũ lưu ObjectId được V006 đổi thành 00000000-xxxx (thêm 8 số 0 đầu).
+@eventId = 00000000-6650-c2f1-a1b2-c3d4e5f6a001
 
 ### Đăng nhập bằng tài khoản ban tổ chức (token cần role ORG_MANAGER hoặc EVENT_MANAGER và claim orgId)
 # @name loginOrganizer
@@ -37,7 +38,7 @@ Content-Type: application/json
   "maxUsage": 100,
   "perAccountLimit": 1,
   "minOrderAmount": 200000,
-  "ticketTypeIds": ["6650c2f1a1b2c3d4e5f6b001"],
+  "ticketTypeIds": ["00000000-6650-c2f1-a1b2-c3d4e5f6b001"],
   "excludeAutomaticOffers": true
 }
 

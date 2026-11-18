@@ -1,6 +1,7 @@
 package com.tickeasy.booking.model.dto.voucher;
 
 import com.tickeasy.booking.model.entity.Voucher;
+import com.tickeasy.booking.service.support.VoucherRules;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -34,7 +35,7 @@ public class UpdatePlatformVoucherRequest {
   /** Replaces the whole list when given; send {@code []} together with {@code targetType: ALL}. */
   private List<
           @NotNull(message = "VOUCHER_TARGET_INVALID")
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "VOUCHER_TARGET_INVALID") String>
+          @Pattern(regexp = VoucherRules.TARGET_ID, message = "VOUCHER_TARGET_INVALID") String>
       targetIds;
 
   private Instant validFrom;

@@ -652,7 +652,7 @@ class CatalogApprovalLifecycleIT {
     event.setTicketClasses(
         List.of(
             Event.TicketClass.builder()
-                .id(new ObjectId())
+                .id(UUID.randomUUID().toString())
                 .name(new Category.LocalizedString("Standard", "Standard"))
                 .price(100_000L)
                 .totalQuantity(500)
@@ -665,7 +665,7 @@ class CatalogApprovalLifecycleIT {
 
     mongo.insert(
         EventSession.builder()
-            .id(new ObjectId())
+            .id(UUID.randomUUID().toString())
             .eventId(event.getId())
             .sessionNo(1)
             .startsAt(SESSION)

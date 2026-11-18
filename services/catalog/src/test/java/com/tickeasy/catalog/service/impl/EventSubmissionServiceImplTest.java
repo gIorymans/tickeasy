@@ -25,7 +25,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -479,7 +478,7 @@ class EventSubmissionServiceImplTest {
         .ticketClasses(
             List.of(
                 TicketClass.builder()
-                    .id(new ObjectId())
+                    .id(UUID.randomUUID().toString())
                     .name(Category.LocalizedString.builder().vi("VIP").en("VIP").build())
                     .price(500000L)
                     .totalQuantity(100)
@@ -491,7 +490,7 @@ class EventSubmissionServiceImplTest {
   private EventSession createValidSession() {
     Instant now = Instant.now();
     return EventSession.builder()
-        .id(new ObjectId())
+        .id(UUID.randomUUID().toString())
         .eventId(EVENT_ID)
         .sessionNo(1)
         .startsAt(now.plusSeconds(172800))

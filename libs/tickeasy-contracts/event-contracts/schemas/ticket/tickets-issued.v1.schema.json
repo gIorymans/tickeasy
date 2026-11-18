@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/ticket/tickets-issued.v1.schema.json",
+  "title": "TICKETS_ISSUED v1 payload",
+  "description": "Emitted by Ticketing once all tickets of a paid order are stored, in the same transaction (causation_id = event_id of ORDER_PAID). Ticketing issues tickets idempotently per orderItemId, so a redelivered ORDER_PAID never emits a second event. Topic ticket-events, key orderId. Notification sends the e-ticket email and SMS; the QR secret never leaves Ticketing.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "sessionId",
+    "sessionStartAt",
+    "buyerAccountId",
+    "recipient",
+    "issuedAt",
+    "tickets"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "eventName": { "type": ["string", "null"] },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "sessionStartAt": { "type": "string", "format": "date-time" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "recipient": {
+      "type": "object",
+      "description": "Ticket recipient copied from ORDER_PAID.contact. PII: consumers must not log it.",
+      "required": ["name", "email", "phone"],
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "tickets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["ticketId", "orderItemId", "ticketTypeName", "status"],
+        "properties": {
+          "ticketId": { "type": "string", "format": "uuid" },
+          "orderItemId": { "type": "string", "format": "uuid" },
+          "ticketTypeName": { "type": "string" },
+          "seatLabel": { "type": ["string", "null"] },
+          "status": { "type": "string", "const": "VALID" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "eventName": "Đêm nhạc mùa thu",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "sessionStartAt": "2026-12-24T12:00:00Z",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "recipient": { "name": "Nguyen Van A", "email": "buyer@tickeasy.test", "phone": "0901234567" },
+      "issuedAt": "2026-11-12T08:05:03Z",
+      "tickets": [
+        {
+          "ticketId": "c1d2e3f4-5555-4e9f-b071-000000000001",
+          "orderItemId": "9a8b7c6d-3333-4c7d-9e5f-000000000001",
+          "ticketTypeName": "Vé đứng",
+          "seatLabel": null,
+          "status": "VALID"
+        }
+      ]
+    }
+  ]
+}

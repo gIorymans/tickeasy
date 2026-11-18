@@ -135,7 +135,7 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `faqs[].question` | `Object` | Có | Câu hỏi đa ngôn ngữ (`vi`, `en`) |
 | `faqs[].answer` | `Object` | Có | Câu trả lời đa ngôn ngữ (`vi`, `en`) |
 | `ticketClasses` | `Array<Object>` | Có | Danh sách hạng vé |
-| `ticketClasses[].id` | `ObjectId` | Có | Mã hạng vé |
+| `ticketClasses[].id` | `String` (UUID, chữ thường) | Có | Mã hạng vé; Booking và Ticketing lưu cùng giá trị làm `ticket_type_id` |
 | `ticketClasses[].name` | `Object` | Có | Tên hạng vé đa ngôn ngữ (`vi`, `en`) |
 | `ticketClasses[].price` | `Number` | Có | Giá vé niêm yết |
 | `ticketClasses[].totalQuantity` | `Number` | Có | Tổng số vé phát hành |
@@ -168,7 +168,7 @@ Lưu cấu hình tĩnh của suất diễn và khung giờ soát vé.
 
 | Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
-| `_id` | `ObjectId` | Có | Khóa chính |
+| `_id` | `String` (UUID, chữ thường) | Có | Khóa chính; Booking và Ticketing lưu cùng giá trị làm `session_id` |
 | `eventId` | `UUID` (BSON Binary subtype 4) | Có | UUID sự kiện Catalog |
 | `sessionNo` | `Number` | Có | Số thứ tự suất diễn |
 | `startsAt` | `Date` | Có | Thời điểm bắt đầu |

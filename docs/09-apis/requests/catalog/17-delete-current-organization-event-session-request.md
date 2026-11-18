@@ -14,9 +14,9 @@
 @eventId = 00000000-0000-4000-8000-000000000031
 @reviewedEventId = 00000000-0000-4000-8000-000000000014
 @missingEventId = 00000000-0000-4000-8000-000000000099
-@sessionId = 507f1f77bcf86cd799439042
-@missingSessionId = 507f1f77bcf86cd799439099
-@cancelledSessionId = 507f1f77bcf86cd799439043
+@sessionId = 00000000-0000-4000-8000-000000000a42
+@missingSessionId = 00000000-0000-4000-8000-000000000a99
+@cancelledSessionId = 00000000-0000-4000-8000-000000000a43
 @seatMapId = 507f1f77bcf86cd799439041
 @missingSeatMapId = 507f1f77bcf86cd799439099
 
@@ -80,7 +80,7 @@ DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/{{ca
 Authorization: Bearer {{organizerToken}}
 
 ### 400 CATALOG_SESSION_ID_INVALID
-DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/not-an-object-id
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/sessions/not-a-uuid
 Authorization: Bearer {{organizerToken}}
 
 ### 409 CATALOG_EVENT_REVIEW_REQUIRED: sự kiện từng duyệt; phải gửi yêu cầu duyệt thay đổi riêng.

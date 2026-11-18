@@ -438,7 +438,7 @@ function playScenarioFailure(
     const seatId = request.seat_ids[0] ?? "";
     state.takenSeatIds.push(seatId);
     writeState(state);
-    const detail: SeatUnavailableDetailDto = { seat_id: seatId, seat_label: seatId.split(":")[2] ?? seatId };
+    const detail: SeatUnavailableDetailDto = { seatId, label: seatId.split(":")[2] ?? seatId };
     fail(API_ERROR_CODES.seatUnavailable, "Seat taken", 409, detail);
   }
 
@@ -449,7 +449,7 @@ function playScenarioFailure(
     if (classId) {
       state.soldOutClassIds.push(classId);
       writeState(state);
-      const detail: SoldOutDetailDto = { ticket_class_id: classId, remaining_quantity: 0 };
+      const detail: SoldOutDetailDto = { ticketTypeId: classId, remainingQuantity: 0 };
       fail(API_ERROR_CODES.ticketsSoldOut, "Sold out", 409, detail);
     }
   }
@@ -458,8 +458,8 @@ function playScenarioFailure(
     state.purchasedCount = event.max_tickets_per_account - 1;
     writeState(state);
     const detail: AccountLimitDetailDto = {
-      max_tickets_per_account: event.max_tickets_per_account,
-      purchased_ticket_count: state.purchasedCount,
+      maxTicketsPerAccount: event.max_tickets_per_account,
+      purchasedTicketCount: state.purchasedCount,
     };
     fail(API_ERROR_CODES.accountLimitExceeded, "Account limit", 422, detail);
   }
@@ -493,8 +493,8 @@ export function mockCreateReservation(
   const purchased = purchasedCount(state);
   if (purchased + requested > event.max_tickets_per_account) {
     const detail: AccountLimitDetailDto = {
-      max_tickets_per_account: event.max_tickets_per_account,
-      purchased_ticket_count: purchased,
+      maxTicketsPerAccount: event.max_tickets_per_account,
+      purchasedTicketCount: purchased,
     };
     fail(API_ERROR_CODES.accountLimitExceeded, "Account limit", 422, detail);
   }
@@ -502,7 +502,7 @@ export function mockCreateReservation(
   for (const item of request.ga_items) {
     const remaining = gaRemaining(item.ticket_class_id, request.session_id, state);
     if (item.quantity > remaining) {
-      const detail: SoldOutDetailDto = { ticket_class_id: item.ticket_class_id, remaining_quantity: remaining };
+      const detail: SoldOutDetailDto = { ticketTypeId: item.ticket_class_id, remainingQuantity: remaining };
       fail(API_ERROR_CODES.ticketsSoldOut, "Not enough tickets", 409, detail);
     }
   }
@@ -511,7 +511,7 @@ export function mockCreateReservation(
     const zoneId = seatId.split(":")[1] ?? "";
     const seat = projectZoneSeats(event, request.session_id, zoneId, state).find((item) => item.id === seatId);
     if (!seat || seat.status !== "AVAILABLE") {
-      const detail: SeatUnavailableDetailDto = { seat_id: seatId, seat_label: seat?.label ?? seatId };
+      const detail: SeatUnavailableDetailDto = { seatId, label: seat?.label ?? seatId };
       fail(API_ERROR_CODES.seatUnavailable, "Seat taken", 409, detail);
     }
   }

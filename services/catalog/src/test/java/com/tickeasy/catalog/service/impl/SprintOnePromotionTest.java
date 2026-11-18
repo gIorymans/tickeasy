@@ -60,7 +60,7 @@ class SprintOnePromotionTest {
   void setUp() {
     ticket =
         Event.TicketClass.builder()
-            .id(new ObjectId())
+            .id(java.util.UUID.randomUUID().toString())
             .price(500L)
             .totalQuantity(100)
             .maxPerOrder(4)
@@ -101,12 +101,7 @@ class SprintOnePromotionTest {
     assertThatThrownBy(
             () ->
                 tiers.patchTier(
-                    ORG,
-                    ACTOR,
-                    ID,
-                    ticket.getId().toHexString(),
-                    moving.getId().toHexString(),
-                    patch))
+                    ORG, ACTOR, ID, ticket.getId(), moving.getId().toHexString(), patch))
         .isInstanceOfSatisfying(
             EventException.class,
             error ->
@@ -135,12 +130,7 @@ class SprintOnePromotionTest {
     assertThatThrownBy(
             () ->
                 tiers.patchTier(
-                    ORG,
-                    ACTOR,
-                    ID,
-                    ticket.getId().toHexString(),
-                    changing.getId().toHexString(),
-                    patch))
+                    ORG, ACTOR, ID, ticket.getId(), changing.getId().toHexString(), patch))
         .isInstanceOfSatisfying(
             EventException.class,
             error ->
@@ -156,8 +146,7 @@ class SprintOnePromotionTest {
     PatchPriceTierRequest patch =
         new ObjectMapper().readValue("{\"price\":300}", PatchPriceTierRequest.class);
     var response =
-        tiers.patchTier(
-            ORG, ACTOR, ID, ticket.getId().toHexString(), existing.getId().toHexString(), patch);
+        tiers.patchTier(ORG, ACTOR, ID, ticket.getId(), existing.getId().toHexString(), patch);
     assertThat(response.price()).isEqualTo(300L);
     verify(writer).updateTicketClasses(event, event.getTicketClasses());
   }
@@ -185,8 +174,7 @@ class SprintOnePromotionTest {
                     .formatted(START.plusSeconds(from), START.plusSeconds(to)),
                 PatchPriceTierRequest.class);
     var response =
-        tiers.patchTier(
-            ORG, ACTOR, ID, ticket.getId().toHexString(), moving.getId().toHexString(), patch);
+        tiers.patchTier(ORG, ACTOR, ID, ticket.getId(), moving.getId().toHexString(), patch);
     assertThat(response.startsAt()).isEqualTo(START.plusSeconds(from));
     assertThat(response.endsAt()).isEqualTo(START.plusSeconds(to));
     verify(writer).updateTicketClasses(event, event.getTicketClasses());
@@ -261,7 +249,7 @@ class SprintOnePromotionTest {
 
   private com.tickeasy.catalog.model.dto.event.TicketTypeResponse.PriceTierResponse create(
       CreatePriceTierRequest request) {
-    return tiers.createTier(ORG, ACTOR, ID, ticket.getId().toHexString(), request);
+    return tiers.createTier(ORG, ACTOR, ID, ticket.getId(), request);
   }
 
   private Event.PriceTier timeTier(int from, int to) {
@@ -285,7 +273,7 @@ class SprintOnePromotionTest {
 
   private CreateGroupDiscountRequest percentageRequest() {
     var request = new CreateGroupDiscountRequest();
-    request.setTicketTypeId(ticket.getId().toHexString());
+    request.setTicketTypeId(ticket.getId());
     request.setMinQuantity(4);
     request.setDiscountType("PERCENTAGE");
     request.setDiscountRateBp(1000);

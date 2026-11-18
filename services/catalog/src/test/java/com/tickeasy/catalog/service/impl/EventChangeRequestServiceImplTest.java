@@ -205,7 +205,7 @@ public class EventChangeRequestServiceImplTest {
     fakeCategoryRepo.categories.put(newCategoryId, category);
 
     // Setup Session
-    ObjectId sessionId = new ObjectId();
+    String sessionId = UUID.randomUUID().toString();
     EventSession existingSession =
         EventSession.builder()
             .id(sessionId)
@@ -239,7 +239,7 @@ public class EventChangeRequestServiceImplTest {
 
     CreateEventChangeRequest.SessionChangeItem sessionChange =
         CreateEventChangeRequest.SessionChangeItem.builder()
-            .sessionId(sessionId.toHexString())
+            .sessionId(sessionId)
             .startsAt(newSessionStart)
             .endsAt(newSessionEnd)
             .build();
@@ -335,7 +335,7 @@ public class EventChangeRequestServiceImplTest {
   void
       adminApproveAppliesDiffIncrementsEventRevisionPreservesLockedFeeWritesOutboxAndEvictsCache() {
     ObjectId crId = new ObjectId();
-    ObjectId sessionId = new ObjectId();
+    String sessionId = UUID.randomUUID().toString();
 
     EventSession session =
         EventSession.builder()
@@ -824,7 +824,7 @@ public class EventChangeRequestServiceImplTest {
               new Class<?>[] {EventSessionRepository.class},
               (proxy, method, args) -> {
                 if ("findByIdAndEventIdAndDeletedAtIsNull".equals(method.getName())) {
-                  ObjectId id = (ObjectId) args[0];
+                  String id = (String) args[0];
                   UUID eventId = (UUID) args[1];
                   return sessions.stream()
                       .filter(

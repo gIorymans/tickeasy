@@ -19,13 +19,15 @@ spring:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
   flyway:
-    enabled: false
+    enabled: true
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:analytics-service}
   servlet:
     multipart:
       max-file-size: 10MB
@@ -37,6 +39,8 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  inbox:
+    enabled: true
   analytics:
     identity:
       grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}

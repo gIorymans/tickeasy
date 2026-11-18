@@ -1,10 +1,12 @@
 import { createHmac } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { IS_IDENTITY_MOCK } from "@/config/identity";
+import { forwardToIdentityGateway } from "@/lib/identity/bff-server";
 
 /**
- * Development-only bridge to the API Gateway until the sign-in flow reaches it: forwards browser
- * calls and adds an access token signed with the dev secret. Delete this folder when real
- * authentication is available. See apps/web/.env.example for its configuration.
+ * Development-only bridge to the API Gateway: forwards browser calls with the signed-in session
+ * when Identity is real (`NEXT_PUBLIC_IDENTITY_MOCK=false`), otherwise with an access token signed
+ * with the dev secret for the `DEV_GATEWAY_*` account. See apps/web/.env.example.
  */
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -38,6 +40,10 @@ async function forward(request: NextRequest, { params }: RouteContext<"/api/dev-
 
   const { path } = await params;
   if (path[0] !== "api" || path[1] !== "v1") return notFound();
+
+  // Real sign-in: send the buyer's own session (HttpOnly cookies set by the Identity BFF), with the
+  // same refresh-and-retry as the BFF. A guest call goes out without a token.
+  if (!IS_IDENTITY_MOCK) return forwardToIdentityGateway(request, path);
 
   const { DEV_GATEWAY_URL: gatewayUrl, DEV_GATEWAY_JWT_SECRET: secret, DEV_GATEWAY_USER_ID: userId, DEV_GATEWAY_ROLE: role, DEV_GATEWAY_ORG_ID: organizationId } = process.env;
   if (!gatewayUrl || !secret || !userId || !role) return errorResponse(500, "DEV_GATEWAY_NOT_CONFIGURED", "Missing DEV_GATEWAY_* settings in .env.local");

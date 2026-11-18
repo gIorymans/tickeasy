@@ -55,8 +55,7 @@ spring:
               predicates:
                 - >-
                   Path=/api/v1/payment-methods/**,
-                  /api/v1/payments/**,
-                  /api/v1/orders/*/payment-sessions/**
+                  /api/v1/payments/**
 
             - id: analytics-service
               uri: ${ANALYTICS_SERVICE_URL:http://localhost:8086}

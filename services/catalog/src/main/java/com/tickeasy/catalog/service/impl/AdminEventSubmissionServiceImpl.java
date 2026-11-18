@@ -2,17 +2,6 @@ package com.tickeasy.catalog.service.impl;
 
 import com.tickeasy.catalog.cache.PublicEventCache;
 import com.tickeasy.catalog.event.payload.EventApprovedPayload;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.CustomZoneInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.GroupDiscountInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.PriceTierInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.RefundPolicyInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.RefundTierInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.SalesPolicyInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.SeatInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.SeatMapZoneInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.SessionInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.TicketClassInfo;
-import com.tickeasy.catalog.event.payload.EventApprovedPayload.VenueInfo;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.AdminEventSubmissionDetailResponse;
 import com.tickeasy.catalog.model.dto.event.AdminEventSubmissionDetailResponse.ApprovalInfoResponse;
@@ -72,6 +61,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionService {
 
   private static final String EVENT_APPROVED_TYPE = "EVENT_APPROVED";
+  private static final String CURRENCY_VND = "VND";
   private static final String FINANCE_DEFAULTS_KEY = "FINANCE_DEFAULTS";
 
   private final MongoTemplate mongoTemplate;
@@ -277,7 +267,7 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
     }
 
     EventApprovedPayload payload =
-        buildApprovedPayload(updated, sessions, feeRateBp, feeSource, firstApprovedAt);
+        buildApprovedPayload(updated, sessions, feeRateBp, feeSource, now);
     mongoOutboxWriter.enqueue(eventId, EVENT_APPROVED_TYPE, payload);
 
     afterCommitExecutor.executeAfterCommit(() -> publicEventCache.evictDetail(updated.getSlug()));
@@ -475,219 +465,215 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         venue.getMaxCapacity());
   }
 
+  /**
+   * Builds the {@code EVENT_APPROVED} v1 snapshot from the approved event, following
+   * event-approved.v1.schema.json so Booking can rebuild its read model without calling Catalog.
+   */
   private EventApprovedPayload buildApprovedPayload(
       Event event,
       List<EventSession> sessions,
       Integer feeRateBp,
       FeeSource feeSource,
-      Instant firstApprovedAt) {
-    VenueInfo venueInfo =
-        event.getVenue() == null
-            ? null
-            : new VenueInfo(
-                event.getVenue().getName(),
-                event.getVenue().getCity() != null ? event.getVenue().getCity().getCode() : null,
-                event.getVenue().getMaxCapacity());
-
-    SalesPolicyInfo salesPolicyInfo =
-        event.getSalesPolicy() == null
-            ? new SalesPolicyInfo(null, false, false)
-            : new SalesPolicyInfo(
-                event.getSalesPolicy().getMaxTicketsPerAccount(),
-                event.getSalesPolicy().isWaitingRoomEnabled(),
-                event.getSalesPolicy().isRecipientIdentityRequired());
-
-    RefundPolicyInfo refundPolicyInfo = null;
-    if (event.getRefundPolicy() != null) {
-      List<RefundTierInfo> tierInfos =
-          event.getRefundPolicy().getTiers() == null
-              ? List.of()
-              : event.getRefundPolicy().getTiers().stream()
-                  .map(
-                      tier ->
-                          new RefundTierInfo(
-                              tier.getMinHoursBeforeSession() != null
-                                  ? tier.getMinHoursBeforeSession()
-                                  : 0,
-                              tier.getRefundRateBp() != null ? tier.getRefundRateBp() : 0))
-                  .toList();
-      refundPolicyInfo =
-          new RefundPolicyInfo(
-              event.getRefundPolicy().getType(),
-              parseVersionNumber(event.getRefundPolicy().getVersion()),
-              event.getRefundPolicy().getConfigVersion(),
-              tierInfos);
-    }
-
-    List<CustomZoneInfo> customZoneInfos =
-        event.getCustomZones() == null
-            ? List.of()
-            : event.getCustomZones().stream()
-                .map(
-                    zone ->
-                        new CustomZoneInfo(
-                            zone.getId(), zone.getName(), zone.getColor(), zone.getCapacity()))
-                .toList();
-
-    List<TicketClassInfo> ticketClassInfos = mapTicketClassInfos(event.getTicketClasses());
-    List<SessionInfo> sessionInfos = mapSessionInfos(sessions);
-
+      Instant approvedAt) {
+    Event.Venue venue = event.getVenue();
+    Event.SalesPolicy salesPolicy = event.getSalesPolicy();
     return new EventApprovedPayload(
-        event.getId(),
-        event.getOrgId(),
+        event.getId().toString(),
+        event.getOrgId().toString(),
+        event.getCategoryId() != null ? event.getCategoryId().toHexString() : null,
         event.getSlug(),
-        event.getName(),
-        venueInfo,
+        toText(event.getName()),
+        event.getStatus(),
         event.getSaleStartAt(),
         event.getSaleEndAt(),
+        approvedAt,
+        event.getRevision(),
         feeRateBp,
         feeSource,
-        firstApprovedAt,
-        salesPolicyInfo,
-        refundPolicyInfo,
-        customZoneInfos,
-        ticketClassInfos,
-        sessionInfos);
+        CURRENCY_VND,
+        event.isSalePaused(),
+        venue != null ? toText(venue.getName()) : null,
+        venue != null ? toText(venue.getAddress()) : null,
+        venue != null ? toLocation(venue.getLocation()) : null,
+        venue != null && venue.getCity() != null ? toText(venue.getCity().getName()) : null,
+        salesPolicy == null
+            ? new EventApprovedPayload.SalesPolicy(null, false, false)
+            : new EventApprovedPayload.SalesPolicy(
+                salesPolicy.getMaxTicketsPerAccount(),
+                salesPolicy.isWaitingRoomEnabled(),
+                salesPolicy.isRecipientIdentityRequired()),
+        toRefundPolicy(event.getRefundPolicy()),
+        toTicketTypes(event.getTicketClasses()),
+        toSessions(event, sessions));
   }
 
-  private List<TicketClassInfo> mapTicketClassInfos(List<Event.TicketClass> ticketClasses) {
+  private static EventApprovedPayload.LocalizedText toText(Category.LocalizedString text) {
+    return text == null ? null : new EventApprovedPayload.LocalizedText(text.getVi(), text.getEn());
+  }
+
+  /** GeoJSON stores [lng, lat]. */
+  private static EventApprovedPayload.VenueLocation toLocation(Event.GeoPoint point) {
+    if (point == null || point.getCoordinates() == null || point.getCoordinates().size() < 2) {
+      return null;
+    }
+    return new EventApprovedPayload.VenueLocation(
+        point.getCoordinates().get(1), point.getCoordinates().get(0));
+  }
+
+  private static EventApprovedPayload.RefundPolicy toRefundPolicy(Event.RefundPolicy policy) {
+    if (policy == null) {
+      return null;
+    }
+    List<EventApprovedPayload.RefundTier> tiers =
+        policy.getTiers() == null
+            ? List.of()
+            : policy.getTiers().stream()
+                .map(
+                    tier ->
+                        new EventApprovedPayload.RefundTier(
+                            tier.getMinHoursBeforeSession() != null
+                                ? tier.getMinHoursBeforeSession()
+                                : 0,
+                            tier.getRefundRateBp() != null ? tier.getRefundRateBp() : 0))
+                .toList();
+    return new EventApprovedPayload.RefundPolicy(
+        policy.getType(), policy.getVersion(), policy.getConfigVersion(), tiers);
+  }
+
+  private static List<EventApprovedPayload.TicketType> toTicketTypes(
+      List<Event.TicketClass> ticketClasses) {
     if (ticketClasses == null) {
       return List.of();
     }
-    return ticketClasses.stream()
-        .map(
-            ticket -> {
-              String nameText = null;
-              if (ticket.getName() != null) {
-                nameText =
-                    ticket.getName().getVi() != null
-                        ? ticket.getName().getVi()
-                        : ticket.getName().getEn();
-              }
-
-              List<PriceTierInfo> priceTierInfos =
-                  ticket.getPriceTiers() == null
-                      ? List.of()
-                      : ticket.getPriceTiers().stream()
-                          .map(
-                              tier ->
-                                  new PriceTierInfo(
-                                      tier.getId() != null ? tier.getId().toHexString() : null,
-                                      tier.getType(),
-                                      tier.getPrice(),
-                                      tier.getStartsAt(),
-                                      tier.getEndsAt(),
-                                      tier.getQuantity()))
-                          .toList();
-
-              List<GroupDiscountInfo> discountInfos =
-                  ticket.getGroupDiscounts() == null
-                      ? List.of()
-                      : ticket.getGroupDiscounts().stream()
-                          .map(
-                              discount -> {
-                                Integer discountVal =
-                                    discount.getDiscountType() == DiscountType.PERCENTAGE
-                                        ? discount.getDiscountRateBp()
-                                        : (discount.getDiscountAmount() != null
-                                            ? discount.getDiscountAmount().intValue()
-                                            : null);
-                                return new GroupDiscountInfo(
-                                    discount.getId() != null
-                                        ? discount.getId().toHexString()
-                                        : null,
-                                    new Category.LocalizedString(
-                                        "Group Discount", "Group Discount"),
-                                    discount.getMinQuantity(),
-                                    discount.getDiscountType(),
-                                    discountVal);
-                              })
-                          .toList();
-
-              return new TicketClassInfo(
-                  ticket.getId() != null ? ticket.getId().toHexString() : null,
-                  nameText,
-                  ticket.getPrice(),
-                  ticket.getTotalQuantity(),
-                  ticket.getSeatType(),
-                  ticket.getZones() != null ? ticket.getZones() : List.of(),
-                  ticket.getMaxPerOrder(),
-                  ticket.getSaleStartAt(),
-                  ticket.getSaleEndAt(),
-                  priceTierInfos,
-                  discountInfos);
-            })
-        .toList();
+    return ticketClasses.stream().map(AdminEventSubmissionServiceImpl::toTicketType).toList();
   }
 
-  private List<SessionInfo> mapSessionInfos(List<EventSession> sessions) {
+  private static EventApprovedPayload.TicketType toTicketType(Event.TicketClass ticket) {
+    List<EventApprovedPayload.PriceTier> priceTiers =
+        ticket.getPriceTiers() == null
+            ? List.of()
+            : ticket.getPriceTiers().stream()
+                .map(
+                    tier ->
+                        new EventApprovedPayload.PriceTier(
+                            tier.getId().toHexString(),
+                            tier.getType(),
+                            tier.getPrice(),
+                            tier.getStartsAt(),
+                            tier.getEndsAt(),
+                            tier.getQuantity()))
+                .toList();
+    List<EventApprovedPayload.GroupDiscount> groupDiscounts =
+        ticket.getGroupDiscounts() == null
+            ? List.of()
+            : ticket.getGroupDiscounts().stream()
+                .map(
+                    discount -> {
+                      boolean percentage = discount.getDiscountType() == DiscountType.PERCENTAGE;
+                      return new EventApprovedPayload.GroupDiscount(
+                          discount.getId().toHexString(),
+                          discount.getMinQuantity(),
+                          discount.getDiscountType(),
+                          percentage ? discount.getDiscountRateBp() : null,
+                          percentage ? null : discount.getDiscountAmount());
+                    })
+                .toList();
+    return new EventApprovedPayload.TicketType(
+        ticket.getId(),
+        toText(ticket.getName()),
+        ticket.getSeatType(),
+        ticket.getPrice(),
+        ticket.getTotalQuantity(),
+        ticket.getMaxPerOrder(),
+        ticket.getSaleStartAt(),
+        ticket.getSaleEndAt(),
+        ticket.getZones() != null ? ticket.getZones() : List.of(),
+        priceTiers,
+        groupDiscounts);
+  }
+
+  /**
+   * Zones and numbered seats come from the session seat map; a session without one sells the event
+   * custom zones as general admission.
+   */
+  private List<EventApprovedPayload.Session> toSessions(Event event, List<EventSession> sessions) {
     if (sessions == null) {
       return List.of();
     }
-    List<SessionInfo> sessionInfos = new ArrayList<>();
+    List<EventApprovedPayload.Session> result = new ArrayList<>();
     for (EventSession session : sessions) {
-      List<SeatMapZoneInfo> zoneInfos = List.of();
-      List<SeatInfo> seatInfos = List.of();
-
-      if (session.getSeatMapId() != null) {
-        Optional<SeatMap> seatMapOpt = seatMapRepository.findById(session.getSeatMapId());
-        if (seatMapOpt.isPresent()) {
-          SeatMap seatMap = seatMapOpt.get();
-          if (seatMap.getZones() != null) {
-            zoneInfos =
-                seatMap.getZones().stream()
-                    .map(
-                        zone ->
-                            new SeatMapZoneInfo(
-                                zone.getId(),
-                                zone.getName(),
-                                zone.getType() != null ? zone.getType().name() : null,
-                                zone.getCapacity()))
-                    .toList();
-          }
-
-          List<Seat> seats = seatRepository.findBySeatMapId(session.getSeatMapId());
-          if (seats != null) {
-            seatInfos =
-                seats.stream()
-                    .map(
-                        seat -> {
-                          String seatId =
-                              seat.getLabel() != null && !seat.getLabel().isBlank()
-                                  ? seat.getLabel()
-                                  : (seat.getId() != null ? seat.getId().toHexString() : "");
-                          return new SeatInfo(
-                              seatId, seat.getZoneId(), seat.getRow(), seat.getCol(), "AVAILABLE");
-                        })
-                    .toList();
-          }
-        }
+      List<EventApprovedPayload.Zone> zones = List.of();
+      List<EventApprovedPayload.Seat> seats = List.of();
+      Optional<SeatMap> seatMap =
+          session.getSeatMapId() == null
+              ? Optional.empty()
+              : seatMapRepository.findById(session.getSeatMapId());
+      if (seatMap.isPresent()) {
+        zones = toSeatMapZones(seatMap.get());
+        seats = toSeats(seatRepository.findBySeatMapId(session.getSeatMapId()));
+      } else if (event.getCustomZones() != null) {
+        zones =
+            event.getCustomZones().stream()
+                .map(
+                    zone ->
+                        new EventApprovedPayload.Zone(
+                            zone.getId(),
+                            zone.getName(),
+                            zone.getColor(),
+                            SeatMap.Zone.Type.GA.name(),
+                            zone.getCapacity()))
+                .toList();
       }
-
-      sessionInfos.add(
-          new SessionInfo(
-              session.getId() != null ? session.getId().toHexString() : null,
+      result.add(
+          new EventApprovedPayload.Session(
+              session.getId(),
               session.getSessionNo(),
               session.getStartsAt(),
               session.getEndsAt(),
               session.getCheckinOpensAt(),
               session.getCheckinClosesAt(),
+              session.getStatus(),
               session.getSeatMapId() != null ? session.getSeatMapId().toHexString() : null,
-              zoneInfos,
-              seatInfos));
+              zones,
+              seats));
     }
-    return sessionInfos;
+    return result;
   }
 
-  private Integer parseVersionNumber(String version) {
-    if (version == null) {
-      return null;
+  private static List<EventApprovedPayload.Zone> toSeatMapZones(SeatMap seatMap) {
+    if (seatMap.getZones() == null) {
+      return List.of();
     }
-    try {
-      String digits = version.replaceAll("\\D+", "");
-      return digits.isEmpty() ? null : Integer.parseInt(digits);
-    } catch (NumberFormatException exception) {
-      return null;
+    return seatMap.getZones().stream()
+        .map(
+            zone ->
+                new EventApprovedPayload.Zone(
+                    zone.getId(),
+                    zone.getName(),
+                    zone.getColor(),
+                    zone.getType() != null ? zone.getType().name() : SeatMap.Zone.Type.GA.name(),
+                    zone.getCapacity()))
+        .toList();
+  }
+
+  /** A seat without a label is shown by its id, as the seat map editor does. */
+  private static List<EventApprovedPayload.Seat> toSeats(List<Seat> seats) {
+    if (seats == null) {
+      return List.of();
     }
+    return seats.stream()
+        .map(
+            seat ->
+                new EventApprovedPayload.Seat(
+                    seat.getId().toHexString(),
+                    seat.getZoneId(),
+                    seat.getRow(),
+                    seat.getCol(),
+                    seat.getLabel() != null && !seat.getLabel().isBlank()
+                        ? seat.getLabel()
+                        : seat.getId().toHexString(),
+                    seat.getX(),
+                    seat.getY()))
+        .toList();
   }
 }

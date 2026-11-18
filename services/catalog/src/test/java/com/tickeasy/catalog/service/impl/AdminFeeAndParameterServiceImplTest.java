@@ -112,7 +112,7 @@ class AdminFeeAndParameterServiceImplTest {
             .ticketClasses(
                 List.of(
                     Event.TicketClass.builder()
-                        .id(new ObjectId())
+                        .id(UUID.randomUUID().toString())
                         .name(new Category.LocalizedString("VIP Ticket VI", "VIP Ticket EN"))
                         .price(500_000L)
                         .build()))

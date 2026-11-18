@@ -1,5 +1,5 @@
 import type { LocalizedTextDto } from "./catalog";
-import type { RefundPolicy, RefundPolicyDto } from "./event-detail";
+import type { RefundPolicyDto } from "./event-detail";
 
 // Assumed gateway payloads of booking step 2 (FR23, FR24). docs/03-architecture has no reservation
 // flow yet (ticket-reservation-flow.md is empty), so the contract is inferred from booking-service
@@ -68,27 +68,91 @@ export interface CheckoutDto {
   recipient: RecipientDto | null;
 }
 
+// Real Booking payloads (docs/09-apis/requests/booking/06..09): camelCase, `CheckoutResponse` of
+// the Booking service, answered by GET checkout and by PUT recipient / PUT and DELETE voucher.
+
+export interface CheckoutTicketResponseDto {
+  /** Null for a general admission ticket. */
+  seatId: string | null;
+  seatLabel: string | null;
+  salePrice: number;
+  priceTierId: string | null;
+}
+
+export interface CheckoutLineResponseDto {
+  ticketTypeId: string;
+  ticketTypeName: LocalizedTextDto;
+  seatType: "GA" | "NUMBERED";
+  quantity: number;
+  listPrice: number;
+  tickets: CheckoutTicketResponseDto[];
+  subtotalAmount: number;
+  groupDiscountId: string | null;
+  groupDiscountAmount: number;
+}
+
+export interface CheckoutRecipientResponseDto {
+  /** Not required to save a recipient. */
+  fullName: string | null;
+  email: string;
+  phone: string;
+  identityNumber: string | null;
+}
+
+export interface CheckoutVoucherResponseDto {
+  code: string;
+  sponsorType: "ORGANIZER" | "PLATFORM";
+  discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  /** False when the held voucher no longer applies; `discountAmount` is then 0. */
+  applicable: boolean;
+  /** Error code the voucher would get when applied now. */
+  unavailableCode: string | null;
+  discountAmount: number;
+}
+
+export interface CheckoutResponseDto {
+  reservationId: string;
+  eventId: string;
+  eventSlug: string;
+  sessionId: string;
+  status: "HELD" | "RELEASED" | "EXPIRED";
+  expiresAt: string;
+  remainingSeconds: number;
+  currency: string;
+  eventName: LocalizedTextDto;
+  /** Null when Catalog sent no venue. */
+  venueName: LocalizedTextDto | null;
+  sessionNo: number;
+  sessionStartsAt: string;
+  recipientIdentityRequired: boolean;
+  lines: CheckoutLineResponseDto[];
+  recipient: CheckoutRecipientResponseDto | null;
+  voucher: CheckoutVoucherResponseDto | null;
+  subtotalAmount: number;
+  groupDiscountAmount: number;
+  voucherDiscountAmount: number;
+  totalAmount: number;
+}
+
 /** Assumed body of `PUT /api/v1/reservations/{id}/voucher`; a new code replaces the current one. */
 export interface ApplyVoucherRequestDto {
   code: string;
 }
 
-/** Assumed `details[0]` of `BOOKING_VOUCHER_NOT_STARTED` (422). */
-export interface VoucherNotStartedDetailDto {
+/**
+ * `details[0]` of `BOOKING_VOUCHER_NOT_STARTED`, `BOOKING_VOUCHER_EXPIRED` and
+ * `BOOKING_VOUCHER_MIN_ORDER_NOT_MET` (booking 08): the voucher window and minimum, whichever the
+ * refusal is about.
+ */
+export interface VoucherWindowDetailDto {
   /** UTC ISO 8601. */
-  valid_from: string;
-}
-
-/** Assumed `details[0]` of `BOOKING_VOUCHER_EXPIRED` (422). */
-export interface VoucherExpiredDetailDto {
+  validFrom?: string | null;
   /** UTC ISO 8601. */
-  valid_until: string;
-}
-
-/** Assumed `details[0]` of `BOOKING_VOUCHER_MIN_ORDER_NOT_MET` (422). */
-export interface VoucherMinOrderDetailDto {
+  validUntil?: string | null;
   /** VND integer the eligible tickets must reach before discounts. */
-  min_order_amount: number;
+  minOrderAmount?: number | null;
 }
 
 /** Fields the gateway checks again when the recipient is saved. */
@@ -102,7 +166,8 @@ export interface RecipientInvalidDetailDto {
 export interface CheckoutPricing {
   subtotal: number;
   groupDiscount: number;
-  voucher: { code: string; discount: number } | null;
+  /** `applicable` is false when the held voucher no longer applies (paused, expired...): it takes nothing off. */
+  voucher: { code: string; discount: number; applicable?: boolean } | null;
   discount: number;
   payable: number;
 }
@@ -131,15 +196,13 @@ export interface Checkout {
     id: string;
     slug: string;
     name: string;
+    /** Empty when the booking context of this session is not at hand: the checkout API has no venue. */
     venueName: string;
     isIdentityCheckRequired: boolean;
-    refundPolicy: RefundPolicy;
   };
   sessionId: string;
   sessionStartsAt: string;
   lines: CheckoutLine[];
-  /** True when every ticket costs 0 ₫: no voucher applies (discount-promotion-business 3.2). */
-  isFreeOrder: boolean;
   pricing: CheckoutPricing;
   recipient: Recipient | null;
 }

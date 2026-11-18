@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "100.101.224.112", port: "9000", pathname: "/**" },
       // Local MinIO, the host of the public event fixtures.
       ...(process.env.NODE_ENV === "development" ? [{ protocol: "http" as const, hostname: "localhost", port: "9000", pathname: "/**" }] : []),
+      // Load-test fixtures (docs/04-testing/scripts/seed-s1-catalog-load.js) use this unresolvable host;
+      // allowing it in dev makes the optimizer fail the fetch so EventPoster shows its fallback block.
+      ...(process.env.NODE_ENV === "development" ? [{ protocol: "https" as const, hostname: "example.invalid", pathname: "/**" }] : []),
     ],
     // The dev host resolves to a Tailscale (private) IP, which Next blocks by default against SSRF.
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
