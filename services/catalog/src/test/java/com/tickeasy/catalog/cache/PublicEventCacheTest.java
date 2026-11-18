@@ -18,6 +18,7 @@ import com.tickeasy.common.redis.service.RedisService;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -26,15 +27,24 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class PublicEventCacheTest {
-  private final RedisService redis = mock(RedisService.class);
-  private final ReadCacheProperties properties = new ReadCacheProperties();
-  private final PublicEventCache cache =
-      new PublicEventCache(redis, properties, new SimpleMeterRegistry());
+  private RedisService redis;
+  private ReadCacheProperties properties;
+  private PublicEventCache cache;
+
+  @BeforeEach
+  void setUp() {
+    redis = mock(RedisService.class);
+    properties = new ReadCacheProperties();
+    cache =
+        new PublicEventCache(
+            redis, properties, new SimpleMeterRegistry(), ObservationRegistry.NOOP);
+  }
 
   @Test
   void concurrentMissesShareOneLoad() throws Exception {
@@ -46,7 +56,8 @@ class PublicEventCacheTest {
               joined.countDown();
               return mock(Counter.class);
             });
-    PublicEventCache coordinatedCache = new PublicEventCache(redis, properties, meters);
+    PublicEventCache coordinatedCache =
+        new PublicEventCache(redis, properties, meters, ObservationRegistry.NOOP);
     CountDownLatch loading = new CountDownLatch(1);
     CountDownLatch release = new CountDownLatch(1);
     AtomicInteger loads = new AtomicInteger();
@@ -179,9 +190,13 @@ class PublicEventCacheTest {
   @Test
   void existingDetailUsesExactConfiguredTtl() {
     properties.setEventDetailTtl(Duration.ofSeconds(123));
-    PublicEventDetailResponse detail = mock(PublicEventDetailResponse.class);
+    PublicEventDetailResponse detail =
+        new PublicEventDetailResponse(
+            "id-1", "slug-1", null, null, null, null, null, null, null, null, false, false, null,
+            null, null, null, null, null, null, null, null, null, null);
     cache.storeDetail("detail", detail);
     verify(redis).set("detail", detail, Duration.ofSeconds(123));
+    verify(redis, org.mockito.Mockito.timeout(2000)).set("detail", detail, Duration.ofSeconds(123));
     when(redis.get("detail")).thenReturn(detail);
     assertThat(cache.readDetail("detail")).isSameAs(detail);
   }
@@ -198,6 +213,7 @@ class PublicEventCacheTest {
     PageResponse<PublicEventSummaryResponse> page = PageResponse.of(List.of(), 0, 20, 0);
     cache.storeList("list", page);
     verify(redis).set("list", page, Duration.ofSeconds(17));
+    verify(redis, org.mockito.Mockito.timeout(2000)).set("list", page, Duration.ofSeconds(17));
   }
 
   @Test
@@ -208,16 +224,94 @@ class PublicEventCacheTest {
   }
 
   @Test
-  void writeFailureDoesNotEscapeOrCauseImmediateRedisRetry() {
+  void writeFailureDoesNotEscapeOrCauseImmediateRedisRetry() throws Exception {
+    properties.setFailureThreshold(1);
     doThrow(new IllegalStateException("Redis down"))
         .when(redis)
         .set(anyString(), any(), any(Duration.class));
     PageResponse<PublicEventSummaryResponse> page = PageResponse.of(List.of(), 0, 20, 0);
     cache.storeList("list", page);
+    verify(redis, org.mockito.Mockito.timeout(2000)).set(eq("list"), eq(page), any(Duration.class));
+    Thread.sleep(50);
     assertThat(cache.readList("list")).isNull();
     cache.evictDetail("concert");
     verify(redis).set(eq("list"), eq(page), any(Duration.class));
     org.mockito.Mockito.verifyNoMoreInteractions(redis);
+  }
+
+  @Test
+  void singleTransientFailureDoesNotOpenCircuitBreakerBeforeThreshold() {
+    properties.setFailureThreshold(3);
+    doThrow(new IllegalStateException("Transient timeout"))
+        .when(redis)
+        .set(anyString(), any(), any(Duration.class));
+    PageResponse<PublicEventSummaryResponse> page = PageResponse.of(List.of(), 0, 20, 0);
+    cache.storeList("list", page);
+    verify(redis, org.mockito.Mockito.timeout(2000)).set(eq("list"), eq(page), any(Duration.class));
+    when(redis.get("list")).thenReturn(page);
+    assertThat(cache.readList("list")).isSameAs(page);
+  }
+
+  @Test
+  void l1CacheHitsWithoutCallingRedisAgain() {
+    PublicEventDetailResponse detail =
+        new PublicEventDetailResponse(
+            "id-l1", "slug-l1", null, null, null, null, null, null, null, null, false, false, null,
+            null, null, null, null, null, null, null, null, null, null);
+    when(redis.get("detail-l1")).thenReturn(detail);
+
+    // First read: misses L1, hits L2 Redis and populates L1
+    PublicEventDetailResponse firstRead = cache.readDetail("detail-l1");
+    assertThat(firstRead).isSameAs(detail);
+    verify(redis).get("detail-l1");
+
+    // Second read: hits L1 directly, no second call to redis.get
+    PublicEventDetailResponse secondRead = cache.readDetail("detail-l1");
+    assertThat(secondRead).isSameAs(detail);
+    org.mockito.Mockito.verifyNoMoreInteractions(redis);
+  }
+
+  @Test
+  void l1CacheIsInvalidatedOnDetailEviction() {
+    PublicEventDetailResponse detail =
+        new PublicEventDetailResponse(
+            "id-evict",
+            "slug-evict",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    String key = cache.detailKey("slug-evict");
+    when(redis.get(key)).thenReturn(detail);
+
+    // Populate L1
+    assertThat(cache.readDetail(key)).isSameAs(detail);
+
+    // Evict detail
+    cache.evictDetail("slug-evict");
+    verify(redis).delete(key);
+
+    // Next read should touch redis again because L1 was invalidated
+    when(redis.get(key)).thenReturn(detail);
+    assertThat(cache.readDetail(key)).isSameAs(detail);
+    org.mockito.Mockito.verify(redis, org.mockito.Mockito.times(2)).get(key);
   }
 
   private static void await(CountDownLatch latch) {

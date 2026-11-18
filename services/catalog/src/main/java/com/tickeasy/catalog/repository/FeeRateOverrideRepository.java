@@ -23,5 +23,10 @@ public interface FeeRateOverrideRepository extends MongoRepository<FeeRateOverri
   Page<FeeRateOverride> findByScopeAndDeletedAtIsNull(
       FeeRateOverride.Scope scope, Pageable pageable);
 
+  Page<FeeRateOverride> findByTargetIdAndDeletedAtIsNull(UUID targetId, Pageable pageable);
+
+  Page<FeeRateOverride> findByScopeAndTargetIdAndDeletedAtIsNull(
+      FeeRateOverride.Scope scope, UUID targetId, Pageable pageable);
+
   boolean existsByScopeAndTargetIdAndDeletedAtIsNull(FeeRateOverride.Scope scope, UUID targetId);
 }

@@ -12,4 +12,5 @@ import org.springframework.stereotype.Component;
 public class CatalogSearchProperties {
   private String indexName = "catalog-events-v2";
   private int batchSize = 200;
+  private boolean periodicSyncEnabled = true;
 }
