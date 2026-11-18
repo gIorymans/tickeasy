@@ -505,7 +505,11 @@ public class SalesPauseAndModerationServiceImplTest {
     List<String> evictedSlugs = new ArrayList<>();
 
     FakePublicEventCache() {
-      super(null, new ReadCacheProperties(), new SimpleMeterRegistry());
+      super(
+          null,
+          new ReadCacheProperties(),
+          new SimpleMeterRegistry(),
+          io.micrometer.observation.ObservationRegistry.NOOP);
     }
 
     @Override

@@ -54,6 +54,9 @@ public class EventSearchSynchronizer {
       initialDelayString = "${tickeasy.catalog.search.initial-delay:10s}",
       fixedDelayString = "${tickeasy.catalog.search.sync-delay:30s}")
   public void synchronize() {
+    if (!properties.isPeriodicSyncEnabled()) {
+      return;
+    }
     try {
       if (properties.getBatchSize() < 1 || properties.getBatchSize() > 1000) {
         throw new IllegalArgumentException("Catalog search batch size must be between 1 and 1000");

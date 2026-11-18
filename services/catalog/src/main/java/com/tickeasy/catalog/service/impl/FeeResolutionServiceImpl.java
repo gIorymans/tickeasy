@@ -33,10 +33,7 @@ public class FeeResolutionServiceImpl implements FeeResolutionService {
     PlatformConfig config = platformConfigRepository.findByKey(FINANCE_DEFAULTS_KEY).orElse(null);
 
     boolean locked =
-        event != null
-            && event.getFeeLockedAt() != null
-            && event.getFeeRateBp() != null
-            && event.getFeeSource() != null;
+        event != null && event.getFeeLockedAt() != null && event.getFeeRateBp() != null;
 
     if (config == null
         || config.getGatewayPaymentFeeRateBp() == null
@@ -47,7 +44,9 @@ public class FeeResolutionServiceImpl implements FeeResolutionService {
     int gatewayFee = config.getGatewayPaymentFeeRateBp();
 
     if (locked) {
-      return new ResolvedFee(event.getFeeRateBp(), event.getFeeSource(), gatewayFee);
+      FeeSource lockedSource =
+          event.getFeeSource() != null ? event.getFeeSource() : FeeSource.PLATFORM_DEFAULT;
+      return new ResolvedFee(event.getFeeRateBp(), lockedSource, gatewayFee);
     }
 
     Instant effectiveInstant = at != null ? at : Instant.now();

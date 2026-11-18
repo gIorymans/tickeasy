@@ -47,6 +47,7 @@
         <!-- Spring ecosystem -->
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <spring-grpc.version>0.12.0</spring-grpc.version>
+        <opentelemetry-instrumentation.version>2.15.0-alpha</opentelemetry-instrumentation.version>
 
         <!-- Database & messaging drivers -->
         <mongodb-driver.version>5.4.0</mongodb-driver.version>
@@ -96,6 +97,13 @@
                 <version>${grpc.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- ── OpenTelemetry logging instrumentation ── -->
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+                <version>${opentelemetry-instrumentation.version}</version>
             </dependency>
 
             <!-- ── Protobuf ── -->
