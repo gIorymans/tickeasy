@@ -293,8 +293,9 @@ public class Event {
   @Builder
   public static class TicketClass {
 
+    /** Canonical lowercase UUID string issued by Catalog. */
     @Field("id")
-    private ObjectId id;
+    private String id;
 
     @Field("name")
     private Category.LocalizedString name;

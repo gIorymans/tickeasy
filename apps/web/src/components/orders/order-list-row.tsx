@@ -4,11 +4,11 @@ import { orderDetailPath } from "@/config/orders";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import type { BuyerOrderDto } from "@/types/order";
+import type { BuyerOrderListItemDto } from "@/types/order";
 import { OrderStatus } from "./order-status";
 
 /** Plain order row: event and session first, financial status and the exact server total alongside. */
-export function OrderListRow({ order }: { order: BuyerOrderDto }) {
+export function OrderListRow({ order }: { order: BuyerOrderListItemDto }) {
   const t = useTranslations("Orders");
   const locale = useLocale() as AppLocale;
   const { formatDateTime, formatPrice } = useEventFormatters();
@@ -24,12 +24,14 @@ export function OrderListRow({ order }: { order: BuyerOrderDto }) {
               href={orderDetailPath(order.id)}
               className="underline-offset-4 hover:underline"
             >
-              {order.event.name[locale]}
+              {order.event.name?.[locale] ?? t("eventUnavailable")}
             </Link>
           </h2>
-          <p className="text-body-sm text-ink-subtle">
-            {order.event.organizer_name}
-          </p>
+          {order.event.organizer_name && (
+            <p className="text-body-sm text-ink-subtle">
+              {order.event.organizer_name}
+            </p>
+          )}
           <p className="text-body-sm text-ink">
             {formatDateTime(order.session.starts_at)}
           </p>

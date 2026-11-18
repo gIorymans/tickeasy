@@ -20,7 +20,7 @@ public class VoucherResponse {
   }
 
   UUID id;
-  String eventId;
+  UUID eventId;
   String code;
   Voucher.SponsorType sponsorType;
   Voucher.DiscountType discountType;
@@ -34,7 +34,7 @@ public class VoucherResponse {
   int perAccountLimit;
   long minOrderAmount;
   Scope scope;
-  List<String> ticketTypeIds;
+  List<UUID> ticketTypeIds;
   boolean excludeAutomaticOffers;
   VoucherStatus status;
   Instant createdAt;

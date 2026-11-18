@@ -1560,9 +1560,11 @@
       "removeLabel": "Remove code {code}",
       "removeFailed": "We could not remove the code. Check your connection and try again.",
       "emptyCode": "Enter a voucher code, then select Apply.",
-      "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
       "errors": {
         "notFound": "Code {code} does not exist. Check each character of the code.",
+        "codeInvalid": "Code {code} has the wrong format. A code has 3 to 50 letters, digits, hyphens or underscores.",
+        "paused": "Code {code} is paused. Use another code if you have one.",
+        "eventNotApplicable": "Code {code} does not apply to this event. Use another code if you have one.",
         "notStarted": "Code {code} can only be used from {time}, {date}. Apply it again then.",
         "notStartedNoDate": "Code {code} cannot be used yet. Apply it again later.",
         "expired": "Code {code} expired at {time}, {date}. Use another code if you have one.",
@@ -1573,7 +1575,7 @@
         "minOrderNoAmount": "This order does not reach the minimum amount for code {code}. Add tickets or use another code.",
         "classNotEligible": "Code {code} does not apply to the ticket classes you chose. Use another code or choose another class.",
         "notCombinable": "Code {code} cannot be combined with the early-bird price of your tickets. Use another code if you have one.",
-        "freeOrder": "This order only has 0 ₫ tickets, so no voucher applies.",
+        "freeOrder": "Code {code} would bring the total to 0 ₫, and Tickeasy does not support 0 ₫ orders. Use another code if you have one.",
         "network": "We could not reach the system, so the code was not applied. Check your connection and try again.",
         "unknown": "The system could not apply code {code}. Please try again."
       }
@@ -1582,6 +1584,7 @@
       "subtotal": "Subtotal",
       "groupDiscount": "Group discount",
       "voucherDiscount": "Voucher {code}",
+      "voucherInactive": "Voucher {code} cannot be applied right now, so it is not taken off the total. Remove it or try another code.",
       "minus": "-{amount}",
       "total": "Total"
     },
@@ -1612,6 +1615,7 @@
       "failure": {
         "priceChanged": "A ticket price just changed, so the total changed from {previous} to {current}. Check your order, then press Pay with {method} to pay the new price, or cancel the hold to choose other tickets.",
         "voucherInvalid": "Voucher {code} no longer applies (expired or used up) and was removed from your order. Check the new total, then pay, or go back to Details to use another voucher.",
+        "freeOrderUnsupported": "Tickeasy does not support orders with a 0 ₫ total, so no payment was created. You have not been charged. Go back to the Information step to change the voucher or choose other tickets.",
         "recipientMissing": "Enter the ticket recipient in the Details step before paying.",
         "network": "The payment could not be created because the system is unreachable. You have not been charged and your tickets are still held. Check your connection, then press Pay with {method} to try again.",
         "unknown": "The system could not create the payment. You have not been charged and your tickets are still held. Press Pay with {method} to try again."
@@ -1669,6 +1673,7 @@
     "listLabel": "Order history",
     "empty": "You have no orders yet",
     "emptyFiltered": "No orders with this status",
+    "eventUnavailable": "Event details unavailable",
     "emptyBody": "Find an event and choose a session to book tickets.",
     "clearFilter": "View all orders",
     "findEvents": "Find events",
@@ -1742,23 +1747,25 @@
     "loading": "Loading the payment result",
     "orderCode": "Order code",
     "ticketEmail": "Ticket email",
+    "continuePayment": "Continue payment",
+    "providerFallback": "the payment provider",
     "confirming": {
-      "title": "Confirming your payment with MoMo",
-      "body": "Tickeasy is waiting for MoMo to confirm the transaction, which can take up to 3 minutes. Keep this page open, the result will show here.",
+      "title": "Confirming your payment with {provider}",
+      "body": "Tickeasy is waiting for {provider} to confirm the transaction, which can take up to 3 minutes. Keep this page open, the result will show here.",
       "reconnecting": "Cannot reach the server. The page is retrying."
     },
     "processing": {
       "title": "Your order is being processed",
-      "body": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email {email}. You can also follow the order in Orders.",
-      "bodyNoEmail": "Tickeasy has not received the payment result from MoMo yet. Once it arrives, Tickeasy will email you. You can also follow the order in Orders.",
+      "body": "Tickeasy has not received the payment result from {provider} yet. Once it arrives, Tickeasy will email {email}. You can also follow the order in Orders.",
+      "bodyNoEmail": "Tickeasy has not received the payment result from {provider} yet. Once it arrives, Tickeasy will email you. You can also follow the order in Orders.",
       "stillWatching": "This page still updates by itself when the result arrives.",
       "reconnecting": "Cannot reach the server. The page keeps retrying and updates when the result arrives.",
       "orders": "View Orders"
     },
     "paid": {
       "title": "Payment successful",
-      "body": "MoMo confirmed your payment. Your e-tickets are in My tickets and are sent to the ticket email.",
-      "bodyNoEmail": "MoMo confirmed your payment. Your e-tickets are in My tickets.",
+      "body": "Your payment was confirmed by {provider}. Your e-tickets are in My tickets and are sent to the ticket email.",
+      "bodyNoEmail": "Your payment was confirmed by {provider}. Your e-tickets are in My tickets.",
       "qrOpensAt": "The entry QR code opens from {time}, 24 hours before the show.",
       "qrOpen": "The entry QR code is open in My tickets.",
       "myTickets": "View my tickets"
@@ -1773,18 +1780,21 @@
     "failed": {
       "failedTitle": "Payment unsuccessful",
       "cancelledTitle": "You cancelled the payment",
-      "failedKept": "MoMo reported the transaction as unsuccessful, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
-      "cancelledKept": "The MoMo transaction was cancelled, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
-      "failedReleased": "MoMo reported the transaction as unsuccessful, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
-      "cancelledReleased": "The MoMo transaction was cancelled, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "expiredTitle": "The payment transaction expired",
+      "failedKept": "The transaction on {provider} was unsuccessful, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "cancelledKept": "The transaction on {provider} was cancelled, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
+      "expiredKept": "The transaction on {provider} expired, so you were not charged. Your tickets are still held until {time}; pay again before then to keep them.",
+      "expiredReleased": "The transaction on {provider} expired, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "failedReleased": "The transaction on {provider} was unsuccessful, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "cancelledReleased": "The transaction on {provider} was cancelled, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
       "payAgain": "Pay again",
       "chooseAgain": "Choose tickets again"
     },
     "lateRefund": {
       "title": "Your order will be refunded",
-      "body": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy automatically refunds 100% of {amount} to your MoMo account, there is nothing you need to do.",
+      "body": "Your payment was confirmed by {provider} after your hold had ended and the tickets you chose were no longer available. Tickeasy automatically refunds 100% of {amount} to your {provider} account, there is nothing you need to do.",
       "refundedTitle": "Your order was refunded",
-      "refundedBody": "MoMo confirmed the payment after your hold had ended and the tickets you chose were no longer available. Tickeasy refunded 100% of {amount} to your MoMo account.",
+      "refundedBody": "Your payment was confirmed by {provider} after your hold had ended and the tickets you chose were no longer available. Tickeasy refunded 100% of {amount} to your {provider} account.",
       "track": "Track your order"
     },
     "notFound": {

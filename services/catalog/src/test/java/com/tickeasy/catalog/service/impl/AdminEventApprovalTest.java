@@ -152,7 +152,7 @@ public class AdminEventApprovalTest {
         .ticketClasses(
             List.of(
                 TicketClass.builder()
-                    .id(new ObjectId())
+                    .id(UUID.randomUUID().toString())
                     .name(new Category.LocalizedString("Vé VIP", "VIP Ticket"))
                     .price(500000L)
                     .totalQuantity(100)
@@ -197,7 +197,7 @@ public class AdminEventApprovalTest {
 
     EventSession session =
         EventSession.builder()
-            .id(new ObjectId())
+            .id(UUID.randomUUID().toString())
             .eventId(EVENT_ID)
             .sessionNo(1)
             .startsAt(NOW.plusSeconds(86400 * 10))
@@ -347,7 +347,7 @@ public class AdminEventApprovalTest {
     ObjectId seatMapId = new ObjectId();
     EventSession session =
         EventSession.builder()
-            .id(new ObjectId())
+            .id(UUID.randomUUID().toString())
             .eventId(EVENT_ID)
             .sessionNo(1)
             .startsAt(NOW.plusSeconds(86400 * 10))
@@ -406,7 +406,7 @@ public class AdminEventApprovalTest {
     assertThat(payload.sessions()).hasSize(1);
     assertThat(payload.sessions().getFirst().zones()).hasSize(1);
     assertThat(payload.sessions().getFirst().seats()).hasSize(1);
-    assertThat(payload.sessions().getFirst().seats().getFirst().id()).isEqualTo("A-1");
+    assertThat(payload.sessions().getFirst().seats().getFirst().label()).isEqualTo("A-1");
 
     // Verify cache eviction
     assertThat(fakePublicCache.evictedSlugs).contains("summer-concert-2026");
@@ -433,7 +433,8 @@ public class AdminEventApprovalTest {
     event.setTicketClasses(List.of());
     mongoTemplate.eventToReturnOnFindOne = event;
 
-    EventSession session = EventSession.builder().id(new ObjectId()).eventId(EVENT_ID).build();
+    EventSession session =
+        EventSession.builder().id(UUID.randomUUID().toString()).eventId(EVENT_ID).build();
     fakeSessionRepo.sessions.add(session);
 
     assertThatThrownBy(() -> service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest()))

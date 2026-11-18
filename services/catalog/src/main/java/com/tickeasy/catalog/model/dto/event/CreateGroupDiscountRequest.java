@@ -16,7 +16,7 @@ import lombok.Data;
 @Data
 public class CreateGroupDiscountRequest {
   @NotBlank(message = "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_REQUIRED")
-  @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID")
+  @Pattern(regexp = Patterns.UUID, message = "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID")
   private String ticketTypeId;
 
   @NotNull(message = "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_REQUIRED")

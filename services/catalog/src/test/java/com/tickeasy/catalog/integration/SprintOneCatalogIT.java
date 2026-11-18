@@ -352,7 +352,7 @@ class SprintOneCatalogIT {
         Event.class);
     mongo.insert(
         EventSession.builder()
-            .id(new ObjectId())
+            .id(java.util.UUID.randomUUID().toString())
             .eventId(event.getId())
             .sessionNo(1)
             .startsAt(startsAt)

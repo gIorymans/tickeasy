@@ -10,6 +10,7 @@ Các file giữ đuôi `.md` và nội dung HTTP thuần; chọn language mode *
 | Analytics | [analytics/README.md](analytics/README.md) | 6 |
 | Catalog | [catalog/README.md](catalog/README.md) | 46 |
 | Identity | [identity/README.md](identity/README.md) | 22 |
+| Ticketing | [ticketing/README.md](ticketing/README.md) | 3 |
 
 Quy ước tên file: `<NN>-<method>-<name-api>-request.md`, ví dụ
 `01-get-categories-api-request.md`. Đánh số riêng trong từng service, bắt đầu từ `01`,

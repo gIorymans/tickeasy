@@ -28,6 +28,32 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-jpa</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-outbox</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-grpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-idempotency</artifactId>
+        </dependency>
+
+        <!-- gRPC server -->
+        <dependency>
+            <groupId>org.springframework.grpc</groupId>
+            <artifactId>spring-grpc-server-spring-boot-starter</artifactId>
+        </dependency>
 
         <!-- JPA + PostgreSQL -->
         <dependency>

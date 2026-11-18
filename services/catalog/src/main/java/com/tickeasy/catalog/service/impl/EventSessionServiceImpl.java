@@ -107,7 +107,8 @@ public class EventSessionServiceImpl implements EventSessionService {
   private EventSession scheduledSession(Event event, String sessionId) {
     EventSession session =
         sessions
-            .findByIdAndEventIdAndDeletedAtIsNull(new ObjectId(sessionId), event.getId())
+            .findByIdAndEventIdAndDeletedAtIsNull(
+                UUID.fromString(sessionId).toString(), event.getId())
             .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SESSION_NOT_FOUND));
     if (session.getStatus() != EventSessionStatus.SCHEDULED) {
       throw new EventException(ErrorCode.CATALOG_SESSION_STATE_CONFLICT);

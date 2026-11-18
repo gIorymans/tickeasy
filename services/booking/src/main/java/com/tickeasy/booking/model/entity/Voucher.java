@@ -46,9 +46,9 @@ public class Voucher extends AuditableEntity {
     EVENT
   }
 
-  /** Catalog event id (MongoDB ObjectId) of an organizer voucher; null for platform vouchers. */
-  @Column(name = "event_id", length = 24)
-  private String eventId;
+  /** Catalog event id of an organizer voucher; null for platform vouchers. */
+  @Column(name = "event_id")
+  private UUID eventId;
 
   /** Identity organization that owns the voucher; null for platform vouchers. */
   @Column(name = "org_id")
@@ -92,8 +92,8 @@ public class Voucher extends AuditableEntity {
   /** Catalog ticket type ids the voucher is limited to; empty means the whole event. */
   @Builder.Default
   @JdbcTypeCode(SqlTypes.ARRAY)
-  @Column(name = "ticket_type_ids", nullable = false, columnDefinition = "varchar(24)[]")
-  private List<String> ticketTypeIds = new ArrayList<>();
+  @Column(name = "ticket_type_ids", nullable = false, columnDefinition = "uuid[]")
+  private List<UUID> ticketTypeIds = new ArrayList<>();
 
   /** Not combinable with early bird or quantity based prices (business rule 3.2). */
   @Column(name = "exclude_automatic_offers", nullable = false)
@@ -104,10 +104,13 @@ public class Voucher extends AuditableEntity {
   @Column(name = "target_type", length = 20)
   private TargetType targetType;
 
-  /** Catalog category or event ids of a {@code CATEGORY} or {@code EVENT} platform voucher. */
+  /**
+   * Catalog category ids (ObjectIds) of a {@code CATEGORY} or event ids (UUID text) of an {@code
+   * EVENT} platform voucher.
+   */
   @Builder.Default
   @JdbcTypeCode(SqlTypes.ARRAY)
-  @Column(name = "target_ids", nullable = false, columnDefinition = "varchar(24)[]")
+  @Column(name = "target_ids", nullable = false, columnDefinition = "varchar(36)[]")
   private List<String> targetIds = new ArrayList<>();
 
   @Column(name = "valid_from")

@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package tickeasy.payment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.tickeasy.common.grpc.payment";
+option java_multiple_files = true;
+
+// Internal service-to-service API of Payment, called by Booking; never exposed through the gateway.
+// Amounts are VND integers. order_id, buyer_account_id and payment_transaction_id are canonical
+// UUID strings; malformed input is INVALID_ARGUMENT.
+service PaymentSession {
+  // Booking calls this for POST api/v1/orders/{orderId}/payment-sessions after checking that the
+  // order is PENDING_PAYMENT and not expired. Creates a PENDING payment_transactions row and the
+  // provider payment link. Repeating the same idempotency_key returns the existing session
+  // unchanged; reusing it with a different order_id or amount is ALREADY_EXISTS.
+  // FAILED_PRECONDITION if the order already has a SUCCESS transaction or the method is inactive;
+  // UNAVAILABLE if the provider cannot be reached.
+  rpc CreatePaymentSession(CreatePaymentSessionRequest) returns (CreatePaymentSessionResponse);
+
+  // The reservation expiry worker calls this before cancelling a PENDING_PAYMENT order whose
+  // hold and grace period ended (ticket-reservation-flow.md 1.5, 2.5). Payment may query the
+  // provider for transactions still PENDING before answering. Never fails for an unknown order:
+  // it answers status NONE.
+  rpc GetOrderPaymentStatus(GetOrderPaymentStatusRequest) returns (GetOrderPaymentStatusResponse);
+}
+
+message CreatePaymentSessionRequest {
+  string order_id = 1;
+  string buyer_account_id = 2;
+  // payment_methods.code, e.g. MOMO_WALLET.
+  string method_code = 3;
+  // orders.payable_amount; must be positive.
+  int64 amount = 4;
+  // ISO 4217, VND only for now.
+  string currency = 5;
+  // Payment link must expire no later than the order hold.
+  google.protobuf.Timestamp expires_at = 6;
+  // Shown by the provider to the buyer; no PII.
+  string order_info = 7;
+  // Idempotency-Key of the buyer request, scoped by Booking to the order.
+  string idempotency_key = 8;
+}
+
+message CreatePaymentSessionResponse {
+  string payment_transaction_id = 1;
+  // MOMO, VNPAY or FAKE_PROVIDER.
+  string provider = 2;
+  // PENDING for a new or reused session.
+  string status = 3;
+  string pay_url = 4;
+  // Empty when the provider has no QR or deeplink.
+  string qr_code_url = 5;
+  string deeplink = 6;
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+message GetOrderPaymentStatusRequest {
+  string order_id = 1;
+}
+
+message GetOrderPaymentStatusResponse {
+  // Aggregated over every transaction of the order: SUCCESS if any succeeded, otherwise PENDING
+  // if any is still awaiting a provider result, otherwise the status of the latest transaction
+  // (FAILED, CANCELLED or EXPIRED), or NONE if the order has no transaction.
+  string status = 1;
+  // The transaction that decided status; empty for NONE.
+  string payment_transaction_id = 2;
+  string provider_trans_id = 3;
+  int64 amount = 4;
+  // Set only for SUCCESS.
+  google.protobuf.Timestamp paid_at = 5;
+  // Link of the PENDING transaction that decided status; empty unless status is PENDING.
+  string pay_url = 6;
+  // Expiry of the PENDING transaction that decided status; unset unless status is PENDING.
+  google.protobuf.Timestamp expires_at = 7;
+  // payment_methods.code and display_name of the transaction that decided status (the latest
+  // PENDING one, or the SUCCESS one); empty for NONE.
+  string method_code = 8;
+  string method_name = 9;
+}

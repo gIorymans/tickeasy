@@ -17,8 +17,10 @@ import com.tickeasy.catalog.service.support.TicketTypeRules;
 import com.tickeasy.common.enums.PriceTierType;
 import com.tickeasy.common.enums.SeatType;
 import com.tickeasy.common.exception.ErrorCode;
+import com.tickeasy.common.validation.Patterns;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -156,7 +158,7 @@ public class TicketTypeServiceImpl implements TicketTypeService {
   }
 
   private Event.TicketClass ticket(List<Event.TicketClass> classes, String value) {
-    ObjectId id = id(value, ErrorCode.CATALOG_TICKET_TYPE_ID_INVALID);
+    String id = ticketTypeKey(value);
     return classes.stream()
         .filter(item -> id.equals(item.getId()))
         .findFirst()
@@ -169,6 +171,14 @@ public class TicketTypeServiceImpl implements TicketTypeService {
         .filter(item -> id.equals(item.getId()))
         .findFirst()
         .orElseThrow(() -> new EventException(ErrorCode.CATALOG_PRICE_TIER_NOT_FOUND));
+  }
+
+  /** Ticket type ids are canonical UUID strings; compared in lowercase. */
+  private String ticketTypeKey(String value) {
+    if (value == null || !value.matches(Patterns.UUID)) {
+      throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_ID_INVALID);
+    }
+    return value.toLowerCase(Locale.ROOT);
   }
 
   private ObjectId id(String value, ErrorCode code) {

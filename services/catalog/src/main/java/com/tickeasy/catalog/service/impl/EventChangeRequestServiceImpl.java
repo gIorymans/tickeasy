@@ -25,11 +25,13 @@ import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
+import com.tickeasy.common.validation.Patterns;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -158,10 +160,10 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
           throw new EventException(ErrorCode.CATALOG_SESSION_END_BEFORE_START);
         }
 
-        ObjectId sessionObjectId = parseObjectId(item.getSessionId());
+        String sessionId = parseSessionId(item.getSessionId());
         EventSession existingSession =
             eventSessionRepository
-                .findByIdAndEventIdAndDeletedAtIsNull(sessionObjectId, event.getId())
+                .findByIdAndEventIdAndDeletedAtIsNull(sessionId, event.getId())
                 .orElseThrow(() -> new EventException(ErrorCode.CATALOG_SESSION_NOT_FOUND));
 
         Instant checkinOpens =
@@ -179,7 +181,7 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
 
         CreateEventChangeRequest.SessionChangeItem oldItem =
             CreateEventChangeRequest.SessionChangeItem.builder()
-                .sessionId(existingSession.getId().toHexString())
+                .sessionId(existingSession.getId())
                 .startsAt(existingSession.getStartsAt())
                 .endsAt(existingSession.getEndsAt())
                 .checkinOpensAt(existingSession.getCheckinOpensAt())
@@ -520,7 +522,7 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
             .map(
                 s ->
                     new EventChangeApprovedPayload.SessionChangeInfo(
-                        s.getId().toHexString(),
+                        s.getId(),
                         s.getSessionNo(),
                         s.getStartsAt(),
                         s.getEndsAt(),
@@ -605,6 +607,14 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
     if (cr.getAssignedAdminId() == null || !adminId.equals(cr.getAssignedAdminId())) {
       throw new EventException(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU);
     }
+  }
+
+  /** Session ids are canonical UUID strings; the stored form is lowercase. */
+  private String parseSessionId(String id) {
+    if (id == null || !id.matches(Patterns.UUID)) {
+      throw new EventException(ErrorCode.CATALOG_SESSION_ID_INVALID);
+    }
+    return id.toLowerCase(Locale.ROOT);
   }
 
   private ObjectId parseObjectId(String id) {

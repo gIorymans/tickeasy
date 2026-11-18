@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: ticketing-service
+  grpc:
+    server:
+      port: ${TICKETING_GRPC_PORT:9095}
   profiles:
     active: dev
   config:
@@ -16,13 +19,15 @@ spring:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
   flyway:
-    enabled: false
+    enabled: true
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:ticketing-service}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -30,6 +35,26 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  outbox:
+    enabled: true
+  inbox:
+    enabled: true
+  ticketing:
+    booking:
+      grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
+      grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${BOOKING_GRPC_DEADLINE_MS:3000}
+    catalog:
+      grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
+      grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${CATALOG_GRPC_DEADLINE_MS:3000}
+    qr:
+      # HMAC key of qr_secret_hash; set TICKETING_QR_SECRET_KEY outside local development.
+      secret-key: ${TICKETING_QR_SECRET_KEY:dev-only-ticket-qr-secret}
+      # One QR code per step; Scanner App and check-in accept a drift of one step either way.
+      step-seconds: ${TICKETING_QR_STEP_SECONDS:30}
+      # The QR key is issued only from this long before the session starts.
+      display-lead-time: ${TICKETING_QR_DISPLAY_LEAD_TIME:24h}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
@@ -38,10 +63,6 @@ tickeasy:
       secret-key: ${MINIO_SECRET_KEY:}
       bucket: ${MINIO_TICKETING_BUCKET:tickeasy-ticketing-exports}
       presigned-url-expiry: ${MINIO_PRESIGNED_URL_EXPIRY:15m}
-
-grpc:
-  server:
-    port: 9095
 
 management:
   endpoints:
