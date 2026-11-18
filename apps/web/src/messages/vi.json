@@ -701,7 +701,15 @@
       "startCorrection": "Bổ sung hồ sơ",
       "openWorkspace": "Vào không gian tổ chức",
       "summaryTitle": "Thông tin đã nộp",
-      "notProvided": "Chưa có"
+      "notProvided": "Chưa có",
+      "rejectionReasons": {
+        "TAX_CODE_INVALID": "Mã số thuế không tồn tại hoặc ngừng hoạt động",
+        "FORGED_DOCUMENT": "Giấy tờ có dấu hiệu giả",
+        "RISK_CRITERIA": "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi",
+        "IMPERSONATION": "Có dấu hiệu mạo danh",
+        "OTHER": "Lý do khác, xem ghi chú của admin"
+      },
+      "rejectionReasonUnknown": "Hồ sơ không đạt tiêu chí duyệt"
     }
   },
   "AdminShell": {
@@ -826,7 +834,7 @@
   },
   "AdminSearch": {
     "label": "Tìm kiếm toàn nền tảng",
-    "placeholder": "Email, tổ chức, mã số thuế, sự kiện, mã đơn hàng",
+    "placeholder": "Email, tổ chức, mã số thuế, mã hồ sơ",
     "placeholderShort": "Tìm kiếm",
     "minLength": "Nhập ít nhất {count, number} ký tự để tìm.",
     "searching": "Đang tìm...",
@@ -834,17 +842,14 @@
     "empty": "Không có kết quả cho “{term}”.",
     "groups": {
       "users": "Người dùng",
-      "organizations": "Tổ chức",
-      "events": "Sự kiện",
-      "orders": "Đơn hàng"
+      "organizations": "Tổ chức và hồ sơ ban tổ chức",
+      "legalChanges": "Thay đổi pháp lý"
     },
     "details": {
       "email": "Email",
       "taxCode": "Mã số thuế",
-      "eventCode": "Mã sự kiện",
-      "organization": "Ban tổ chức",
-      "buyer": "Người mua",
-      "event": "Sự kiện"
+      "organization": "Tên hiển thị",
+      "recordCode": "Mã hồ sơ"
     }
   },
   "Login": {
@@ -965,7 +970,17 @@
       "sides": "Chọn giấy tờ",
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
-      "rotate": "Xoay 90 độ"
+      "rotate": "Xoay 90 độ",
+      "pdfNotice": "Giấy tờ dạng PDF mở trong thẻ mới; đường dẫn hết hạn sau ít phút.",
+      "openPdf": "Mở tệp PDF",
+      "notFound": "Không tìm thấy hồ sơ đã nộp để mở giấy tờ.",
+      "noDocuments": "Hồ sơ không có giấy tờ nào.",
+      "types": {
+        "ID_CARD_FRONT": "CCCD mặt trước",
+        "ID_CARD_BACK": "CCCD mặt sau",
+        "BUSINESS_LICENSE": "Giấy chứng nhận đăng ký kinh doanh",
+        "SUPPORTING_DOCUMENT": "Tài liệu bổ sung {position, number}"
+      }
     },
     "audit": {
       "title": "Nhật ký thao tác",
@@ -973,7 +988,20 @@
       "failed": "Chưa tải được nhật ký thao tác.",
       "retry": "Thử lại",
       "empty": "Chưa có thao tác nào.",
-      "system": "Hệ thống"
+      "system": "Hệ thống",
+      "actions": {
+        "DOCUMENT_VIEWED": "Mở xem giấy tờ",
+        "DOCUMENT_VIEWED_WITH": "Mở xem giấy tờ: {documents}",
+        "CLAIMED": "Nhận xử lý hồ sơ",
+        "ASSIGNED": "Giao lại cho admin đã yêu cầu bổ sung",
+        "RELEASED": "Trả hồ sơ về hàng đợi",
+        "APPROVED": "Duyệt hồ sơ, kích hoạt tổ chức",
+        "SUPPLEMENT_REQUESTED": "Yêu cầu bổ sung",
+        "SUPPLEMENT_REQUESTED_WITH": "Yêu cầu bổ sung: {fields}",
+        "REJECTED": "Từ chối hồ sơ",
+        "REJECTED_WITH": "Từ chối hồ sơ: {reason}",
+        "EXPIRED": "Quá hạn bổ sung, hồ sơ hết hạn"
+      }
     },
     "move": {
       "up": "Lên",
@@ -1016,7 +1044,6 @@
     "claiming": "Đang nhận...",
     "claimSuccess": "Đã nhận xử lý hồ sơ {name}.",
     "claimFailed": "Chưa nhận xử lý được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
-    "resubmissionBadge": "Lần {count}",
     "previousAssignee": "Trước: {name}",
     "drawer": {
       "title": "Chi tiết hồ sơ",
@@ -1027,9 +1054,8 @@
       "slaDueAt": "Hạn SLA",
       "assignee": "Người xử lý",
       "unassigned": "Chưa phân công",
-      "previousAssignee": "Admin xử lý trước",
-      "submissionCount": "Lần nộp",
-      "contactEmail": "Email liên hệ"
+      "contactEmail": "Email liên hệ",
+      "lastReviewer": "Admin yêu cầu bổ sung"
     },
     "emptyMessage": "Không còn hồ sơ ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
@@ -1043,7 +1069,9 @@
       "slaDueAt": "Hạn SLA",
       "assignee": "Người xử lý",
       "status": "Trạng thái"
-    }
+    },
+    "resubmitted": "Nộp lại",
+    "dismiss": "Đóng"
   },
   "AdminStatus": {
     "organizerApplication": {
@@ -2171,11 +2199,10 @@
   },
   "AdminOrganizerApplicationReview": {
     "backToQueue": "Về hàng đợi hồ sơ",
-    "submissionRound": "Lần nộp {count}",
     "submittedAtPrefix": "Nộp lúc",
     "slaDuePrefix": "Hạn SLA",
     "successApproved": "Hồ sơ đã được duyệt. Tổ chức được kích hoạt.",
-    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức. Thời hạn bổ sung là 14 ngày.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung tới người nộp.",
     "successRejected": "Hồ sơ đã được từ chối.",
     "successReleased": "Đã trả hồ sơ về hàng đợi.",
     "successClaimed": "Đã nhận xử lý hồ sơ.",
@@ -2186,7 +2213,6 @@
       "display": "Thông tin hiển thị",
       "documents": "Giấy tờ pháp lý",
       "contract": "Hợp đồng dịch vụ BTC",
-      "history": "Lịch sử các lần nộp",
       "auditLog": "Nhật ký thao tác"
     },
     "fields": {
@@ -2200,7 +2226,6 @@
       "address": "Địa chỉ liên hệ",
       "email": "Email liên hệ",
       "phone": "Số điện thoại liên hệ",
-      "phoneVerified": "Đã xác minh qua OTP SMS",
       "bank": "Ngân hàng",
       "accountNumber": "Số tài khoản",
       "accountHolder": "Tên chủ tài khoản",
@@ -2213,14 +2238,6 @@
       "contractAcceptedAt": "Thời điểm chấp thuận",
       "contractAcceptedBy": "Tài khoản chấp thuận",
       "contractNote": "Đã chấp thuận điện tử về giữ tiền, phí nền tảng, phí cổng thanh toán và nghĩa vụ đền bù công nợ khi hủy sự kiện."
-    },
-    "history": {
-      "roundTitle": "Lần nộp {round}",
-      "firstSubmission": "Nộp hồ sơ lần đầu",
-      "resubmitted": "Nộp lại sau bổ sung",
-      "requestedFields": "Trường yêu cầu sửa",
-      "adminNote": "Ghi chú của admin",
-      "reviewedBy": "Admin yêu cầu"
     },
     "criteria": {
       "complete": "Đủ thông tin và giấy tờ; ảnh rõ nét, giấy tờ còn hạn.",
@@ -2235,7 +2252,52 @@
     },
     "errorNotFound": "Không tìm thấy hồ sơ ban tổ chức.",
     "errorLoading": "Chưa tải được thông tin hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
-    "loading": "Đang tải hồ sơ ban tổ chức..."
+    "loading": "Đang tải hồ sơ ban tổ chức...",
+    "resubmitted": "Nộp lại sau bổ sung",
+    "retry": "Thử lại",
+    "dismiss": "Đóng",
+    "supplementGroups": {
+      "legal": "Pháp lý",
+      "documents": "Giấy tờ",
+      "contact": "Liên hệ",
+      "payout": "Nhận tiền",
+      "display": "Hiển thị"
+    },
+    "applicant": {
+      "title": "Tài khoản đăng ký",
+      "email": "Email đăng nhập",
+      "name": "Họ tên",
+      "phone": "Số điện thoại tài khoản"
+    },
+    "latestDecision": {
+      "title": "Quyết định gần nhất",
+      "reviewer": "Admin quyết định",
+      "reviewedAt": "Thời điểm",
+      "requestedFields": "Trường yêu cầu sửa",
+      "note": "Ghi chú gửi người nộp",
+      "deadline": "Hạn bổ sung",
+      "rejectionReason": "Lý do từ chối"
+    },
+    "closedPanel": {
+      "title": "Quyết định",
+      "message": "Hồ sơ đã có kết quả ({status}), không còn thao tác nào.",
+      "waitingSupplement": "Hồ sơ đang chờ người nộp bổ sung. Khi người nộp gửi lại, hồ sơ quay về hàng đợi hoặc về admin đã yêu cầu bổ sung."
+    },
+    "errors": {
+      "ADMIN_ORG_APP_ALREADY_CLAIMED": "Hồ sơ đã có admin khác nhận xử lý.",
+      "ADMIN_ORG_APP_CLAIM_REQUIRED": "Chỉ admin đang xử lý hồ sơ mới thực hiện được thao tác này.",
+      "ADMIN_ORG_APP_INVALID_STATE": "Trạng thái hồ sơ đã thay đổi nên không thực hiện được thao tác này. Dữ liệu trên màn hình đã được làm mới.",
+      "ADMIN_ORG_APP_CONCURRENT_UPDATE": "Hồ sơ vừa được thay đổi bởi một thao tác khác. Dữ liệu đã được làm mới, hãy thử lại.",
+      "ADMIN_ORG_APP_APPLICANT_UNAVAILABLE": "Tài khoản người nộp không còn hoạt động nên không thể duyệt.",
+      "ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION": "Người nộp đã gia nhập tổ chức khác nên không thể duyệt.",
+      "ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF": "Người nộp đã trở thành Quản lý nền tảng nên không thể sở hữu tổ chức.",
+      "ADMIN_ORG_APP_NOT_FOUND": "Hồ sơ không còn tồn tại.",
+      "ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID": "Chọn ít nhất một trường cần bổ sung.",
+      "ADMIN_ORG_APP_NOTE_INVALID": "Ghi chú là bắt buộc và không quá 2.000 ký tự.",
+      "ADMIN_ORG_APP_REJECTION_REASON_INVALID": "Chọn lý do từ chối trong danh mục.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng.",
+      "generic": "Chưa thực hiện được thao tác. Kiểm tra kết nối mạng rồi thử lại."
+    }
   },
   "AdminLegalChanges": {
     "summary": "{pending, number} yêu cầu chờ, {overdue, number} quá hạn",
@@ -3520,12 +3582,12 @@
     "loading": "Đang tải sự kiện nổi bật",
     "addDialog": {
       "title": "Thêm sự kiện nổi bật",
-      "searchLabel": "Tìm sự kiện đã duyệt",
-      "searchPlaceholder": "Tên sự kiện hoặc mã sự kiện",
-      "hint": "Chỉ ghim được sự kiện đang bán hoặc hết vé. Sự kiện tạm dừng bán không hiện trong kết quả; sự kiện đã hủy hoặc đã kết thúc không ghim được.",
+      "searchLabel": "Tìm sự kiện đã công bố",
+      "searchPlaceholder": "Tên sự kiện",
+      "hint": "Chỉ ghim được sự kiện đã công bố và còn suất sắp diễn ra. Sự kiện đang tạm dừng bán vẫn ghim được; sự kiện vừa công bố có thể mất khoảng một phút mới hiện trong kết quả.",
       "resultsLabel": "Kết quả tìm kiếm",
       "searching": "Đang tìm...",
-      "noResults": "Không có sự kiện đã duyệt khớp với từ khóa.",
+      "noResults": "Không có sự kiện đã công bố khớp với từ khóa.",
       "error": "Chưa tìm được sự kiện. Thử lại.",
       "pin": "Ghim",
       "pinLabel": "Ghim {name}",
@@ -3538,6 +3600,7 @@
       "rejected": {
         "notFound": "Không tìm thấy sự kiện. Sự kiện có thể đã bị gỡ.",
         "alreadyFeatured": "Sự kiện này đã được ghim.",
+        "notPublished": "Sự kiện chưa được công bố nên không ghim được.",
         "cancelled": "Sự kiện đã hủy nên không ghim được.",
         "ended": "Sự kiện đã kết thúc nên không ghim được.",
         "failed": "Chưa ghim được. Kiểm tra kết nối mạng rồi thử lại.",
@@ -4095,5 +4158,35 @@
     "updating": "Đang cập nhật số liệu",
     "error": "Chưa tải được số liệu tổng quan.",
     "retry": "Thử lại"
+  },
+  "AdminApplicationLabels": {
+    "supplementFields": {
+      "displayName": "Tên hiển thị",
+      "orgType": "Loại hình",
+      "description": "Mô tả ban tổ chức",
+      "legalName": "Tên pháp lý",
+      "taxCode": "Mã số thuế",
+      "address": "Địa chỉ liên hệ",
+      "cityCode": "Tỉnh/thành phố",
+      "legalRepresentativeName": "Người đại diện",
+      "idCardNumber": "Số CCCD người đại diện",
+      "bankCode": "Ngân hàng",
+      "bankName": "Ngân hàng",
+      "bankAccountNo": "Số tài khoản",
+      "bankAccountHolder": "Tên chủ tài khoản",
+      "contactEmail": "Email liên hệ",
+      "contactPhone": "Số điện thoại liên hệ",
+      "idCardFrontKey": "CCCD mặt trước",
+      "idCardBackKey": "CCCD mặt sau",
+      "businessLicenseKey": "Giấy chứng nhận đăng ký kinh doanh",
+      "logoKey": "Logo ban tổ chức"
+    },
+    "rejectionReasons": {
+      "TAX_CODE_INVALID": "Mã số thuế không tồn tại hoặc ngừng hoạt động",
+      "FORGED_DOCUMENT": "Giấy tờ có dấu hiệu giả",
+      "RISK_CRITERIA": "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi",
+      "IMPERSONATION": "Có dấu hiệu mạo danh",
+      "OTHER": "Lý do khác (không thể khắc phục)"
+    }
   }
 }

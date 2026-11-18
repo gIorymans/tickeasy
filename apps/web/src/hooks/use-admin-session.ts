@@ -19,6 +19,20 @@ export type AdminAccess =
   | { status: "granted"; staff: PlatformStaff };
 
 /**
+ * The signed-in platform admin, read from the same query as the access check, so screens inside the
+ * admin area get it without another request. Undefined until the staff record has loaded.
+ */
+export function useCurrentPlatformStaff(): PlatformStaff | undefined {
+  const query = useQuery({
+    queryKey: QUERY_KEYS.adminStaff,
+    queryFn: ({ signal }) => fetchCurrentPlatformStaff(signal),
+    staleTime: 60_000,
+    retry: retryOnServerError,
+  });
+  return query.data;
+}
+
+/**
  * Access to the admin area for the signed-in account. The role is re-read on every page change,
  * so an account whose platform role was removed meets the 403 page on its next navigation.
  * @param pathname locale-free current path
@@ -44,7 +58,11 @@ export function useAdminAccess(pathname: string): AdminAccess {
   if (query.isPending) return { status: "loading" };
 
   const { error } = query;
-  if (isApiError(error) && error.code === API_ERROR_CODES.unauthenticated) {
+  // The gateway answers ERR_UNAUTHORIZED when no session cookie is sent.
+  const isSignedOut =
+    isApiError(error) &&
+    (error.code === API_ERROR_CODES.unauthenticated || error.code === API_ERROR_CODES.unauthorized);
+  if (isSignedOut) {
     return { status: "signedOut" };
   }
   if (getSessionEndReason(error)) return { status: "sessionEnded" };

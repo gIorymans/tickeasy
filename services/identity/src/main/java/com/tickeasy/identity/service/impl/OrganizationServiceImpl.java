@@ -24,7 +24,6 @@ import com.tickeasy.identity.model.dto.response.OrganizationClosureResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentDownloadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationDocumentUploadResponse;
 import com.tickeasy.identity.model.dto.response.OrganizationLegalProfileResponse;
-import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
 import com.tickeasy.identity.model.dto.response.PendingRepresentativeTransferResponse;
 import com.tickeasy.identity.model.dto.response.RepresentativeTransferResponse;
 import com.tickeasy.identity.model.entity.Account;
@@ -60,7 +59,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -247,47 +245,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     String documentKey =
         organizationDocumentStorage.upload(membership.getOrgId(), documentType, file);
     return new OrganizationDocumentUploadResponse(documentKey, documentType);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public List<OrganizationMemberResponse> getOrganizationMembers(UUID accountId) {
-    OrganizationMembership callerMembership = getActiveMembership(accountId);
-    assertOrgManager(callerMembership, "Only ORG_MANAGER can view organization members");
-
-    List<OrganizationMembership> memberships =
-        organizationMembershipRepository.findByOrgId(callerMembership.getOrgId());
-    Set<UUID> accountIds = new HashSet<>();
-    Set<UUID> roleIds = new HashSet<>();
-    memberships.forEach(
-        membership -> {
-          accountIds.add(membership.getAccountId());
-          roleIds.add(membership.getRoleId());
-        });
-
-    Map<UUID, Account> accountsById = new HashMap<>();
-    accountRepository
-        .findAllById(accountIds)
-        .forEach(account -> accountsById.put(account.getId(), account));
-    Map<UUID, Role> rolesById = new HashMap<>();
-    roleRepository.findAllById(roleIds).forEach(role -> rolesById.put(role.getId(), role));
-
-    return memberships.stream()
-        .sorted(Comparator.comparing(OrganizationMembership::getJoinedAt))
-        .map(
-            membership -> {
-              Account account = accountsById.get(membership.getAccountId());
-              Role role = rolesById.get(membership.getRoleId());
-              if (account == null || role == null) {
-                throw new ResourceNotFoundException("Organization member data not found");
-              }
-              return organizationMapper.toOrganizationMemberResponse(
-                  membership,
-                  account,
-                  role,
-                  avatarStorage.createDownloadUrl(account.getAvatarKey()));
-            })
-        .toList();
   }
 
   @Override

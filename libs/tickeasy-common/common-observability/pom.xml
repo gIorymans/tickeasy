@@ -33,6 +33,12 @@
             <artifactId>opentelemetry-exporter-otlp</artifactId>
         </dependency>
 
+        <!-- Bridges application Logback events to the OpenTelemetry logs SDK. -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+        </dependency>
+
         <!-- Pushes metrics to the SigNoz collector over OTLP; SigNoz alert rules read them -->
         <dependency>
             <groupId>io.micrometer</groupId>

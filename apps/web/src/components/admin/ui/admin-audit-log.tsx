@@ -3,7 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { useAuditLog } from "@/hooks/use-admin-review";
+import type { AuditEntry } from "@/types/admin";
 import { AdminDateTime } from "./admin-cells";
+import { useRejectionReasonLabel, useSupplementFieldList } from "./admin-application-labels";
+import { useDocumentLabel } from "./admin-document-label";
 import { adminButtonVariants } from "./admin-button-variants";
 import { AdminNotice } from "./admin-notice";
 
@@ -14,11 +17,39 @@ import { AdminNotice } from "./admin-notice";
  */
 export function AdminAuditLog({ recordId }: { recordId: string }) {
   const t = useTranslations("AdminUi.audit");
+  const documentLabel = useDocumentLabel();
+  const fieldList = useSupplementFieldList();
+  const reasonLabel = useRejectionReasonLabel();
+  const describeAction = (entry: AuditEntry): string => {
+    switch (entry.action) {
+      case "DOCUMENT_VIEWED": {
+        if (entry.documentIds.length === 0) return t("actions.DOCUMENT_VIEWED");
+        const documents = entry.documentIds.map(documentLabel);
+        return t("actions.DOCUMENT_VIEWED_WITH", { documents: documents.join(", ") });
+      }
+      case "SUPPLEMENT_REQUESTED":
+        return entry.supplementFields.length === 0
+          ? t("actions.SUPPLEMENT_REQUESTED")
+          : t("actions.SUPPLEMENT_REQUESTED_WITH", { fields: fieldList(entry.supplementFields) });
+      case "REJECTED":
+        return entry.rejectionReason === null
+          ? t("actions.REJECTED")
+          : t("actions.REJECTED_WITH", { reason: reasonLabel(entry.rejectionReason) });
+      case "CLAIMED":
+      case "ASSIGNED":
+      case "RELEASED":
+      case "APPROVED":
+      case "EXPIRED":
+        return t(`actions.${entry.action}`);
+      default:
+        // Actions added to Identity later still show, by their code.
+        return entry.action;
+    }
+  };
   const titleId = useId();
   const query = useAuditLog(recordId);
-  const entries = query.data
-    ? [...query.data].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
-    : [];
+  // Identity already returns the log newest first.
+  const entries = query.data ?? [];
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-admin-md">
@@ -58,11 +89,11 @@ export function AdminAuditLog({ recordId }: { recordId: string }) {
                 className="grid gap-x-admin-lg gap-y-admin-xs border-b border-admin-border p-admin-md text-admin-body-sm last:border-b-0 md:grid-cols-[auto_minmax(0,var(--spacing-admin-sidebar))_minmax(0,1fr)]"
               >
                 <span className="text-admin-ink-subtle">
-                  <AdminDateTime value={entry.occurred_at} />
+                  <AdminDateTime value={entry.occurredAt} />
                 </span>
-                <span className="break-words text-admin-ink-muted">{entry.actor?.name ?? t("system")}</span>
+                <span className="break-words text-admin-ink-muted">{entry.actorName ?? t("system")}</span>
                 <div className="flex min-w-0 flex-col gap-admin-xs">
-                  <span className="break-words text-admin-ink">{entry.action}</span>
+                  <span className="break-words text-admin-ink">{describeAction(entry)}</span>
                   {entry.note && <span className="break-words text-admin-ink-muted">{entry.note}</span>}
                 </div>
               </li>

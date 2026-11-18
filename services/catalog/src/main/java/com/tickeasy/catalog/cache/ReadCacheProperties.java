@@ -21,5 +21,23 @@ public class ReadCacheProperties {
   private Duration eventListTtl = Duration.ofSeconds(30);
 
   /** Redis is skipped for this long after a failure so an outage costs one timeout, not many. */
-  private Duration redisRetryAfter = Duration.ofSeconds(5);
+  private Duration redisRetryAfter = Duration.ofSeconds(1);
+
+  /** Consecutive Redis command failures required before opening the bypass circuit breaker. */
+  private int failureThreshold = 5;
+
+  /** When enabled, keeps a short-lived in-memory Caffeine cache in front of Redis. */
+  private boolean l1Enabled = true;
+
+  /** L1 TTL for event detail (in-memory). Short-lived to bound staleness across instances. */
+  private Duration l1EventDetailTtl = Duration.ofSeconds(30);
+
+  /** L1 TTL for event list (in-memory). Very short-lived to reflect newly published events. */
+  private Duration l1EventListTtl = Duration.ofSeconds(5);
+
+  /** Maximum number of event details cached in JVM heap memory. */
+  private long l1DetailMaxSize = 2000L;
+
+  /** Maximum number of event list queries cached in JVM heap memory. */
+  private long l1ListMaxSize = 500L;
 }

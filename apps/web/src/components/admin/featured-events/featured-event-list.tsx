@@ -101,7 +101,7 @@ export function FeaturedEventList({ events, pendingIds, onMove, onUnpin }: Featu
             <tr key={event.id} className={cn(isProblemState(event.state) && "bg-admin-warning-surface/40")}>
               <td className={cn(CELL, "text-admin-number-md")}>{index + 1}</td>
               <td className={cn(CELL, "min-w-[20rem]")}>{eventCell(event)}</td>
-              <td className={cn(CELL, "break-words text-admin-ink")}>{event.organizer_name}</td>
+              <td className={cn(CELL, "break-words text-admin-ink")}>{event.organizer_name ?? "—"}</td>
               <td className={cn(CELL, "text-right whitespace-nowrap")}>
                 <AdminDateTime value={event.next_session_at} />
               </td>
@@ -128,7 +128,7 @@ export function FeaturedEventList({ events, pendingIds, onMove, onUnpin }: Featu
             </div>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-admin-md gap-y-admin-xs text-admin-body-sm">
               <dt className="text-admin-ink-muted">{t("columns.organizer")}</dt>
-              <dd className="min-w-0 text-right break-words text-admin-ink">{event.organizer_name}</dd>
+              <dd className="min-w-0 text-right break-words text-admin-ink">{event.organizer_name ?? "—"}</dd>
               <dt className="text-admin-ink-muted">{t("columns.nextSession")}</dt>
               <dd className="text-right">
                 <AdminDateTime value={event.next_session_at} />

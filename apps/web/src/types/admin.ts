@@ -6,14 +6,16 @@ import type { LocalizedTextDto } from "./catalog";
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
 export type PlatformRoleCode = "PLATFORM_ADMIN";
 
-/** Gateway payload of the signed-in platform admin (identity `accounts` + `platform_staff_roles`). */
+/** Identity `PlatformStaffResponse` of `GET /api/v1/platform-staff/me`. */
 export interface PlatformStaffDto {
-  account_id: string;
+  accountId: string;
   email: string;
-  display_name: string | null;
-  full_name: string | null;
-  role_code: PlatformRoleCode;
-  assigned_at: string;
+  displayName: string | null;
+  fullName: string | null;
+  /** Platform roles, oldest assignment first. */
+  roles: { code: PlatformRoleCode; name: string; assignedAt: string }[];
+  /** Distinct permission codes of all platform roles, sorted. */
+  permissions: string[];
 }
 
 /** Signed-in platform admin as used by the UI. */
@@ -25,27 +27,36 @@ export interface PlatformStaff {
   roleCode: PlatformRoleCode;
 }
 
-/** Pending and overdue items of one review queue; overdue means past the SLA. */
+/**
+ * Identity `QueueCount`: `pending` waits for a decision (claimed or not), `unclaimed` has no
+ * reviewer yet and `overdue` is past the review SLA.
+ */
 export interface QueueCountDto {
+  pending: number;
+  unclaimed: number;
+  overdue: number;
+}
+
+/** Identity `AdminQueueCountsResponse` of `GET /api/v1/admin/queue-counts`. */
+export interface QueueCountsDto {
+  organizerApplications: QueueCountDto;
+  organizationChangeRequests: QueueCountDto;
+  slaBusinessDays: number;
+}
+
+/** Pending and overdue items of one review queue, as shown in the sidebar. */
+export interface QueueCount {
   pending: number;
   overdue: number;
 }
 
-/** Gateway payload of the review queue counts shown in the sidebar. */
-export interface QueueCountsDto {
-  organizer_applications: QueueCountDto;
-  legal_changes: QueueCountDto;
-  event_reviews: QueueCountDto;
-}
+/**
+ * Counts per sidebar queue. Event reviews belong to Catalog, which has no count endpoint yet, so
+ * that queue carries no count.
+ */
+export type QueueCounts = Partial<Record<AdminQueueKey, QueueCount>>;
 
-export type QueueCounts = Record<AdminQueueKey, QueueCountDto>;
-
-/** Multilingual text as stored by catalog-service (`vi`, `en`). */
-interface LocalizedText {
-  vi: string;
-  en: string;
-}
-
+/** Fixture shape of users in the mock admin screens that still have no backend. */
 export interface AdminSearchUserDto {
   id: string;
   email: string;
@@ -54,6 +65,7 @@ export interface AdminSearchUserDto {
   status: AccountStatus;
 }
 
+/** Fixture shape of organizations in the mock admin screens that still have no backend. */
 export interface AdminSearchOrganizationDto {
   id: string;
   legal_name: string;
@@ -62,34 +74,42 @@ export interface AdminSearchOrganizationDto {
   tax_code: string | null;
 }
 
-export interface AdminSearchEventDto {
-  /** Catalog `events` ObjectId, used as the event code. */
-  id: string;
-  name: LocalizedText;
-  organization_name: string;
-}
-
-export interface AdminSearchOrderDto {
-  /** Booking `orders` id, used as the order code. */
-  id: string;
-  buyer_account_id: string;
-  contact_email: string | null;
-  event_name: LocalizedText;
-}
-
-/** Gateway payload of `GET /api/v1/admin/search`, at most `limit` items per type. */
+/** Identity `AdminSearchResponse` of `GET /api/v1/admin/search`, at most `limit` items per type. */
 export interface AdminSearchDto {
-  users: AdminSearchUserDto[];
-  organizations: AdminSearchOrganizationDto[];
-  events: AdminSearchEventDto[];
-  orders: AdminSearchOrderDto[];
+  users: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    fullName: string | null;
+    status: AccountStatus | "LOCKED" | "DELETED";
+  }[];
+  /** Submitted organizer applications and organizations; both share the same id. */
+  organizations: {
+    id: string;
+    legalName: string | null;
+    displayName: string | null;
+    taxCode: string | null;
+    orgType: "INDIVIDUAL" | "BUSINESS" | null;
+    verificationStatus: OrganizerApplicationStatus;
+    status: string;
+    submittedAt: string | null;
+  }[];
+  /** Filled only when the term is the exact id of a change request. */
+  organizationChangeRequests: {
+    id: string;
+    organizationId: string;
+    organizationName: string | null;
+    requestType: "LEGAL_AND_BANK_CHANGE" | "CLOSURE_REQUEST";
+    status: string;
+    createdAt: string;
+  }[];
 }
 
-export type AdminSearchResultType = "users" | "organizations" | "events" | "orders";
+export type AdminSearchResultType = "users" | "organizations" | "legalChanges";
 
 /** One labelled detail line of a search result; `isCode` renders it in `code-md`. */
 export interface AdminSearchDetail {
-  label: "email" | "taxCode" | "eventCode" | "organization" | "buyer" | "event";
+  label: "email" | "taxCode" | "organization" | "recordCode";
   value: string;
   isCode: boolean;
 }
@@ -383,19 +403,160 @@ export interface DebtListMeta {
 }
 
 
-export interface OrganizerApplicationRowDto {
+/** Identity verification status of a submitted organizer application (`organizations.verification_status`). */
+export type OrganizerApplicationStatusDto = "PENDING" | "REVIEWING" | "NEED_INFO" | "APPROVED" | "REJECTED" | "EXPIRED";
+
+/** Catalog of reasons an application can be rejected (Identity `OrganizerApplicationRejectionReason`). */
+export type OrganizerApplicationRejectionReason =
+  | "TAX_CODE_INVALID"
+  | "FORGED_DOCUMENT"
+  | "RISK_CRITERIA"
+  | "IMPERSONATION"
+  | "OTHER";
+
+/** Application field a reviewer can ask the applicant to fix (Identity `SUPPLEMENTABLE_FIELDS`). */
+export type OrganizerApplicationSupplementField =
+  | "displayName"
+  | "orgType"
+  | "description"
+  | "legalName"
+  | "taxCode"
+  | "address"
+  | "cityCode"
+  | "legalRepresentativeName"
+  | "idCardNumber"
+  | "bankCode"
+  | "bankName"
+  | "bankAccountNo"
+  | "bankAccountHolder"
+  | "contactEmail"
+  | "contactPhone"
+  | "idCardFrontKey"
+  | "idCardBackKey"
+  | "businessLicenseKey"
+  | "logoKey";
+
+/** Identity `Reviewer`: a platform staff member; `name` is null when the account has gone. */
+export interface AdminReviewerDto {
+  accountId: string;
+  name: string | null;
+}
+
+/**
+ * Identity `AdminOrganizerApplicationSummaryResponse`: a queue row of
+ * `GET /api/v1/admin/organizer-applications`, also returned by every review action.
+ */
+export interface AdminOrganizerApplicationSummaryDto {
   id: string;
-  legal_name: string;
-  org_type: OrganizationType;
-  tax_code: string | null;
-  submitted_at: string;
-  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
-  sla_due_at: string | null;
-  status: OrganizerApplicationStatus;
-  assignee: { account_id: string; name: string } | null;
-  submission_count: number;
-  contact_email: string;
-  previous_assignee?: { account_id: string; name: string } | null;
+  status: OrganizerApplicationStatusDto;
+  orgType: OrganizationType | null;
+  legalName: string | null;
+  displayName: string | null;
+  taxCode: string | null;
+  contactEmail: string | null;
+  submittedAt: string | null;
+  /** Null unless the application is PENDING or REVIEWING. */
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  /** Staff member who made the latest decision; on an open application, the one who asked for a supplement. */
+  lastReviewer: AdminReviewerDto | null;
+  supplementDeadlineAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Identity `AdminOrganizerApplicationDetailResponse` of `GET /api/v1/admin/organizer-applications/{id}`. */
+export interface AdminOrganizerApplicationDetailDto {
+  id: string;
+  status: OrganizerApplicationStatusDto;
+  organizationStatus: string;
+  orgType: OrganizationType | null;
+  displayName: string | null;
+  description: string | null;
+  legalName: string | null;
+  taxCode: string | null;
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  idCardNumberMasked: string | null;
+  bankCode: string | null;
+  bankName: string | null;
+  bankAccountNoMasked: string | null;
+  bankAccountHolder: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  documentTypes: string[];
+  contractVersion: string | null;
+  contractAcceptedAt: string | null;
+  applicant: {
+    accountId: string;
+    email: string;
+    fullName: string | null;
+    displayName: string | null;
+    phone: string | null;
+    status: string;
+  } | null;
+  submittedAt: string | null;
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  supplementFields: OrganizerApplicationSupplementField[] | null;
+  supplementDeadlineAt: string | null;
+  verificationNote: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  lastReviewer: AdminReviewerDto | null;
+  lastReviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Staff member shown on review screens. */
+export interface AdminReviewer {
+  accountId: string;
+  /** Display name, or the account id when the name is unknown. */
+  name: string;
+}
+
+/** One row of the organizer application queue as the admin UI shows it. */
+export interface OrganizerApplicationRow {
+  id: string;
+  status: Exclude<OrganizerApplicationStatus, "DRAFT">;
+  orgType: OrganizationType | null;
+  legalName: string;
+  displayName: string | null;
+  taxCode: string | null;
+  contactEmail: string | null;
+  submittedAt: string | null;
+  slaDueAt: string | null;
+  assignee: AdminReviewer | null;
+  /** Staff member of the latest decision. */
+  lastReviewer: AdminReviewer | null;
+  /** An open application that already went through a supplement round. */
+  isResubmission: boolean;
+  supplementDeadlineAt: string | null;
+}
+
+/** A submitted organizer application on the review screen. */
+export interface OrganizerApplicationDetail extends OrganizerApplicationRow {
+  description: string | null;
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  /** Masked by Identity; only the last digits are readable. */
+  idCardNumberMasked: string | null;
+  bankName: string | null;
+  bankAccountNoMasked: string | null;
+  bankAccountHolder: string | null;
+  contactPhone: string | null;
+  contractVersion: string | null;
+  contractAcceptedAt: string | null;
+  applicant: AdminOrganizerApplicationDetailDto["applicant"];
+  supplementFields: OrganizerApplicationSupplementField[];
+  verificationNote: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  lastReviewedAt: string | null;
 }
 
 export interface OrganizerApplicationSubmissionDto {
@@ -407,47 +568,74 @@ export interface OrganizerApplicationSubmissionDto {
   note?: string | null;
 }
 
-export interface OrganizerApplicationDetailDto extends OrganizerApplicationRowDto {
-  representative_name: string;
-  representative_id_number?: string | null;
-  contact_address: string;
-  contact_phone: string;
-  contact_phone_verified: boolean;
-  bank_name: string;
-  bank_account_number: string;
-  bank_account_holder: string;
-  display_name: string;
-  description: string;
-  logo_url: string | null;
-  contract_terms_version: string;
-  contract_accepted_at: string;
-  contract_accepted_by: string;
-  submissions: OrganizerApplicationSubmissionDto[];
-}
+/** Platform staff action recorded by Identity in `admin_audit_logs`. */
+export type AuditActionCode =
+  | "DOCUMENT_VIEWED"
+  | "CLAIMED"
+  | "ASSIGNED"
+  | "RELEASED"
+  | "APPROVED"
+  | "SUPPLEMENT_REQUESTED"
+  | "REJECTED"
+  | "EXPIRED";
 
-/** Status tabs of the queue with their counts, returned in `meta`. */
-export interface OrganizerApplicationListMeta {
-  total: number;
-  page: number;
-  page_size: number;
-  has_next: boolean;
-  counts_by_status: Record<Exclude<OrganizerApplicationStatus, "DRAFT">, number>;
-}
-
-/** One entry of a record's audit log; `actor` is null for system actions. */
-export interface AuditEntryDto {
+/** Identity `AdminAuditLogResponse`; `actor` is null for actions the system took on its own. */
+export interface AuditLogDto {
   id: string;
-  occurred_at: string;
-  actor: { account_id: string; name: string } | null;
-  action: string;
+  occurredAt: string;
+  actor: { accountId: string; name: string | null } | null;
+  action: AuditActionCode;
+  targetType: DocumentRecordType;
+  targetId: string;
+  note: string | null;
+  metadata: {
+    documentIds?: string[];
+    urlExpiresInSeconds?: number;
+    /** `SUPPLEMENT_REQUESTED`: fields the applicant must fix. */
+    fields?: OrganizerApplicationSupplementField[];
+    /** `REJECTED`: catalog reason. */
+    reason?: OrganizerApplicationRejectionReason;
+  } | null;
+}
+
+/** One entry of a record's audit log as shown on detail pages. */
+export interface AuditEntry {
+  id: string;
+  occurredAt: string;
+  /** Null for system actions. */
+  actorName: string | null;
+  action: AuditActionCode;
+  /** Documents opened by a `DOCUMENT_VIEWED` entry. */
+  documentIds: string[];
+  /** Fields of a `SUPPLEMENT_REQUESTED` entry. */
+  supplementFields: OrganizerApplicationSupplementField[];
+  /** Reason of a `REJECTED` entry. */
+  rejectionReason: OrganizerApplicationRejectionReason | null;
   note: string | null;
 }
 
-/** One side of an identity or registration document, served through a short-lived URL. */
-export interface DocumentPageDto {
+/** Records whose documents can be opened through `POST /api/v1/admin/document-views`. */
+export type DocumentRecordType = "ORGANIZER_APPLICATION" | "ORGANIZATION_CHANGE_REQUEST";
+
+/** Identity `AdminDocumentViewResponse`; the opening is already in the audit log. */
+export interface DocumentViewDto {
+  recordType: DocumentRecordType;
+  recordId: string;
+  expiresAt: string;
+  documents: {
+    /** `ID_CARD_FRONT`, `ID_CARD_BACK`, `BUSINESS_LICENSE` or `SUPPORTING_DOCUMENT_<n>`. */
+    documentId: string;
+    documentType: "ID_CARD_FRONT" | "ID_CARD_BACK" | "BUSINESS_LICENSE" | "SUPPORTING_DOCUMENT";
+    url: string;
+  }[];
+}
+
+/** One document opened in the viewer, served through a short-lived URL. */
+export interface DocumentPage {
+  /** `documentId` from Identity; the viewer labels it. */
   id: string;
-  label: string;
   url: string;
+  isPdf: boolean;
 }
 
 /** Status of a legal or payout change request (business rule 3.5). */
@@ -890,13 +1078,14 @@ export type FeaturedEventState = "ON_SALE" | "SOLD_OUT" | "SALE_PAUSED" | "CANCE
 
 /** One event shown in the featured list or in the add-event search (TASK 16). */
 export interface FeaturedEventDto {
-  /** Catalog `events` ObjectId, used as the event code. */
+  /** Catalog `events._id` (UUID), used as the event code. */
   id: string;
   slug: string;
   name: { vi: string; en: string };
   /** Null when the event has no banner yet. */
   banner_url: string | null;
-  organizer_name: string;
+  /** Null when Identity cannot name the organization, and in search results (public list). */
+  organizer_name: string | null;
   /** Nearest session that has not started; null when none is left. */
   next_session_at: string | null;
   state: FeaturedEventState;

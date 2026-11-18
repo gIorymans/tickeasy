@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,6 +38,10 @@ import org.springframework.stereotype.Component;
     havingValue = "true",
     matchIfMissing = true)
 public class EventSearchSynchronizer {
+
+  public static final Set<EventStatus> SEARCHABLE_STATUSES =
+      Set.of(EventStatus.APPROVED, EventStatus.PUBLISHED);
+
   private final MongoTemplate mongo;
   private final ElasticsearchOperations elasticsearch;
   private final CatalogSearchProperties properties;
@@ -49,6 +54,9 @@ public class EventSearchSynchronizer {
       initialDelayString = "${tickeasy.catalog.search.initial-delay:10s}",
       fixedDelayString = "${tickeasy.catalog.search.sync-delay:30s}")
   public void synchronize() {
+    if (!properties.isPeriodicSyncEnabled()) {
+      return;
+    }
     try {
       if (properties.getBatchSize() < 1 || properties.getBatchSize() > 1000) {
         throw new IllegalArgumentException("Catalog search batch size must be between 1 and 1000");
@@ -60,7 +68,7 @@ public class EventSearchSynchronizer {
       UUID lastId = null;
       while (true) {
         Criteria criteria =
-            Criteria.where("status").is(EventStatus.PUBLISHED).and("deletedAt").is(null);
+            Criteria.where("status").in(SEARCHABLE_STATUSES).and("deletedAt").is(null);
         if (lastId != null) {
           criteria = criteria.and("_id").gt(lastId);
         }
@@ -95,6 +103,35 @@ public class EventSearchSynchronizer {
     } catch (RuntimeException exception) {
       log.error("Catalog search synchronization failed; the next pass will retry", exception);
     }
+  }
+
+  /** Synchronizes a single event projection immediately or deletes it if no longer searchable. */
+  public void synchronizeEvent(Event event) {
+    if (event == null || event.getId() == null) {
+      return;
+    }
+    String docId = event.getId().toString();
+    if (event.getDeletedAt() != null || !SEARCHABLE_STATUSES.contains(event.getStatus())) {
+      elasticsearch.delete(docId, EventSearchDocument.class);
+      return;
+    }
+
+    Criteria sessionCriteria =
+        Criteria.where("eventId")
+            .is(event.getId())
+            .and("status")
+            .ne(EventSessionStatus.CANCELLED)
+            .and("deletedAt")
+            .is(null);
+    List<EventSession> eventSessions = mongo.find(Query.query(sessionCriteria), EventSession.class);
+
+    Category category = null;
+    if (event.getCategoryId() != null) {
+      category = mongo.findById(event.getCategoryId(), Category.class);
+    }
+
+    EventSearchDocument document = project(event, eventSessions, category, Instant.now());
+    elasticsearch.save(document);
   }
 
   private Map<ObjectId, Category> categories(List<Event> events) {
@@ -152,15 +189,15 @@ public class EventSearchSynchronizer {
     try (var hits = elasticsearch.searchForStream(query, EventSearchDocument.class)) {
       while (hits.hasNext()) {
         String id = hits.next().getId();
-        boolean published = false;
+        boolean searchable = false;
         if (isUuid(id)) {
           Criteria criteria = Criteria.where("_id").is(UUID.fromString(id));
           criteria.and("deletedAt").is(null);
-          criteria.and("status").is(EventStatus.PUBLISHED);
+          criteria.and("status").in(SEARCHABLE_STATUSES);
           Query sourceQuery = Query.query(criteria);
-          published = mongo.exists(sourceQuery, Event.class);
+          searchable = mongo.exists(sourceQuery, Event.class);
         }
-        if (!published) {
+        if (!searchable) {
           elasticsearch.delete(id, EventSearchDocument.class);
         }
       }

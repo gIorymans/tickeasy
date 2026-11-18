@@ -86,12 +86,18 @@ function ApplicationStatusDetails({ application }: { application: OrganizerAppli
           <dl className="flex flex-col gap-sm bg-danger-surface p-md text-body-sm text-ink">
             <div className="flex flex-col gap-xs">
               <dt className="text-label-md">{t("status.rejectionReason")}</dt>
-              <dd>{application.rejection.reason}</dd>
+              <dd>
+                {application.rejection.reason
+                  ? t(`status.rejectionReasons.${application.rejection.reason}`)
+                  : t("status.rejectionReasonUnknown")}
+              </dd>
             </div>
-            <div className="flex flex-col gap-xs">
-              <dt className="text-label-md">{t("status.adminNote")}</dt>
-              <dd className="break-words whitespace-pre-line">{application.rejection.note}</dd>
-            </div>
+            {application.rejection.note && (
+              <div className="flex flex-col gap-xs">
+                <dt className="text-label-md">{t("status.adminNote")}</dt>
+                <dd className="break-words whitespace-pre-line">{application.rejection.note}</dd>
+              </div>
+            )}
           </dl>
         )}
 
@@ -107,6 +113,9 @@ function CorrectionRequests({ application }: { application: OrganizerApplication
   const t = useTranslations("OrganizerRegistration");
   const { describeDate } = useOrgFormatters();
   const dueAt = application.correctionDueAt;
+  // Identity keeps one note per supplement request; show it once instead of under every field.
+  const notes = new Set(application.requestedCorrections.map((item) => item.note));
+  const sharedNote = notes.size === 1 ? [...notes][0] : null;
 
   return (
     <div className="flex flex-col gap-md">
@@ -121,11 +130,14 @@ function CorrectionRequests({ application }: { application: OrganizerApplication
       <h2 className="text-headline-sm text-ink">
         {t("status.correctionTitle", { count: application.requestedCorrections.length })}
       </h2>
+      {sharedNote && <p className="text-body-md break-words whitespace-pre-line text-ink">{sharedNote}</p>}
       <ul className="flex flex-col">
         {application.requestedCorrections.map((item) => (
           <li key={item.field} className="flex flex-col gap-xs border-b border-border py-md last:border-b-0">
             <p className="text-label-md text-ink">{t(`fields.${item.field}`)}</p>
-            <p className="text-body-sm break-words whitespace-pre-line text-ink">{item.note}</p>
+            {!sharedNote && item.note && (
+              <p className="text-body-sm break-words whitespace-pre-line text-ink">{item.note}</p>
+            )}
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@ package com.tickeasy.identity.model.entity;
 import com.tickeasy.common.model.BaseEntity;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizationType;
+import com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -121,8 +122,13 @@ public class Organization extends BaseEntity {
   @Builder.Default
   private VerificationStatus verificationStatus = VerificationStatus.DRAFT;
 
+  /** Note of the latest review decision: what to supplement, or why the application failed. */
   @Column(name = "verification_note", columnDefinition = "text")
   private String verificationNote;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "rejection_reason")
+  private OrganizerApplicationRejectionReason rejectionReason;
 
   /** Field names the owner may edit while the application is in NEED_INFO. */
   @JdbcTypeCode(SqlTypes.JSON)
@@ -131,6 +137,10 @@ public class Organization extends BaseEntity {
 
   @Column(name = "supplement_deadline_at")
   private Instant supplementDeadlineAt;
+
+  /** When the deadline reminder was sent for the current supplement request; null until then. */
+  @Column(name = "supplement_reminded_at")
+  private Instant supplementRemindedAt;
 
   @Column(name = "submitted_at")
   private Instant submittedAt;
@@ -141,6 +151,10 @@ public class Organization extends BaseEntity {
   @Column(name = "claimed_at")
   private Instant claimedAt;
 
+  /**
+   * Staff member who made the latest review decision (approve, supplement request or reject), kept
+   * after the claim is cleared so a resubmission can go back to the same reviewer.
+   */
   @Column(name = "verified_by")
   private UUID verifiedBy;
 

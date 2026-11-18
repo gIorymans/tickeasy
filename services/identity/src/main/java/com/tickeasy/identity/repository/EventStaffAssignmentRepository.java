@@ -1,6 +1,7 @@
 package com.tickeasy.identity.repository;
 
 import com.tickeasy.identity.model.entity.EventStaffAssignment;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,8 @@ public interface EventStaffAssignmentRepository
     extends JpaRepository<EventStaffAssignment, EventStaffAssignment.EventStaffAssignmentId> {
 
   List<EventStaffAssignment> findByIdMembershipId(UUID membershipId);
+
+  List<EventStaffAssignment> findByIdMembershipIdIn(Collection<UUID> membershipIds);
 
   List<EventStaffAssignment> findByIdEventId(UUID eventId);
 

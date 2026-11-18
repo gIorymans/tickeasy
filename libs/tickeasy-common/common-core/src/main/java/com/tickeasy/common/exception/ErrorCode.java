@@ -673,10 +673,130 @@ public enum ErrorCode {
   PAYMENT_CALLBACK_SIGNATURE_INVALID(
       "PAYMENT_CALLBACK_SIGNATURE_INVALID", 400, "Payment callback signature is invalid"),
 
+  // Admin category management.
+  CATALOG_CATEGORY_ID_INVALID(
+      "CATALOG_CATEGORY_ID_INVALID", 400, "Category ID must be a valid ObjectId"),
+  CATALOG_CATEGORY_NOT_FOUND("CATALOG_CATEGORY_NOT_FOUND", 404, "Category not found"),
+  CATALOG_CATEGORY_NAME_REQUIRED(
+      "CATALOG_CATEGORY_NAME_REQUIRED", 400, "Category name is required"),
+  CATALOG_CATEGORY_NAME_VI_REQUIRED(
+      "CATALOG_CATEGORY_NAME_VI_REQUIRED", 400, "Vietnamese category name must not be blank"),
+  CATALOG_CATEGORY_NAME_EN_REQUIRED(
+      "CATALOG_CATEGORY_NAME_EN_REQUIRED", 400, "English category name must not be blank"),
+  CATALOG_CATEGORY_NAME_TOO_LONG(
+      "CATALOG_CATEGORY_NAME_TOO_LONG", 400, "Category name must be at most 100 characters"),
+  CATALOG_CATEGORY_SLUG_INVALID(
+      "CATALOG_CATEGORY_SLUG_INVALID",
+      400,
+      "Slug must be 1-64 lowercase letters, digits or single hyphens between them"),
+  CATALOG_CATEGORY_SLUG_UNAVAILABLE(
+      "CATALOG_CATEGORY_SLUG_UNAVAILABLE",
+      400,
+      "A slug cannot be generated from the Vietnamese name; provide one"),
+  CATALOG_CATEGORY_SLUG_CONFLICT(
+      "CATALOG_CATEGORY_SLUG_CONFLICT", 409, "Another category already uses this slug"),
+  CATALOG_CATEGORY_PATCH_EMPTY(
+      "CATALOG_CATEGORY_PATCH_EMPTY", 400, "Category patch must contain at least one field"),
+  CATALOG_CATEGORY_ORDER_REQUIRED(
+      "CATALOG_CATEGORY_ORDER_REQUIRED", 400, "categoryIds must contain at least one ID"),
+  CATALOG_CATEGORY_ORDER_ID_REQUIRED(
+      "CATALOG_CATEGORY_ORDER_ID_REQUIRED", 400, "categoryIds must not contain null"),
+  CATALOG_CATEGORY_ORDER_DUPLICATED(
+      "CATALOG_CATEGORY_ORDER_DUPLICATED", 400, "categoryIds must not repeat an ID"),
+  CATALOG_CATEGORY_ORDER_MISMATCH(
+      "CATALOG_CATEGORY_ORDER_MISMATCH",
+      409,
+      "categoryIds must list every existing category exactly once"),
+  CATALOG_CATEGORY_CONCURRENT_UPDATE(
+      "CATALOG_CATEGORY_CONCURRENT_UPDATE", 409, "Categories changed; reload and retry"),
+
+  // Admin featured events.
+  CATALOG_FEATURED_EVENT_NOT_PUBLISHED(
+      "CATALOG_FEATURED_EVENT_NOT_PUBLISHED", 409, "Only published events can be featured"),
+  CATALOG_FEATURED_EVENT_ALREADY_EXISTS(
+      "CATALOG_FEATURED_EVENT_ALREADY_EXISTS", 409, "Event is already featured"),
+  CATALOG_FEATURED_EVENT_NOT_FOUND(
+      "CATALOG_FEATURED_EVENT_NOT_FOUND", 404, "Event is not featured"),
+  CATALOG_FEATURED_EVENT_ORDER_REQUIRED(
+      "CATALOG_FEATURED_EVENT_ORDER_REQUIRED", 400, "eventIds must contain at least one ID"),
+  CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED(
+      "CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED", 400, "eventIds must not contain null"),
+  CATALOG_FEATURED_EVENT_ORDER_DUPLICATED(
+      "CATALOG_FEATURED_EVENT_ORDER_DUPLICATED", 400, "eventIds must not repeat an ID"),
+  CATALOG_FEATURED_EVENT_ORDER_MISMATCH(
+      "CATALOG_FEATURED_EVENT_ORDER_MISMATCH",
+      409,
+      "eventIds must list every featured event exactly once"),
+  CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE(
+      "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE", 409, "Featured events changed; reload and retry"),
+
   // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),
   INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported"),
+
+  // Analytics: organizer settlements and debts.
+  ANALYTICS_IDENTITY_UNAVAILABLE(
+      "ANALYTICS_IDENTITY_UNAVAILABLE", 503, "Organization access cannot be verified right now"),
+  ANALYTICS_SETTLEMENT_ID_INVALID(
+      "ANALYTICS_SETTLEMENT_ID_INVALID", 400, "Settlement ID must be a canonical UUID"),
+  ANALYTICS_SETTLEMENT_NOT_FOUND(
+      "ANALYTICS_SETTLEMENT_NOT_FOUND",
+      404,
+      "Settlement does not exist or belongs to another organization"),
+  ANALYTICS_SETTLEMENT_STATUS_INVALID(
+      "ANALYTICS_SETTLEMENT_STATUS_INVALID",
+      400,
+      "status must be CALCULATED, ON_HOLD, APPROVED, PARTIALLY_PAID, PAID or CANCELLED"),
+  ANALYTICS_EVENT_ID_INVALID("ANALYTICS_EVENT_ID_INVALID", 400, "eventId must be a canonical UUID"),
+  ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT(
+      "ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT",
+      409,
+      "Settlement already has a successful payout; refund requests are no longer accepted"),
+  ANALYTICS_SETTLEMENT_NOT_HOLDABLE(
+      "ANALYTICS_SETTLEMENT_NOT_HOLDABLE", 409, "Settlement status does not allow a new hold"),
+  ANALYTICS_SETTLEMENT_HOLD_RELEASED(
+      "ANALYTICS_SETTLEMENT_HOLD_RELEASED",
+      409,
+      "The hold for this refund request was already released"),
+  ANALYTICS_SETTLEMENT_ORGANIZATION_MISMATCH(
+      "ANALYTICS_SETTLEMENT_ORGANIZATION_MISMATCH",
+      403,
+      "Settlement of the event belongs to another organization"),
+  ANALYTICS_DEBT_ID_INVALID("ANALYTICS_DEBT_ID_INVALID", 400, "Debt ID must be a canonical UUID"),
+  ANALYTICS_DEBT_NOT_FOUND(
+      "ANALYTICS_DEBT_NOT_FOUND", 404, "Debt does not exist or belongs to another organization"),
+  ANALYTICS_DEBT_STATUS_INVALID(
+      "ANALYTICS_DEBT_STATUS_INVALID", 400, "status must be UNPAID or PAID"),
+  ANALYTICS_DEBT_ALREADY_PAID("ANALYTICS_DEBT_ALREADY_PAID", 409, "Debt is already paid"),
+  ANALYTICS_DEBT_PAYMENT_PENDING(
+      "ANALYTICS_DEBT_PAYMENT_PENDING",
+      409,
+      "A payment of this debt is still waiting for verification"),
+  ANALYTICS_DEBT_PAYMENT_AMOUNT_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_INVALID", 400, "amount is required and must be positive"),
+  ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH(
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH",
+      409,
+      "amount must equal the remaining debt; partial payments are not supported"),
+  ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_INVALID",
+      400,
+      "bankTransRef is required and must not exceed 100 characters"),
+  ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN(
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN",
+      409,
+      "This bank transaction reference was already submitted"),
+  ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID",
+      400,
+      "paidAt is required and must not be in the future"),
+  ANALYTICS_DEBT_PAYMENT_NOTE_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_NOTE_INVALID", 400, "note must not exceed 2000 characters"),
+  ANALYTICS_DEBT_PAYMENT_PROOF_INVALID(
+      "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID",
+      400,
+      "proof is required and must be a PNG, JPEG or PDF file of at most 10 MB"),
 
   // Identity service
   AUTH_EMAIL_ALREADY_EXISTS("AUTH_EMAIL_ALREADY_EXISTS", 409, "Email is already registered"),
@@ -808,7 +928,173 @@ public enum ErrorCode {
   ORG_INVITATION_ORGANIZATION_UNAVAILABLE(
       "ORG_INVITATION_ORGANIZATION_UNAVAILABLE",
       409,
-      "Inviting organization is no longer accepting members");
+      "Inviting organization is no longer accepting members"),
+
+  IDENTITY_PLATFORM_STAFF_REQUIRED(
+      "IDENTITY_PLATFORM_STAFF_REQUIRED",
+      403,
+      "Only active platform staff can access the admin workspace"),
+  ADMIN_SEARCH_QUERY_INVALID(
+      "ADMIN_SEARCH_QUERY_INVALID", 400, "Search term must contain 2 to 100 characters"),
+  ADMIN_SEARCH_LIMIT_INVALID(
+      "ADMIN_SEARCH_LIMIT_INVALID", 400, "Search limit must be between 1 and 20 per type"),
+  ADMIN_AUDIT_LOG_TARGET_ID_INVALID(
+      "ADMIN_AUDIT_LOG_TARGET_ID_INVALID", 400, "targetId must not exceed 100 characters"),
+  ADMIN_AUDIT_LOG_TIME_RANGE_INVALID(
+      "ADMIN_AUDIT_LOG_TIME_RANGE_INVALID", 400, "from must not be after to"),
+  ADMIN_DOCUMENT_RECORD_TYPE_INVALID(
+      "ADMIN_DOCUMENT_RECORD_TYPE_INVALID",
+      400,
+      "recordType must be ORGANIZER_APPLICATION or ORGANIZATION_CHANGE_REQUEST"),
+  ADMIN_DOCUMENT_RECORD_ID_INVALID("ADMIN_DOCUMENT_RECORD_ID_INVALID", 400, "recordId is required"),
+  ADMIN_DOCUMENT_RECORD_NOT_FOUND(
+      "ADMIN_DOCUMENT_RECORD_NOT_FOUND",
+      404,
+      "Submitted organizer application or change request not found"),
+  ADMIN_DOCUMENT_NOT_AVAILABLE(
+      "ADMIN_DOCUMENT_NOT_AVAILABLE", 404, "The record has no document to view"),
+  ADMIN_ORG_APP_NOT_FOUND(
+      "ADMIN_ORG_APP_NOT_FOUND", 404, "Submitted organizer application not found"),
+  ADMIN_ORG_APP_SEARCH_QUERY_INVALID(
+      "ADMIN_ORG_APP_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
+  ADMIN_ORG_APP_SORT_INVALID(
+      "ADMIN_ORG_APP_SORT_INVALID",
+      400,
+      "sort must be submittedAt, -submittedAt, legalName or -legalName"),
+  ADMIN_ORG_APP_TIME_RANGE_INVALID(
+      "ADMIN_ORG_APP_TIME_RANGE_INVALID", 400, "submittedFrom must not be after submittedTo"),
+  ADMIN_ORG_APP_INVALID_STATE(
+      "ADMIN_ORG_APP_INVALID_STATE", 409, "Application status does not allow this action"),
+  ADMIN_ORG_APP_ALREADY_CLAIMED(
+      "ADMIN_ORG_APP_ALREADY_CLAIMED",
+      409,
+      "Application is already being reviewed by another admin"),
+  ADMIN_ORG_APP_CLAIM_REQUIRED(
+      "ADMIN_ORG_APP_CLAIM_REQUIRED",
+      409,
+      "Only the admin who claimed the application can perform this action"),
+  ADMIN_ORG_APP_CONCURRENT_UPDATE(
+      "ADMIN_ORG_APP_CONCURRENT_UPDATE",
+      409,
+      "Application was changed by another request; reload it and try again"),
+  ADMIN_ORG_APP_APPLICANT_UNAVAILABLE(
+      "ADMIN_ORG_APP_APPLICANT_UNAVAILABLE", 409, "Applicant account is no longer active"),
+  ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION(
+      "ADMIN_ORG_APP_APPLICANT_IN_ORGANIZATION", 409, "Applicant has joined another organization"),
+  ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF(
+      "ADMIN_ORG_APP_APPLICANT_PLATFORM_STAFF",
+      409,
+      "Applicant has become platform staff and cannot own an organization"),
+  ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID(
+      "ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID",
+      400,
+      "fields must list 1 to 20 distinct supplementable application fields"),
+  ADMIN_ORG_APP_NOTE_INVALID(
+      "ADMIN_ORG_APP_NOTE_INVALID", 400, "note is required and must not exceed 2000 characters"),
+  ADMIN_ORG_APP_REJECTION_REASON_INVALID(
+      "ADMIN_ORG_APP_REJECTION_REASON_INVALID",
+      400,
+      "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
+
+  // Catalog Sprint 2
+  CATALOG_EVENT_STATUS_NOT_EDITABLE(
+      "CATALOG_EVENT_STATUS_NOT_EDITABLE", 409, "Event status does not allow this operation"),
+  CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL(
+      "CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL",
+      409,
+      "Changing this field on an approved event requires an approved change request"),
+  CATALOG_EVENT_SESSIONS_REQUIRED(
+      "CATALOG_EVENT_SESSIONS_REQUIRED", 409, "Event must have at least one session"),
+  CATALOG_EVENT_TICKET_TYPES_REQUIRED(
+      "CATALOG_EVENT_TICKET_TYPES_REQUIRED", 409, "Event must have at least one ticket class"),
+  CATALOG_EVENT_SUBMIT_INVALID_STATUS(
+      "CATALOG_EVENT_SUBMIT_INVALID_STATUS",
+      409,
+      "Only draft or rejected events can be submitted for approval"),
+  CATALOG_EVENT_SUBMISSION_NOT_PENDING(
+      "CATALOG_EVENT_SUBMISSION_NOT_PENDING", 409, "Event does not have a pending submission"),
+  CATALOG_EVENT_SALE_WINDOW_REQUIRED(
+      "CATALOG_EVENT_SALE_WINDOW_REQUIRED",
+      409,
+      "Event sale start and end times are required before submission"),
+  CATALOG_EVENT_BANNER_REQUIRED(
+      "CATALOG_EVENT_BANNER_REQUIRED", 409, "Event banner is required before submission"),
+  CATALOG_SUBMISSION_ALREADY_CLAIMED(
+      "CATALOG_SUBMISSION_ALREADY_CLAIMED",
+      409,
+      "Event submission is already claimed by another admin"),
+  CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU(
+      "CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU",
+      409,
+      "Event submission must be claimed by you before reviewing"),
+  CATALOG_REJECTION_REASON_REQUIRED(
+      "CATALOG_REJECTION_REASON_REQUIRED",
+      400,
+      "Rejection reason is required and must not exceed 1000 characters"),
+  CATALOG_CHANGE_REQUEST_NOT_FOUND(
+      "CATALOG_CHANGE_REQUEST_NOT_FOUND", 404, "Event change request not found"),
+  CATALOG_CHANGE_REQUEST_ID_INVALID(
+      "CATALOG_CHANGE_REQUEST_ID_INVALID",
+      400,
+      "Change request ID must be a 24-character hex ObjectId"),
+  CATALOG_CHANGE_REQUEST_ALREADY_PENDING(
+      "CATALOG_CHANGE_REQUEST_ALREADY_PENDING", 409, "Event already has a pending change request"),
+  CATALOG_CHANGE_REQUEST_NOT_PENDING(
+      "CATALOG_CHANGE_REQUEST_NOT_PENDING", 409, "Change request is no longer pending"),
+  CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED(
+      "CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED",
+      409,
+      "Change request is already claimed by another admin"),
+  CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU(
+      "CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU",
+      409,
+      "Change request must be claimed by you before reviewing"),
+  CATALOG_CHANGE_REQUEST_EMPTY_DIFF(
+      "CATALOG_CHANGE_REQUEST_EMPTY_DIFF",
+      400,
+      "Change request must contain at least one valid field change"),
+  CATALOG_CHANGE_REQUEST_REASON_REQUIRED(
+      "CATALOG_CHANGE_REQUEST_REASON_REQUIRED", 400, "Change request reason is required"),
+  CATALOG_EVENT_CANNOT_PAUSE_SALE(
+      "CATALOG_EVENT_CANNOT_PAUSE_SALE",
+      409,
+      "Event cannot be paused in its current state or is already paused"),
+  CATALOG_EVENT_CANNOT_RESUME_SALE(
+      "CATALOG_EVENT_CANNOT_RESUME_SALE", 409, "Event sales are not currently paused"),
+  CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN(
+      "CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN",
+      403,
+      "Organization cannot resume sales that were paused by system admin"),
+  CATALOG_MODERATION_REASON_REQUIRED(
+      "CATALOG_MODERATION_REASON_REQUIRED",
+      400,
+      "Reason is required for sales pause or content removal"),
+  CATALOG_MODERATION_INVALID_TARGET(
+      "CATALOG_MODERATION_INVALID_TARGET", 400, "Invalid content removal target fields"),
+  CATALOG_FEE_OVERRIDE_NOT_FOUND(
+      "CATALOG_FEE_OVERRIDE_NOT_FOUND", 404, "Fee rate override not found"),
+  CATALOG_FEE_OVERRIDE_ID_INVALID(
+      "CATALOG_FEE_OVERRIDE_ID_INVALID",
+      400,
+      "Fee rate override ID must be a 24-character hex ObjectId"),
+  CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE(
+      "CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE",
+      409,
+      "An active fee rate override already exists for this scope and target"),
+  CATALOG_EVENT_FEE_ALREADY_LOCKED(
+      "CATALOG_EVENT_FEE_ALREADY_LOCKED",
+      409,
+      "Cannot modify event fee override after the event has been approved and locked"),
+  CATALOG_FEE_RATE_OUT_OF_RANGE(
+      "CATALOG_FEE_RATE_OUT_OF_RANGE", 400, "Fee rate basis points must be between 0 and 10000"),
+  CATALOG_INVALID_EFFECTIVE_DATE_RANGE(
+      "CATALOG_INVALID_EFFECTIVE_DATE_RANGE",
+      400,
+      "Effective to timestamp must be after effective from timestamp"),
+  CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE(
+      "CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE",
+      400,
+      "System parameter value is outside the permitted range");
 
   private final String code;
   private final int status;

@@ -8,6 +8,7 @@ import com.tickeasy.identity.model.dto.request.UpdateOrganizationMemberRoleReque
 import com.tickeasy.identity.model.dto.response.OrganizationMemberResponse;
 import com.tickeasy.identity.model.dto.response.RemoveOrganizationMemberResponse;
 import com.tickeasy.identity.model.entity.Account;
+import com.tickeasy.identity.model.entity.EventStaffAssignment;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.entity.Role;
 import com.tickeasy.identity.model.enums.MembershipStatus;
@@ -19,6 +20,13 @@ import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.OrganizationMemberService;
 import com.tickeasy.identity.storage.AvatarStorage;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationMemberServiceImpl implements OrganizationMemberService {
 
   private static final String ORG_MANAGER = "ORG_MANAGER";
+  private static final String EVENT_MANAGER = "EVENT_MANAGER";
 
   private final OrganizationMembershipRepository membershipRepository;
   private final RoleRepository roleRepository;
@@ -39,6 +48,61 @@ public class OrganizationMemberServiceImpl implements OrganizationMemberService 
   private final EventStaffAssignmentRepository eventStaffAssignmentRepository;
   private final OrganizationMapper organizationMapper;
   private final AvatarStorage avatarStorage;
+
+  /** Managers and event managers may view members (matrix 6.2); check-in staff may not. */
+  @Override
+  @Transactional(readOnly = true)
+  public List<OrganizationMemberResponse> listMembers(UUID accountId) {
+    OrganizationMembership caller =
+        membershipRepository
+            .findFirstByAccountIdAndStatus(accountId, MembershipStatus.ACTIVE)
+            .orElseThrow(() -> new BusinessException(ErrorCode.ORG_NOT_MEMBER));
+    String callerRole = getRole(caller.getRoleId()).getCode();
+    if (!ORG_MANAGER.equals(callerRole) && !EVENT_MANAGER.equals(callerRole)) {
+      throw new ForbiddenException(
+          "Only ORG_MANAGER or EVENT_MANAGER can view organization members");
+    }
+
+    List<OrganizationMembership> memberships = membershipRepository.findByOrgId(caller.getOrgId());
+    Set<UUID> membershipIds = new HashSet<>();
+    Set<UUID> accountIds = new HashSet<>();
+    Set<UUID> roleIds = new HashSet<>();
+    for (OrganizationMembership membership : memberships) {
+      membershipIds.add(membership.getId());
+      accountIds.add(membership.getAccountId());
+      roleIds.add(membership.getRoleId());
+    }
+
+    Map<UUID, Account> accountsById = new HashMap<>();
+    accountRepository.findAllById(accountIds).forEach(a -> accountsById.put(a.getId(), a));
+    Map<UUID, Role> rolesById = new HashMap<>();
+    roleRepository.findAllById(roleIds).forEach(role -> rolesById.put(role.getId(), role));
+    Map<UUID, List<UUID>> eventIdsByMembership = new HashMap<>();
+    for (EventStaffAssignment assignment :
+        eventStaffAssignmentRepository.findByIdMembershipIdIn(membershipIds)) {
+      UUID membershipId = assignment.getId().getMembershipId();
+      eventIdsByMembership
+          .computeIfAbsent(membershipId, key -> new ArrayList<>())
+          .add(assignment.getId().getEventId());
+    }
+
+    List<OrganizationMembership> ordered = new ArrayList<>(memberships);
+    ordered.sort(Comparator.comparing(OrganizationMembership::getJoinedAt));
+    List<OrganizationMemberResponse> responses = new ArrayList<>();
+    for (OrganizationMembership membership : ordered) {
+      Account account = accountsById.get(membership.getAccountId());
+      Role role = rolesById.get(membership.getRoleId());
+      if (account == null || role == null) {
+        throw new ResourceNotFoundException("Organization member data not found");
+      }
+      String avatarUrl = avatarStorage.createDownloadUrl(account.getAvatarKey());
+      List<UUID> eventIds = eventIdsByMembership.getOrDefault(membership.getId(), List.of());
+      responses.add(
+          organizationMapper.toOrganizationMemberResponse(
+              membership, account, role, avatarUrl, eventIds));
+    }
+    return responses;
+  }
 
   @Override
   @Transactional
@@ -78,7 +142,12 @@ public class OrganizationMemberServiceImpl implements OrganizationMemberService 
             .findById(target.getAccountId())
             .orElseThrow(() -> new ResourceNotFoundException("Member account not found"));
     String avatarUrl = avatarStorage.createDownloadUrl(account.getAvatarKey());
-    return organizationMapper.toOrganizationMemberResponse(target, account, newRole, avatarUrl);
+    List<UUID> eventIds =
+        eventStaffAssignmentRepository.findByIdMembershipId(target.getId()).stream()
+            .map(assignment -> assignment.getId().getEventId())
+            .toList();
+    return organizationMapper.toOrganizationMemberResponse(
+        target, account, newRole, avatarUrl, eventIds);
   }
 
   @Override

@@ -95,16 +95,19 @@ export async function fetchCurrentMembership(signal?: AbortSignal): Promise<OrgM
     const response = await withMockLatency(mockGetCurrentMembership, signal);
     return response.data && toMembership(response.data);
   }
+  // The membership answers first: without one, the organization call fails with 403 ORG_NOT_MEMBER,
+  // which would otherwise race the 404 and surface as a load error.
+  let membership: IdentityMembershipDto;
   try {
-    const [membership, organization] = await Promise.all([
-      identityDataRequest<IdentityMembershipDto>(IDENTITY_API_PATHS.currentMembership, { signal }),
-      identityDataRequest<IdentityOrganizationDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
-    ]);
-    return toIdentityMembership(membership, organization);
+    membership = await identityDataRequest<IdentityMembershipDto>(IDENTITY_API_PATHS.currentMembership, { signal });
   } catch (error) {
     if (isApiError(error) && error.status === 404) return null;
     throw error;
   }
+  const organization = await identityDataRequest<IdentityOrganizationDto>(IDENTITY_API_PATHS.currentOrganization, {
+    signal,
+  });
+  return toIdentityMembership(membership, organization);
 }
 
 /**

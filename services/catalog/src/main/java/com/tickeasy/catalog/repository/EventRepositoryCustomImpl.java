@@ -1,13 +1,21 @@
 package com.tickeasy.catalog.repository;
 
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.common.enums.EventStatus;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationResults;
+import org.springframework.data.mongodb.core.aggregation.GroupOperation;
+import org.springframework.data.mongodb.core.aggregation.MatchOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -83,6 +91,51 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
   public boolean touchIfUnchanged(Event event) {
     return apply(event, revised(new Update()));
   }
+
+  @Override
+  public boolean markFeaturedIfPublished(UUID eventId) {
+    Criteria criteria = Criteria.where("_id").is(eventId);
+    criteria.and("deletedAt").is(null);
+    criteria.and("status").is(EventStatus.PUBLISHED);
+    Update update = new Update().set("isFeatured", true);
+    return mongo.updateFirst(Query.query(criteria), update, Event.class).getMatchedCount() == 1;
+  }
+
+  @Override
+  public boolean unmarkFeatured(UUID eventId) {
+    Query query = Query.query(Criteria.where("_id").is(eventId));
+    Update update = new Update().set("isFeatured", false);
+    return mongo.updateFirst(query, update, Event.class).getMatchedCount() == 1;
+  }
+
+  @Override
+  public Map<ObjectId, Long> countUndeletedByCategory() {
+    MatchOperation undeleted = Aggregation.match(Criteria.where("deletedAt").is(null));
+    GroupOperation byCategory = Aggregation.group("categoryId").count().as("count");
+    Aggregation aggregation = Aggregation.newAggregation(undeleted, byCategory);
+    AggregationResults<CategoryCount> results =
+        mongo.aggregate(aggregation, Event.class, CategoryCount.class);
+    Map<ObjectId, Long> counts = new HashMap<>();
+    for (CategoryCount row : results.getMappedResults()) {
+      if (row.id() != null) {
+        counts.put(row.id(), row.count());
+      }
+    }
+    return counts;
+  }
+
+  @Override
+  public List<String> findUndeletedSlugsByCategory(ObjectId categoryId) {
+    Criteria criteria = Criteria.where("categoryId").is(categoryId);
+    criteria.and("deletedAt").is(null);
+    Query query = Query.query(criteria);
+    query.fields().include("slug");
+    List<Event> found = mongo.find(query, Event.class);
+    return found.stream().map(Event::getSlug).toList();
+  }
+
+  /** One row of the per-category count; {@code _id} holds the grouped category ID. */
+  record CategoryCount(ObjectId id, long count) {}
 
   private boolean apply(Event event, Update update) {
     return mongo.updateFirst(unchanged(event), update, Event.class).getModifiedCount() == 1;

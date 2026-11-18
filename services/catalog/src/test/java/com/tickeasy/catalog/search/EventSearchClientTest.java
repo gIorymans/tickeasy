@@ -11,6 +11,7 @@ import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.tickeasy.catalog.model.dto.event.PublicEventQuery;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,8 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 class EventSearchClientTest {
   private static final Instant NOW = Instant.parse("2026-10-30T10:00:00Z");
   private final ElasticsearchOperations elasticsearch = mock(ElasticsearchOperations.class);
-  private final EventSearchClient client = new EventSearchClient(elasticsearch);
+  private final EventSearchClient client =
+      new EventSearchClient(elasticsearch, ObservationRegistry.NOOP);
 
   @BeforeEach
   @SuppressWarnings("unchecked")
