@@ -7,6 +7,7 @@ import { TicketStatusTag } from "@/components/tickets/ticket-status-tag";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { cn } from "@/lib/cn";
 import { maskPhone } from "@/lib/format/mask";
+import { venueLine } from "@/lib/tickets/ticket-groups";
 import type { TicketDetail, TicketDisplayStatus } from "@/types/ticket";
 
 interface FieldProps {
@@ -65,7 +66,7 @@ export function TicketInfo({ detail, status, isUsable }: TicketInfoProps) {
         </Field>
         <Field label={t("venue")} className="col-span-6">
           <span className="text-body-sm text-ink">
-            {group.event.venueName} · {group.event.cityName}
+            {venueLine(group.event)}
           </span>
           {detail.venueAddress && <span className="block text-body-sm text-ink-subtle">{detail.venueAddress}</span>}
         </Field>

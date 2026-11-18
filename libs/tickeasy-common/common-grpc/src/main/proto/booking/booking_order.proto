@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package tickeasy.booking.v1;
+
+option java_package = "com.tickeasy.common.grpc.booking";
+option java_multiple_files = true;
+
+// Internal service-to-service read API of Booking orders, called by Ticketing to check ticket
+// ownership (dynamic-qr-flow.md 1.1) and to list the tickets of a buyer; never exposed through the
+// gateway. Every identifier is a canonical UUID string; malformed input is INVALID_ARGUMENT.
+service BookingOrder {
+  // Returns the owner and state of one order. NOT_FOUND if the order does not exist.
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+
+  // Returns the ids of the orders of a buyer that have been paid at least once (paid_at is set),
+  // i.e. every order that can own tickets, whatever its current status. Empty when the buyer has
+  // no such order.
+  rpc ListBuyerOrderIds(ListBuyerOrderIdsRequest) returns (ListBuyerOrderIdsResponse);
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+message GetOrderResponse {
+  string order_id = 1;
+  // orders.buyer_account_id: the only account allowed to read the tickets of the order.
+  string buyer_account_id = 2;
+  // DRAFT, PENDING_PAYMENT, PAID, CANCELLATION_PENDING or CANCELLED.
+  string status = 3;
+  string event_id = 4;
+  string session_id = 5;
+}
+
+message ListBuyerOrderIdsRequest {
+  string buyer_account_id = 1;
+}
+
+message ListBuyerOrderIdsResponse {
+  repeated string order_ids = 1;
+}

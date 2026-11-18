@@ -1,5 +1,5 @@
 import type { EventStatus, LocalizedTextDto } from "./catalog";
-import type { EventSession, EventSessionDto, TicketClass, TicketClassDto } from "./event-detail";
+import type { EventSession, EventSessionDto, EventSessionStatus, TicketClass, TicketClassDto } from "./event-detail";
 
 // Assumed gateway payloads of booking step 1 (FR22, FR23). docs/03-architecture has no reservation
 // flow yet (ticket-reservation-flow.md is empty), so the contract below is inferred from
@@ -134,22 +134,168 @@ export interface ReservationDto {
   items: ReservationItemDto[];
 }
 
-/** Assumed `details[0]` of `BOOKING_SEAT_UNAVAILABLE` (409). */
+/** `details[0]` of `BOOKING_SEAT_UNAVAILABLE` (409, booking 03): the seat that was refused. */
 export interface SeatUnavailableDetailDto {
-  seat_id: string;
-  seat_label: string;
+  seatId: string;
+  label: string;
 }
 
-/** Assumed `details[0]` of `BOOKING_TICKETS_SOLD_OUT` (409). */
+/** `details[0]` of `BOOKING_TICKETS_SOLD_OUT` (409, booking 03). */
 export interface SoldOutDetailDto {
-  ticket_class_id: string;
-  remaining_quantity: number;
+  ticketTypeId: string;
+  remainingQuantity: number;
 }
 
-/** Assumed `details[0]` of `BOOKING_ACCOUNT_LIMIT_EXCEEDED` (422). */
+/** `details[0]` of `BOOKING_TICKET_LIMIT_EXCEEDED` (400, booking 03). */
 export interface AccountLimitDetailDto {
-  max_tickets_per_account: number;
-  purchased_ticket_count: number;
+  maxTicketsPerAccount: number;
+  purchasedTicketCount: number;
+}
+
+// Real Booking payloads behind the gateway (docs/09-apis/requests/booking/01-05): camelCase, one
+// envelope `{ data }`. The snake_case DTOs above only feed the mock; the service maps both to the
+// UI models below.
+
+/** Booking `LocalizedText`: English is optional. */
+export interface BookingLocalizedTextDto {
+  vi: string;
+  en: string | null;
+}
+
+/** Code a hold would be refused with while `onSale` is false (booking-context 4-7). */
+export type BookingUnavailableCode =
+  | "BOOKING_SALES_PAUSED"
+  | "BOOKING_SALE_ENDED"
+  | "BOOKING_SALE_NOT_STARTED"
+  | "BOOKING_SESSION_NOT_ON_SALE";
+
+export interface BookingContextTicketTypeDto {
+  id: string;
+  name: BookingLocalizedTextDto;
+  seatType: "NUMBERED" | "GA";
+  /** List price, VND integer. */
+  price: number;
+  maxPerOrder: number;
+  saleStartAt: string;
+  saleEndAt: string;
+  onSale: boolean;
+  zoneIds: string[];
+  /** GA tickets left; null for NUMBERED (read per seat). */
+  availableQuantity: number | null;
+  priceTiers: {
+    priceTierId: string;
+    type: "TIME" | "QUANTITY";
+    price: number;
+    startsAt: string | null;
+    endsAt: string | null;
+    quantity: number | null;
+  }[];
+  groupDiscounts: {
+    groupDiscountId: string;
+    minQuantity: number;
+    discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+    discountRateBp: number | null;
+    discountAmount: number | null;
+  }[];
+}
+
+/** `GET /api/v1/event-sessions/{sessionId}/booking-context`. */
+export interface BookingContextDto {
+  serverTime: string;
+  onSale: boolean;
+  unavailableCode?: BookingUnavailableCode | null;
+  event: {
+    id: string;
+    slug: string;
+    name: BookingLocalizedTextDto;
+    /** Null when Catalog sent no venue. */
+    venueName: BookingLocalizedTextDto | null;
+    status: EventStatus;
+    saleStartAt: string | null;
+    saleEndAt: string | null;
+    salesPaused: boolean;
+    currency: string;
+    waitingRoomEnabled: boolean;
+    recipientIdentityRequired: boolean;
+  };
+  session: {
+    id: string;
+    sessionNo: number;
+    startsAt: string;
+    endsAt: string;
+    status: EventSessionStatus;
+    seatMapId: string | null;
+    /** Zones only (no canvas size, stage or shape); null when Catalog sent no zones. */
+    seatMap: {
+      zones: {
+        id: string;
+        name: string;
+        /** Null when Catalog has no colour. */
+        color: string | null;
+        type: "SEATED" | "GA";
+        /** Null for a SEATED zone. */
+        capacity: number | null;
+        /** Null when no ticket type sells the zone. */
+        availableCount: number | null;
+      }[];
+    } | null;
+  };
+  ticketTypes: BookingContextTicketTypeDto[];
+  account: {
+    maxTicketsPerAccount: number;
+    purchasedTicketCount: number;
+    heldTicketCount: number;
+    remainingTicketCount: number;
+    activeReservation: { reservationId: string; sessionId: string; expiresAt: string } | null;
+  };
+}
+
+/** `GET /api/v1/event-sessions/{sessionId}/seats?zoneId=`. */
+export interface SessionSeatDto {
+  seatId: string;
+  zoneId: string;
+  ticketTypeId: string;
+  rowLabel: string | null;
+  colNumber: number | null;
+  label: string;
+  /** Canvas position of the seat; null when Catalog stored none. */
+  x: number | null;
+  y: number | null;
+  /** `HELD` and `SOLD` are both unavailable to the buyer. */
+  status: "AVAILABLE" | "HELD" | "SOLD";
+}
+
+/** Body of `POST /api/v1/reservations`. */
+export interface CreateReservationBodyDto {
+  sessionId: string;
+  seatIds: string[];
+  gaItems: { ticketTypeId: string; quantity: number }[];
+}
+
+/** Response of `POST|GET|DELETE /api/v1/reservations[/{id}]`. */
+export interface ReservationResponseDto {
+  reservationId: string;
+  eventId: string;
+  sessionId: string;
+  status: "HELD" | "RELEASED" | "EXPIRED";
+  createdAt: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  /** UTC ISO 8601: the gateway clock when it answered; drives the countdown. */
+  serverTime: string;
+  totalQuantity: number;
+  currency: string;
+  seats: {
+    seatId: string;
+    label: string;
+    rowLabel: string | null;
+    colNumber: number | null;
+    zoneId: string;
+    ticketTypeId: string;
+    ticketTypeName: BookingLocalizedTextDto;
+    listPrice: number;
+  }[];
+  gaItems: { ticketTypeId: string; ticketTypeName: BookingLocalizedTextDto; quantity: number; listPrice: number }[];
 }
 
 export interface MapRect {

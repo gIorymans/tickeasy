@@ -21,7 +21,7 @@ public class EventSessionMapper {
       CreateEventSessionRequest request,
       Instant now) {
     return EventSession.builder()
-        .id(new ObjectId())
+        .id(UUID.randomUUID().toString())
         .eventId(eventId)
         .sessionNo(sessionNo)
         .startsAt(request.getStartsAt())
@@ -54,7 +54,7 @@ public class EventSessionMapper {
   /** Exposes schedule and seat snapshot without cancellation or persistence metadata. */
   public EventSessionResponse toResponse(EventSession session) {
     return new EventSessionResponse(
-        session.getId().toHexString(),
+        session.getId(),
         session.getEventId().toString(),
         session.getSessionNo(),
         session.getStartsAt(),

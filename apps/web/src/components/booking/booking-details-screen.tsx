@@ -27,7 +27,7 @@ import { RecipientForm } from "./recipient-form";
 import { RefundPolicyBrief } from "./refund-policy-brief";
 import { BarSummaryButton, StickyBottomBar } from "./sticky-bottom-bar";
 import { MobileSummaryAnchor, StickySummaryAside, SUMMARY_DESKTOP_QUERY, useSummaryAnchor } from "./summary-layout";
-import { FreeOrderNote, VoucherField } from "./voucher-field";
+import { VoucherField } from "./voucher-field";
 
 const RECIPIENT_FORM_ID = "recipient-form";
 const MOBILE_SUMMARY_ID = "checkout-summary";
@@ -68,11 +68,7 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
       sessionStartsAt={checkout.sessionStartsAt}
       lines={checkout.lines}
     >
-      {checkout.isFreeOrder ? (
-        <FreeOrderNote />
-      ) : (
-        <VoucherField applied={checkout.pricing.voucher} voucher={voucher} />
-      )}
+      <VoucherField applied={checkout.pricing.voucher} voucher={voucher} />
       <PriceBreakdown pricing={checkout.pricing} />
       {footer}
     </OrderSummary>

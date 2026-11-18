@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: booking-service
+  grpc:
+    server:
+      port: ${BOOKING_GRPC_PORT:9093}
   profiles:
     active: dev
   config:
@@ -21,17 +24,52 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: true
+    properties:
+      hibernate:
+        # EVENT_APPROVED snapshots insert every seat of a session at once.
+        jdbc:
+          batch_size: 100
+        order_inserts: true
+        order_updates: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:booking-service}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
-grpc:
-  server:
-    port: 9093
+tickeasy:
+  outbox:
+    enabled: true
+  inbox:
+    enabled: true
+  idempotency:
+    enabled: true
+  booking:
+    reservation:
+      hold-ttl: ${RESERVATION_HOLD_TTL:10m}
+      retention: ${RESERVATION_RETENTION:1h}
+      default-max-tickets-per-account: ${RESERVATION_DEFAULT_MAX_TICKETS_PER_ACCOUNT:4}
+      context-cache-ttl: ${BOOKING_CONTEXT_CACHE_TTL:30s}
+      seat-cache-ttl: ${BOOKING_SEAT_CACHE_TTL:5m}
+    order:
+      # Wait after expires_at before an unpaid order is cancelled; matches PAYMENT_SESSION_EXPIRY_GRACE.
+      payment-grace: ${ORDER_PAYMENT_GRACE:3m}
+      # Seat locks and voucher holds outlive the grace by this much, so the worker cancels first.
+      hold-margin: ${ORDER_HOLD_MARGIN:2m}
+      expiry-worker-delay: ${ORDER_EXPIRY_WORKER_DELAY:15s}
+      expiry-batch-size: ${ORDER_EXPIRY_BATCH_SIZE:50}
+    payment:
+      grpc-target: ${PAYMENT_GRPC_TARGET:localhost:9094}
+      grpc-tls-enabled: ${PAYMENT_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${PAYMENT_GRPC_DEADLINE_MS:5000}
+    ticketing:
+      grpc-target: ${TICKETING_GRPC_TARGET:localhost:9095}
+      grpc-tls-enabled: ${TICKETING_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${TICKETING_GRPC_DEADLINE_MS:3000}
 
 management:
   endpoints:

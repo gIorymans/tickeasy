@@ -3,7 +3,7 @@
   "info": {
     "title": "Tickeasy organization event content APIs",
     "version": "1.0.0",
-    "description": "Six Catalog APIs routed unchanged through the API Gateway. User/organization headers are gateway-controlled, never client credentials. Current access is resolved synchronously through Identity gRPC on every operation. Other Catalog resources retain ObjectIds; events and their references use UUIDs. Versioned offline migration V003 is required for legacy data."
+    "description": "Six Catalog APIs routed unchanged through the API Gateway. User/organization headers are gateway-controlled, never client credentials. Current access is resolved synchronously through Identity gRPC on every operation. Sessions, ticket types and events use UUIDs; other Catalog resources retain ObjectIds. Versioned offline migration V003 is required for legacy data."
   },
   "servers": [
     {
@@ -2183,7 +2183,7 @@
                   "message": "Request successful",
                   "data": [
                     {
-                      "id": "507f1f77bcf86cd799439042",
+                      "id": "00000000-0000-4000-8000-000000000a42",
                       "eventId": "00000000-0000-4000-8000-000000000012",
                       "sessionNo": 1,
                       "startsAt": "2027-12-01T12:00:00Z",
@@ -2371,7 +2371,7 @@
                   "code": "SUCCESS",
                   "message": "Resource created",
                   "data": {
-                    "id": "507f1f77bcf86cd799439042",
+                    "id": "00000000-0000-4000-8000-000000000a42",
                     "eventId": "00000000-0000-4000-8000-000000000012",
                     "sessionNo": 1,
                     "startsAt": "2027-12-01T12:00:00Z",
@@ -2694,7 +2694,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/ObjectId"
+              "$ref": "#/components/schemas/Uuid"
             }
           }
         ],
@@ -2712,7 +2712,7 @@
                   "code": "SUCCESS",
                   "message": "Request successful",
                   "data": {
-                    "id": "507f1f77bcf86cd799439042",
+                    "id": "00000000-0000-4000-8000-000000000a42",
                     "eventId": "00000000-0000-4000-8000-000000000012",
                     "sessionNo": 1,
                     "startsAt": "2027-12-01T12:00:00Z",
@@ -2749,7 +2749,7 @@
                       "success": false,
                       "status": 400,
                       "code": "CATALOG_SESSION_ID_INVALID",
-                      "message": "Session ID must be a valid ObjectId",
+                      "message": "Session ID must be a canonical UUID",
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   },
@@ -3013,7 +3013,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/ObjectId"
+              "$ref": "#/components/schemas/Uuid"
             }
           }
         ],
@@ -3057,7 +3057,7 @@
                       "success": false,
                       "status": 400,
                       "code": "CATALOG_SESSION_ID_INVALID",
-                      "message": "Session ID must be a valid ObjectId",
+                      "message": "Session ID must be a canonical UUID",
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   }
@@ -3276,7 +3276,7 @@
                   "message": "Request successful",
                   "data": [
                     {
-                      "id": "507f1f77bcf86cd799439042",
+                      "id": "00000000-0000-4000-8000-000000000a42",
                       "eventId": "00000000-0000-4000-8000-000000000012",
                       "sessionNo": 1,
                       "startsAt": "2027-12-01T12:00:00Z",
@@ -4074,7 +4074,7 @@
         ],
         "properties": {
           "id": {
-            "$ref": "#/components/schemas/ObjectId"
+            "$ref": "#/components/schemas/Uuid"
           },
           "eventId": {
             "$ref": "#/components/schemas/Uuid"

@@ -5,11 +5,14 @@ import com.tickeasy.booking.repository.VoucherRepository;
 import com.tickeasy.common.enums.VoucherStatus;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
+import com.tickeasy.common.validation.Patterns;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,7 +25,16 @@ public final class VoucherRules {
 
   public static final String CURRENCY = "VND";
 
-  private static final Pattern OBJECT_ID = Pattern.compile("^[0-9a-fA-F]{24}$");
+  /**
+   * A platform voucher target: a Catalog category ObjectId or an event UUID. {@link
+   * #requireTargetIdFormat} checks which one the target type needs.
+   */
+  public static final String TARGET_ID =
+      "^([0-9a-fA-F]{24}"
+          + "|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$";
+
+  private static final Pattern OBJECT_ID = Pattern.compile(Patterns.OBJECT_ID);
+  private static final Pattern UUID_TEXT = Pattern.compile(Patterns.UUID);
   private static final long MAX_PERCENT = 100;
 
   /** Name PostgreSQL gave the {@code UNIQUE} constraint on {@code vouchers.code} in V001. */
@@ -35,7 +47,7 @@ public final class VoucherRules {
     return code.trim().toUpperCase(Locale.ROOT);
   }
 
-  /** Lower-cased ObjectIds without duplicates, in request order; null becomes an empty list. */
+  /** Lower-cased ids without duplicates, in request order; null becomes an empty list. */
   public static List<String> normalizeIds(List<String> ids) {
     if (ids == null) {
       return new ArrayList<>();
@@ -43,6 +55,37 @@ public final class VoucherRules {
     LinkedHashSet<String> unique = new LinkedHashSet<>();
     ids.forEach(id -> unique.add(id.toLowerCase(Locale.ROOT)));
     return new ArrayList<>(unique);
+  }
+
+  /**
+   * Ticket type UUIDs without duplicates, in request order; null becomes an empty list. The request
+   * DTO has already checked the format.
+   */
+  public static List<UUID> normalizeTicketTypeIds(List<String> ids) {
+    if (ids == null) {
+      return new ArrayList<>();
+    }
+    LinkedHashSet<UUID> unique = new LinkedHashSet<>();
+    for (String id : ids) {
+      unique.add(UUID.fromString(id));
+    }
+    return new ArrayList<>(unique);
+  }
+
+  /**
+   * {@code CATEGORY} targets are Catalog category ObjectIds, {@code EVENT} targets event UUIDs.
+   *
+   * @throws BusinessException {@code VOUCHER_TARGET_INVALID}
+   */
+  public static void requireTargetIdFormat(Voucher.TargetType targetType, List<String> targetIds) {
+    Pattern format = targetType == Voucher.TargetType.EVENT ? UUID_TEXT : OBJECT_ID;
+    for (String targetId : targetIds) {
+      if (!format.matcher(targetId).matches()) {
+        throw new BusinessException(
+            ErrorCode.VOUCHER_TARGET_INVALID,
+            targetType + " targets must be " + (format == UUID_TEXT ? "UUIDs" : "ObjectIds"));
+      }
+    }
   }
 
   /**
@@ -193,6 +236,28 @@ public final class VoucherRules {
     return voucher.getStatus();
   }
 
+  /**
+   * The failure of a voucher a buyer cannot use. A voucher that is not started, expired or short of
+   * its minimum order says why: {@code validFrom}, {@code validUntil} and {@code minOrderAmount} go
+   * in the details, so the client can show the period or the amount still missing.
+   *
+   * @param voucher null when it is gone: the failure then carries no details
+   */
+  public static BusinessException blockedException(ErrorCode errorCode, Voucher voucher) {
+    boolean explained =
+        errorCode == ErrorCode.BOOKING_VOUCHER_NOT_STARTED
+            || errorCode == ErrorCode.BOOKING_VOUCHER_EXPIRED
+            || errorCode == ErrorCode.BOOKING_VOUCHER_MIN_ORDER_NOT_MET;
+    if (voucher == null || !explained) {
+      return new BusinessException(errorCode);
+    }
+    Map<String, Object> detail = new LinkedHashMap<>();
+    detail.put("validFrom", voucher.getValidFrom());
+    detail.put("validUntil", voucher.getValidUntil());
+    detail.put("minOrderAmount", voucher.getMinOrderAmount());
+    return new BusinessException(errorCode, errorCode.getMessage(), List.of(detail));
+  }
+
   public static boolean isExpired(Voucher voucher, Instant now) {
     return voucher.getValidUntil() != null && !voucher.getValidUntil().isAfter(now);
   }
@@ -215,14 +280,14 @@ public final class VoucherRules {
   }
 
   /**
-   * Checks a Catalog event id (MongoDB ObjectId) and returns it lower case.
+   * Parses a Catalog event id (UUID) from the path.
    *
    * @throws BusinessException {@code VOUCHER_EVENT_ID_INVALID}
    */
-  public static String requireEventId(String eventId) {
-    if (eventId == null || !OBJECT_ID.matcher(eventId).matches()) {
+  public static UUID requireEventId(String eventId) {
+    if (eventId == null || !UUID_TEXT.matcher(eventId).matches()) {
       throw new BusinessException(ErrorCode.VOUCHER_EVENT_ID_INVALID);
     }
-    return eventId.toLowerCase(Locale.ROOT);
+    return UUID.fromString(eventId);
   }
 }

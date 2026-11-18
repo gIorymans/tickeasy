@@ -20,7 +20,22 @@ export const DEV_ACCESS_TOKEN =
 export type LiveFeature = "vouchers";
 
 /** Business areas that call the real gateway while the rest of the app stays in mock mode. */
-export type ApiDomain = "categories" | "seat-maps" | "org-events" | "public-events" | "vouchers";
+export type ApiDomain =
+  | "categories"
+  | "seat-maps"
+  | "org-events"
+  | "public-events"
+  | "vouchers"
+  /** "Vé của tôi", ticket detail and QR credential (Ticketing). */
+  | "tickets"
+  /** Buyer order history and detail (Booking, read only). */
+  | "orders"
+  /** Booking step 1: booking context, seats and the hold (Booking). */
+  | "booking"
+  /** Booking step 2: priced checkout of a hold, recipient and voucher (Booking). */
+  | "checkout"
+  /** Booking step 3 and the payment result: order, payment session and order polling (Booking). */
+  | "payment";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 

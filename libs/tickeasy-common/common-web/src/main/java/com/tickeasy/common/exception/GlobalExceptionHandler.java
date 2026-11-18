@@ -41,7 +41,9 @@ public class GlobalExceptionHandler {
     ErrorCode errorCode = ex.getErrorCode();
     String message =
         errorCode == ErrorCode.STORAGE_ERROR ? errorCode.getMessage() : ex.getMessage();
-    return respond(errorCode.getStatus(), errorCode.getCode(), message);
+    ApiResponse<Void> body =
+        ApiResponse.error(errorCode.getStatus(), errorCode.getCode(), message, ex.getDetails());
+    return ResponseEntity.status(errorCode.getStatus()).body(body);
   }
 
   /** {@code @Valid} body or query object; also covers binding failures such as {@code page=abc}. */

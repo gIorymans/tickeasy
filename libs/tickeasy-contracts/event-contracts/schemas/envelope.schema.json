@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/envelope.schema.json",
+  "title": "EventEnvelope",
+  "description": "Standard envelope of every Tickeasy domain event on Kafka, produced by common-outbox.",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "occurred_at", "producer", "payload"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique message id; unchanged across retries and DLT replays. Consumers deduplicate on it."
+    },
+    "event_type": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "event_version": { "type": "integer", "minimum": 1 },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "producer": { "type": "string", "description": "spring.application.name of the producer." },
+    "correlation_id": {
+      "type": ["string", "null"],
+      "description": "Ties together every event of one business flow; defaults to the trace id."
+    },
+    "causation_id": {
+      "type": ["string", "null"],
+      "description": "event_id of the event that caused this one; null if none."
+    },
+    "payload": { "type": "object" }
+  },
+  "additionalProperties": false
+}

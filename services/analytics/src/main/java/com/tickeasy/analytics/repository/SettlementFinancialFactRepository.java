@@ -9,4 +9,6 @@ public interface SettlementFinancialFactRepository
   Optional<SettlementFinancialFact> findBySourceEventId(UUID id);
 
   List<SettlementFinancialFact> findByEventId(UUID id);
+
+  boolean existsByOrderIdAndFactType(UUID orderId, SettlementFinancialFact.Type factType);
 }

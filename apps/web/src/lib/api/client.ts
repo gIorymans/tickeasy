@@ -58,7 +58,12 @@ async function toApiError(response: Response, signal?: AbortSignal | null): Prom
     return new ApiError(body.error.code, body.error.message, response.status, body.error.details);
   }
   if (isGatewayErrorBody(body)) {
-    return new ApiError(body.code, body.message ?? response.statusText, response.status);
+    return new ApiError(
+      body.code,
+      body.message ?? response.statusText,
+      response.status,
+      Array.isArray(body.details) ? body.details : [],
+    );
   }
   return new ApiError(API_ERROR_CODES.invalidResponse, response.statusText, response.status);
 }

@@ -1,0 +1,32 @@
+package com.tickeasy.booking.config;
+
+import java.time.Duration;
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+/** Payment window of orders and the expiry worker (ticket-reservation-flow.md 2.5). */
+@Component
+@ConfigurationProperties("tickeasy.booking.order")
+@Getter
+@Setter
+public class OrderProperties {
+  /**
+   * Wait after {@code expires_at} before an unpaid order is cancelled, so a payment made in the
+   * last seconds can still arrive (2 to 3 minutes). Keep it equal to the Payment session grace.
+   */
+  private Duration paymentGrace = Duration.ofMinutes(3);
+
+  /**
+   * Extra lifetime of seat locks and voucher holds after the grace, so they never run out before
+   * the worker cancels the order and gives them back.
+   */
+  private Duration holdMargin = Duration.ofMinutes(2);
+
+  /** Pause between two runs of the expiry worker. */
+  private Duration expiryWorkerDelay = Duration.ofSeconds(15);
+
+  /** Reservations or orders handled per worker run. */
+  private int expiryBatchSize = 50;
+}

@@ -8,7 +8,7 @@
 @eventId = 00000000-0000-4000-8000-000000000031
 @reviewedEventId = 00000000-0000-4000-8000-000000000014
 @missingEventId = 00000000-0000-4000-8000-000000000099
-@missingTicketTypeId = 507f1f77bcf86cd799439099
+@missingTicketTypeId = 00000000-0000-4000-8000-000000000b99
 @ticketTypeId = {{createTicketType.response.body.data.id}}
 @secondTicketTypeId = {{createSecondTicketType.response.body.data.id}}
 @organizerToken = {{loginOrganizer.response.body.data.accessToken}}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/payment/payment-refunded.v1.schema.json",
+  "title": "PAYMENT_REFUNDED v1 payload",
+  "description": "Emitted by Payment when the automatic refund of a late payment (ORDER_AUTO_REFUND_REQUESTED, source_type LATE_PAYMENT_RECOVERY) succeeds at the provider (ticket-reservation-flow.md 1.6). Topic payment-events, key orderId, causation_id = event_id of ORDER_AUTO_REFUND_REQUESTED. Notification tells the buyer the money was returned in full. Refunds of buyer or organizer cancellations use the REFUND_* events of Sprint 3 instead.",
+  "type": "object",
+  "required": [
+    "refundId",
+    "paymentTransactionId",
+    "orderId",
+    "buyerAccountId",
+    "sourceType",
+    "reasonType",
+    "provider",
+    "refundAmount",
+    "gatewayFeeAmount",
+    "feeConfigVersion",
+    "currency",
+    "completedAt"
+  ],
+  "properties": {
+    "refundId": { "type": "string", "format": "uuid" },
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "orderId": { "type": "string", "format": "uuid" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "sourceType": { "type": "string", "const": "LATE_PAYMENT_RECOVERY" },
+    "reasonType": { "type": "string", "const": "LATE_PAYMENT_SEAT_UNAVAILABLE" },
+    "provider": { "type": "string", "enum": ["MOMO", "VNPAY", "FAKE_PROVIDER"] },
+    "providerRefundId": { "type": ["string", "null"] },
+    "refundAmount": { "type": "integer", "minimum": 1 },
+    "gatewayFeeAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Refund fee, borne by the platform for late payments."
+    },
+    "feeConfigVersion": { "type": "string" },
+    "currency": { "type": "string", "const": "VND" },
+    "completedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "refundId": "5e6f7a8b-4444-4d8e-af60-000000000001",
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000003",
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000003",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "sourceType": "LATE_PAYMENT_RECOVERY",
+      "reasonType": "LATE_PAYMENT_SEAT_UNAVAILABLE",
+      "provider": "MOMO",
+      "providerRefundId": "2560000001",
+      "refundAmount": 500000,
+      "gatewayFeeAmount": 5000,
+      "feeConfigVersion": "finance-v1",
+      "currency": "VND",
+      "completedAt": "2026-11-12T08:25:00Z"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ export function OrderDetailScreen() {
   const t = useTranslations("Orders");
   const locale = useLocale() as AppLocale;
   const { orderId } = useParams<{ orderId: string }>();
-  const { query, order, canContinuePayment, isPaymentStillValid } =
+  const { query, order, canContinuePayment, isPaymentOpen, isPaymentStillValid } =
     useBuyerOrder(orderId);
   const { formatDateTime } = useEventFormatters();
   return (
@@ -64,18 +64,26 @@ export function OrderDetailScreen() {
                   id="order-event-heading"
                   className="text-headline-md break-words text-ink"
                 >
-                  {order.event.name[locale]}
+                  {order.event.name?.[locale] ?? t("eventUnavailable")}
                 </h2>
-                <p className="text-body-sm text-ink-subtle">
-                  {order.event.organizer_name}
-                </p>
+                {order.event.organizer_name && (
+                  <p className="text-body-sm text-ink-subtle">
+                    {order.event.organizer_name}
+                  </p>
+                )}
                 <p className="text-body-md text-ink">
                   {formatDateTime(order.session.starts_at)}
                 </p>
-                <p className="text-body-sm text-ink-muted">
-                  {order.event.venue_name[locale]} ·{" "}
-                  {order.event.venue_address[locale]}
-                </p>
+                {(order.event.venue_name || order.event.venue_address) && (
+                  <p className="text-body-sm text-ink-muted">
+                    {[
+                      order.event.venue_name?.[locale],
+                      order.event.venue_address?.[locale],
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
               </div>
               <dl className="grid gap-lg border-t border-border pt-lg sm:grid-cols-2 lg:grid-cols-4">
                 <Field
@@ -102,7 +110,7 @@ export function OrderDetailScreen() {
             {order.status === "PENDING_PAYMENT" && (
               <div className="flex flex-col items-start gap-md bg-warning-surface p-lg text-body-sm text-ink">
                 <p>
-                  {canContinuePayment && order.expires_at
+                  {isPaymentOpen && order.expires_at
                     ? t("paymentDue", {
                         date: formatDateTime(order.expires_at),
                       })
