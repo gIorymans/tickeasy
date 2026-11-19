@@ -62,6 +62,7 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
 
   private static final String EVENT_APPROVED_TYPE = "EVENT_APPROVED";
   private static final String CURRENCY_VND = "VND";
+  private static final String FIRST_REFUND_POLICY_VERSION = "refund-policy-v1";
   private static final String FINANCE_DEFAULTS_KEY = "FINANCE_DEFAULTS";
 
   private final MongoTemplate mongoTemplate;
@@ -257,6 +258,10 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
             .set("feeLockedAt", feeLockedAt)
             .set("updatedAt", now)
             .inc("revision", 1L);
+    // The policy can only change before the first approval, so its immutable version is fixed here.
+    if (event.getRefundPolicy() != null && event.getRefundPolicy().getVersion() == null) {
+      update.set("refundPolicy.version", FIRST_REFUND_POLICY_VERSION);
+    }
 
     Event updated =
         mongoTemplate.findAndModify(
