@@ -374,8 +374,27 @@ export async function forwardToIdentityGateway(
     if (val) responseHeaders.set(name, val);
   }
 
-  return new Response(upstreamResponse.body, {
+  const response = new NextResponse(upstreamResponse.body, {
     status: upstreamResponse.status,
     headers: responseHeaders,
   });
+  migrateRefreshCookie(request, refreshCookie, response);
+  return response;
+}
+
+/**
+ * Moves a refresh cookie stored under its former path (`/api/identity`, only visible to the Identity
+ * BFF) to the current one, so the gateway bridge can refresh too. The browser does not say which
+ * path a cookie came from, so a read through the BFF rewrites it in place; a signed-in page reads
+ * the account on load, so an existing session moves without a new sign-in.
+ */
+function migrateRefreshCookie(
+  request: NextRequest,
+  refreshCookie: string | undefined,
+  response: NextResponse,
+): void {
+  if (!refreshCookie || request.method !== "GET") return;
+  if (!request.nextUrl.pathname.startsWith("/api/identity/")) return;
+  response.cookies.set(REFRESH_COOKIE_NAME, refreshCookie, getRefreshCookieOptions());
+  expireLegacyRefreshCookie(response.headers);
 }
