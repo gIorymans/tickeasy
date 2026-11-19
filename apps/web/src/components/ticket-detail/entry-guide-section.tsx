@@ -2,6 +2,7 @@
 
 import { Navigation } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { VenueMap } from "@/components/maps/venue-map";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { directionsUrl } from "@/lib/maps/directions";
@@ -37,6 +38,13 @@ export function EntryGuideSection({ detail }: { detail: TicketDetail }) {
           </div>
         ) : (
           <p className="text-body-sm text-ink-muted">{t("noInstructions")}</p>
+        )}
+        {venueLocation && (
+          <VenueMap
+            latitude={venueLocation.latitude}
+            longitude={venueLocation.longitude}
+            venueName={detail.group.event.venueName}
+          />
         )}
         {venueLocation && (
           <div>

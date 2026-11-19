@@ -1,4 +1,9 @@
 {
+  "VenueMap": {
+    "loading": "Đang tải bản đồ...",
+    "failed": "Không tải được bản đồ. Dùng nút Chỉ đường để mở vị trí trên Google Maps.",
+    "label": "Bản đồ vị trí {venue}"
+  },
   "OrgEventList": {
     "title": "Sự kiện",
     "create": "Tạo sự kiện",
@@ -338,9 +343,6 @@
     "refundCancelled": "Sự kiện hoặc suất diễn bị hủy: hoàn 100% số tiền đã thanh toán, áp dụng với mọi chính sách.",
     "faqHeading": "Câu hỏi thường gặp",
     "venueHeading": "Địa điểm",
-    "mapOpen": "Mở bản đồ tương tác",
-    "mapImageAlt": "Bản đồ vị trí {venue}",
-    "mapLoading": "Đang tải bản đồ...",
     "directions": "Chỉ đường",
     "organizerHeading": "Ban tổ chức",
     "organizerLogoAlt": "Logo {name}",
