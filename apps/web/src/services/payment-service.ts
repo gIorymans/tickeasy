@@ -266,7 +266,7 @@ export async function fetchPaymentOrder(params: {
   const { data } = await apiRequest<ApiOrder>(orderPath(orderId), { signal });
   return {
     id: data.orderId,
-    // The order read carries neither the slug nor the end of the session.
+    // The order read carries no slug.
     event: {
       id: data.eventId,
       slug: "",
@@ -276,7 +276,7 @@ export async function fetchPaymentOrder(params: {
     },
     sessionId: data.sessionId,
     sessionStartsAt: data.sessionStartAt,
-    sessionEndsAt: data.sessionStartAt,
+    sessionEndsAt: data.sessionEndAt ?? data.sessionStartAt,
     lines: toOrderLines(data.items),
     pricing: toOrderPricing(data),
     contactEmail: data.recipient.email,
