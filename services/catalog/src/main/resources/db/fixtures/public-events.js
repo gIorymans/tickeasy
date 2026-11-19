@@ -22,6 +22,8 @@ if (process.env.FIXTURE_CLEANUP === 'true') {
   quit();
 }
 
+// Banners are uploaded to the catalog bucket under fixtures/ (public read, see infra/scripts/init-data.sh).
+const assetBase = (process.env.CATALOG_ASSET_BASE_URL || 'http://tickeasy-dev:9000/tickeasy-catalog-assets').replace(/\/+$/, '');
 const now = new Date();
 const at = (days, hour) => {
   const d = new Date(now.getTime() + days * 86400000);
@@ -81,7 +83,7 @@ const base = (n, slug, status, extra) => Object.assign({
   name: text('Sự kiện mẫu ' + n, 'Fixture event ' + n),
   venue: venue(text('Nhà hát Thành phố', 'Saigon Opera House'), city.HCM, text('7 Công trường Lam Sơn', '7 Lam Son Square')),
   description: text('<p>Mô tả sự kiện mẫu</p>', '<p>Fixture event description</p>'),
-  bannerUrl: 'http://localhost:9000/tickeasy-catalog-assets/fixtures/banner-' + n + '.jpg',
+  bannerUrl: assetBase + '/fixtures/banner-' + n + '.jpg',
   saleStartAt: at(-7, 3), saleEndAt: at(40, 3),
   isSalePaused: false, isFeatured: false, minPrice: NumberLong(200000), maxPrice: NumberLong(500000),
   rules: text('Không mang đồ ăn từ ngoài vào', 'No outside food'),
