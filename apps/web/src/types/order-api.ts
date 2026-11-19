@@ -74,6 +74,8 @@ export interface ApiOrder {
   sessionId: string;
   sessionNo: number | null;
   sessionStartAt: string;
+  /** Null when the session is no longer in the Booking read model. */
+  sessionEndAt: string | null;
   createdAt: string;
   expiresAt: string | null;
   /** Seconds left to pay, 0 once the order is not `PENDING_PAYMENT` or the time ended. */

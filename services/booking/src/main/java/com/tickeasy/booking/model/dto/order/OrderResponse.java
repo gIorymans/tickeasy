@@ -13,6 +13,7 @@ import java.util.UUID;
  *
  * @param venueName null when the event is not in the read model or Catalog sent no venue
  * @param venueAddress same as {@code venueName}
+ * @param sessionEndAt end of the session, null when the session is no longer in the read model
  * @param expiresAt end of the payment time, the hold expiry of the reservation; after it the order
  *     waits a grace period for a late payment result before it is cancelled
  * @param remainingSeconds seconds left to pay, 0 once the order is not {@code PENDING_PAYMENT} or
@@ -38,6 +39,7 @@ public record OrderResponse(
     UUID sessionId,
     Integer sessionNo,
     Instant sessionStartAt,
+    Instant sessionEndAt,
     Instant createdAt,
     Instant expiresAt,
     long remainingSeconds,

@@ -603,6 +603,7 @@ public class OrderServiceImpl implements OrderService {
         order.getSessionId(),
         session == null ? null : session.getSessionNo(),
         order.getSessionStartAt(),
+        session == null ? null : session.getEndsAt(),
         order.getCreatedAt(),
         order.getExpiresAt(),
         remainingSeconds,
