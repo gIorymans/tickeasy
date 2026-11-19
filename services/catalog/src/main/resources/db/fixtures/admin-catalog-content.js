@@ -26,6 +26,8 @@ if (process.env.FIXTURE_CLEANUP === 'true') {
   quit();
 }
 
+// Banners are uploaded to the catalog bucket under fixtures/ (public read, see infra/scripts/init-data.sh).
+const assetBase = (process.env.CATALOG_ASSET_BASE_URL || 'http://tickeasy-dev:9000/tickeasy-catalog-assets').replace(/\/+$/, '');
 const now = new Date();
 const at = (days, hour) => {
   const d = new Date(now.getTime() + days * 86400000);
@@ -56,7 +58,7 @@ const event = (n, status, extra) => Object.assign({
     location: {type: 'Point', coordinates: [105.85, 21.02]}, maxCapacity: 800
   },
   description: text('<p>Mô tả</p>', '<p>Description</p>'),
-  bannerUrl: 'http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-' + n + '.jpg',
+  bannerUrl: assetBase + '/fixtures/admin-banner-' + n + '.jpg',
   saleStartAt: at(-7, 3), saleEndAt: at(30, 3),
   isSalePaused: false, isFeatured: false, minPrice: NumberLong('150000'), maxPrice: NumberLong('300000'),
   rules: text('Quy định', 'Rules'),
