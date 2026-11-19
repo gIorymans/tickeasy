@@ -41,6 +41,7 @@ Authorization: Bearer {{buyerToken}}
 # Mong đợi 200, header Cache-Control: no-store; data.orderId = {{orderId}}, data.status PENDING_PAYMENT,
 # data.venueName = { vi: "Nhà hát Hòa Bình", en: "Hoa Binh Theatre" }, data.venueAddress = { vi: "240 Ba Tháng Hai, Quận 10", en: "240 Ba Thang Hai, District 10" }
 # (null nếu Catalog không gửi venue; chưa có organizerName vì không có nguồn).
+# data.sessionStartAt và data.sessionEndAt là giờ bắt đầu, kết thúc suất (ISO UTC); sessionEndAt null khi suất không còn trong read model.
 # data.remainingSeconds > 0 khi còn hạn thanh toán (0 khi đã quá expiresAt hoặc đơn không còn chờ thanh toán),
 # data.recipient { fullName "Nguyen Van A", email, phone }, data.voucherCode ORDPCT10,
 # data.subtotalAmount 3000000, organizerDiscountAmount 300000, platformDiscountAmount 0, payableAmount 2700000,

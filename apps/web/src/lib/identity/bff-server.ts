@@ -5,6 +5,7 @@ import { IDENTITY_GATEWAY_URL } from "@/config/identity";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
+  expireLegacyRefreshCookie,
   getClearRefreshCookieOptions,
   getClearSessionCookieOptions,
   getRefreshCookieOptions,
@@ -258,6 +259,7 @@ export async function forwardToIdentityGateway(
         refreshToken,
         getRefreshCookieOptions(),
       );
+      expireLegacyRefreshCookie(response.headers);
 
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -277,6 +279,7 @@ export async function forwardToIdentityGateway(
 
     nextResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     nextResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    expireLegacyRefreshCookie(nextResponse.headers);
     nextResponse.headers.set("Cache-Control", "no-store");
     return nextResponse;
   }
@@ -322,6 +325,7 @@ export async function forwardToIdentityGateway(
         refreshed.refreshToken,
         getRefreshCookieOptions(),
       );
+      expireLegacyRefreshCookie(nextClientResponse.headers);
 
       return nextClientResponse;
     } catch (error) {
@@ -341,6 +345,7 @@ export async function forwardToIdentityGateway(
       );
       errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
       errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+      expireLegacyRefreshCookie(errorResponse.headers);
       return errorResponse;
     }
   }
@@ -358,6 +363,7 @@ export async function forwardToIdentityGateway(
     );
     errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    expireLegacyRefreshCookie(errorResponse.headers);
     return errorResponse;
   }
 
