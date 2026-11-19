@@ -7,7 +7,8 @@ export MSYS_NO_PATHCONV=1   # stop Git Bash on Windows from rewriting /opt/... i
 cd "$(dirname "$0")/../compose"
 set -a; . ./.env; set +a
 
-read_list() { grep -v -E '^\s*(#|$)' "$1" || true; }
+# Strips CR: the list files keep CRLF when the repository is checked out on Windows.
+read_list() { tr -d '\r' < "$1" | grep -v -E '^\s*(#|$)' || true; }
 
 # Authentication stays inside the container; do not echo credentials.
 docker compose exec -T mongodb bash -c \
@@ -23,3 +24,8 @@ while read -r bucket; do
   docker compose exec -T minio sh -c \
     "mc alias set local http://localhost:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null && mc mb -p local/$bucket"
 done < <(read_list minio-buckets.txt)
+
+# Catalog returns public asset URLs (CATALOG_ASSET_BASE_URL), so browsers and the Next image
+# optimizer read event banners straight from this bucket. The *-private buckets stay closed.
+docker compose exec -T minio sh -c \
+  "mc alias set local http://localhost:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null && mc anonymous set download local/tickeasy-catalog-assets"
