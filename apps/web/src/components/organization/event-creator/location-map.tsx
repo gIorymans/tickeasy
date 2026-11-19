@@ -1,30 +1,26 @@
 "use client";
 
-import { Map, Marker, useMap } from "@vis.gl/react-google-maps";
-import { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import type { GoongMapStatus } from "@/components/maps/goong-map";
 import { useCreatorCopy } from "./creator-copy";
 
-/** Preview follows the selected place, while map panning remains user-controlled. */
+const GoongMap = dynamic(() => import("@/components/maps/goong-map").then((module) => module.GoongMap), { ssr: false });
+
+/** Preview follows the selected place; dragging the pin or tapping the map refines it. */
 export function LocationMap({ latitude, longitude, onSelect }: {
   latitude: number | null; longitude: number | null; onSelect: (lat: number, lng: number) => void;
 }) {
   const t = useCreatorCopy();
+  const [status, setStatus] = useState<GoongMapStatus | "loading">("loading");
   const hasPosition = latitude !== null && longitude !== null && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
   if (!hasPosition) return <p className="bg-neutral p-lg text-body-sm text-ink-subtle">{t.mapSelect}</p>;
   return <div className="flex flex-col gap-sm">
-    <p className="text-body-sm text-ink-subtle">{t.mapReady}</p>
+    {status === "error"
+      ? <p role="alert" className="text-body-sm text-danger">{t.mapFailed}</p>
+      : <p role="status" className="text-body-sm text-ink-subtle">{status === "loading" ? t.mapLoading : t.mapReady}</p>}
     <div className="aspect-video overflow-hidden rounded-md bg-neutral">
-        <Map defaultCenter={{ lat: latitude, lng: longitude }} defaultZoom={16} gestureHandling="cooperative"
-          onClick={(event) => { if (event.detail.latLng) onSelect(event.detail.latLng.lat, event.detail.latLng.lng); }} className="size-full">
-          <RecenterMap latitude={latitude} longitude={longitude} />
-          <Marker position={{ lat: latitude, lng: longitude }} title={t.venue} draggable onDragEnd={(event) => { if (event.latLng) onSelect(event.latLng.lat(), event.latLng.lng()); }} />
-        </Map>
+      <GoongMap latitude={latitude} longitude={longitude} label={t.venue} onSelect={onSelect} onStatusChange={setStatus} />
     </div>
   </div>;
-}
-
-function RecenterMap({ latitude, longitude }: { latitude: number; longitude: number }) {
-  const map = useMap();
-  useEffect(() => { map?.panTo({ lat: latitude, lng: longitude }); }, [map, latitude, longitude]);
-  return null;
 }

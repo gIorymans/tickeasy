@@ -1,4 +1,9 @@
 {
+  "VenueMap": {
+    "loading": "Loading map...",
+    "failed": "Cannot load the map. Use Directions to open the location in Google Maps.",
+    "label": "Map of {venue}"
+  },
   "OrgEventList": {
     "title": "Events",
     "create": "Create event",
@@ -338,9 +343,6 @@
     "refundCancelled": "If the event or a session is cancelled, you get a 100% refund of the amount paid, whatever the policy.",
     "faqHeading": "Frequently asked questions",
     "venueHeading": "Venue",
-    "mapOpen": "Open interactive map",
-    "mapImageAlt": "Map of {venue}",
-    "mapLoading": "Loading map...",
     "directions": "Directions",
     "organizerHeading": "Organizer",
     "organizerLogoAlt": "{name} logo",

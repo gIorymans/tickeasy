@@ -141,7 +141,7 @@ export function mockRespondInvitation(id: string, accept: boolean): ApiResponse<
     snapshot.data.members.push(member);
     snapshot.memberships[account.id] = { membership_id: member.id, role_code: member.role_code, is_representative: false, organization: { id: invitation.org_id, display_name: invitation.organization_name, logo_url: null, status: "ACTIVE", suspension_reason: null } };
   }
-  invitation.status = accept ? "ACCEPTED" : "DECLINED";
+  invitation.status = accept ? "ACCEPTED" : "REJECTED";
   writeStaffState(snapshot);
   return { data: invitation, meta: {} };
 }
