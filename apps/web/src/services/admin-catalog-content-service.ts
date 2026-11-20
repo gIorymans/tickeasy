@@ -3,9 +3,18 @@ import { CategoryValidationError, trimCategoryInput, type CategoryFormErrors } f
 import { FeaturedEventError, type FeaturedEventRejection } from "@/lib/admin/featured-events";
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
+import type { ApiResponse } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
 import type { AdminCategoryDto, AdminCategoryInput, FeaturedEventDto, FeaturedEventState } from "@/types/admin";
-import type { EventStatus, LocalizedTextDto, PublicEventPageDto, PublicEventSummaryDto } from "@/types/catalog";
+import type {
+  ContentRemovalResponseDto,
+  ContentRemovalTargetField,
+  EventStatus,
+  LocalizedTextDto,
+  PublicEventPageDto,
+  PublicEventSummaryDto,
+  SalesPauseStateResponseDto,
+} from "@/types/catalog";
 
 /** Events shown in the add-event search; the admin narrows the term instead of paging. */
 const SEARCH_LIMIT = 20;
@@ -213,4 +222,82 @@ export async function reorderFeaturedEvents(orderedIds: string[]): Promise<Featu
     body,
   });
   return data.map(toFeaturedEvent);
+}
+
+/* ==========================================================================
+   Admin Sales Pause, Resume & Content Moderation Services (API 21-23)
+   ========================================================================== */
+
+/**
+ * Normalizes content removal target strings to backend allowable fields:
+ * "bannerUrl", "description", "rules", "faqs".
+ */
+export function normalizeContentRemovalTarget(target: string): ContentRemovalTargetField {
+  const upper = target.toUpperCase();
+  if (upper === "BANNER" || target === "bannerUrl" || target === "banner") {
+    return "bannerUrl";
+  }
+  if (upper === "DESCRIPTION" || target === "description") {
+    return "description";
+  }
+  if (upper === "RULES" || target === "rules") {
+    return "rules";
+  }
+  if (upper === "FAQS" || target === "faqs") {
+    return "faqs";
+  }
+  return target as ContentRemovalTargetField;
+}
+
+/**
+ * Admin forces emergency sales pause on an event (API 21).
+ */
+export async function pauseAdminEventSales(
+  eventId: string,
+  reason: string,
+): Promise<ApiResponse<SalesPauseStateResponseDto>> {
+  return apiRequest<SalesPauseStateResponseDto>(
+    API_PATHS.adminEventSalesPause(eventId),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: reason.trim() }),
+    },
+  );
+}
+
+/**
+ * Admin lifts sales pause on an event (API 22).
+ */
+export async function resumeAdminEventSales(
+  eventId: string,
+): Promise<ApiResponse<SalesPauseStateResponseDto>> {
+  return apiRequest<SalesPauseStateResponseDto>(
+    API_PATHS.adminEventSalesPause(eventId),
+    {
+      method: "DELETE",
+    },
+  );
+}
+
+/**
+ * Admin removes violating content fields from an event (API 23).
+ */
+export async function removeAdminEventContent(
+  eventId: string,
+  targetFields: (ContentRemovalTargetField | string)[],
+  reason: string,
+): Promise<ApiResponse<ContentRemovalResponseDto>> {
+  const normalizedTargets = Array.from(new Set(targetFields.map(normalizeContentRemovalTarget)));
+  return apiRequest<ContentRemovalResponseDto>(
+    API_PATHS.adminEventContentRemovals(eventId),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetFields: normalizedTargets,
+        reason: reason.trim(),
+      }),
+    },
+  );
 }

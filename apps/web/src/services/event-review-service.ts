@@ -1,16 +1,17 @@
 import { API_PATHS } from "@/config/api";
-import { apiRequest } from "@/lib/api/client";
-import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor, updateOrgEvent } from "@/services/org-event-service";
-import { syncOrgEventTicketing } from "@/services/org-event-ticketing-service";
 import { ApiError } from "@/lib/api/api-error";
+import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
 import { getEventDraftIssues, type EventDraftValues } from "@/lib/organization/event-draft";
+import { getPolicyIssues } from "@/lib/organization/event-policy";
 import { getSessionIssues } from "@/lib/organization/event-sessions";
 import { getTicketingIssues } from "@/lib/organization/event-ticketing";
-import { getPolicyIssues } from "@/lib/organization/event-policy";
-import { mockGetCurrentMembership, mockGetOrgEvent, mockGetOrgEvents } from "@/mocks/org-workspace.mock";
 import { draftFromOrgEvent, pendingEvent, writeReviewRecord } from "@/mocks/org-event-review.mock";
+import { mockGetCurrentMembership, mockGetOrgEvent, mockGetOrgEvents } from "@/mocks/org-workspace.mock";
 import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
+import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor, updateOrgEvent } from "@/services/org-event-service";
+import { syncOrgEventTicketing } from "@/services/org-event-ticketing-service";
+import type { EventSubmissionResponseDto } from "@/types/catalog";
 
 /** Loads authorized draft/rejection metadata without fabricating fields missing from list fixtures. */
 export async function loadEventEditor(eventId: string) {
@@ -31,6 +32,33 @@ function requireEditable(eventId: string) {
   return { membership, event };
 }
 
+/**
+ * Organizer sends the event for approval (API 1).
+ * Transitions the event from DRAFT or REJECTED to PENDING_APPROVAL and increments its revision.
+ * @throws ApiError when the catalog refused the submission
+ */
+export async function submitEventSubmission(eventId: string): Promise<ApiResponse<EventSubmissionResponseDto>> {
+  return apiRequest<EventSubmissionResponseDto>(API_PATHS.eventSubmissions(eventId), { method: "POST" });
+}
+
+/**
+ * Organizer withdraws a pending submission (API 2).
+ * Reverts the event from PENDING_APPROVAL back to DRAFT and increments its revision.
+ * @throws ApiError when the catalog refused the withdrawal
+ */
+export async function cancelEventSubmission(eventId: string): Promise<ApiResponse<EventSubmissionResponseDto>> {
+  return apiRequest<EventSubmissionResponseDto>(API_PATHS.eventSubmissionsCurrent(eventId), { method: "DELETE" });
+}
+
+/**
+ * Current submission of the event with the rejection reason, when the catalog has one (API 3).
+ * @throws ApiError when the call failed
+ */
+export async function fetchCurrentEventSubmission(eventId: string, signal?: AbortSignal): Promise<EventSubmissionResponseDto> {
+  const response = await apiRequest<EventSubmissionResponseDto>(API_PATHS.eventSubmissionsCurrent(eventId), { signal });
+  return response.data;
+}
+
 /** Mock approval submission; authorization and all step validation are checked again at mutation time. */
 export async function submitEventReview(eventId: string, id: string, values: EventDraftValues, cap: number): Promise<ApiResponse<{ id: string }>> {
   if (!IS_ORG_EVENTS_MOCKED) {
@@ -38,7 +66,7 @@ export async function submitEventReview(eventId: string, id: string, values: Eve
     await updateOrgEvent(eventId, values);
     await syncOrgEventTicketing(eventId, values.ticketing, () => undefined);
     // The catalog re-validates sessions, tickets and policies; the event already exists server-side after step 1.
-    await apiRequest<unknown>(`${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/submissions`, { method: "POST" });
+    await submitEventSubmission(eventId);
     return { data: { id: eventId }, meta: {} };
   }
   return withMockLatency(() => {

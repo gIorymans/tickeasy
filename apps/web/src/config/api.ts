@@ -215,6 +215,29 @@ export const API_PATHS = {
   adminDebts: "/api/v1/admin/debts",
   adminDebtPayments: "/api/v1/admin/debt-payments",
   adminRefundBatches: "/api/v1/admin/refund-batches",
+  /** Fee rates and overrides (API 24-29). */
+  adminFeeRatesDefault: "/api/v1/admin/fee-rates/default",
+  adminFeeRateOverrides: "/api/v1/admin/fee-rates/overrides",
+  adminFeeRateOverride: (overrideId: string) => `/api/v1/admin/fee-rates/overrides/${encodeURIComponent(overrideId)}`,
+  /**
+   * Event submissions for approval (API 1-9). `adminEventSubmissions` is the queue built in
+   * `admin-event-submission-service`; `${adminEventSubmission}/{eventId}` reads one submission.
+   */
+  eventSubmissions: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/submissions`,
+  eventSubmissionsCurrent: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/submissions/current`,
+  adminEventSubmission: (eventId: string) => `/api/v1/admin/event-submissions/${encodeURIComponent(eventId)}`,
+  /**
+   * Event change requests (API 10-18). Organizers submit and cancel their own; admins list the queue
+   * and claim, approve or reject one.
+   */
+  eventChangeRequests: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/change-requests`,
+  eventChangeRequest: (eventId: string, requestId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/change-requests/${encodeURIComponent(requestId)}`,
+  adminEventChangeRequests: "/api/v1/admin/event-change-requests",
+  adminEventChangeRequest: (requestId: string) => `/api/v1/admin/event-change-requests/${encodeURIComponent(requestId)}`,
+  /** Sales pause and content moderation (API 19-23). */
+  orgEventSalesPause: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/sales-pause`,
+  adminEventSalesPause: (eventId: string) => `/api/v1/admin/events/${encodeURIComponent(eventId)}/sales-pause`,
+  adminEventContentRemovals: (eventId: string) => `/api/v1/admin/events/${encodeURIComponent(eventId)}/content-removals`,
 } as const;
 
 /** How often the unread notification badge is refreshed. */

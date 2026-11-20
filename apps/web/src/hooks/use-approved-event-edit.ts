@@ -1,13 +1,19 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { affectedEditTickets, eventEditChanges, eventEditIssues, immediateEventEdit } from "@/lib/organization/event-edit";
-import { saveApprovedEventEdit } from "@/services/org-event-edit-service";
+import {
+  cancelOrgEventChangeRequest,
+  getOrgEventChangeRequest,
+  listOrgEventChangeRequests,
+  saveApprovedEventEdit,
+} from "@/services/org-event-edit-service";
 import type { EventEditSection, OrgEventEditData } from "@/types/org-event-edit";
+
 
 /** Section editing state and mutations; failures preserve every entered value and the reason. */
 export function useApprovedEventEdit(eventId: string, section: EventEditSection, initialData: OrgEventEditData) {
@@ -39,4 +45,37 @@ export function useApprovedEventEdit(eventId: string, section: EventEditSection,
   const save = () => { setSaved(null); mutation.mutate(null); };
   const submit = () => { setReasonTouched(true); if (reason.trim() && changes.length && !issues.length && !mutation.isPending) { setSaved(null); mutation.mutate(reason); } };
   return { baseline, form, values, changes, issues, hasImmediate, affected, mutation, reviewOpen, setReviewOpen, reason, setReason, reasonTouched, setReasonTouched, saved, save, submit };
+}
+
+/** Lists all change requests for an event (API 11). */
+export function useOrgEventChangeRequests(eventId: string) {
+  return useQuery({
+    queryKey: ["org", "events", eventId, "change-requests"],
+    queryFn: ({ signal }) => listOrgEventChangeRequests(eventId, signal),
+    enabled: Boolean(eventId),
+  });
+}
+
+/** Retrieves detail of a single event change request (API 12). */
+export function useOrgEventChangeRequest(eventId: string, requestId: string | null) {
+  return useQuery({
+    queryKey: ["org", "events", eventId, "change-requests", requestId],
+    queryFn: ({ signal }) => getOrgEventChangeRequest(eventId, requestId ?? "", signal),
+    enabled: Boolean(eventId && requestId),
+  });
+}
+
+/** Cancels a pending change request (API 13). */
+export function useCancelOrgEventChangeRequest(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => cancelOrgEventChangeRequest(eventId, requestId),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["org", "events", eventId, "change-requests"] }),
+        client.invalidateQueries({ queryKey: ["org", "events", eventId] }),
+        client.invalidateQueries({ queryKey: ["org", "event-list"] }),
+      ]);
+    },
+  });
 }

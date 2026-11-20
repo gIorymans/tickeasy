@@ -1,7 +1,39 @@
 import type { AccountStatus } from "./account";
 import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
-import type { LocalizedTextDto } from "./catalog";
+import type {
+  ApproveChangeRequestDto,
+  CatalogSystemParametersResponseDto,
+  ContentRemovalRequestDto,
+  ContentRemovalResponseDto,
+  ContentRemovalTargetField,
+  CreateEventChangeRequestDto,
+  EventChangeRequestResponseDto,
+  EventChangeRequestStatus,
+  FieldDiffResponseDto,
+  LocalizedTextDto,
+  RejectChangeRequestDto,
+  SalesPauseRequestDto,
+  SalesPauseStateResponseDto,
+  UpdateCatalogSystemParametersRequestDto,
+} from "./catalog";
+
+export type {
+  ApproveChangeRequestDto,
+  CatalogSystemParametersResponseDto,
+  ContentRemovalRequestDto,
+  ContentRemovalResponseDto,
+  ContentRemovalTargetField,
+  CreateEventChangeRequestDto,
+  EventChangeRequestResponseDto,
+  EventChangeRequestStatus,
+  FieldDiffResponseDto,
+  RejectChangeRequestDto,
+  SalesPauseRequestDto,
+  SalesPauseStateResponseDto,
+  UpdateCatalogSystemParametersRequestDto,
+};
+
 
 /** Platform role code from identity `roles.code` (scope `PLATFORM`). */
 export type PlatformRoleCode = "PLATFORM_ADMIN";
@@ -1389,6 +1421,68 @@ export interface FeeRateChangesInput {
   events: { id: string; rate_bp: number | null }[];
 }
 
+/** Backend Catalog Sprint 2: Default Fee Rate Response (API 24). */
+export interface DefaultFeeRateResponse {
+  defaultFeeRateBp: number;
+  gatewayPaymentFeeRateBp?: number;
+  buyerCancellationMaxRefundRateBp?: number;
+  settlementAfterDays?: number;
+  payoutDueDays?: number;
+  currency?: string;
+  financeConfigVersion?: string;
+  updatedBy?: string | null;
+  updatedAt: string;
+}
+
+/** Backend Catalog Sprint 2: Update Default Fee Rate Request (API 25). */
+export interface UpdateDefaultFeeRateRequest {
+  defaultFeeRateBp: number;
+  gatewayPaymentFeeRateBp?: number;
+}
+
+/** Backend Catalog Sprint 2: Fee Rate Override Response (API 26-28). */
+export interface FeeRateOverrideResponse {
+  id: string;
+  scope: "ORGANIZATION" | "EVENT";
+  targetId: string;
+  feeRateBp: number;
+  reason: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  createdBy?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Backend Catalog Sprint 2: Create Fee Rate Override Request (API 27). */
+export interface CreateFeeRateOverrideRequest {
+  scope: "ORGANIZATION" | "EVENT";
+  targetId: string;
+  feeRateBp: number;
+  reason: string;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+}
+
+/** Backend Catalog Sprint 2: Update Fee Rate Override Request (API 28). */
+export interface UpdateFeeRateOverrideRequest {
+  feeRateBp: number;
+  reason: string;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+}
+
+/** Backend Catalog Sprint 2: Fee Rate Overrides Query Params (API 26). */
+export interface FeeRateOverridesQueryParams {
+  scope?: "ORGANIZATION" | "EVENT";
+  organizationId?: string;
+  eventId?: string;
+  activeOnly?: boolean;
+  page?: number;
+  size?: number;
+}
+
 /** Period picker of the dashboard (TASK 20). */
 export type DashboardPeriod = "7d" | "30d" | "month" | "custom";
 
@@ -1557,4 +1651,19 @@ export interface AdminAccountDetailApiDto extends AdminAccountSummaryApiDto {
     occurredAt: string;
     actor: { accountId: string; name: string | null } | null;
   }[];
+}
+
+/** `AdminEventSubmissionSummaryResponse`, one row of `GET /api/v1/admin/event-submissions`. */
+export interface AdminEventSubmissionSummaryResponse {
+  eventId: string;
+  orgId: string;
+  slug: string;
+  name: LocalizedTextDto;
+  eventStatus: string;
+  approvalStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED";
+  submittedBy: string | null;
+  submittedAt: string;
+  assignedAdminId: string | null;
+  claimedAt: string | null;
+  revision: number;
 }
