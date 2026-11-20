@@ -14,6 +14,24 @@ export type EventStatus =
   | "COMPLETED"
   | "CANCELLED";
 
+/** Values of catalog-service `events.approval.status`. */
+export type ApprovalStatus = "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED";
+
+/** Response DTO of `/api/v1/organizations/current/events/{eventId}/submissions` endpoints. */
+export interface EventSubmissionResponseDto {
+  eventId: string;
+  eventStatus: EventStatus;
+  approvalStatus: ApprovalStatus | null;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  assignedAdminId: string | null;
+  claimedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  revision: number;
+}
+
 /**
  * Ticket availability computed by the read side from booking inventory.
  * Not part of the catalog `events` document; assumed to be added to the list payload.
@@ -149,4 +167,117 @@ export interface EventSuggestionDto {
 export interface KeywordSuggestion {
   id: string;
   text: string;
+}
+
+/**
+ * Catalog Sprint 2: Event change request types (API 10-18).
+ */
+export type EventChangeRequestStatus = "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface FieldDiffResponseDto {
+  oldValue: unknown;
+  newValue: unknown;
+}
+
+export interface EventChangeRequestResponseDto {
+  id: string;
+  eventId: string;
+  orgId: string;
+  status: EventChangeRequestStatus;
+  requestedChanges: Record<string, FieldDiffResponseDto> | null;
+  reason: string;
+  submittedBy: string;
+  submittedAt: string;
+  assignedAdminId: string | null;
+  claimedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  revision: number;
+}
+
+export interface SessionChangeItemDto {
+  sessionId: string;
+  startsAt: string;
+  endsAt: string;
+  checkinOpensAt?: string;
+  checkinClosesAt?: string;
+}
+
+export interface CreateEventChangeRequestDto {
+  name?: LocalizedTextDto;
+  categoryId?: string;
+  venue?: {
+    name: LocalizedTextDto;
+    address: LocalizedTextDto;
+    city: { code: string; name: LocalizedTextDto };
+    coordinates?: { latitude: number; longitude: number };
+  };
+  saleStartAt?: string;
+  saleEndAt?: string;
+  sessions?: SessionChangeItemDto[];
+  reason: string;
+}
+
+export interface ApproveChangeRequestDto {
+  reviewNote?: string;
+}
+
+export interface RejectChangeRequestDto {
+  reason: string;
+}
+
+/**
+ * Catalog Sprint 2: Sales pause and content moderation types (API 19-23).
+ */
+export interface SalesPauseRequestDto {
+  reason: string;
+}
+
+export interface SalesPauseStateResponseDto {
+  eventId: string;
+  status: EventStatus;
+  isSalePaused: boolean;
+  pausedBy: string | null;
+  pausedByRole: string | null;
+  pauseReason: string | null;
+  pausedAt: string | null;
+  revision: number;
+}
+
+export type ContentRemovalTargetField = "bannerUrl" | "description" | "rules" | "faqs";
+
+export interface ContentRemovalRequestDto {
+  targetFields: string[];
+  reason: string;
+}
+
+export interface ContentRemovalResponseDto {
+  eventId: string;
+  removedFields: string[];
+  reason: string;
+  removedBy: string;
+  removedAt: string;
+  revision: number;
+}
+
+/**
+ * Catalog Sprint 2: System parameters types (API 30).
+ */
+export interface CatalogSystemParametersResponseDto {
+  reservationTtlSeconds: number;
+  maxTicketsPerOrderDefault: number;
+  waitingRoomThreshold: number;
+  checkinWindowBeforeMinutes: number;
+  checkinWindowAfterMinutes: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface UpdateCatalogSystemParametersRequestDto {
+  reservationTtlSeconds: number;
+  maxTicketsPerOrderDefault: number;
+  waitingRoomThreshold: number;
+  checkinWindowBeforeMinutes: number;
+  checkinWindowAfterMinutes: number;
 }

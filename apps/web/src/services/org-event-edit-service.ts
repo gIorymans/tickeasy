@@ -1,11 +1,13 @@
 import { API_PATHS } from "@/config/api";
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
+import type { ApiResponse } from "@/lib/api/types";
 import { toTextBody } from "@/lib/i18n/localized-text";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { eventEditChanges, immediateEventEdit } from "@/lib/organization/event-edit";
 import { fetchOrgEventOverview } from "@/services/org-event-overview-service";
 import { loadOrgEventEditor, replaceOrgEventBanner, toVenueBody } from "@/services/org-event-service";
+import type { EventChangeRequestResponseDto } from "@/types/catalog";
 import type { EventEditSection, OrgEventEditData } from "@/types/org-event-edit";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -86,4 +88,28 @@ export async function saveApprovedEventEdit(eventId: string, next: EventDraftVal
     });
   }
   return loadApprovedEventEdit(eventId);
+}
+
+/**
+ * Every change request submitted for the event, newest first (API 11).
+ * @throws ApiError when the call failed
+ */
+export async function listOrgEventChangeRequests(eventId: string, signal?: AbortSignal): Promise<ApiResponse<EventChangeRequestResponseDto[]>> {
+  return apiRequest<EventChangeRequestResponseDto[]>(`${eventPath(eventId)}/change-requests`, { signal });
+}
+
+/**
+ * One change request of the event with its full diff (API 12).
+ * @throws ApiError when the call failed
+ */
+export async function getOrgEventChangeRequest(eventId: string, requestId: string, signal?: AbortSignal): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${eventPath(eventId)}/change-requests/${encodeURIComponent(requestId)}`, { signal });
+}
+
+/**
+ * Organizer withdraws a change request that is still waiting for review (API 13).
+ * @throws ApiError when the request was already decided
+ */
+export async function cancelOrgEventChangeRequest(eventId: string, requestId: string): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${eventPath(eventId)}/change-requests/${encodeURIComponent(requestId)}`, { method: "DELETE" });
 }

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { setOrgSalePaused } from "@/services/org-event-operations-service";
+import { pauseOrgEventSales, resumeOrgEventSales, setOrgSalePaused } from "@/services/org-event-operations-service";
 import { createRefundRequest, fetchRefundImpact, listRefundRequests, toRefundImpactView } from "@/services/refund-request-service";
 import { UNFINISHED_REFUND_STATUSES } from "@/types/refund-requests";
 
@@ -26,6 +26,30 @@ export function useRefreshEventOperations(eventId: string) {
 export function useOrgSaleTransition(eventId: string, paused: boolean, onSuccess: () => void) {
   const refresh = useRefreshEventOperations(eventId);
   return useMutation({ mutationFn: () => setOrgSalePaused(eventId, paused), onSuccess: async () => { onSuccess(); await refresh(); } });
+}
+
+/** Organizer pauses event ticket sales with a reason for the buyers (API 19). */
+export function usePauseOrgEventSales(eventId: string, onSuccess?: () => void) {
+  const refresh = useRefreshEventOperations(eventId);
+  return useMutation({
+    mutationFn: (reason?: string) => pauseOrgEventSales(eventId, reason),
+    onSuccess: async () => {
+      onSuccess?.();
+      await refresh();
+    },
+  });
+}
+
+/** Organizer lifts the sales pause of the event (API 20). */
+export function useResumeOrgEventSales(eventId: string, onSuccess?: () => void) {
+  const refresh = useRefreshEventOperations(eventId);
+  return useMutation({
+    mutationFn: () => resumeOrgEventSales(eventId),
+    onSuccess: async () => {
+      onSuccess?.();
+      await refresh();
+    },
+  });
 }
 
 /** Refund requests of the event, newest first. */
