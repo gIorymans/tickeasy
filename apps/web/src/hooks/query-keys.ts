@@ -7,12 +7,15 @@ export const QUERY_KEYS = {
   orgEventList: (locale: string, membershipId: string, role: string) =>
     ["org", "event-list", locale, membershipId, role] as const,
   orgEvent: (eventId: string, locale: string) => ["org", "events", eventId, locale] as const,
+  orgEventSubmission: (eventId: string) => ["org", "events", eventId, "submissions", "current"] as const,
+  orgEventSubmissionsPrefix: (eventId: string) => ["org", "events", eventId, "submissions"] as const,
   /** Prefix of every platform admin query. */
   admin: ["admin"] as const,
   adminStaff: ["admin", "staff"] as const,
   adminQueueCounts: ["admin", "queue-counts"] as const,
   adminSearch: (term: string) => ["admin", "search", term] as const,
   adminSystemParameters: ["admin", "system-parameters"] as const,
+  adminCatalogSystemParameters: ["admin", "catalog", "system-parameters"] as const,
   /** @param queryKey serialized list query */
   adminApplications: (queryKey: string) => ["admin", "organizer-applications", queryKey] as const,
   /** Tab counts share the list prefix so a decision refreshes both. */

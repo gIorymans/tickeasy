@@ -1,5 +1,6 @@
 import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
+import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
 import {
   mockGetSystemParameters,
   type ApplicationDecision,
@@ -15,12 +16,16 @@ import {
 } from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { decideEventSubmission, fetchEventSubmission, fetchEventSubmissions } from "@/services/admin-event-submission-service";
+import { removeAdminEventContent } from "@/services/admin-catalog-content-service";
 import type {
+  CatalogSystemParametersResponseDto,
   EventReviewDetailDto,
   EventReviewSortKey,
   SystemParameters,
   SystemParametersDto,
+  UpdateCatalogSystemParametersRequestDto,
 } from "@/types/admin";
+import type { EventChangeRequestResponseDto } from "@/types/catalog";
 
 export type {
   ApplicationDecision,
@@ -28,6 +33,8 @@ export type {
   EventReviewListQuery,
   EventReviewSortKey,
 };
+
+export { pauseAdminEventSales, resumeAdminEventSales, removeAdminEventContent } from "@/services/admin-catalog-content-service";
 
 /**
  * System parameters used by the admin UI (SLA length, "due soon" threshold).
@@ -41,6 +48,27 @@ export async function fetchSystemParameters(signal?: AbortSignal): Promise<Syste
     applicationSlaBusinessDays: response.data.organizer_application_sla_business_days,
     slaDueSoonHours: response.data.sla_due_soon_hours,
   };
+}
+
+/**
+ * Catalog system parameters the admin can change: reservation TTL, waiting room threshold and the
+ * check-in window (API 30).
+ * @throws ApiError when the call failed
+ */
+export async function fetchCatalogSystemParameters(signal?: AbortSignal): Promise<ApiResponse<CatalogSystemParametersResponseDto>> {
+  return apiRequest<CatalogSystemParametersResponseDto>(API_PATHS.adminSystemParameters, { signal });
+}
+
+/**
+ * Saves the catalog system parameters (API 30).
+ * @throws ApiError when the call failed
+ */
+export async function updateCatalogSystemParameters(request: UpdateCatalogSystemParametersRequestDto): Promise<ApiResponse<CatalogSystemParametersResponseDto>> {
+  return apiRequest<CatalogSystemParametersResponseDto>(API_PATHS.adminSystemParameters, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
 }
 
 /* ==========================================================================
@@ -80,7 +108,7 @@ export async function decideEventReview(id: string, decision: ApplicationDecisio
 }
 
 /**
- * Removes event banner due to violation (TASK 09).
+ * Removes event banner due to violation (API 23).
  * @throws ApiError when the call failed
  */
 export async function removeEventBanner(id: string, reason: string): Promise<void> {
@@ -88,18 +116,11 @@ export async function removeEventBanner(id: string, reason: string): Promise<voi
     await withMockLatency(() => mockRemoveEventBanner(id, reason));
     return;
   }
-  await apiRequest<null>(
-    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/violations/banner`,
-    {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    },
-  );
+  await removeAdminEventContent(id, ["bannerUrl"], reason);
 }
 
 /**
- * Removes event description due to violation (TASK 09).
+ * Removes event description due to violation (API 23).
  * @throws ApiError when the call failed
  */
 export async function removeEventDescription(id: string, reason: string): Promise<void> {
@@ -107,12 +128,76 @@ export async function removeEventDescription(id: string, reason: string): Promis
     await withMockLatency(() => mockRemoveEventDescription(id, reason));
     return;
   }
-  await apiRequest<null>(
-    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/violations/description`,
-    {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    },
+  await removeAdminEventContent(id, ["description"], reason);
+}
+
+/* ==========================================================================
+   Event Change Requests Services (API 14-18)
+   ========================================================================== */
+
+/**
+ * One page of the change request queue (API 14).
+ * @throws ApiError when the call failed
+ */
+export async function fetchAdminEventChangeRequests(
+  query: {
+    status?: string;
+    assignedToMe?: boolean;
+    eventId?: string;
+    page?: number;
+    size?: number;
+  } = {},
+  signal?: AbortSignal,
+): Promise<ApiResponse<SpringPageDto<EventChangeRequestResponseDto>>> {
+  const params = new URLSearchParams();
+  if (query.status) params.set("status", query.status);
+  if (query.assignedToMe != null) params.set("assignedToMe", String(query.assignedToMe));
+  if (query.eventId) params.set("eventId", query.eventId);
+  if (query.page != null) params.set("page", String(query.page));
+  if (query.size != null) params.set("size", String(query.size));
+
+  return apiRequest<SpringPageDto<EventChangeRequestResponseDto>>(
+    `${API_PATHS.adminEventChangeRequests}?${params.toString()}`,
+    { signal },
   );
+}
+
+/**
+ * One change request with the diff the organizer submitted (API 15).
+ * @throws ApiError when the call failed
+ */
+export async function fetchAdminEventChangeRequest(requestId: string, signal?: AbortSignal): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(API_PATHS.adminEventChangeRequest(requestId), { signal });
+}
+
+/**
+ * Admin takes the change request for review (API 16).
+ * @throws ApiError when the request was already claimed
+ */
+export async function claimAdminEventChangeRequest(requestId: string): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${API_PATHS.adminEventChangeRequest(requestId)}/claim`, { method: "POST" });
+}
+
+/**
+ * Admin accepts the change; the public event switches to the new version (API 17).
+ * @throws ApiError when the request is no longer open
+ */
+export async function approveAdminEventChangeRequest(requestId: string, reviewNote?: string): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${API_PATHS.adminEventChangeRequest(requestId)}/approve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reviewNote: reviewNote?.trim() || "" }),
+  });
+}
+
+/**
+ * Admin rejects the change with a reason the organizer reads (API 18).
+ * @throws ApiError when the request is no longer open
+ */
+export async function rejectAdminEventChangeRequest(requestId: string, reason: string): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${API_PATHS.adminEventChangeRequest(requestId)}/reject`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: reason.trim() }),
+  });
 }

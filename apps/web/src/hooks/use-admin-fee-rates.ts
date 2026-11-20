@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { mockGetFeeRates, mockSaveFeeRates } from "@/mocks/admin-fee-rates.mock";
+import { fetchFeeRateOverview, saveFeeRates } from "@/services/admin-service";
 import type { FeeRateChangesInput } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
@@ -10,7 +10,7 @@ import { retryOnServerError } from "./use-org-membership";
 export function useFeeRates() {
   return useQuery({
     queryKey: QUERY_KEYS.adminFeeRates,
-    queryFn: async ({ signal }) => (await mockGetFeeRates(signal)).data,
+    queryFn: async ({ signal }) => await fetchFeeRateOverview(signal),
     retry: retryOnServerError,
   });
 }
@@ -19,7 +19,7 @@ export function useFeeRates() {
 export function useSaveFeeRates() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: FeeRateChangesInput) => (await mockSaveFeeRates(changes)).data,
+    mutationFn: async (changes: FeeRateChangesInput) => await saveFeeRates(changes),
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEYS.adminFeeRates, data);
       void queryClient.invalidateQueries({ queryKey: ["admin", "organizations"] });
