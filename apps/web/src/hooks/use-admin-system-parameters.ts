@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { mockGetSystemParameterOverview, mockSaveSystemParameters } from "@/mocks/admin-system-parameters.mock";
-import type { SystemParameterChangesInput } from "@/types/admin";
+import { fetchCatalogSystemParameters, updateCatalogSystemParameters } from "@/services/admin-review-service";
+import type { SystemParameterChangesInput, UpdateCatalogSystemParametersRequestDto } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
 
@@ -23,6 +24,34 @@ export function useSaveSystemParameters() {
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEYS.adminSystemParameterOverview, data);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminSystemParameters, exact: true });
+    },
+  });
+}
+
+/**
+ * Catalog Sprint 2 (API 30):
+ * Queries platform operational parameters (reservation TTL, waiting room threshold, check-in window).
+ */
+export function useCatalogSystemParameters() {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminCatalogSystemParameters,
+    queryFn: async ({ signal }) => (await fetchCatalogSystemParameters(signal)).data,
+    retry: retryOnServerError,
+  });
+}
+
+/**
+ * Catalog Sprint 2 (API 30):
+ * Updates platform operational parameters.
+ */
+export function useUpdateCatalogSystemParameters() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: UpdateCatalogSystemParametersRequestDto) =>
+      (await updateCatalogSystemParameters(request)).data,
+    onSuccess: (data) => {
+      queryClient.setQueryData(QUERY_KEYS.adminCatalogSystemParameters, data);
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminCatalogSystemParameters, exact: true });
     },
   });
 }

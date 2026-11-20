@@ -21,15 +21,24 @@ import {
   type LegalChangeListQuery,
 } from "@/services/admin-legal-change-service";
 import {
+  approveAdminEventChangeRequest,
+  claimAdminEventChangeRequest,
   decideEventReview,
+  fetchAdminEventChangeRequest,
+  fetchAdminEventChangeRequests,
   fetchEventReview,
   fetchEventReviews,
   fetchSystemParameters,
+  pauseAdminEventSales,
+  rejectAdminEventChangeRequest,
+  removeAdminEventContent,
   removeEventBanner,
   removeEventDescription,
+  resumeAdminEventSales,
   type ApplicationDecision,
   type EventReviewListQuery,
 } from "@/services/admin-review-service";
+
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
 
@@ -198,6 +207,80 @@ export function useRemoveEventBanner() {
   });
 }
 
+/** Lists event change requests for admin (API 14). */
+export function useAdminEventChangeRequests(query: {
+  status?: string;
+  assignedToMe?: boolean;
+  eventId?: string;
+  page?: number;
+  size?: number;
+}) {
+  return useQuery({
+    queryKey: ["admin", "event-change-requests", JSON.stringify(query)],
+    queryFn: ({ signal }) => fetchAdminEventChangeRequests(query, signal),
+    placeholderData: keepPreviousData,
+    retry: retryOnServerError,
+  });
+}
+
+/** Retrieves single event change request detail for admin (API 15). */
+export function useAdminEventChangeRequest(requestId: string | null) {
+  return useQuery({
+    queryKey: ["admin", "event-change-request", requestId ?? ""],
+    queryFn: ({ signal }) => fetchAdminEventChangeRequest(requestId ?? "", signal),
+    enabled: Boolean(requestId),
+    retry: retryOnServerError,
+  });
+}
+
+/** Claims an event change request for admin (API 16). */
+export function useClaimAdminEventChangeRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => claimAdminEventChangeRequest(requestId),
+    onSuccess: (_data, requestId) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", requestId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-request", requestId] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
+/** Approves an event change request for admin (API 17). */
+export function useApproveAdminEventChangeRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, reviewNote }: { requestId: string; reviewNote?: string }) =>
+      approveAdminEventChangeRequest(requestId, reviewNote),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.requestId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-request", variables.requestId] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
+/** Rejects an event change request for admin (API 18). */
+export function useRejectAdminEventChangeRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, reason }: { requestId: string; reason: string }) =>
+      rejectAdminEventChangeRequest(requestId, reason),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.requestId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-change-request", variables.requestId] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminQueueCounts });
+    },
+  });
+}
+
+
 /** Removes event description due to violation (TASK 09). */
 export function useRemoveEventDescription() {
   const queryClient = useQueryClient();
@@ -208,6 +291,56 @@ export function useRemoveEventDescription() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
+    },
+  });
+}
+
+/** Forces an emergency sales pause on an event by platform admin (API 21). */
+export function usePauseAdminEventSales() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ eventId, reason }: { eventId: string; reason: string }) =>
+      pauseAdminEventSales(eventId, reason),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.eventId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "featured-events"] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.eventId) });
+    },
+  });
+}
+
+/** Lifts a sales pause on an event by platform admin (API 22). */
+export function useResumeAdminEventSales() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) => resumeAdminEventSales(eventId),
+    onSuccess: (_data, eventId) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", eventId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "featured-events"] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(eventId) });
+    },
+  });
+}
+
+/** Removes violating content fields from an event by platform admin (API 23). */
+export function useRemoveAdminContent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      eventId,
+      targetFields,
+      reason,
+    }: {
+      eventId: string;
+      targetFields: string[];
+      reason: string;
+    }) => removeAdminEventContent(eventId, targetFields, reason),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.eventId] });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.eventId) });
     },
   });
 }
