@@ -2,6 +2,9 @@ server:
   port: 8082
 
 spring:
+  threads:
+    virtual:
+      enabled: true
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -29,8 +32,8 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-      timeout: ${REDIS_COMMAND_TIMEOUT:300ms}
-      connect-timeout: ${REDIS_CONNECT_TIMEOUT:300ms}
+      timeout: ${REDIS_COMMAND_TIMEOUT:600ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:600ms}
   elasticsearch:
     uris: http://${ELASTICSEARCH_HOST:localhost}:${ELASTICSEARCH_PORT:9200}
     username: ${ELASTICSEARCH_USERNAME:elastic}
@@ -39,6 +42,9 @@ spring:
     socket-timeout: ${ELASTICSEARCH_SOCKET_TIMEOUT:30s}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  grpc:
+    server:
+      port: ${CATALOG_GRPC_PORT:9092}
 
 tickeasy:
   catalog:
@@ -49,6 +55,7 @@ tickeasy:
       grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
     search:
       enabled: ${CATALOG_SEARCH_ENABLED:true}
+      periodic-sync-enabled: ${CATALOG_SEARCH_PERIODIC_SYNC_ENABLED:true}
       index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v2}
       batch-size: ${CATALOG_SEARCH_BATCH_SIZE:200}
       initial-delay: ${CATALOG_SEARCH_INITIAL_DELAY:10s}
@@ -57,7 +64,13 @@ tickeasy:
       enabled: ${CATALOG_READ_CACHE_ENABLED:true}
       event-detail-ttl: ${CATALOG_CACHE_EVENT_DETAIL_TTL:5m}
       event-list-ttl: ${CATALOG_CACHE_EVENT_LIST_TTL:30s}
-      redis-retry-after: ${CATALOG_CACHE_REDIS_RETRY_AFTER:5s}
+      redis-retry-after: ${CATALOG_CACHE_REDIS_RETRY_AFTER:1s}
+      failure-threshold: ${CATALOG_CACHE_FAILURE_THRESHOLD:5}
+      l1-enabled: ${CATALOG_CACHE_L1_ENABLED:true}
+      l1-event-detail-ttl: ${CATALOG_CACHE_L1_EVENT_DETAIL_TTL:30s}
+      l1-event-list-ttl: ${CATALOG_CACHE_L1_EVENT_LIST_TTL:5s}
+      l1-detail-max-size: ${CATALOG_CACHE_L1_DETAIL_MAX_SIZE:2000}
+      l1-list-max-size: ${CATALOG_CACHE_L1_LIST_MAX_SIZE:500}
     finance-seed:
       enabled: ${CATALOG_FINANCE_SEED_ENABLED:false}
       default-fee-rate-bp: ${CATALOG_DEFAULT_FEE_RATE_BP:500}
@@ -72,10 +85,6 @@ tickeasy:
       secret-key: ${MINIO_SECRET_KEY:}
       bucket: ${MINIO_CATALOG_BUCKET:tickeasy-catalog-assets}
       presigned-url-expiry: ${MINIO_PRESIGNED_URL_EXPIRY:15m}
-
-grpc:
-  server:
-    port: 9092
 
 management:
   health:
@@ -93,4 +102,5 @@ management:
 logging:
   level:
     root: INFO
-    com.tickeasy: DEBUG
+    com.tickeasy: INFO
+    org.springframework.web.servlet.DispatcherServlet: INFO

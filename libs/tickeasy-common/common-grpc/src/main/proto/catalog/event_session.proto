@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package tickeasy.catalog.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.tickeasy.common.grpc.catalog";
+option java_multiple_files = true;
+
+// Internal service-to-service read API of Catalog sessions, called by Ticketing for the QR display
+// window (dynamic-qr-flow.md 1.1) and the check-in window (online-checkin-flow.md,
+// offline-checkin-flow.md); never exposed through the gateway. event_id is a canonical UUID string.
+// session_id is the Catalog session id, a canonical UUID string (sessions use UUID in Sprint 2);
+// malformed input is INVALID_ARGUMENT.
+service EventSession {
+  // Returns the schedule of one session, whatever its status. NOT_FOUND if it does not exist.
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+}
+
+message GetSessionRequest {
+  string session_id = 1;
+}
+
+message GetSessionResponse {
+  string session_id = 1;
+  string event_id = 2;
+  int32 session_no = 3;
+  google.protobuf.Timestamp starts_at = 4;
+  google.protobuf.Timestamp ends_at = 5;
+  google.protobuf.Timestamp checkin_opens_at = 6;
+  google.protobuf.Timestamp checkin_closes_at = 7;
+  // SCHEDULED, CANCELLED or COMPLETED.
+  string status = 8;
+  // Fields 9-15 describe the parent event; each is empty/unset when Catalog has no value.
+  LocalizedText event_name = 9;
+  string event_slug = 10;
+  // Event status, for example APPROVED or PUBLISHED.
+  string event_status = 11;
+  LocalizedText venue_name = 12;
+  LocalizedText venue_address = 13;
+  GeoPoint venue_location = 14;
+  LocalizedText city_name = 15;
+}
+
+message LocalizedText {
+  string vi = 1;
+  // Empty when there is no English text.
+  string en = 2;
+}
+
+message GeoPoint {
+  double lat = 1;
+  double lng = 2;
+}

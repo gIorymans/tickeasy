@@ -14,6 +14,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class RefundPolicySnapshot {
   private String type;
+  private String version;
   private String configVersion;
   private List<Tier> tiers;
 

@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package tickeasy.ticketing.v1;
+
+option java_package = "com.tickeasy.common.grpc.ticketing";
+option java_multiple_files = true;
+
+// Internal service-to-service read API of Ticketing, called by Booking to show the issued ticket
+// next to each order item; never exposed through the gateway. Every identifier is a canonical UUID
+// string; malformed input is INVALID_ARGUMENT.
+service TicketOrder {
+  // Returns the tickets issued for an order. Tickets are issued asynchronously after ORDER_PAID, so
+  // the list is empty until then; an unknown order is also an empty list, never NOT_FOUND.
+  rpc ListTicketsByOrder(ListTicketsByOrderRequest) returns (ListTicketsByOrderResponse);
+}
+
+message ListTicketsByOrderRequest {
+  string order_id = 1;
+}
+
+message ListTicketsByOrderResponse {
+  repeated OrderTicket tickets = 1;
+}
+
+message OrderTicket {
+  string ticket_id = 1;
+  // order_items.id the ticket was issued for: one ticket per order item, the stable join key.
+  string order_item_id = 2;
+  // VALID, CANCELLATION_PENDING, CHECKED_IN or VOIDED.
+  string status = 3;
+}

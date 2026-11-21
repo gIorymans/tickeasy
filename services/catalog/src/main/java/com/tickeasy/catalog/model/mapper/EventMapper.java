@@ -89,7 +89,7 @@ public class EventMapper {
             .map(
                 session ->
                     new EventSummaryResponse.Session(
-                        session.getId().toHexString(), session.getStartsAt(), session.getStatus()))
+                        session.getId(), session.getStartsAt(), session.getStatus()))
             .toList());
   }
 
@@ -135,16 +135,26 @@ public class EventMapper {
             : null);
   }
 
-  private Event.Venue toVenue(EventVenueRequest request) {
+  public Event.Venue toVenue(EventVenueRequest request) {
+    if (request == null) {
+      return null;
+    }
     EventCityRequest city = request.getCity();
     GeoPointRequest location = request.getLocation();
     Event.City eventCity =
-        Event.City.builder().code(city.getCode()).name(texts.toEntity(city.getName())).build();
+        city == null
+            ? null
+            : Event.City.builder()
+                .code(city.getCode())
+                .name(texts.toEntity(city.getName()))
+                .build();
     Event.GeoPoint eventLocation =
-        Event.GeoPoint.builder()
-            .type(location.getType())
-            .coordinates(List.copyOf(location.getCoordinates()))
-            .build();
+        location == null
+            ? null
+            : Event.GeoPoint.builder()
+                .type(location.getType())
+                .coordinates(List.copyOf(location.getCoordinates()))
+                .build();
     return Event.Venue.builder()
         .name(texts.toEntity(request.getName()))
         .city(eventCity)

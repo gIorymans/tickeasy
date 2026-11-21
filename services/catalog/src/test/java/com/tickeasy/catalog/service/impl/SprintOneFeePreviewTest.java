@@ -2,9 +2,6 @@ package com.tickeasy.catalog.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.FeePreviewResponse.Breakdown;
@@ -15,6 +12,7 @@ import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.common.enums.FeeSource;
 import com.tickeasy.common.enums.PriceTierType;
 import com.tickeasy.common.exception.ErrorCode;
+import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -28,18 +26,32 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** Compact sprint 1 fee suite; expected amounts are independent, precomputed VND examples. */
 class SprintOneFeePreviewTest {
-  private final EventAccessLoader loader = mock(EventAccessLoader.class);
-  private final PlatformConfigRepository configs = mock(PlatformConfigRepository.class);
-  private final FeePreviewServiceImpl service = new FeePreviewServiceImpl(loader, configs);
   private Event event;
   private PlatformConfig config;
+  private final EventAccessLoader loader =
+      new EventAccessLoader(null, null) {
+        @Override
+        public Event loadForManager(UUID organizationId, UUID actorId, UUID eventId) {
+          return event;
+        }
+      };
+  private final PlatformConfigRepository configs =
+      (PlatformConfigRepository)
+          Proxy.newProxyInstance(
+              PlatformConfigRepository.class.getClassLoader(),
+              new Class<?>[] {PlatformConfigRepository.class},
+              (proxy, method, args) -> {
+                if ("findByKey".equals(method.getName()) && "FINANCE_DEFAULTS".equals(args[0])) {
+                  return Optional.ofNullable(config);
+                }
+                return Optional.empty();
+              });
+  private final FeePreviewServiceImpl service = new FeePreviewServiceImpl(loader, configs);
 
   @BeforeEach
   void setUp() {
     event = Event.builder().ticketClasses(List.of(ticket(500000L))).build();
     config = PlatformConfig.builder().defaultFeeRateBp(500).gatewayPaymentFeeRateBp(200).build();
-    when(loader.loadForManager(any(), any(), any())).thenReturn(event);
-    when(configs.findByKey("FINANCE_DEFAULTS")).thenAnswer(call -> Optional.ofNullable(config));
   }
 
   @ParameterizedTest
@@ -134,6 +146,9 @@ class SprintOneFeePreviewTest {
   }
 
   private Event.TicketClass ticket(long price) {
-    return Event.TicketClass.builder().id(new ObjectId()).price(price).build();
+    return Event.TicketClass.builder()
+        .id(java.util.UUID.randomUUID().toString())
+        .price(price)
+        .build();
   }
 }

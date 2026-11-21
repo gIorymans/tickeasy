@@ -1,0 +1,2005 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tickeasy admin catalog content APIs",
+    "version": "1.0.0",
+    "description": "Eight Catalog APIs for platform admins (PLATFORM_ADMIN) routed through the API Gateway: event categories and home-page featured events. Every result uses ApiResponse. Validation failures report the first violated ErrorCode. Categories live in MongoDB collection categories; featured events in featured_events, mirrored by events.isFeatured. Apply migration V007 first."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local API Gateway; replace for the intended environment"
+    }
+  ],
+  "paths": {
+    "/api/v1/admin/categories": {
+      "get": {
+        "operationId": "listAdminCategories",
+        "summary": "List every category",
+        "description": "PLATFORM_ADMIN only. Returns every category, active or inactive, ordered by displayOrder ascending. Not paginated: the order API needs the whole set. eventCount counts undeleted events of any status in the category.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": [
+                    {
+                      "id": "507f1f77bcf86cd7994392a1",
+                      "slug": "fixture-admin-kich",
+                      "name": {
+                        "vi": "Kịch (fixture)",
+                        "en": "Drama (fixture)"
+                      },
+                      "displayOrder": 1,
+                      "active": true,
+                      "eventCount": 4
+                    },
+                    {
+                      "id": "507f1f77bcf86cd7994392a2",
+                      "slug": "fixture-admin-hoi-thao",
+                      "name": {
+                        "vi": "Hội thảo (fixture)",
+                        "en": "Forum (fixture)"
+                      },
+                      "displayOrder": 2,
+                      "active": false,
+                      "eventCount": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAdminCategory",
+        "summary": "Create a category",
+        "description": "PLATFORM_ADMIN only. The category is appended after the last one (displayOrder = max + 1). A missing slug is generated from name.vi: Vietnamese diacritics and đ are folded to ASCII, the text is lowercased, other characters become single hyphens and the result is cut to 64 characters. Names are trimmed. active defaults to true. Location header points to the category.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategory"
+              },
+              "examples": {
+                "generatedSlug": {
+                  "value": {
+                    "name": {
+                      "vi": "Kịch nói",
+                      "en": "Stage play"
+                    }
+                  }
+                },
+                "explicitSlug": {
+                  "value": {
+                    "name": {
+                      "vi": "Kịch nói",
+                      "en": "Stage play"
+                    },
+                    "slug": "kich-noi",
+                    "active": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 201,
+                  "code": "SUCCESS",
+                  "message": "Resource created",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": {
+                    "id": "6745f0c2a1b2c3d4e5f60718",
+                    "slug": "kich-noi",
+                    "name": {
+                      "vi": "Kịch nói",
+                      "en": "Stage play"
+                    },
+                    "displayOrder": 3,
+                    "active": true,
+                    "eventCount": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD, CATALOG_CATEGORY_NAME_REQUIRED, CATALOG_CATEGORY_NAME_VI_REQUIRED, CATALOG_CATEGORY_NAME_EN_REQUIRED, CATALOG_CATEGORY_NAME_TOO_LONG, CATALOG_CATEGORY_SLUG_INVALID, CATALOG_CATEGORY_SLUG_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_INVALID",
+                      "message": "Request body is missing, malformed or contains a value of the wrong type",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "ERR_REQUEST_BODY_UNKNOWN_FIELD": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_UNKNOWN_FIELD",
+                      "message": "Request body contains a field that is not allowed",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_REQUIRED",
+                      "message": "Category name is required",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_VI_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_VI_REQUIRED",
+                      "message": "Vietnamese category name must not be blank",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_EN_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_EN_REQUIRED",
+                      "message": "English category name must not be blank",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_TOO_LONG": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_TOO_LONG",
+                      "message": "Category name must be at most 100 characters",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_SLUG_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_SLUG_INVALID",
+                      "message": "Slug must be 1-64 lowercase letters, digits or single hyphens between them",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_SLUG_UNAVAILABLE": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_SLUG_UNAVAILABLE",
+                      "message": "A slug cannot be generated from the Vietnamese name; provide one",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_CATEGORY_SLUG_CONFLICT, CATALOG_CATEGORY_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_CATEGORY_SLUG_CONFLICT": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_SLUG_CONFLICT",
+                      "message": "Another category already uses this slug",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_CONCURRENT_UPDATE",
+                      "message": "Categories changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories/{categoryId}": {
+      "patch": {
+        "operationId": "patchAdminCategory",
+        "summary": "Update a category",
+        "description": "PLATFORM_ADMIN only. Absent or null fields keep their value; name replaces both languages; the slug never changes by itself when the name changes. displayOrder is changed only by PUT /order. Deactivating does not hide existing events: it only prevents organizers from choosing the category. The cached public detail of every undeleted event of the category is evicted after commit.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchCategory"
+              },
+              "examples": {
+                "deactivate": {
+                  "value": {
+                    "active": false
+                  }
+                },
+                "rename": {
+                  "value": {
+                    "name": {
+                      "vi": "Kịch & sân khấu",
+                      "en": "Theatre"
+                    },
+                    "slug": "kich-san-khau"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": {
+                    "id": "507f1f77bcf86cd7994392a1",
+                    "slug": "fixture-admin-kich",
+                    "name": {
+                      "vi": "Kịch (fixture)",
+                      "en": "Drama (fixture)"
+                    },
+                    "displayOrder": 1,
+                    "active": false,
+                    "eventCount": 4
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD, CATALOG_CATEGORY_ID_INVALID, CATALOG_CATEGORY_PATCH_EMPTY, CATALOG_CATEGORY_NAME_VI_REQUIRED, CATALOG_CATEGORY_NAME_EN_REQUIRED, CATALOG_CATEGORY_NAME_TOO_LONG, CATALOG_CATEGORY_SLUG_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_INVALID",
+                      "message": "Request body is missing, malformed or contains a value of the wrong type",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "ERR_REQUEST_BODY_UNKNOWN_FIELD": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_UNKNOWN_FIELD",
+                      "message": "Request body contains a field that is not allowed",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_ID_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_ID_INVALID",
+                      "message": "Category ID must be a valid ObjectId",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_PATCH_EMPTY": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_PATCH_EMPTY",
+                      "message": "Category patch must contain at least one field",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_VI_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_VI_REQUIRED",
+                      "message": "Vietnamese category name must not be blank",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_EN_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_EN_REQUIRED",
+                      "message": "English category name must not be blank",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_NAME_TOO_LONG": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_NAME_TOO_LONG",
+                      "message": "Category name must be at most 100 characters",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_SLUG_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_SLUG_INVALID",
+                      "message": "Slug must be 1-64 lowercase letters, digits or single hyphens between them",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_CATEGORY_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_CATEGORY_NOT_FOUND": {
+                    "value": {
+                      "success": false,
+                      "status": 404,
+                      "code": "CATALOG_CATEGORY_NOT_FOUND",
+                      "message": "Category not found",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_CATEGORY_SLUG_CONFLICT, CATALOG_CATEGORY_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_CATEGORY_SLUG_CONFLICT": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_SLUG_CONFLICT",
+                      "message": "Another category already uses this slug",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_CONCURRENT_UPDATE",
+                      "message": "Categories changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories/order": {
+      "put": {
+        "operationId": "reorderAdminCategories",
+        "summary": "Replace the category display order",
+        "description": "PLATFORM_ADMIN only. categoryIds must list every existing category (active or not) exactly once; displayOrder becomes 1..n in that order inside one MongoDB transaction. Returns the list in the new order. A concurrent category creation committed between the check and the write is not detected; the client reloads the list after saving.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryOrder"
+              },
+              "example": {
+                "categoryIds": [
+                  "507f1f77bcf86cd7994392a2",
+                  "507f1f77bcf86cd7994392a1"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": [
+                    {
+                      "id": "507f1f77bcf86cd7994392a2",
+                      "slug": "fixture-admin-hoi-thao",
+                      "name": {
+                        "vi": "Hội thảo (fixture)",
+                        "en": "Forum (fixture)"
+                      },
+                      "displayOrder": 1,
+                      "active": false,
+                      "eventCount": 1
+                    },
+                    {
+                      "id": "507f1f77bcf86cd7994392a1",
+                      "slug": "fixture-admin-kich",
+                      "name": {
+                        "vi": "Kịch (fixture)",
+                        "en": "Drama (fixture)"
+                      },
+                      "displayOrder": 2,
+                      "active": true,
+                      "eventCount": 4
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD, CATALOG_CATEGORY_ORDER_REQUIRED, CATALOG_CATEGORY_ORDER_ID_REQUIRED, CATALOG_CATEGORY_ID_INVALID, CATALOG_CATEGORY_ORDER_DUPLICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_INVALID",
+                      "message": "Request body is missing, malformed or contains a value of the wrong type",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "ERR_REQUEST_BODY_UNKNOWN_FIELD": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_UNKNOWN_FIELD",
+                      "message": "Request body contains a field that is not allowed",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_ORDER_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_ORDER_REQUIRED",
+                      "message": "categoryIds must contain at least one ID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_ORDER_ID_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_ORDER_ID_REQUIRED",
+                      "message": "categoryIds must not contain null",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_ID_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_ID_INVALID",
+                      "message": "Category ID must be a valid ObjectId",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_ORDER_DUPLICATED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_CATEGORY_ORDER_DUPLICATED",
+                      "message": "categoryIds must not repeat an ID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_CATEGORY_ORDER_MISMATCH, CATALOG_CATEGORY_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_CATEGORY_ORDER_MISMATCH": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_ORDER_MISMATCH",
+                      "message": "categoryIds must list every existing category exactly once",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_CATEGORY_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_CATEGORY_CONCURRENT_UPDATE",
+                      "message": "Categories changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/featured-events": {
+      "get": {
+        "operationId": "listFeaturedEvents",
+        "summary": "List featured events",
+        "description": "PLATFORM_ADMIN only. Every pinned event in displayOrder ascending, whatever its current status, so the admin sees cancelled, completed or paused events that are still pinned. organization.name comes from Identity in one batched gRPC call; it is null when Identity is unavailable or does not know the organization, and the request still succeeds. nextSessionStartsAt is the nearest upcoming, non-cancelled session. Sold-out state is not returned: Booking has no inventory data yet. Not paginated.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedEventListApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": [
+                    {
+                      "eventId": "00000000-0000-4000-8000-000000000201",
+                      "slug": "fixture-admin-event-1",
+                      "name": {
+                        "vi": "Sự kiện quản trị 1",
+                        "en": "Admin fixture event 1"
+                      },
+                      "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-1.jpg",
+                      "organization": {
+                        "id": "00000000-0000-4000-8000-0000000000a1",
+                        "name": "Tickeasy Test Org"
+                      },
+                      "status": "PUBLISHED",
+                      "salePaused": false,
+                      "saleStartAt": "2026-11-10T03:00:00Z",
+                      "saleEndAt": "2026-12-17T03:00:00Z",
+                      "nextSessionStartsAt": "2026-11-27T12:00:00Z",
+                      "displayOrder": 1,
+                      "featuredAt": "2026-11-16T03:00:00Z"
+                    },
+                    {
+                      "eventId": "00000000-0000-4000-8000-000000000203",
+                      "slug": "fixture-admin-event-3",
+                      "name": {
+                        "vi": "Sự kiện quản trị 3",
+                        "en": "Admin fixture event 3"
+                      },
+                      "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-1.jpg",
+                      "organization": {
+                        "id": "00000000-0000-4000-8000-0000000000a1",
+                        "name": "Tickeasy Test Org"
+                      },
+                      "status": "CANCELLED",
+                      "salePaused": false,
+                      "saleStartAt": "2026-11-10T03:00:00Z",
+                      "saleEndAt": "2026-12-17T03:00:00Z",
+                      "nextSessionStartsAt": null,
+                      "displayOrder": 2,
+                      "featuredAt": "2026-11-16T03:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addFeaturedEvent",
+        "summary": "Pin an event",
+        "description": "PLATFORM_ADMIN only. Only an undeleted PUBLISHED event can be pinned; there is no limit on the number of pinned events. The event is appended (displayOrder = max + 1); featured_events and events.isFeatured change in one MongoDB transaction and the cached public detail of the event is evicted after commit. The public list and search reflect the change after the next search synchronization (about 30 seconds) and list cache expiry (30 seconds).",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFeaturedEvent"
+              },
+              "example": {
+                "eventId": "00000000-0000-4000-8000-000000000204"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedEventApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 201,
+                  "code": "SUCCESS",
+                  "message": "Resource created",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": {
+                    "eventId": "00000000-0000-4000-8000-000000000204",
+                    "slug": "fixture-admin-event-4",
+                    "name": {
+                      "vi": "Sự kiện quản trị 1",
+                      "en": "Admin fixture event 1"
+                    },
+                    "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-1.jpg",
+                    "organization": {
+                      "id": "00000000-0000-4000-8000-0000000000a1",
+                      "name": "Tickeasy Test Org"
+                    },
+                    "status": "PUBLISHED",
+                    "salePaused": false,
+                    "saleStartAt": "2026-11-10T03:00:00Z",
+                    "saleEndAt": "2026-12-17T03:00:00Z",
+                    "nextSessionStartsAt": "2026-11-27T12:00:00Z",
+                    "displayOrder": 5,
+                    "featuredAt": "2026-11-16T03:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD, CATALOG_EVENT_ID_REQUIRED, CATALOG_EVENT_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_INVALID",
+                      "message": "Request body is missing, malformed or contains a value of the wrong type",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "ERR_REQUEST_BODY_UNKNOWN_FIELD": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_UNKNOWN_FIELD",
+                      "message": "Request body contains a field that is not allowed",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_EVENT_ID_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_EVENT_ID_REQUIRED",
+                      "message": "Event ID is required",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_EVENT_ID_INVALID",
+                      "message": "Event ID must be a canonical UUID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "success": false,
+                      "status": 404,
+                      "code": "CATALOG_EVENT_NOT_FOUND",
+                      "message": "Event not found",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_FEATURED_EVENT_NOT_PUBLISHED, CATALOG_FEATURED_EVENT_ALREADY_EXISTS, CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_FEATURED_EVENT_NOT_PUBLISHED": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_NOT_PUBLISHED",
+                      "message": "Only published events can be featured",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_ALREADY_EXISTS": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_ALREADY_EXISTS",
+                      "message": "Event is already featured",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+                      "message": "Featured events changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/featured-events/{eventId}": {
+      "delete": {
+        "operationId": "removeFeaturedEvent",
+        "summary": "Unpin an event",
+        "description": "PLATFORM_ADMIN only. Works whatever the event status. The other events keep their displayOrder values (gaps are allowed). featured_events and events.isFeatured change in one transaction; the cached public detail is evicted after commit.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Featured event removed",
+                  "timestamp": "2026-11-17T10:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CATALOG_EVENT_ID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_EVENT_ID_INVALID",
+                      "message": "Event ID must be a canonical UUID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CATALOG_EVENT_NOT_FOUND, CATALOG_FEATURED_EVENT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_EVENT_NOT_FOUND": {
+                    "value": {
+                      "success": false,
+                      "status": 404,
+                      "code": "CATALOG_EVENT_NOT_FOUND",
+                      "message": "Event not found",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_NOT_FOUND": {
+                    "value": {
+                      "success": false,
+                      "status": 404,
+                      "code": "CATALOG_FEATURED_EVENT_NOT_FOUND",
+                      "message": "Event is not featured",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+                      "message": "Featured events changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/featured-events/order": {
+      "put": {
+        "operationId": "reorderFeaturedEvents",
+        "summary": "Replace the featured display order",
+        "description": "PLATFORM_ADMIN only. eventIds must list every pinned event exactly once; displayOrder becomes 1..n in that order inside one MongoDB transaction. Only the stored order changes: the public home page sort is not affected yet. Returns the list in the new order.",
+        "tags": [
+          "Admin Catalog Content"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturedEventOrder"
+              },
+              "example": {
+                "eventIds": [
+                  "00000000-0000-4000-8000-000000000203",
+                  "00000000-0000-4000-8000-000000000201"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedEventListApiResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": 200,
+                  "code": "SUCCESS",
+                  "message": "Request successful",
+                  "timestamp": "2026-11-17T10:00:00Z",
+                  "data": [
+                    {
+                      "eventId": "00000000-0000-4000-8000-000000000203",
+                      "slug": "fixture-admin-event-3",
+                      "name": {
+                        "vi": "Sự kiện quản trị 3",
+                        "en": "Admin fixture event 3"
+                      },
+                      "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-1.jpg",
+                      "organization": {
+                        "id": "00000000-0000-4000-8000-0000000000a1",
+                        "name": "Tickeasy Test Org"
+                      },
+                      "status": "CANCELLED",
+                      "salePaused": false,
+                      "saleStartAt": "2026-11-10T03:00:00Z",
+                      "saleEndAt": "2026-12-17T03:00:00Z",
+                      "nextSessionStartsAt": null,
+                      "displayOrder": 1,
+                      "featuredAt": "2026-11-16T03:00:00Z"
+                    },
+                    {
+                      "eventId": "00000000-0000-4000-8000-000000000201",
+                      "slug": "fixture-admin-event-1",
+                      "name": {
+                        "vi": "Sự kiện quản trị 1",
+                        "en": "Admin fixture event 1"
+                      },
+                      "bannerUrl": "http://localhost:9000/tickeasy-catalog-assets/fixtures/admin-banner-1.jpg",
+                      "organization": {
+                        "id": "00000000-0000-4000-8000-0000000000a1",
+                        "name": "Tickeasy Test Org"
+                      },
+                      "status": "PUBLISHED",
+                      "salePaused": false,
+                      "saleStartAt": "2026-11-10T03:00:00Z",
+                      "saleEndAt": "2026-12-17T03:00:00Z",
+                      "nextSessionStartsAt": "2026-11-27T12:00:00Z",
+                      "displayOrder": 2,
+                      "featuredAt": "2026-11-16T03:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD, CATALOG_FEATURED_EVENT_ORDER_REQUIRED, CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED, CATALOG_EVENT_ID_INVALID, CATALOG_FEATURED_EVENT_ORDER_DUPLICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_REQUEST_BODY_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_INVALID",
+                      "message": "Request body is missing, malformed or contains a value of the wrong type",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "ERR_REQUEST_BODY_UNKNOWN_FIELD": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "ERR_REQUEST_BODY_UNKNOWN_FIELD",
+                      "message": "Request body contains a field that is not allowed",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_ORDER_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_FEATURED_EVENT_ORDER_REQUIRED",
+                      "message": "eventIds must contain at least one ID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED",
+                      "message": "eventIds must not contain null",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_EVENT_ID_INVALID": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_EVENT_ID_INVALID",
+                      "message": "Event ID must be a canonical UUID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_ORDER_DUPLICATED": {
+                    "value": {
+                      "success": false,
+                      "status": 400,
+                      "code": "CATALOG_FEATURED_EVENT_ORDER_DUPLICATED",
+                      "message": "eventIds must not repeat an ID",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ERR_UNAUTHORIZED (Gateway)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayFailure"
+                },
+                "examples": {
+                  "ERR_UNAUTHORIZED": {
+                    "value": {
+                      "success": false,
+                      "status": 401,
+                      "code": "ERR_UNAUTHORIZED",
+                      "message": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ERR_FORBIDDEN: the caller is not PLATFORM_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERR_FORBIDDEN": {
+                    "value": {
+                      "success": false,
+                      "status": 403,
+                      "code": "ERR_FORBIDDEN",
+                      "message": "User does not have the required role(s): [PLATFORM_ADMIN]",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CATALOG_FEATURED_EVENT_ORDER_MISMATCH, CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CATALOG_FEATURED_EVENT_ORDER_MISMATCH": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_ORDER_MISMATCH",
+                      "message": "eventIds must list every featured event exactly once",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  },
+                  "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE": {
+                    "value": {
+                      "success": false,
+                      "status": 409,
+                      "code": "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE",
+                      "message": "Featured events changed; reload and retry",
+                      "timestamp": "2026-11-17T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Uuid": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        "example": "00000000-0000-4000-8000-000000000201"
+      },
+      "ObjectId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{24}$",
+        "example": "507f1f77bcf86cd7994392a1"
+      },
+      "LocalizedText": {
+        "type": "object",
+        "properties": {
+          "vi": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategoryName": {
+        "type": "object",
+        "required": [
+          "vi",
+          "en"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "vi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S",
+            "description": "Blank: CATALOG_CATEGORY_NAME_VI_REQUIRED; over 100: CATALOG_CATEGORY_NAME_TOO_LONG"
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S",
+            "description": "Blank: CATALOG_CATEGORY_NAME_EN_REQUIRED; over 100: CATALOG_CATEGORY_NAME_TOO_LONG"
+          }
+        }
+      },
+      "CreateCategory": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/CategoryName",
+            "description": "Missing: CATALOG_CATEGORY_NAME_REQUIRED"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^(?=.{1,64}$)[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Lowercase letters and digits, words separated by single hyphens, at most 64 characters (CATALOG_CATEGORY_SLUG_INVALID). Missing: generated from name.vi; CATALOG_CATEGORY_SLUG_UNAVAILABLE if nothing usable remains.",
+            "example": "kich-noi"
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": true
+          }
+        }
+      },
+      "PatchCategory": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "At least one non-null field (CATALOG_CATEGORY_PATCH_EMPTY).",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/CategoryName"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^(?=.{1,64}$)[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Lowercase letters and digits, words separated by single hyphens, at most 64 characters (CATALOG_CATEGORY_SLUG_INVALID).",
+            "example": "kich-noi"
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategoryOrder": {
+        "type": "object",
+        "required": [
+          "categoryIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "categoryIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Empty or missing: CATALOG_CATEGORY_ORDER_REQUIRED; null item: CATALOG_CATEGORY_ORDER_ID_REQUIRED; bad item: CATALOG_CATEGORY_ID_INVALID; repeated (case-insensitive): CATALOG_CATEGORY_ORDER_DUPLICATED; not exactly the existing set: CATALOG_CATEGORY_ORDER_MISMATCH."
+          }
+        }
+      },
+      "AdminCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "displayOrder",
+          "active",
+          "eventCount"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "displayOrder": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "eventCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Undeleted events of any status in the category."
+          }
+        }
+      },
+      "AddFeaturedEvent": {
+        "type": "object",
+        "required": [
+          "eventId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "eventId": {
+            "$ref": "#/components/schemas/Uuid",
+            "description": "Missing or blank: CATALOG_EVENT_ID_REQUIRED; not a UUID: CATALOG_EVENT_ID_INVALID."
+          }
+        }
+      },
+      "FeaturedEventOrder": {
+        "type": "object",
+        "required": [
+          "eventIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "eventIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/Uuid"
+            },
+            "description": "Empty or missing: CATALOG_FEATURED_EVENT_ORDER_REQUIRED; null item: CATALOG_FEATURED_EVENT_ORDER_ID_REQUIRED; bad item: CATALOG_EVENT_ID_INVALID; repeated (case-insensitive): CATALOG_FEATURED_EVENT_ORDER_DUPLICATED; not exactly the pinned set: CATALOG_FEATURED_EVENT_ORDER_MISMATCH."
+          }
+        }
+      },
+      "FeaturedEvent": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "slug",
+          "organization",
+          "status",
+          "salePaused",
+          "displayOrder"
+        ],
+        "properties": {
+          "eventId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "bannerUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null: the UI shows 'Chưa có banner'."
+          },
+          "organization": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Identity display name; null when Identity is unavailable or the organization is unknown."
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING_APPROVAL",
+              "APPROVED",
+              "REJECTED",
+              "PUBLISHED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "salePaused": {
+            "type": "boolean"
+          },
+          "saleStartAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "saleEndAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "nextSessionStartsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Nearest upcoming non-cancelled session; null if none."
+          },
+          "displayOrder": {
+            "type": "integer"
+          },
+          "featuredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiEnvelope": {
+        "type": "object",
+        "required": [
+          "success",
+          "status",
+          "code",
+          "message",
+          "timestamp"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC instant."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "description": "Shared ApiResponse envelope for failures; code is an ErrorCode value.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "const": false
+              }
+            }
+          }
+        ]
+      },
+      "GatewayFailure": {
+        "type": "object",
+        "description": "Gateway authentication failure; it shares the ApiResponse error envelope.",
+        "required": [
+          "success",
+          "status",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        }
+      },
+      "EmptyApiResponse": {
+        "description": "ApiResponse without data, returned by DELETE.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "const": true
+              }
+            }
+          }
+        ]
+      },
+      "CategoryApiResponse": {
+        "description": "ApiResponse with one category.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "success": {
+                "const": true
+              },
+              "data": {
+                "$ref": "#/components/schemas/AdminCategory"
+              }
+            }
+          }
+        ]
+      },
+      "CategoryListApiResponse": {
+        "description": "ApiResponse with the categories in display order.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "success": {
+                "const": true
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdminCategory"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "FeaturedEventApiResponse": {
+        "description": "ApiResponse with one featured event.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "success": {
+                "const": true
+              },
+              "data": {
+                "$ref": "#/components/schemas/FeaturedEvent"
+              }
+            }
+          }
+        ]
+      },
+      "FeaturedEventListApiResponse": {
+        "description": "ApiResponse with the featured events in display order.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiEnvelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "success": {
+                "const": true
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeaturedEvent"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

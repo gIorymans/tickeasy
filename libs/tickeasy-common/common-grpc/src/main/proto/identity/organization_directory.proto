@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package tickeasy.identity.v1;
+
+option java_package = "com.tickeasy.common.grpc.identity";
+option java_multiple_files = true;
+
+// Internal read-only directory of organizations; never exposed through the public gateway.
+service OrganizationDirectory {
+  // Returns the public display name of each known organization in one call, so callers that
+  // list many events avoid one request per organization. Unknown identifiers are omitted from
+  // the response. At most 200 identifiers; all must be canonical UUID strings, otherwise
+  // INVALID_ARGUMENT.
+  rpc GetOrganizationSummaries(GetOrganizationSummariesRequest)
+      returns (GetOrganizationSummariesResponse);
+}
+
+message GetOrganizationSummariesRequest {
+  repeated string organization_ids = 1;
+}
+
+message GetOrganizationSummariesResponse {
+  repeated OrganizationSummary organizations = 1;
+}
+
+message OrganizationSummary {
+  string organization_id = 1;
+  string display_name = 2;
+}

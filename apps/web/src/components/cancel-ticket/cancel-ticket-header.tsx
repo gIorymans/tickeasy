@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ticketDetailPath } from "@/config/routes";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { Link } from "@/i18n/navigation";
+import { venueLine } from "@/lib/tickets/ticket-groups";
 import type { TicketDetail } from "@/types/ticket";
 
 export function CancelBackLink({ ticketId }: { ticketId: string }) {
@@ -35,8 +36,8 @@ export function CancelTicketHeader({ detail }: { detail: TicketDetail }) {
       <p className="text-body-sm text-ink-subtle">
         {/* Date and time wrap as whole pieces: "7:30" never splits from "PM". */}
         <span className="whitespace-nowrap">{describeDate(startsAt).longDate}</span> ·{" "}
-        <span className="whitespace-nowrap">{formatTime(startsAt)}</span> · {group.event.venueName} ·{" "}
-        {group.event.cityName}
+        <span className="whitespace-nowrap">{formatTime(startsAt)}</span>
+        {venueLine(group.event) && ` · ${venueLine(group.event)}`}
       </p>
     </header>
   );

@@ -15,7 +15,7 @@ import lombok.Getter;
 /** Partial group-discount update; a new ticket type moves the discount to that type. */
 @Getter
 public class PatchGroupDiscountRequest {
-  @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID")
+  @Pattern(regexp = Patterns.UUID, message = "CATALOG_GROUP_DISCOUNT_TICKET_TYPE_INVALID")
   private String ticketTypeId;
 
   @Min(value = 2, message = "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_INVALID")

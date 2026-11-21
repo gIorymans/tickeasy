@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface EventSessionRepository extends MongoRepository<EventSession, ObjectId> {
+public interface EventSessionRepository extends MongoRepository<EventSession, String> {
 
   List<EventSession> findByEventId(UUID eventId);
 
@@ -20,7 +20,7 @@ public interface EventSessionRepository extends MongoRepository<EventSession, Ob
   List<EventSession> findByEventIdAndDeletedAtIsNullOrderByStartsAtAscSessionNoAsc(UUID eventId);
 
   /** One undeleted session of the event; foreign or missing sessions are indistinguishable. */
-  Optional<EventSession> findByIdAndEventIdAndDeletedAtIsNull(ObjectId id, UUID eventId);
+  Optional<EventSession> findByIdAndEventIdAndDeletedAtIsNull(String id, UUID eventId);
 
   /** The session with the highest number, soft-deleted ones included so numbers are not reused. */
   Optional<EventSession> findFirstByEventIdOrderBySessionNoDesc(UUID eventId);

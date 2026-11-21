@@ -1,6 +1,7 @@
 package com.tickeasy.booking.model.dto.voucher;
 
 import com.tickeasy.booking.model.entity.Voucher;
+import com.tickeasy.booking.service.support.VoucherRules;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,10 +43,10 @@ public class CreatePlatformVoucherRequest {
   @Pattern(regexp = "^(ALL|CATEGORY|EVENT)$", message = "VOUCHER_TARGET_INVALID")
   private String targetType;
 
-  /** Catalog category or event ids; required for {@code CATEGORY}/{@code EVENT}, empty for ALL. */
+  /** Category ObjectIds for {@code CATEGORY}, event UUIDs for {@code EVENT}; empty for ALL. */
   private List<
           @NotNull(message = "VOUCHER_TARGET_INVALID")
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "VOUCHER_TARGET_INVALID") String>
+          @Pattern(regexp = VoucherRules.TARGET_ID, message = "VOUCHER_TARGET_INVALID") String>
       targetIds;
 
   @NotNull(message = "VOUCHER_PERIOD_INVALID")

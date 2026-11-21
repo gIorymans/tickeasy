@@ -12,16 +12,15 @@ import type {
   Recipient,
   RecipientField,
   RecipientInvalidDetailDto,
-  VoucherExpiredDetailDto,
-  VoucherMinOrderDetailDto,
-  VoucherNotStartedDetailDto,
+  VoucherWindowDetailDto,
 } from "@/types/checkout";
 import { QUERY_KEYS } from "./query-keys";
 import { isTransientBookingError } from "./use-session-booking";
 
-function detailOf<T extends object>(error: ApiError, key: keyof T): T | null {
+/** `details[0]` of a voucher refusal: the window and minimum of the voucher, when sent. */
+function voucherWindowOf(error: ApiError): VoucherWindowDetailDto {
   const [detail] = error.details;
-  return typeof detail === "object" && detail !== null && key in detail ? (detail as T) : null;
+  return typeof detail === "object" && detail !== null ? (detail as VoucherWindowDetailDto) : {};
 }
 
 /**
@@ -62,6 +61,9 @@ export function useCheckout(reservationId: string, refetchOnMount: boolean | "al
 /** Why a voucher was refused, with what the message needs. */
 export type VoucherFailure =
   | { kind: "notFound" }
+  | { kind: "codeInvalid" }
+  | { kind: "paused" }
+  | { kind: "eventNotApplicable" }
   | { kind: "notStarted"; validFrom: string | null }
   | { kind: "expired"; validUntil: string | null }
   | { kind: "exhausted" }
@@ -78,10 +80,16 @@ function toVoucherFailure(error: unknown): VoucherFailure {
   switch (error.code) {
     case API_ERROR_CODES.voucherNotFound:
       return { kind: "notFound" };
+    case API_ERROR_CODES.voucherCodeInvalid:
+      return { kind: "codeInvalid" };
+    case API_ERROR_CODES.voucherPaused:
+      return { kind: "paused" };
+    case API_ERROR_CODES.voucherEventNotApplicable:
+      return { kind: "eventNotApplicable" };
     case API_ERROR_CODES.voucherNotStarted:
-      return { kind: "notStarted", validFrom: detailOf<VoucherNotStartedDetailDto>(error, "valid_from")?.valid_from ?? null };
+      return { kind: "notStarted", validFrom: voucherWindowOf(error).validFrom ?? null };
     case API_ERROR_CODES.voucherExpired:
-      return { kind: "expired", validUntil: detailOf<VoucherExpiredDetailDto>(error, "valid_until")?.valid_until ?? null };
+      return { kind: "expired", validUntil: voucherWindowOf(error).validUntil ?? null };
     case API_ERROR_CODES.voucherUsageExhausted:
       return { kind: "exhausted" };
     case API_ERROR_CODES.voucherAlreadyUsed:
@@ -89,13 +97,13 @@ function toVoucherFailure(error: unknown): VoucherFailure {
     case API_ERROR_CODES.voucherMinOrderNotMet:
       return {
         kind: "minOrder",
-        minOrderAmount: detailOf<VoucherMinOrderDetailDto>(error, "min_order_amount")?.min_order_amount ?? null,
+        minOrderAmount: voucherWindowOf(error).minOrderAmount ?? null,
       };
     case API_ERROR_CODES.voucherClassNotEligible:
       return { kind: "classNotEligible" };
     case API_ERROR_CODES.voucherNotCombinable:
       return { kind: "notCombinable" };
-    case API_ERROR_CODES.voucherFreeOrder:
+    case API_ERROR_CODES.freeOrderUnsupported:
       return { kind: "freeOrder" };
     case API_ERROR_CODES.network:
       return { kind: "network" };
@@ -174,6 +182,25 @@ export function useVoucher(reservationId: string): VoucherState {
   };
 }
 
+/** Bad fields a refused recipient names: in `details`, or in the error code itself. */
+function recipientFieldsOf(error: ApiError): RecipientField[] {
+  const byCode: Partial<Record<string, RecipientField>> = {
+    [API_ERROR_CODES.recipientNameInvalid]: "full_name",
+    [API_ERROR_CODES.recipientEmailInvalid]: "email",
+    [API_ERROR_CODES.recipientPhoneInvalid]: "phone",
+    [API_ERROR_CODES.recipientIdentityInvalid]: "id_card_number",
+    [API_ERROR_CODES.recipientIdentityRequired]: "id_card_number",
+  };
+  const fromCode = byCode[error.code];
+  if (fromCode) return [fromCode];
+  if (error.code !== API_ERROR_CODES.recipientInvalid) return [];
+  return error.details
+    .filter(
+      (detail): detail is RecipientInvalidDetailDto => typeof detail === "object" && detail !== null && "field" in detail,
+    )
+    .map((detail) => detail.field);
+}
+
 /** Why "Tiếp tục" did not move on to step 3. */
 export type ContinueFailure =
   /** The gateway rejected these fields' format. */
@@ -223,15 +250,12 @@ export function useContinueToPayment(reservationId: string, onDone: () => void) 
         setFailure({ kind: "profile" });
         return;
       }
-      if (isApiError(error) && error.code === API_ERROR_CODES.recipientInvalid) {
-        const fields = error.details
-          .filter(
-            (detail): detail is RecipientInvalidDetailDto =>
-              typeof detail === "object" && detail !== null && "field" in detail,
-          )
-          .map((detail) => detail.field);
-        setFailure({ kind: "invalid", fields });
-        return;
+      if (isApiError(error)) {
+        const fields = recipientFieldsOf(error);
+        if (fields.length > 0) {
+          setFailure({ kind: "invalid", fields });
+          return;
+        }
       }
       setFailure({ kind: isApiError(error) && error.code === API_ERROR_CODES.network ? "network" : "unknown" });
     },

@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/event-lifecycle/event-approved.v1.schema.json",
+  "title": "EVENT_APPROVED v1 payload",
+  "description": "PROPOSAL from the receiving side (Booking); the Catalog owner must confirm before publishing. Emitted by Catalog through the outbox when an admin approves an event (first approval or an approved important change). Topic event-lifecycle-events, key catalogEventId, aggregate_type EVENT. The payload is a full snapshot of what Booking needs to sell tickets, so Booking never calls Catalog while reserving. Consumers must ignore a snapshot whose revision is lower than the one already applied.",
+  "type": "object",
+  "required": [
+    "catalogEventId",
+    "orgId",
+    "slug",
+    "name",
+    "status",
+    "saleStartAt",
+    "saleEndAt",
+    "approvedAt",
+    "revision",
+    "feeRateBp",
+    "currency",
+    "salesPaused",
+    "salesPolicy",
+    "refundPolicy",
+    "ticketTypes",
+    "sessions"
+  ],
+  "properties": {
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "categoryId": { "type": ["string", "null"], "pattern": "^[0-9a-f]{24}$" },
+    "slug": { "type": "string", "maxLength": 255 },
+    "name": { "$ref": "#/$defs/localizedText" },
+    "status": { "type": "string", "enum": ["APPROVED", "PUBLISHED"] },
+    "saleStartAt": { "type": "string", "format": "date-time" },
+    "saleEndAt": { "type": "string", "format": "date-time" },
+    "approvedAt": { "type": "string", "format": "date-time" },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Catalog events.revision at approval; grows with every approved change."
+    },
+    "feeRateBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "feeSource": {
+      "type": ["string", "null"],
+      "enum": ["EVENT_OVERRIDE", "ORGANIZATION_OVERRIDE", "PLATFORM_DEFAULT", null]
+    },
+    "currency": { "type": "string", "const": "VND" },
+    "salesPaused": { "type": "boolean" },
+    "venueName": {
+      "oneOf": [{ "$ref": "#/$defs/localizedText" }, { "type": "null" }],
+      "description": "Catalog events.venue.name; optional display data."
+    },
+    "venueAddress": {
+      "oneOf": [{ "$ref": "#/$defs/localizedText" }, { "type": "null" }],
+      "description": "Catalog events.venue.address."
+    },
+    "venueLocation": {
+      "type": ["object", "null"],
+      "required": ["lat", "lng"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lng": { "type": "number", "minimum": -180, "maximum": 180 }
+      },
+      "additionalProperties": false,
+      "description": "Derived from Catalog events.venue.location.coordinates ([lng, lat])."
+    },
+    "cityName": {
+      "oneOf": [{ "$ref": "#/$defs/localizedText" }, { "type": "null" }],
+      "description": "Catalog events.venue.city.name."
+    },
+    "salesPolicy": {
+      "type": "object",
+      "required": ["waitingRoomEnabled", "recipientIdentityRequired"],
+      "properties": {
+        "maxTicketsPerAccount": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Null keeps the platform default account limit."
+        },
+        "waitingRoomEnabled": { "type": "boolean" },
+        "recipientIdentityRequired": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "refundPolicy": {
+      "type": "object",
+      "required": ["type", "version", "configVersion", "tiers"],
+      "properties": {
+        "type": { "type": "string", "enum": ["NON_REFUNDABLE", "TIERED"] },
+        "version": { "type": "string" },
+        "configVersion": { "type": "string" },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["minHoursBeforeSession", "refundRateBp"],
+            "properties": {
+              "minHoursBeforeSession": { "type": "integer", "minimum": 0 },
+              "refundRateBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ticketTypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ticketType" }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/session" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "objectId": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+    "localizedText": {
+      "type": "object",
+      "required": ["vi"],
+      "properties": {
+        "vi": { "type": "string" },
+        "en": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "ticketType": {
+      "type": "object",
+      "required": [
+        "ticketTypeId",
+        "name",
+        "seatType",
+        "price",
+        "totalQuantity",
+        "maxPerOrder",
+        "saleStartAt",
+        "saleEndAt",
+        "zoneIds",
+        "priceTiers",
+        "groupDiscounts"
+      ],
+      "properties": {
+        "ticketTypeId": { "type": "string", "format": "uuid" },
+        "name": { "$ref": "#/$defs/localizedText" },
+        "seatType": { "type": "string", "enum": ["NUMBERED", "GA"] },
+        "price": { "type": "integer", "minimum": 0, "description": "List price in VND." },
+        "totalQuantity": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tickets issued per session; each session has its own inventory."
+        },
+        "maxPerOrder": { "type": "integer", "minimum": 1 },
+        "saleStartAt": { "type": "string", "format": "date-time" },
+        "saleEndAt": { "type": "string", "format": "date-time" },
+        "zoneIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Seat-map zones sold by this ticket type (seats of NUMBERED, capacity of GA)."
+        },
+        "priceTiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["priceTierId", "type", "price"],
+            "properties": {
+              "priceTierId": { "$ref": "#/$defs/objectId" },
+              "type": { "type": "string", "enum": ["TIME", "QUANTITY"] },
+              "price": { "type": "integer", "minimum": 0 },
+              "startsAt": { "type": ["string", "null"], "format": "date-time" },
+              "endsAt": { "type": ["string", "null"], "format": "date-time" },
+              "quantity": { "type": ["integer", "null"], "minimum": 1 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "groupDiscounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["groupDiscountId", "minQuantity", "discountType"],
+            "properties": {
+              "groupDiscountId": { "$ref": "#/$defs/objectId" },
+              "minQuantity": { "type": "integer", "minimum": 2 },
+              "discountType": { "type": "string", "enum": ["PERCENTAGE", "FIXED_AMOUNT"] },
+              "discountRateBp": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 10000,
+                "description": "Set only for PERCENTAGE."
+              },
+              "discountAmount": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "description": "Set only for FIXED_AMOUNT, VND deducted once per qualifying order."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "session": {
+      "type": "object",
+      "required": ["sessionId", "sessionNo", "startsAt", "endsAt", "status", "zones", "seats"],
+      "properties": {
+        "sessionId": { "type": "string", "format": "uuid" },
+        "sessionNo": { "type": "integer", "minimum": 1 },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" },
+        "checkinOpensAt": { "type": ["string", "null"], "format": "date-time" },
+        "checkinClosesAt": { "type": ["string", "null"], "format": "date-time" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "CANCELLED", "COMPLETED"] },
+        "seatMapId": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Per-session snapshot of the seat map; null for GA-only events without a map."
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["zoneId", "name", "type"],
+            "properties": {
+              "zoneId": { "type": "string" },
+              "name": { "type": "string" },
+              "color": { "type": ["string", "null"], "description": "Zone color from the seat map." },
+              "type": { "type": "string", "enum": ["SEATED", "GA"] },
+              "capacity": { "type": ["integer", "null"], "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "seats": {
+          "type": "array",
+          "description": "Every seat of the SEATED zones of this session's seat map.",
+          "items": {
+            "type": "object",
+            "required": ["seatId", "zoneId", "label"],
+            "properties": {
+              "seatId": { "$ref": "#/$defs/objectId" },
+              "zoneId": { "type": "string" },
+              "row": { "type": ["string", "null"] },
+              "col": { "type": ["integer", "null"] },
+              "label": { "type": "string" },
+              "x": { "type": ["integer", "null"], "description": "Editor canvas position; null for seats created before layouts were stored." },
+              "y": { "type": ["integer", "null"] }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "examples": [
+    {
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "categoryId": "507f1f77bcf86cd799439001",
+      "slug": "dem-nhac-mua-thu-2026",
+      "name": { "vi": "Đêm nhạc mùa thu", "en": "Autumn Night Concert" },
+      "status": "APPROVED",
+      "saleStartAt": "2026-11-01T00:00:00Z",
+      "saleEndAt": "2026-12-20T00:00:00Z",
+      "approvedAt": "2026-11-10T03:00:00Z",
+      "revision": 7,
+      "feeRateBp": 500,
+      "feeSource": "PLATFORM_DEFAULT",
+      "currency": "VND",
+      "salesPaused": false,
+      "venueName": { "vi": "Nhà hát Hòa Bình", "en": "Hoa Binh Theatre" },
+      "venueAddress": { "vi": "240 Ba Tháng Hai, Quận 10", "en": "240 Ba Thang Hai, District 10" },
+      "venueLocation": { "lat": 10.7769, "lng": 106.6678 },
+      "cityName": { "vi": "TP. Hồ Chí Minh", "en": "Ho Chi Minh City" },
+      "salesPolicy": {
+        "maxTicketsPerAccount": 4,
+        "waitingRoomEnabled": false,
+        "recipientIdentityRequired": false
+      },
+      "refundPolicy": {
+        "type": "TIERED",
+        "version": "refund-policy-v1",
+        "configVersion": "platform-refund-v1",
+        "tiers": [
+          { "minHoursBeforeSession": 168, "refundRateBp": 7000 },
+          { "minHoursBeforeSession": 0, "refundRateBp": 0 }
+        ]
+      },
+      "ticketTypes": [
+        {
+          "ticketTypeId": "00000000-0000-4000-8000-000000000301",
+          "name": { "vi": "VIP", "en": "VIP" },
+          "seatType": "NUMBERED",
+          "price": 1500000,
+          "totalQuantity": 4,
+          "maxPerOrder": 4,
+          "saleStartAt": "2026-11-01T00:00:00Z",
+          "saleEndAt": "2026-12-20T00:00:00Z",
+          "zoneIds": ["ZONE_VIP"],
+          "priceTiers": [],
+          "groupDiscounts": []
+        },
+        {
+          "ticketTypeId": "00000000-0000-4000-8000-000000000302",
+          "name": { "vi": "Vé đứng", "en": "Standing" },
+          "seatType": "GA",
+          "price": 500000,
+          "totalQuantity": 100,
+          "maxPerOrder": 4,
+          "saleStartAt": "2026-11-01T00:00:00Z",
+          "saleEndAt": "2026-12-20T00:00:00Z",
+          "zoneIds": ["ZONE_GA"],
+          "priceTiers": [
+            {
+              "priceTierId": "65a000000000000000000311",
+              "type": "TIME",
+              "price": 400000,
+              "startsAt": "2026-11-01T00:00:00Z",
+              "endsAt": "2026-11-15T00:00:00Z",
+              "quantity": null
+            }
+          ],
+          "groupDiscounts": [
+            {
+              "groupDiscountId": "65a000000000000000000321",
+              "minQuantity": 4,
+              "discountType": "PERCENTAGE",
+              "discountRateBp": 1000,
+              "discountAmount": null
+            }
+          ]
+        }
+      ],
+      "sessions": [
+        {
+          "sessionId": "00000000-0000-4000-8000-000000000401",
+          "sessionNo": 1,
+          "startsAt": "2026-12-24T12:00:00Z",
+          "endsAt": "2026-12-24T15:00:00Z",
+          "checkinOpensAt": "2026-12-24T10:00:00Z",
+          "checkinClosesAt": "2026-12-24T14:00:00Z",
+          "status": "SCHEDULED",
+          "seatMapId": "65a000000000000000000501",
+          "zones": [
+            { "zoneId": "ZONE_VIP", "name": "VIP", "color": "#E11D48", "type": "SEATED", "capacity": null },
+            { "zoneId": "ZONE_GA", "name": "Standing", "color": "#2563EB", "type": "GA", "capacity": 100 }
+          ],
+          "seats": [
+            { "seatId": "65a000000000000000000601", "zoneId": "ZONE_VIP", "row": "A", "col": 1, "label": "A1", "x": 40, "y": 40 },
+            { "seatId": "65a000000000000000000602", "zoneId": "ZONE_VIP", "row": "A", "col": 2, "label": "A2", "x": 80, "y": 40 },
+            { "seatId": "65a000000000000000000603", "zoneId": "ZONE_VIP", "row": "A", "col": 3, "label": "A3", "x": 120, "y": 40 },
+            { "seatId": "65a000000000000000000604", "zoneId": "ZONE_VIP", "row": "A", "col": 4, "label": "A4", "x": 160, "y": 40 }
+          ]
+        }
+      ]
+    }
+  ]
+}

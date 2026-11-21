@@ -15,20 +15,20 @@ export function toTicketDetail(ticket: TicketDto, detail: TicketDetailDto | null
   const group = groupTickets([ticket], locale, "asc")[0];
   const localized = group?.tickets[0];
   if (!group || !localized) return null;
-  const [longitude, latitude] = detail?.event.venue_location.coordinates ?? [];
+  const [longitude, latitude] = detail?.event.venue_location?.coordinates ?? [];
 
   return {
     group,
     ticket: localized,
     isComplete: detail !== null,
-    venueAddress: detail?.event.venue_address[locale] ?? null,
+    venueAddress: detail?.event.venue_address?.[locale] ?? null,
     venueLocation: latitude !== undefined && longitude !== undefined ? { latitude, longitude } : null,
     checkinOpensAt: detail?.session.checkin_opens_at ?? null,
     checkinClosesAt: detail?.session.checkin_closes_at ?? null,
     gateName: detail?.gate_name?.[locale] ?? null,
     entryInstructions: detail?.entry_instructions?.[locale] ?? null,
     recipient: detail?.recipient ?? null,
-    refundPolicy: detail ? toRefundPolicy(detail.refund_policy) : null,
+    refundPolicy: detail?.refund_policy ? toRefundPolicy(detail.refund_policy) : null,
   };
 }
 

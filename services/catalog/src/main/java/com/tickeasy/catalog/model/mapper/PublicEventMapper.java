@@ -191,7 +191,7 @@ public class PublicEventMapper {
             ? null
             : ticket.getGroupDiscounts().getFirst();
     return new PublicEventDetailResponse.TicketType(
-        ticket.getId() == null ? null : ticket.getId().toHexString(),
+        ticket.getId(),
         text(ticket.getName()),
         ticket.getPrice(),
         CURRENCY,
@@ -223,7 +223,7 @@ public class PublicEventMapper {
 
   private PublicEventDetailResponse.Session session(EventSession session) {
     return new PublicEventDetailResponse.Session(
-        session.getId().toHexString(),
+        session.getId(),
         session.getSessionNo(),
         session.getStartsAt(),
         session.getEndsAt(),

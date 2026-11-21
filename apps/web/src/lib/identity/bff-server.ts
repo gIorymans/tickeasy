@@ -5,6 +5,7 @@ import { IDENTITY_GATEWAY_URL } from "@/config/identity";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
+  expireLegacyRefreshCookie,
   getClearRefreshCookieOptions,
   getClearSessionCookieOptions,
   getRefreshCookieOptions,
@@ -258,6 +259,7 @@ export async function forwardToIdentityGateway(
         refreshToken,
         getRefreshCookieOptions(),
       );
+      expireLegacyRefreshCookie(response.headers);
 
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -277,6 +279,7 @@ export async function forwardToIdentityGateway(
 
     nextResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     nextResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    expireLegacyRefreshCookie(nextResponse.headers);
     nextResponse.headers.set("Cache-Control", "no-store");
     return nextResponse;
   }
@@ -322,6 +325,7 @@ export async function forwardToIdentityGateway(
         refreshed.refreshToken,
         getRefreshCookieOptions(),
       );
+      expireLegacyRefreshCookie(nextClientResponse.headers);
 
       return nextClientResponse;
     } catch (error) {
@@ -341,6 +345,7 @@ export async function forwardToIdentityGateway(
       );
       errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
       errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+      expireLegacyRefreshCookie(errorResponse.headers);
       return errorResponse;
     }
   }
@@ -358,6 +363,7 @@ export async function forwardToIdentityGateway(
     );
     errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+    expireLegacyRefreshCookie(errorResponse.headers);
     return errorResponse;
   }
 
@@ -368,8 +374,27 @@ export async function forwardToIdentityGateway(
     if (val) responseHeaders.set(name, val);
   }
 
-  return new Response(upstreamResponse.body, {
+  const response = new NextResponse(upstreamResponse.body, {
     status: upstreamResponse.status,
     headers: responseHeaders,
   });
+  migrateRefreshCookie(request, refreshCookie, response);
+  return response;
+}
+
+/**
+ * Moves a refresh cookie stored under its former path (`/api/identity`, only visible to the Identity
+ * BFF) to the current one, so the gateway bridge can refresh too. The browser does not say which
+ * path a cookie came from, so a read through the BFF rewrites it in place; a signed-in page reads
+ * the account on load, so an existing session moves without a new sign-in.
+ */
+function migrateRefreshCookie(
+  request: NextRequest,
+  refreshCookie: string | undefined,
+  response: NextResponse,
+): void {
+  if (!refreshCookie || request.method !== "GET") return;
+  if (!request.nextUrl.pathname.startsWith("/api/identity/")) return;
+  response.cookies.set(REFRESH_COOKIE_NAME, refreshCookie, getRefreshCookieOptions());
+  expireLegacyRefreshCookie(response.headers);
 }

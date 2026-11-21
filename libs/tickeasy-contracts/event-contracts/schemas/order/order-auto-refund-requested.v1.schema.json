@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/order-auto-refund-requested.v1.schema.json",
+  "title": "ORDER_AUTO_REFUND_REQUESTED v1 payload",
+  "description": "Emitted by Booking when PAYMENT_SUCCEEDED arrives for an order already CANCELLED and the held seats or GA stock cannot be restored (ticket-reservation-flow.md 1.6). Topic order-events, key orderId, causation_id = event_id of PAYMENT_SUCCEEDED. Payment creates one refund of 100% with source_type LATE_PAYMENT_RECOVERY; idempotencyKey makes a redelivered request return the existing refund. The platform bears every gateway fee.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "orgId",
+    "sessionId",
+    "buyerAccountId",
+    "paymentTransactionId",
+    "refundAmount",
+    "currency",
+    "reasonType",
+    "idempotencyKey",
+    "requestedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "providerTransId": { "type": ["string", "null"] },
+    "refundAmount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Equals the captured amount of the payment transaction."
+    },
+    "currency": { "type": "string", "const": "VND" },
+    "reasonType": { "type": "string", "const": "LATE_PAYMENT_SEAT_UNAVAILABLE" },
+    "idempotencyKey": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "late-payment:{paymentTransactionId}."
+    },
+    "requestedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000003",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000003",
+      "providerTransId": "4088878653",
+      "refundAmount": 500000,
+      "currency": "VND",
+      "reasonType": "LATE_PAYMENT_SEAT_UNAVAILABLE",
+      "idempotencyKey": "late-payment:7d1e2f3a-2222-4b6c-8d4e-000000000003",
+      "requestedAt": "2026-11-12T08:20:00Z"
+    }
+  ]
+}

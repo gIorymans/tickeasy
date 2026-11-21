@@ -45,7 +45,7 @@ public class VoucherServiceImpl implements VoucherService {
   public VoucherResponse create(
       String organizationId, UUID accountId, String eventId, CreateVoucherRequest request) {
     UUID orgId = requireOrganization(organizationId);
-    String event = VoucherRules.requireEventId(eventId);
+    UUID event = VoucherRules.requireEventId(eventId);
     Instant now = Instant.now();
 
     Voucher voucher =
@@ -63,7 +63,7 @@ public class VoucherServiceImpl implements VoucherService {
             .perAccountLimit(
                 request.getPerAccountLimit() == null ? 1 : request.getPerAccountLimit())
             .minOrderAmount(request.getMinOrderAmount() == null ? 0 : request.getMinOrderAmount())
-            .ticketTypeIds(VoucherRules.normalizeIds(request.getTicketTypeIds()))
+            .ticketTypeIds(VoucherRules.normalizeTicketTypeIds(request.getTicketTypeIds()))
             .excludeAutomaticOffers(Boolean.TRUE.equals(request.getExcludeAutomaticOffers()))
             .status(VoucherStatus.DRAFT)
             .build();
@@ -119,7 +119,7 @@ public class VoucherServiceImpl implements VoucherService {
       voucher.setPerAccountLimit(request.getPerAccountLimit());
     if (request.getMinOrderAmount() != null) voucher.setMinOrderAmount(request.getMinOrderAmount());
     if (request.getTicketTypeIds() != null) {
-      voucher.setTicketTypeIds(VoucherRules.normalizeIds(request.getTicketTypeIds()));
+      voucher.setTicketTypeIds(VoucherRules.normalizeTicketTypeIds(request.getTicketTypeIds()));
     }
     if (request.getExcludeAutomaticOffers() != null) {
       voucher.setExcludeAutomaticOffers(request.getExcludeAutomaticOffers());
@@ -176,7 +176,7 @@ public class VoucherServiceImpl implements VoucherService {
 
   private Voucher findOwned(String organizationId, String eventId, String voucherId) {
     UUID orgId = requireOrganization(organizationId);
-    String event = VoucherRules.requireEventId(eventId);
+    UUID event = VoucherRules.requireEventId(eventId);
     UUID id = VoucherRules.parseVoucherId(voucherId);
     return voucherRepository
         .findByIdAndOrgIdAndEventId(id, orgId, event)

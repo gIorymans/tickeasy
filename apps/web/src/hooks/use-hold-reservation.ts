@@ -60,28 +60,31 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
     const store = useBookingStore.getState();
     switch (error.code) {
       case API_ERROR_CODES.seatUnavailable: {
-        const detail = firstDetail<SeatUnavailableDetailDto>(error, (value) => typeof value.seat_id === "string");
-        const seat = selection.seats.find((item) => item.id === detail?.seat_id);
-        if (seat) store.removeSeats(sessionId, [seat.id]);
-        return { kind: "seatTaken", labels: [seat?.label ?? detail?.seat_label ?? ""].filter(Boolean) };
+        // `details[0]` names the seat the gateway refused; the seat refresh drops the others.
+        const detail = firstDetail<SeatUnavailableDetailDto>(error, (value) => typeof value.seatId === "string");
+        if (!detail) return { kind: "unknown" };
+        const taken = selection.seats.filter((item) => item.id === detail.seatId);
+        if (taken.length > 0) store.removeSeats(sessionId, taken.map((item) => item.id));
+        return { kind: "seatTaken", labels: [taken[0]?.label ?? detail.label] };
       }
       case API_ERROR_CODES.ticketsSoldOut: {
-        const detail = firstDetail<SoldOutDetailDto>(error, (value) => typeof value.ticket_class_id === "string");
-        const ticketClass = booking.ticketClasses.find((item) => item.id === detail?.ticket_class_id);
-        const remaining = detail?.remaining_quantity ?? 0;
-        if (ticketClass && remaining === 0) store.removeClass(sessionId, ticketClass.id);
-        else if (ticketClass && ticketClass.seatType === "GA") store.setQuantity(sessionId, ticketClass.id, remaining);
-        return { kind: "soldOut", className: ticketClass?.name ?? "", remaining };
+        const detail = firstDetail<SoldOutDetailDto>(error, (value) => typeof value.ticketTypeId === "string");
+        const ticketClass = detail && booking.ticketClasses.find((item) => item.id === detail.ticketTypeId);
+        if (!detail || !ticketClass) return { kind: "unknown" };
+        const remaining = detail.remainingQuantity;
+        if (remaining === 0) store.removeClass(sessionId, ticketClass.id);
+        else if (ticketClass.seatType === "GA") store.setQuantity(sessionId, ticketClass.id, remaining);
+        return { kind: "soldOut", className: ticketClass.name, remaining };
       }
       case API_ERROR_CODES.accountLimitExceeded: {
         const detail = firstDetail<AccountLimitDetailDto>(
           error,
-          (value) => typeof value.max_tickets_per_account === "number",
+          (value) => typeof value.maxTicketsPerAccount === "number",
         );
         return {
           kind: "accountLimit",
-          max: detail?.max_tickets_per_account ?? booking.event.maxTicketsPerAccount,
-          purchased: detail?.purchased_ticket_count ?? booking.purchasedTicketCount,
+          max: detail?.maxTicketsPerAccount ?? booking.event.maxTicketsPerAccount,
+          purchased: detail?.purchasedTicketCount ?? booking.purchasedTicketCount,
         };
       }
       case API_ERROR_CODES.salePaused:

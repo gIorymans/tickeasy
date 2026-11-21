@@ -71,6 +71,11 @@ export function usePaymentResult(orderId: string): PaymentResultView {
     });
     // Inventory and holds of the session changed: step 1 reads them again.
     void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.booking });
+    // A paid order adds tickets to "Vé của tôi" and changes the order history.
+    if (result.kind === "paid") {
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myTickets });
+      void queryClient.invalidateQueries({ queryKey: ["buyer-orders"] });
+    }
   }, [isHydrated, order, queryClient]);
 
   if (!order) {

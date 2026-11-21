@@ -38,7 +38,7 @@
                   "data": [
                     {
                       "id": "507f1f77bcf86cd799439071",
-                      "ticketTypeId": "507f1f77bcf86cd799439051",
+                      "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                       "minQuantity": 4,
                       "discountType": "PERCENTAGE",
                       "discountRateBp": 1000,
@@ -81,7 +81,7 @@
               "examples": {
                 "percentage": {
                   "value": {
-                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                     "minQuantity": 4,
                     "discountType": "PERCENTAGE",
                     "discountRateBp": 1000
@@ -89,7 +89,7 @@
                 },
                 "fixedAmount": {
                   "value": {
-                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                     "minQuantity": 4,
                     "discountType": "FIXED_AMOUNT",
                     "discountAmount": 100000
@@ -110,7 +110,7 @@
                 "example": {
                   "data": {
                     "id": "507f1f77bcf86cd799439071",
-                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                     "minQuantity": 4,
                     "discountType": "PERCENTAGE",
                     "discountRateBp": 1000,
@@ -180,7 +180,7 @@
                 "example": {
                   "data": {
                     "id": "507f1f77bcf86cd799439071",
-                    "ticketTypeId": "507f1f77bcf86cd799439051",
+                    "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                     "minQuantity": 4,
                     "discountType": "FIXED_AMOUNT",
                     "discountRateBp": null,
@@ -526,7 +526,7 @@
                     "financeConfigVersion": "v1",
                     "ticketTypes": [
                       {
-                        "ticketTypeId": "507f1f77bcf86cd799439051",
+                        "ticketTypeId": "00000000-0000-4000-8000-000000000b51",
                         "name": {
                           "vi": "Vé đứng",
                           "en": "Standing"
@@ -669,7 +669,8 @@
             "properties": {
               "ticketTypeId": {
                 "type": "string",
-                "pattern": "^[0-9a-fA-F]{24}$"
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             }
           }
@@ -693,7 +694,8 @@
           },
           "ticketTypeId": {
             "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           },
           "minQuantity": {
             "type": "integer",
@@ -995,7 +997,8 @@
               "properties": {
                 "ticketTypeId": {
                   "type": "string",
-                  "pattern": "^[0-9a-fA-F]{24}$"
+                  "format": "uuid",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
                 },
                 "name": {
                   "$ref": "#/components/schemas/LocalizedText"

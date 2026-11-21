@@ -6,6 +6,7 @@ import com.tickeasy.common.enums.FeeSource;
 import com.tickeasy.common.enums.PriceTierType;
 import com.tickeasy.common.enums.RefundPolicyType;
 import com.tickeasy.common.enums.SeatType;
+import com.tickeasy.common.enums.UserRole;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 public class Event {
 
   public enum ApprovalStatus {
+    PENDING,
+    IN_REVIEW,
     APPROVED,
     REJECTED
   }
@@ -76,7 +79,16 @@ public class Event {
   private boolean isSalePaused = false;
 
   @Field("pausedBy")
-  private ObjectId pausedBy;
+  private UUID pausedBy;
+
+  @Field("pausedByRole")
+  private UserRole pausedByRole;
+
+  @Field("pauseReason")
+  private String pauseReason;
+
+  @Field("contentRemoval")
+  private ContentRemovalInfo contentRemoval;
 
   @Field("pausedAt")
   private Instant pausedAt;
@@ -281,8 +293,9 @@ public class Event {
   @Builder
   public static class TicketClass {
 
+    /** Canonical lowercase UUID string issued by Catalog. */
     @Field("id")
-    private ObjectId id;
+    private String id;
 
     @Field("name")
     private Category.LocalizedString name;
@@ -391,20 +404,26 @@ public class Event {
   @Builder
   public static class ApprovalInfo {
 
+    @Field("status")
+    private ApprovalStatus status;
+
+    @Field("submittedBy")
+    private UUID submittedBy;
+
     @Field("submittedAt")
     private Instant submittedAt;
 
-    @Field("submittedBy")
-    private ObjectId submittedBy;
+    @Field("assignedAdminId")
+    private UUID assignedAdminId;
+
+    @Field("claimedAt")
+    private Instant claimedAt;
 
     @Field("reviewedBy")
-    private ObjectId reviewedBy;
+    private UUID reviewedBy;
 
     @Field("reviewedAt")
     private Instant reviewedAt;
-
-    @Field("status")
-    private ApprovalStatus status;
 
     @Field("reviewNote")
     private String reviewNote;
@@ -418,7 +437,7 @@ public class Event {
   public static class CancellationInfo {
 
     @Field("cancelledBy")
-    private ObjectId cancelledBy;
+    private UUID cancelledBy;
 
     @Field("cancelledAt")
     private Instant cancelledAt;
@@ -428,5 +447,25 @@ public class Event {
 
     @Field("announcementText")
     private String announcementText;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class ContentRemovalInfo {
+
+    @Field("removedBy")
+    private UUID removedBy;
+
+    @Field("removedAt")
+    private Instant removedAt;
+
+    @Field("reason")
+    private String reason;
+
+    @Field("removedFields")
+    private List<String> removedFields;
   }
 }

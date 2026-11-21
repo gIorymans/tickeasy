@@ -133,11 +133,9 @@ function PaymentReady({ checkout }: { checkout: Checkout }) {
       lines={checkout.lines}
     >
       <PriceBreakdown pricing={checkout.pricing} />
-      {!checkout.isFreeOrder && (
-        <ButtonLink href={bookingDetailsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
-          {checkout.pricing.voucher ? t("changeVoucher") : t("addVoucher")}
-        </ButtonLink>
-      )}
+      <ButtonLink href={bookingDetailsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
+        {checkout.pricing.voucher ? t("changeVoucher") : t("addVoucher")}
+      </ButtonLink>
       {footer}
     </OrderSummary>
   );

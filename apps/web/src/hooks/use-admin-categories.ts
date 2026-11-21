@@ -2,12 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  mockCreateCategory,
-  mockListCategories,
-  mockReorderCategories,
-  mockSetCategoryActive,
-  mockUpdateCategory,
-} from "@/mocks/admin-categories.mock";
+  createAdminCategory,
+  listAdminCategories,
+  reorderAdminCategories,
+  setAdminCategoryActive,
+  updateAdminCategory,
+} from "@/services/admin-catalog-content-service";
 import type { AdminCategoryDto, AdminCategoryInput } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { useOptimisticReorder } from "./use-optimistic-reorder";
@@ -19,7 +19,7 @@ const KEY = QUERY_KEYS.adminCategories;
 export function useCategories() {
   return useQuery({
     queryKey: KEY,
-    queryFn: async ({ signal }) => (await mockListCategories(signal)).data,
+    queryFn: ({ signal }) => listAdminCategories(signal),
     retry: retryOnServerError,
   });
 }
@@ -35,7 +35,7 @@ function useInvalidateCategories() {
 export function useCreateCategory() {
   const invalidate = useInvalidateCategories();
   return useMutation({
-    mutationFn: async (input: AdminCategoryInput) => (await mockCreateCategory(input)).data,
+    mutationFn: (input: AdminCategoryInput) => createAdminCategory(input),
     onSuccess: (data) => invalidate(data.id),
   });
 }
@@ -43,8 +43,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const invalidate = useInvalidateCategories();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: AdminCategoryInput }) =>
-      (await mockUpdateCategory(id, input)).data,
+    mutationFn: ({ id, input }: { id: string; input: AdminCategoryInput }) => updateAdminCategory(id, input),
     onSuccess: (_data, { id }) => invalidate(id),
   });
 }
@@ -52,13 +51,12 @@ export function useUpdateCategory() {
 export function useSetCategoryActive() {
   const invalidate = useInvalidateCategories();
   return useMutation({
-    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) =>
-      (await mockSetCategoryActive(id, isActive)).data,
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => setAdminCategoryActive(id, isActive),
     onSuccess: (_data, { id }) => invalidate(id),
   });
 }
 
 /** Saves a new order; the list moves at once and rolls back if saving fails. */
 export function useReorderCategories() {
-  return useOptimisticReorder<AdminCategoryDto>(KEY, async (orderedIds) => (await mockReorderCategories(orderedIds)).data);
+  return useOptimisticReorder<AdminCategoryDto>(KEY, reorderAdminCategories);
 }

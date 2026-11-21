@@ -2,9 +2,9 @@ import { Navigation } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { directionsUrl } from "@/lib/maps/directions";
+import { VenueMap } from "@/components/maps/venue-map";
 import type { EventDetail } from "@/types/event-detail";
 import { DetailSection } from "./detail-section";
-import { VenueMap } from "./venue-map";
 
 /** Venue name, address, the tap-to-load map and the "Chỉ đường" link. */
 export function VenueSection({ venue }: { venue: EventDetail["venue"] }) {

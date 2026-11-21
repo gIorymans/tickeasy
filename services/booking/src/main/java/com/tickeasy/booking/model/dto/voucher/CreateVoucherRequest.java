@@ -1,6 +1,7 @@
 package com.tickeasy.booking.model.dto.voucher;
 
 import com.tickeasy.booking.model.entity.Voucher;
+import com.tickeasy.common.validation.Patterns;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -53,8 +54,7 @@ public class CreateVoucherRequest {
   private Long minOrderAmount;
 
   /** Ticket types the voucher is limited to; empty or omitted for the whole event. */
-  private List<
-          @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "VOUCHER_TICKET_TYPE_INVALID") String>
+  private List<@Pattern(regexp = Patterns.UUID, message = "VOUCHER_TICKET_TYPE_INVALID") String>
       ticketTypeIds;
 
   /** True when the voucher must not combine with early bird or quantity based prices. */

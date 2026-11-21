@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/order-paid.v1.schema.json",
+  "title": "ORDER_PAID v1 payload",
+  "description": "Emitted by Booking in the same transaction that moves an order from PENDING_PAYMENT to PAID after PAYMENT_SUCCEEDED (causation_id = event_id of PAYMENT_SUCCEEDED). Topic order-events, key orderId. Ticketing issues one ticket per item, Notification sends the order confirmation, Analytics records the ORDER_PAID financial fact. Every amount is a snapshot; consumers must not recompute it.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "orgId",
+    "sessionId",
+    "sessionNo",
+    "sessionStartAt",
+    "buyerAccountId",
+    "contact",
+    "paymentTransactionId",
+    "subtotalAmount",
+    "organizerDiscountAmount",
+    "platformDiscountAmount",
+    "payableAmount",
+    "platformFeeRateBp",
+    "platformFeeAmount",
+    "gatewayPaymentFeeAmount",
+    "feeConfigVersion",
+    "currency",
+    "paidAt",
+    "items"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "eventName": { "type": ["string", "null"], "description": "Vietnamese event name snapshot." },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "sessionNo": { "type": "integer", "minimum": 1 },
+    "sessionName": {
+      "type": ["string", "null"],
+      "description": "Display name of the session. Catalog sessions have no name of their own, so Booking sends \"Suất {sessionNo}\" (Vietnamese); null from producers older than this field."
+    },
+    "sessionStartAt": { "type": "string", "format": "date-time" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "contact": {
+      "type": "object",
+      "description": "Ticket recipient. PII: consumers must not log it.",
+      "required": ["name", "email", "phone"],
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "voucherId": { "type": ["string", "null"], "format": "uuid" },
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "subtotalAmount": { "type": "integer", "minimum": 0, "description": "Gross amount before vouchers." },
+    "organizerDiscountAmount": { "type": "integer", "minimum": 0 },
+    "platformDiscountAmount": { "type": "integer", "minimum": 0 },
+    "platformSubsidyAmount": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Amount the platform pays into the event holding account to cover its own voucher (D_platform, discount-promotion-business.md 2.2); equals platformDiscountAmount. Null from producers older than this field."
+    },
+    "payableAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "subtotalAmount - organizerDiscountAmount - platformDiscountAmount."
+    },
+    "platformFeeRateBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "platformFeeAmount": { "type": "integer", "minimum": 0 },
+    "gatewayPaymentFeeAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Copied from PAYMENT_SUCCEEDED.gatewayFeeAmount."
+    },
+    "feeConfigVersion": { "type": "string" },
+    "currency": { "type": "string", "const": "VND" },
+    "paidAt": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "orderItemId",
+          "ticketTypeId",
+          "ticketTypeName",
+          "seatType",
+          "quantity",
+          "listPrice",
+          "salePrice",
+          "discountAllocated",
+          "paidPrice",
+          "platformFeeAmount"
+        ],
+        "properties": {
+          "orderItemId": { "type": "string", "format": "uuid" },
+          "ticketTypeId": { "type": "string", "format": "uuid" },
+          "ticketTypeName": { "type": "string" },
+          "seatType": { "type": "string", "enum": ["NUMBERED", "GA"] },
+          "seatId": { "type": ["string", "null"], "description": "Set only for NUMBERED." },
+          "seatLabel": { "type": ["string", "null"] },
+          "quantity": { "type": "integer", "const": 1, "description": "One item per ticket." },
+          "listPrice": { "type": "integer", "minimum": 0 },
+          "salePrice": { "type": "integer", "minimum": 0 },
+          "discountAllocated": { "type": "integer", "minimum": 0 },
+          "paidPrice": { "type": "integer", "minimum": 0 },
+          "platformFeeAmount": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "eventName": "Đêm nhạc mùa thu",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "sessionNo": 1,
+      "sessionName": "Suất 1",
+      "sessionStartAt": "2026-12-24T12:00:00Z",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "contact": { "name": "Nguyen Van A", "email": "buyer@tickeasy.test", "phone": "0901234567" },
+      "voucherId": null,
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000001",
+      "subtotalAmount": 1000000,
+      "organizerDiscountAmount": 0,
+      "platformDiscountAmount": 0,
+      "platformSubsidyAmount": 0,
+      "payableAmount": 1000000,
+      "platformFeeRateBp": 500,
+      "platformFeeAmount": 50000,
+      "gatewayPaymentFeeAmount": 20000,
+      "feeConfigVersion": "finance-v1",
+      "currency": "VND",
+      "paidAt": "2026-11-12T08:05:00Z",
+      "items": [
+        {
+          "orderItemId": "9a8b7c6d-3333-4c7d-9e5f-000000000001",
+          "ticketTypeId": "00000000-0000-4000-8000-000000000302",
+          "ticketTypeName": "Vé đứng",
+          "seatType": "GA",
+          "seatId": null,
+          "seatLabel": null,
+          "quantity": 1,
+          "listPrice": 500000,
+          "salePrice": 500000,
+          "discountAllocated": 0,
+          "paidPrice": 500000,
+          "platformFeeAmount": 25000
+        },
+        {
+          "orderItemId": "9a8b7c6d-3333-4c7d-9e5f-000000000002",
+          "ticketTypeId": "00000000-0000-4000-8000-000000000302",
+          "ticketTypeName": "Vé đứng",
+          "seatType": "GA",
+          "seatId": null,
+          "seatLabel": null,
+          "quantity": 1,
+          "listPrice": 500000,
+          "salePrice": 500000,
+          "discountAllocated": 0,
+          "paidPrice": 500000,
+          "platformFeeAmount": 25000
+        }
+      ]
+    }
+  ]
+}
