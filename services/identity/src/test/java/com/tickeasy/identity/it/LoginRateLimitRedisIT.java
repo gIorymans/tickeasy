@@ -32,8 +32,7 @@ class LoginRateLimitRedisIT extends BaseIdentityIntegrationTest {
   @DisplayName(
       "Rate Limit Đăng nhập Redis: 5 lần sai -> 429 AUTH_LOGIN_RATE_LIMITED + kiểm tra Redis lock key")
   void loginRateLimit_exceedsMaxFailures_locksAccountInRedis() {
-    UUID accountId = UUID.randomUUID();
-    String email = "rate-limit-" + accountId + "@example.com";
+    String email = "rate-limit-" + UUID.randomUUID() + "@example.com";
     String correctPassword = "CorrectPassword123!";
 
     Account account =
@@ -44,8 +43,8 @@ class LoginRateLimitRedisIT extends BaseIdentityIntegrationTest {
             .displayName("RL User")
             .status(AccountStatus.ACTIVE)
             .build();
-    account.setId(accountId);
-    accountRepository.save(account);
+    // The id is generated on insert; setting it upfront would make save() merge a missing row.
+    UUID accountId = accountRepository.save(account).getId();
 
     // Dọn dẹp key Redis phòng khi test lặp lại
     redisService.delete("identity:auth:fail:" + email);
