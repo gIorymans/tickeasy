@@ -26,6 +26,7 @@ type ResultTitleKey =
   | "paid.title"
   | "failed.failedTitle"
   | "failed.cancelledTitle"
+  | "failed.expiredTitle"
   | "lateRefund.title"
   | "lateRefund.refundedTitle";
 
@@ -125,7 +126,7 @@ export function PaymentResultScreen() {
         </div>
       )}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {titleKey ? t(titleKey) : ""}
+        {titleKey ? t(titleKey, { provider: order?.paymentMethodName ?? t("providerFallback") }) : ""}
       </p>
     </Container>
   );

@@ -46,8 +46,8 @@ export function groupTickets(dtos: TicketDto[], locale: AppLocale, order: "asc" 
         id: dto.event.id,
         slug: dto.event.slug,
         name: dto.event.name[locale],
-        venueName: dto.event.venue_name[locale],
-        cityName: dto.event.city_name[locale],
+        venueName: dto.event.venue_name?.[locale] ?? "",
+        cityName: dto.event.city_name?.[locale] ?? "",
       },
       session: { id: dto.session.id, startsAt: dto.session.starts_at, endsAt: dto.session.ends_at },
       isCancelled: dto.session.status === "CANCELLED" || dto.event.status === "CANCELLED",
@@ -83,6 +83,11 @@ export function filterTicketCards(cards: TicketGroup[], term: string): TicketGro
   return cards.filter(
     (card) => matchesSearchTerm(card.event.name, term) || card.tickets.some((ticket) => matchesSearchTerm(ticket.id, term)),
   );
+}
+
+/** "Venue · City" with the parts the gateway did not send left out. */
+export function venueLine(event: Pick<TicketGroup["event"], "venueName" | "cityName">): string {
+  return [event.venueName, event.cityName].filter(Boolean).join(" · ");
 }
 
 /** Instant the QR code of a session opens: 24 hours before it starts (booking-reservation-business 3.1). */

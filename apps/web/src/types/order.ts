@@ -1,5 +1,5 @@
 import type { LocalizedTextDto } from "./catalog";
-import type { OrderDto, RefundStatus } from "./payment";
+import type { RefundStatus } from "./payment";
 import type { TicketStatus } from "./ticket";
 
 /** Booking lifecycle and accumulated refunds are independent (cancellation flow 1.5). */
@@ -18,9 +18,22 @@ export interface BuyerOrderDto {
   created_at: string;
   paid_at: string | null;
   expires_at: string | null;
-  event: OrderDto["event"] & { organizer_name: string };
-  session: OrderDto["session"];
-  pricing: OrderDto["pricing"];
+  /** Null fields are not sent by the order read yet; the screens leave them out. */
+  event: {
+    id: string;
+    /** Null when the event is no longer in the Booking read model. */
+    name: LocalizedTextDto | null;
+    organizer_name: string | null;
+    venue_name: LocalizedTextDto | null;
+    venue_address: LocalizedTextDto | null;
+  };
+  session: { id: string; starts_at: string };
+  pricing: {
+    subtotal_amount: number;
+    discount_amount: number;
+    payable_amount: number;
+    voucher: { code: string } | null;
+  };
   items: BuyerOrderItemDto[];
   recipient: {
     full_name: string | null;
@@ -28,7 +41,6 @@ export interface BuyerOrderDto {
     phone: string | null;
   };
   payment: {
-    transaction_id: string;
     provider_trans_id: string | null;
     method_name: string;
     /** Gateway-provided payment URL; offered only while this payment remains valid. */
@@ -39,6 +51,12 @@ export interface BuyerOrderDto {
   /** Gateway decides whether the order has issued tickets eligible to resend. */
   can_resend_tickets: boolean;
 }
+
+/** One row of the order history: what `GET /orders` sends for each order. */
+export type BuyerOrderListItemDto = Pick<
+  BuyerOrderDto,
+  "id" | "status" | "refund_status" | "currency" | "created_at" | "paid_at" | "expires_at" | "event" | "session"
+> & { pricing: Pick<BuyerOrderDto["pricing"], "payable_amount"> };
 
 /** One order item; ticket_id remains null until Ticketing issues the ticket. */
 export interface BuyerOrderItemDto {

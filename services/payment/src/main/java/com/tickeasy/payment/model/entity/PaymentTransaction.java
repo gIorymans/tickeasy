@@ -72,6 +72,12 @@ public class PaymentTransaction {
   @Column(name = "pay_url", columnDefinition = "text")
   private String payUrl;
 
+  @Column(name = "qr_code_url", columnDefinition = "text")
+  private String qrCodeUrl;
+
+  @Column(name = "deeplink", columnDefinition = "text")
+  private String deeplink;
+
   @Column(name = "idempotency_key", length = 255)
   private String idempotencyKey;
 
@@ -87,8 +93,18 @@ public class PaymentTransaction {
   @Column(name = "created_at")
   private Instant createdAt;
 
+  @Column(name = "updated_at")
+  private Instant updatedAt;
+
   @PrePersist
   void onCreate() {
-    if (createdAt == null) createdAt = Instant.now();
+    Instant now = Instant.now();
+    if (createdAt == null) createdAt = now;
+    if (updatedAt == null) updatedAt = now;
+  }
+
+  @PreUpdate
+  void onUpdate() {
+    updatedAt = Instant.now();
   }
 }

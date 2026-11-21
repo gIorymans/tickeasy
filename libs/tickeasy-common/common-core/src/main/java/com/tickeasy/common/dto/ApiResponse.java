@@ -3,6 +3,8 @@ package com.tickeasy.common.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,6 +22,9 @@ public class ApiResponse<T> {
   private String code;
   private String message;
   private T data;
+
+  /** Machine-readable facts about a failure; absent on success and on failures without any. */
+  private List<Map<String, Object>> details;
 
   /** UTC instant, serialized as ISO 8601 (for example {@code 2026-09-24T10:00:00Z}). */
   @Builder.Default private Instant timestamp = Instant.now();
@@ -55,6 +60,17 @@ public class ApiResponse<T> {
         .status(status)
         .code(code)
         .message(message)
+        .build();
+  }
+
+  public static <T> ApiResponse<T> error(
+      int status, String code, String message, List<Map<String, Object>> details) {
+    return ApiResponse.<T>builder()
+        .success(false)
+        .status(status)
+        .code(code)
+        .message(message)
+        .details(details)
         .build();
   }
 

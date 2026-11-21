@@ -5,7 +5,7 @@
 @organizerPassword = P@ssw0rd
 @eventId = 00000000-0000-4000-8000-000000000031
 @ticketTypeId = {{createTicketType.response.body.data.id}}
-@missingTicketTypeId = 507f1f77bcf86cd799439099
+@missingTicketTypeId = 00000000-0000-4000-8000-000000000b99
 @organizerToken = {{loginOrganizer.response.body.data.accessToken}}
 
 ### Đăng nhập ban tổ chức

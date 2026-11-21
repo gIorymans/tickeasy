@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: payment-service
+  grpc:
+    server:
+      port: ${PAYMENT_GRPC_PORT:9094}
   profiles:
     active: dev
   config:
@@ -16,22 +19,38 @@ spring:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
   flyway:
-    enabled: false
+    enabled: true
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:payment-service}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
-grpc:
-  server:
-    port: 9094
+tickeasy:
+  outbox:
+    enabled: true
+  inbox:
+    enabled: true
+  payment:
+    fee:
+      # Gateway payment fee snapshot written on every new payment transaction.
+      gateway-payment-fee-rate-bp: ${PAYMENT_GATEWAY_PAYMENT_FEE_RATE_BP:200}
+      fee-config-version: ${PAYMENT_FEE_CONFIG_VERSION:finance-v1}
+    session:
+      # Grace after expires_at before a PENDING transaction is expired (business rule: 2-3 minutes).
+      expiry-grace: ${PAYMENT_SESSION_EXPIRY_GRACE:3m}
+    fake-provider:
+      # Only used in the dev and local profiles, where FakePaymentProvider exists.
+      pay-url-base: ${PAYMENT_FAKE_PROVIDER_PAY_URL_BASE:http://localhost:3000/dev/fake-provider/pay}
+      secret-key: ${PAYMENT_FAKE_PROVIDER_SECRET_KEY:dev-only-fake-provider-secret}
 
 management:
   endpoints:

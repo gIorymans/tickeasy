@@ -8,6 +8,7 @@ import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.common.enums.SeatType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
@@ -23,7 +24,7 @@ public class TicketTypeMapper {
   /** Builds a ticket type without price tiers or group discounts. */
   public Event.TicketClass toNewTicketClass(CreateTicketTypeRequest request) {
     return Event.TicketClass.builder()
-        .id(new ObjectId())
+        .id(UUID.randomUUID().toString())
         .name(texts.toTrimmedEntity(request.getName()))
         .price(request.getPrice())
         .totalQuantity(request.getTotalQuantity())
@@ -45,7 +46,7 @@ public class TicketTypeMapper {
   /** Converts identifiers explicitly rather than serializing BSON objects. */
   public TicketTypeResponse toResponse(Event.TicketClass ticket) {
     return new TicketTypeResponse(
-        ticket.getId().toHexString(),
+        ticket.getId(),
         texts.toResponse(ticket.getName()),
         ticket.getPrice(),
         CURRENCY,

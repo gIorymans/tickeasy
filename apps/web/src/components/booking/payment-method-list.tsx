@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Radio, RadioGroup } from "react-aria-components";
 import { InlineError } from "@/components/feedback/inline-error";
@@ -14,9 +15,11 @@ const ICON_SIZE = 24;
 
 /** Brand icon from `payment_methods.icon_url`; decorative, the name is written next to it. */
 export function PaymentMethodIcon({ iconUrl }: { iconUrl: string | null }) {
-  if (!iconUrl) return null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!iconUrl || failedUrl === iconUrl) return null;
   return (
     <Image
+      onError={() => setFailedUrl(iconUrl)}
       src={iconUrl}
       alt=""
       width={ICON_SIZE}

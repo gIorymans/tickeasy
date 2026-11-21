@@ -29,6 +29,7 @@ import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.redis.service.RedisService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,9 @@ class PublicEventServiceTest {
         .when(redis)
         .set(anyString(), any(), any(Duration.class));
     doAnswer(call -> entries.remove(call.getArgument(0))).when(redis).delete(anyString());
-    cache = new PublicEventCache(redis, properties, new SimpleMeterRegistry());
+    cache =
+        new PublicEventCache(
+            redis, properties, new SimpleMeterRegistry(), ObservationRegistry.NOOP);
     service =
         new PublicEventServiceImpl(
             search,
@@ -70,7 +73,8 @@ class PublicEventServiceTest {
             events,
             sessions,
             mock(CategoryRepository.class),
-            mock(SeatMapRepository.class));
+            mock(SeatMapRepository.class),
+            ObservationRegistry.NOOP);
   }
 
   @Test
@@ -212,7 +216,9 @@ class PublicEventServiceTest {
         releaseSource.countDown();
       }
     }
-    assertThat(reads).hasValue(4);
+    // Under in-flight coalescing, followers receive the shared memory future
+    // directly without re-reading Redis
+    assertThat(reads).hasValue(3);
     if (detailRequest) {
       verify(events)
           .findBySlugAndStatusInAndDeletedAtIsNull(

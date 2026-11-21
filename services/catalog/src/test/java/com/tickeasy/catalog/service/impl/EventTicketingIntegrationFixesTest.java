@@ -55,7 +55,7 @@ class EventTicketingIntegrationFixesTest {
 
   private static Event.TicketClass ticket(String zone) {
     return Event.TicketClass.builder()
-        .id(new ObjectId())
+        .id(java.util.UUID.randomUUID().toString())
         .price(200_000L)
         .totalQuantity(50)
         .seatType(SeatType.GA)
@@ -108,8 +108,7 @@ class EventTicketingIntegrationFixesTest {
                     + "\"endsAt\":\"2027-03-01T00:00:00Z\"}",
                 PatchPriceTierRequest.class);
 
-    service.patchTier(
-        ORG, ACTOR, EVENT, ticket.getId().toHexString(), tier.getId().toHexString(), request);
+    service.patchTier(ORG, ACTOR, EVENT, ticket.getId(), tier.getId().toHexString(), request);
 
     assertThat(tier.getType()).isEqualTo(PriceTierType.TIME);
     assertThat(tier.getQuantity()).isNull();
@@ -125,8 +124,7 @@ class EventTicketingIntegrationFixesTest {
     event.setTicketClasses(new ArrayList<>(List.of(source, target)));
     PatchGroupDiscountRequest request =
         json.readValue(
-            "{\"ticketTypeId\":\"" + target.getId().toHexString() + "\"}",
-            PatchGroupDiscountRequest.class);
+            "{\"ticketTypeId\":\"" + target.getId() + "\"}", PatchGroupDiscountRequest.class);
 
     discounts().patch(ORG, ACTOR, EVENT, moved.getId().toHexString(), request);
 
@@ -144,8 +142,7 @@ class EventTicketingIntegrationFixesTest {
     event.setTicketClasses(new ArrayList<>(List.of(source, target)));
     PatchGroupDiscountRequest request =
         json.readValue(
-            "{\"ticketTypeId\":\"" + target.getId().toHexString() + "\"}",
-            PatchGroupDiscountRequest.class);
+            "{\"ticketTypeId\":\"" + target.getId() + "\"}", PatchGroupDiscountRequest.class);
 
     assertThatThrownBy(
             () -> discounts().patch(ORG, ACTOR, EVENT, moved.getId().toHexString(), request))

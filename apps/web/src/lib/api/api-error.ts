@@ -48,13 +48,13 @@ export const API_ERROR_CODES = {
   /** Hold: a ticket class has fewer tickets left than requested. `details[0].remaining_quantity`. */
   ticketsSoldOut: "BOOKING_TICKETS_SOLD_OUT",
   /** Hold: tickets already bought plus this order exceed the per-account limit (rule 2.1). */
-  accountLimitExceeded: "BOOKING_ACCOUNT_LIMIT_EXCEEDED",
+  accountLimitExceeded: "BOOKING_TICKET_LIMIT_EXCEEDED",
   /** Hold: the organizer paused sales; new holds are refused (event-management 3.1). */
-  salePaused: "BOOKING_SALE_PAUSED",
+  salePaused: "BOOKING_SALES_PAUSED",
   /** Hold: the selection leaves a single empty seat (rule 2.1, orphan seat check). */
   orphanSeat: "BOOKING_ORPHAN_SEAT",
   /** Hold: the account already holds tickets for this event. */
-  activeReservationExists: "BOOKING_ACTIVE_RESERVATION_EXISTS",
+  activeReservationExists: "BOOKING_RESERVATION_ALREADY_ACTIVE",
   /** The hold expired or was released; its tickets are back on sale. */
   reservationNotFound: "BOOKING_RESERVATION_NOT_FOUND",
   /** Voucher: no voucher has this code (or it was never published). */
@@ -67,31 +67,52 @@ export const API_ERROR_CODES = {
   orgVoucherTicketTypeInvalid: "ERR_VOUCHER_TICKET_TYPE_INVALID",
   /** Organizer voucher: pause or activate refused (draft, expired or no uses left). */
   orgVoucherStatusTransitionInvalid: "ERR_VOUCHER_STATUS_TRANSITION_INVALID",
-  /** Voucher: its validity starts later. `details[0].valid_from`. */
+  /** Voucher: its validity starts later. `details[0].validFrom`. */
   voucherNotStarted: "BOOKING_VOUCHER_NOT_STARTED",
-  /** Voucher: its validity ended. `details[0].valid_until`. */
+  /** Voucher: its validity ended. `details[0].validUntil`. */
   voucherExpired: "BOOKING_VOUCHER_EXPIRED",
   /** Voucher: every use of the code is taken (discount-promotion-business 3.1). */
-  voucherUsageExhausted: "BOOKING_VOUCHER_USAGE_EXHAUSTED",
+  voucherUsageExhausted: "BOOKING_VOUCHER_EXHAUSTED",
   /** Voucher: this account already used the code as many times as allowed. */
-  voucherAlreadyUsed: "BOOKING_VOUCHER_ALREADY_USED",
-  /** Voucher: the eligible tickets do not reach the minimum amount. `details[0].min_order_amount`. */
+  voucherAlreadyUsed: "BOOKING_VOUCHER_ACCOUNT_LIMIT_REACHED",
+  /** Voucher: the organizer or platform paused the code. */
+  voucherPaused: "BOOKING_VOUCHER_PAUSED",
+  /** Voucher: the code has a bad format (3 to 50 letters, digits, `-` or `_`). */
+  voucherCodeInvalid: "BOOKING_VOUCHER_CODE_INVALID",
+  /** Voucher: the code belongs to another event. */
+  voucherEventNotApplicable: "BOOKING_VOUCHER_EVENT_NOT_APPLICABLE",
+  /** Voucher: the eligible tickets do not reach the minimum amount. `details[0].minOrderAmount`. */
   voucherMinOrderNotMet: "BOOKING_VOUCHER_MIN_ORDER_NOT_MET",
   /** Voucher: none of the held ticket classes is in the code's scope. */
-  voucherClassNotEligible: "BOOKING_VOUCHER_CLASS_NOT_ELIGIBLE",
+  voucherClassNotEligible: "BOOKING_VOUCHER_TICKET_TYPE_NOT_APPLICABLE",
   /** Voucher: the organizer excluded tickets sold at an early-bird price (rule 3.2). */
   voucherNotCombinable: "BOOKING_VOUCHER_NOT_COMBINABLE",
-  /** Voucher: the order only has 0 ₫ tickets (rule 3.2). */
-  voucherFreeOrder: "BOOKING_VOUCHER_FREE_ORDER",
+  /** Order or voucher (409): the payable total would be 0 ₫, which Tickeasy does not support. */
+  freeOrderUnsupported: "BOOKING_FREE_ORDER_UNSUPPORTED",
   /** Recipient: a field has a bad format. `details[]` lists the fields. */
   recipientInvalid: "BOOKING_RECIPIENT_INVALID",
+  /** Recipient: the gateway names the bad field in the code itself, one field per refusal. */
+  recipientNameInvalid: "BOOKING_RECIPIENT_NAME_INVALID",
+  recipientEmailInvalid: "BOOKING_RECIPIENT_EMAIL_INVALID",
+  recipientPhoneInvalid: "BOOKING_RECIPIENT_PHONE_INVALID",
+  recipientIdentityInvalid: "BOOKING_RECIPIENT_IDENTITY_INVALID",
+  recipientIdentityRequired: "BOOKING_RECIPIENT_IDENTITY_REQUIRED",
+  /** The hold ran out of time or was released: a 409 that the UI treats like a missing hold. */
+  reservationExpired: "BOOKING_RESERVATION_EXPIRED",
+  reservationReleased: "BOOKING_RESERVATION_RELEASED",
   /**
-   * Order: the total the gateway priced differs from `expected_payable_amount` (e.g. a ticket price
-   * changed). `details[0]` holds the new totals.
+   * Order (409): the total the gateway priced differs from `expectedPayableAmount`; no order was
+   * created. `details[0].payableAmount` holds the current total.
    */
   priceChanged: "BOOKING_PRICE_CHANGED",
   /** Order: the event was cancelled; the hold is released and nothing was charged. */
   eventCancelled: "BOOKING_EVENT_CANCELLED",
+  /** Order: the hold already became an order (a second key was used for the same hold). */
+  reservationAlreadyOrdered: "BOOKING_RESERVATION_ALREADY_ORDERED",
+  /** Payment session: the order is already paid, was cancelled, or its payment time ended. */
+  orderAlreadyPaid: "BOOKING_ORDER_ALREADY_PAID",
+  orderCancelled: "BOOKING_ORDER_CANCELLED",
+  orderPaymentExpired: "BOOKING_ORDER_PAYMENT_EXPIRED",
   /** Order: no order with this id belongs to the account. */
   orderNotFound: "BOOKING_ORDER_NOT_FOUND",
   /** Cancellation: the order has no buyer cancellation yet. */

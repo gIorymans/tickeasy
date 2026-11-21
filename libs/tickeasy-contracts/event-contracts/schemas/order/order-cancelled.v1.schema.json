@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/order-cancelled.v1.schema.json",
+  "title": "ORDER_CANCELLED v1 payload",
+  "description": "Emitted by Booking in the same transaction that moves an order to CANCELLED. Topic order-events, key orderId. Sprint 2 covers unpaid orders (PAYMENT_FAILED, PAYMENT_EXPIRED): wasPaid is false, nothing was refunded and Ticketing has no ticket to void. The cancellation and refund fields are filled by the buyer cancellation flow (buyer-order-cancellation-flow.md) and stay null for unpaid orders.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "orgId",
+    "sessionId",
+    "buyerAccountId",
+    "orderStatus",
+    "cancellationReasonType",
+    "wasPaid",
+    "payableAmount",
+    "refundedAmount",
+    "retainedAmount",
+    "currency",
+    "cancelledAt",
+    "items"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "orderStatus": { "type": "string", "const": "CANCELLED" },
+    "cancellationReasonType": {
+      "type": "string",
+      "enum": ["PAYMENT_FAILED", "PAYMENT_EXPIRED", "BUYER_CANCELLED"],
+      "description": "PAYMENT_FAILED after PAYMENT_FAILED; PAYMENT_EXPIRED when the hold and grace period ended and Payment confirmed no pending or successful transaction; BUYER_CANCELLED for the buyer cancellation flow."
+    },
+    "wasPaid": { "type": "boolean", "description": "True only if the order had reached PAID." },
+    "voucherId": { "type": ["string", "null"], "format": "uuid" },
+    "paymentTransactionId": { "type": ["string", "null"], "format": "uuid" },
+    "orderCancellationId": { "type": ["string", "null"], "format": "uuid" },
+    "refundId": { "type": ["string", "null"], "format": "uuid" },
+    "payableAmount": { "type": "integer", "minimum": 0 },
+    "refundedAmount": { "type": "integer", "minimum": 0 },
+    "totalRefundedAmount": { "type": ["integer", "null"], "minimum": 0 },
+    "retainedAmount": { "type": "integer", "minimum": 0 },
+    "feeConfigVersion": { "type": ["string", "null"] },
+    "currency": { "type": "string", "const": "VND" },
+    "cancelledAt": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "description": "Released inventory, so read models can follow seat and GA availability.",
+      "items": {
+        "type": "object",
+        "required": ["orderItemId", "ticketTypeId", "seatType"],
+        "properties": {
+          "orderItemId": { "type": "string", "format": "uuid" },
+          "ticketTypeId": { "type": "string", "format": "uuid" },
+          "seatType": { "type": "string", "enum": ["NUMBERED", "GA"] },
+          "seatId": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000002",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "orderStatus": "CANCELLED",
+      "cancellationReasonType": "PAYMENT_FAILED",
+      "wasPaid": false,
+      "voucherId": null,
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000002",
+      "orderCancellationId": null,
+      "refundId": null,
+      "payableAmount": 1500000,
+      "refundedAmount": 0,
+      "totalRefundedAmount": null,
+      "retainedAmount": 0,
+      "feeConfigVersion": null,
+      "currency": "VND",
+      "cancelledAt": "2026-11-12T08:12:00Z",
+      "items": [
+        {
+          "orderItemId": "9a8b7c6d-3333-4c7d-9e5f-000000000010",
+          "ticketTypeId": "00000000-0000-4000-8000-000000000301",
+          "seatType": "NUMBERED",
+          "seatId": "65a000000000000000000601"
+        }
+      ]
+    }
+  ]
+}

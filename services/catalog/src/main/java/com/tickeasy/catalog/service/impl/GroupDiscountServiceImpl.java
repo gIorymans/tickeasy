@@ -15,6 +15,7 @@ import com.tickeasy.common.exception.ErrorCode;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
@@ -37,7 +38,7 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
     List<GroupDiscountResponse> result = new ArrayList<>();
     for (Event.TicketClass ticket : classes(event)) {
       for (Event.GroupDiscount discount : discounts(ticket)) {
-        result.add(mapper.toResponse(ticket.getId().toHexString(), discount));
+        result.add(mapper.toResponse(ticket.getId(), discount));
       }
     }
     return result;
@@ -60,7 +61,7 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
     list.add(discount);
     ticket.setGroupDiscounts(list);
     writer.updateTicketClasses(event, classes);
-    return mapper.toResponse(ticket.getId().toHexString(), discount);
+    return mapper.toResponse(ticket.getId(), discount);
   }
 
   /** Updates supplied fields; a new ticket type must not already have a group discount. */
@@ -95,7 +96,7 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
       target.setGroupDiscounts(moved);
     }
     writer.updateTicketClasses(event, classes);
-    return mapper.toResponse(target.getId().toHexString(), discount);
+    return mapper.toResponse(target.getId(), discount);
   }
 
   /** Removes a group discount from its ticket type. */
@@ -179,7 +180,7 @@ public class GroupDiscountServiceImpl implements GroupDiscountService {
   }
 
   private Event.TicketClass ticket(List<Event.TicketClass> classes, String value) {
-    ObjectId id = new ObjectId(value);
+    String id = value.toLowerCase(Locale.ROOT);
     return classes.stream()
         .filter(item -> id.equals(item.getId()))
         .findFirst()

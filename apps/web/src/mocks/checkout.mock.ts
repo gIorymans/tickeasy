@@ -11,9 +11,7 @@ import type {
   RecipientDto,
   RecipientField,
   RecipientInvalidDetailDto,
-  VoucherExpiredDetailDto,
-  VoucherMinOrderDetailDto,
-  VoucherNotStartedDetailDto,
+  VoucherWindowDetailDto,
 } from "@/types/checkout";
 import type { EventDetailDto, TicketClassDto } from "@/types/event-detail";
 import {
@@ -191,18 +189,15 @@ function evaluateVoucher(
   const code = MOCK_VOUCHERS.find((item) => item.code === rawCode.trim().toUpperCase());
   if (!code) fail(API_ERROR_CODES.voucherNotFound, "Voucher not found", 404);
   if (code.validFrom && now < Date.parse(code.validFrom)) {
-    const detail: VoucherNotStartedDetailDto = { valid_from: code.validFrom };
+    const detail: VoucherWindowDetailDto = { validFrom: code.validFrom };
     fail(API_ERROR_CODES.voucherNotStarted, "Voucher not started", 422, detail);
   }
   if (code.validUntil && now > Date.parse(code.validUntil)) {
-    const detail: VoucherExpiredDetailDto = { valid_until: code.validUntil };
+    const detail: VoucherWindowDetailDto = { validUntil: code.validUntil };
     fail(API_ERROR_CODES.voucherExpired, "Voucher expired", 422, detail);
   }
   if (code.isExhausted || state.exhaustedVoucherCodes.includes(code.code)) fail(API_ERROR_CODES.voucherUsageExhausted, "Voucher usage exhausted", 409);
   if (code.isUsedByAccount) fail(API_ERROR_CODES.voucherAlreadyUsed, "Voucher already used", 409);
-  if (items.every(({ item }) => item.sale_price === 0)) {
-    fail(API_ERROR_CODES.voucherFreeOrder, "Free orders take no voucher", 422);
-  }
 
   const eligible = eligibleItems(code, items);
   if (eligible.length === 0) fail(API_ERROR_CODES.voucherClassNotEligible, "No eligible ticket class", 422);
@@ -211,7 +206,7 @@ function evaluateVoucher(
   }
   const base = eligible.reduce((sum, { item }) => sum + item.amount, 0);
   if (base < code.minOrderAmount) {
-    const detail: VoucherMinOrderDetailDto = { min_order_amount: code.minOrderAmount };
+    const detail: VoucherWindowDetailDto = { minOrderAmount: code.minOrderAmount };
     fail(API_ERROR_CODES.voucherMinOrderNotMet, "Minimum order not met", 422, detail);
   }
 

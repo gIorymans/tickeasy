@@ -48,6 +48,10 @@
             <artifactId>grpc-netty-shaded</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework.grpc</groupId>
+            <artifactId>spring-grpc-server-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.tickeasy</groupId>
             <artifactId>common-storage</artifactId>
         </dependency>
@@ -68,6 +72,18 @@
         <dependency>
             <groupId>com.tickeasy</groupId>
             <artifactId>common-redis</artifactId>
+        </dependency>
+
+        <!-- L1 In-Memory Cache -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- Kafka -->
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-kafka</artifactId>
         </dependency>
 
         <!-- Actuator -->

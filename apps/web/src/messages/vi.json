@@ -1,4 +1,9 @@
 {
+  "VenueMap": {
+    "loading": "Đang tải bản đồ...",
+    "failed": "Không tải được bản đồ. Dùng nút Chỉ đường để mở vị trí trên Google Maps.",
+    "label": "Bản đồ vị trí {venue}"
+  },
   "OrgEventList": {
     "title": "Sự kiện",
     "create": "Tạo sự kiện",
@@ -338,9 +343,6 @@
     "refundCancelled": "Sự kiện hoặc suất diễn bị hủy: hoàn 100% số tiền đã thanh toán, áp dụng với mọi chính sách.",
     "faqHeading": "Câu hỏi thường gặp",
     "venueHeading": "Địa điểm",
-    "mapOpen": "Mở bản đồ tương tác",
-    "mapImageAlt": "Bản đồ vị trí {venue}",
-    "mapLoading": "Đang tải bản đồ...",
     "directions": "Chỉ đường",
     "organizerHeading": "Ban tổ chức",
     "organizerLogoAlt": "Logo {name}",
@@ -1567,9 +1569,11 @@
       "removeLabel": "Gỡ mã {code}",
       "removeFailed": "Chưa gỡ được mã. Kiểm tra kết nối mạng rồi thử lại.",
       "emptyCode": "Nhập mã giảm giá rồi bấm Áp dụng.",
-      "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
       "errors": {
         "notFound": "Mã {code} không tồn tại. Kiểm tra lại từng ký tự của mã.",
+        "codeInvalid": "Mã {code} chưa đúng định dạng. Mã gồm 3 đến 50 ký tự chữ, số, dấu gạch ngang hoặc gạch dưới.",
+        "paused": "Mã {code} đang tạm dừng. Dùng mã khác nếu có.",
+        "eventNotApplicable": "Mã {code} không áp dụng cho sự kiện này. Dùng mã khác nếu có.",
         "notStarted": "Mã {code} chỉ dùng được từ {time}, {date}. Áp dụng lại khi đến thời gian đó.",
         "notStartedNoDate": "Mã {code} chưa đến thời gian sử dụng. Áp dụng lại sau.",
         "expired": "Mã {code} đã hết hạn lúc {time}, {date}. Dùng mã khác nếu có.",
@@ -1580,7 +1584,7 @@
         "minOrderNoAmount": "Đơn hàng chưa đạt giá trị tối thiểu của mã {code}. Thêm vé hoặc dùng mã khác.",
         "classNotEligible": "Mã {code} không áp dụng cho hạng vé bạn đã chọn. Dùng mã khác hoặc chọn hạng vé khác.",
         "notCombinable": "Mã {code} không áp dụng cùng giá ưu đãi của vé bạn đã chọn. Dùng mã khác nếu có.",
-        "freeOrder": "Đơn chỉ gồm vé 0 ₫ nên không áp dụng mã giảm giá.",
+        "freeOrder": "Mã {code} làm tổng thanh toán về 0 ₫, Tickeasy chưa hỗ trợ đơn 0 ₫. Dùng mã khác nếu có.",
         "network": "Không kết nối được hệ thống nên mã chưa được áp dụng. Kiểm tra mạng rồi thử lại.",
         "unknown": "Hệ thống chưa áp dụng được mã {code}. Vui lòng thử lại."
       }
@@ -1589,6 +1593,7 @@
       "subtotal": "Tạm tính",
       "groupDiscount": "Ưu đãi nhóm",
       "voucherDiscount": "Mã giảm giá {code}",
+      "voucherInactive": "Mã {code} hiện chưa áp dụng được nên chưa được trừ vào tổng thanh toán. Gỡ mã hoặc thử mã khác.",
       "minus": "-{amount}",
       "total": "Tổng thanh toán"
     },
@@ -1619,6 +1624,7 @@
       "failure": {
         "priceChanged": "Giá vé vừa thay đổi nên tổng thanh toán đổi từ {previous} thành {current}. Kiểm tra lại đơn hàng rồi bấm Thanh toán bằng {method} để thanh toán với giá mới, hoặc hủy giữ chỗ để chọn vé khác.",
         "voucherInvalid": "Mã {code} không còn áp dụng được (đã hết hạn hoặc hết lượt) nên đã được gỡ khỏi đơn. Kiểm tra tổng thanh toán mới rồi thanh toán, hoặc quay lại bước Thông tin để dùng mã khác.",
+        "freeOrderUnsupported": "Tickeasy chưa hỗ trợ đơn có tổng thanh toán 0 ₫ nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền. Quay lại bước Thông tin để đổi mã giảm giá hoặc chọn lại vé.",
         "recipientMissing": "Nhập thông tin người nhận vé ở bước Thông tin trước khi thanh toán.",
         "network": "Không kết nối được hệ thống nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Kiểm tra mạng rồi bấm Thanh toán bằng {method} để thử lại.",
         "unknown": "Hệ thống chưa tạo được giao dịch thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Bấm Thanh toán bằng {method} để thử lại."
@@ -1676,6 +1682,7 @@
     "listLabel": "Lịch sử đơn hàng",
     "empty": "Bạn chưa có đơn hàng nào",
     "emptyFiltered": "Không có đơn hàng ở trạng thái này",
+    "eventUnavailable": "Sự kiện chưa có thông tin",
     "emptyBody": "Tìm sự kiện và chọn suất diễn để đặt vé.",
     "clearFilter": "Xem tất cả đơn hàng",
     "findEvents": "Tìm sự kiện",
@@ -1749,23 +1756,25 @@
     "loading": "Đang tải kết quả thanh toán",
     "orderCode": "Mã đơn hàng",
     "ticketEmail": "Email nhận vé",
+    "continuePayment": "Tiếp tục thanh toán",
+    "providerFallback": "cổng thanh toán",
     "confirming": {
-      "title": "Đang xác nhận thanh toán với MoMo",
-      "body": "Tickeasy đang chờ MoMo xác nhận giao dịch, việc này có thể mất đến 3 phút. Giữ trang này mở, kết quả sẽ hiện ngay tại đây.",
+      "title": "Đang xác nhận thanh toán với {provider}",
+      "body": "Tickeasy đang chờ {provider} xác nhận giao dịch, việc này có thể mất đến 3 phút. Giữ trang này mở, kết quả sẽ hiện ngay tại đây.",
       "reconnecting": "Chưa kết nối được máy chủ. Trang đang tự thử lại."
     },
     "processing": {
       "title": "Đơn hàng đang được xử lý",
-      "body": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email tới {email}. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
-      "bodyNoEmail": "Tickeasy chưa nhận được kết quả thanh toán từ MoMo. Khi có kết quả, Tickeasy sẽ gửi email cho bạn. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "body": "Tickeasy chưa nhận được kết quả thanh toán từ {provider}. Khi có kết quả, Tickeasy sẽ gửi email tới {email}. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
+      "bodyNoEmail": "Tickeasy chưa nhận được kết quả thanh toán từ {provider}. Khi có kết quả, Tickeasy sẽ gửi email cho bạn. Bạn cũng có thể theo dõi đơn trong Đơn hàng.",
       "stillWatching": "Trang này vẫn tự cập nhật khi có kết quả.",
       "reconnecting": "Chưa kết nối được máy chủ. Trang vẫn tự thử lại và cập nhật khi có kết quả.",
       "orders": "Xem Đơn hàng"
     },
     "paid": {
       "title": "Thanh toán thành công",
-      "body": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi và được gửi tới email nhận vé.",
-      "bodyNoEmail": "MoMo đã xác nhận thanh toán. Vé điện tử có trong Vé của tôi.",
+      "body": "Thanh toán đã được {provider} xác nhận. Vé điện tử có trong Vé của tôi và được gửi tới email nhận vé.",
+      "bodyNoEmail": "Thanh toán đã được {provider} xác nhận. Vé điện tử có trong Vé của tôi.",
       "qrOpensAt": "Mã QR vào cổng mở từ {time}, 24 giờ trước giờ diễn.",
       "qrOpen": "Mã QR vào cổng đã mở trong Vé của tôi.",
       "myTickets": "Xem vé của tôi"
@@ -1780,18 +1789,21 @@
     "failed": {
       "failedTitle": "Thanh toán không thành công",
       "cancelledTitle": "Bạn đã hủy thanh toán",
-      "failedKept": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
-      "cancelledKept": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
-      "failedReleased": "MoMo báo giao dịch không thành công nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
-      "cancelledReleased": "Giao dịch trên MoMo đã được hủy nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "expiredTitle": "Giao dịch thanh toán đã hết hạn",
+      "failedKept": "Giao dịch trên {provider} không thành công nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "cancelledKept": "Giao dịch trên {provider} đã được hủy nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "expiredKept": "Giao dịch trên {provider} đã hết hạn nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
+      "expiredReleased": "Giao dịch trên {provider} đã hết hạn nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "failedReleased": "Giao dịch trên {provider} không thành công nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "cancelledReleased": "Giao dịch trên {provider} đã được hủy nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
       "payAgain": "Thanh toán lại",
       "chooseAgain": "Chọn lại vé"
     },
     "lateRefund": {
       "title": "Đơn hàng sẽ được hoàn tiền",
-      "body": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy tự động hoàn 100% số tiền {amount} về tài khoản MoMo của bạn, bạn không cần làm gì thêm.",
+      "body": "Thanh toán được {provider} xác nhận sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy tự động hoàn 100% số tiền {amount} về tài khoản {provider} của bạn, bạn không cần làm gì thêm.",
       "refundedTitle": "Đơn hàng đã được hoàn tiền",
-      "refundedBody": "MoMo xác nhận thanh toán sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy đã hoàn 100% số tiền {amount} về tài khoản MoMo của bạn.",
+      "refundedBody": "Thanh toán được {provider} xác nhận sau khi thời gian giữ chỗ đã hết và vé bạn chọn không còn. Tickeasy đã hoàn 100% số tiền {amount} về tài khoản {provider} của bạn.",
       "track": "Theo dõi đơn hàng"
     },
     "notFound": {
@@ -3588,12 +3600,12 @@
     "loading": "Đang tải sự kiện nổi bật",
     "addDialog": {
       "title": "Thêm sự kiện nổi bật",
-      "searchLabel": "Tìm sự kiện đã duyệt",
-      "searchPlaceholder": "Tên sự kiện hoặc mã sự kiện",
-      "hint": "Chỉ ghim được sự kiện đang bán hoặc hết vé. Sự kiện tạm dừng bán không hiện trong kết quả; sự kiện đã hủy hoặc đã kết thúc không ghim được.",
+      "searchLabel": "Tìm sự kiện đã công bố",
+      "searchPlaceholder": "Tên sự kiện",
+      "hint": "Chỉ ghim được sự kiện đã công bố và còn suất sắp diễn ra. Sự kiện đang tạm dừng bán vẫn ghim được; sự kiện vừa công bố có thể mất khoảng một phút mới hiện trong kết quả.",
       "resultsLabel": "Kết quả tìm kiếm",
       "searching": "Đang tìm...",
-      "noResults": "Không có sự kiện đã duyệt khớp với từ khóa.",
+      "noResults": "Không có sự kiện đã công bố khớp với từ khóa.",
       "error": "Chưa tìm được sự kiện. Thử lại.",
       "pin": "Ghim",
       "pinLabel": "Ghim {name}",
@@ -3606,6 +3618,7 @@
       "rejected": {
         "notFound": "Không tìm thấy sự kiện. Sự kiện có thể đã bị gỡ.",
         "alreadyFeatured": "Sự kiện này đã được ghim.",
+        "notPublished": "Sự kiện chưa được công bố nên không ghim được.",
         "cancelled": "Sự kiện đã hủy nên không ghim được.",
         "ended": "Sự kiện đã kết thúc nên không ghim được.",
         "failed": "Chưa ghim được. Kiểm tra kết nối mạng rồi thử lại.",

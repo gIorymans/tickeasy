@@ -1,6 +1,7 @@
 package com.tickeasy.catalog.model.entity;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -53,6 +54,24 @@ public class PlatformConfig {
 
   @Field("updatedBy")
   private ObjectId updatedBy;
+
+  @Field("updatedByUserId")
+  private UUID updatedByUserId;
+
+  @Field("reservationTtlSeconds")
+  private Integer reservationTtlSeconds;
+
+  @Field("maxTicketsPerOrderDefault")
+  private Integer maxTicketsPerOrderDefault;
+
+  @Field("waitingRoomThreshold")
+  private Integer waitingRoomThreshold;
+
+  @Field("checkinWindowBeforeMinutes")
+  private Integer checkinWindowBeforeMinutes;
+
+  @Field("checkinWindowAfterMinutes")
+  private Integer checkinWindowAfterMinutes;
 
   @LastModifiedDate
   @Field("updatedAt")

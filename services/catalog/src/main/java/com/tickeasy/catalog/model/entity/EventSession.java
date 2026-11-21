@@ -21,7 +21,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 @Builder
 public class EventSession {
 
-  @Id private ObjectId id;
+  /** Canonical lowercase UUID string issued by Catalog. */
+  @Id private String id;
 
   @Field("eventId")
   private UUID eventId;

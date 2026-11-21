@@ -1,13 +1,32 @@
 package com.tickeasy.payment.repository;
 
-import com.tickeasy.payment.model.entity.*;
+import com.tickeasy.payment.model.entity.PaymentMethod;
+import com.tickeasy.payment.model.entity.PaymentTransaction;
 import jakarta.persistence.LockModeType;
-import java.util.*;
-import org.springframework.data.jpa.repository.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, UUID> {
   List<PaymentTransaction> findByOrderId(UUID id);
+
+  List<PaymentTransaction> findByOrderIdOrderByCreatedAtDesc(UUID orderId);
+
+  /**
+   * Locks the PENDING transactions of an order with expires_at at or before {@code expiredBefore}
+   * (callers pass now minus the expiry grace); rows another transaction moved out of PENDING
+   * meanwhile are skipped by the re-checked WHERE clause.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  List<PaymentTransaction> findByOrderIdAndStatusAndExpiresAtLessThanEqual(
+      UUID orderId, PaymentTransaction.Status status, Instant expiredBefore);
+
+  boolean existsByOrderIdAndStatus(UUID orderId, PaymentTransaction.Status status);
 
   Optional<PaymentTransaction> findByIdempotencyKey(String key);
 

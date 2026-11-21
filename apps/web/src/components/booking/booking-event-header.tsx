@@ -25,15 +25,17 @@ export function BookingEventHeader({ eventSlug, eventName, venueName, sessionId,
           <span className="text-body-sm text-ink-subtle">{t("sessionLabel")}</span>
           <span className="text-stub-meta text-ink">{formatDateTime(sessionStartsAt)}</span>
         </p>
-        <p className="text-body-sm break-words text-ink-subtle">{venueName}</p>
+        {venueName !== "" && <p className="text-body-sm break-words text-ink-subtle">{venueName}</p>}
       </div>
-      <ButtonLink
-        href={`${eventSessionPath(eventSlug, sessionId)}#${SESSIONS_SECTION_ID}`}
-        variant="secondary"
-        className="self-start md:shrink-0 md:self-auto"
-      >
-        {t("changeSession")}
-      </ButtonLink>
+      {eventSlug !== "" && (
+        <ButtonLink
+          href={`${eventSessionPath(eventSlug, sessionId)}#${SESSIONS_SECTION_ID}`}
+          variant="secondary"
+          className="self-start md:shrink-0 md:self-auto"
+        >
+          {t("changeSession")}
+        </ButtonLink>
+      )}
     </header>
   );
 }

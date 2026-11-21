@@ -1,7 +1,8 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
+import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
 import { ORDERS_PAGE_SIZE } from "@/config/orders";
 import { apiRequest } from "@/lib/api/client";
-import type { PaginationMeta } from "@/lib/api/types";
+import type { ApiResponse, PaginationMeta, SpringPageDto } from "@/lib/api/types";
+import { toBuyerOrder, toBuyerOrderListItem } from "@/lib/orders/order-api-mappers";
 import { withMockLatency } from "@/mocks/mock-utils";
 import {
   mockGetBuyerOrder,
@@ -9,50 +10,72 @@ import {
   mockOrdersLatencyMs,
   mockResendOrderTickets,
 } from "@/mocks/orders.mock";
-import type { ServerTimeMeta } from "@/types/booking";
 import type {
-  BuyerOrderDto,
+  BuyerOrderListItemDto,
   OrderFilter,
   TicketEmailReceiptDto,
 } from "@/types/order";
+import type { ApiOrder, ApiOrderSummary } from "@/types/order-api";
 import { clockOffset } from "./booking-service";
 
-/** GET /orders, scoped to the authenticated buyer by the gateway; returns standard pagination. */
+/** `status` query of Booking for each history filter; null when the contract has no such status. */
+const ORDER_STATUS_QUERY: Record<OrderFilter, string | null | undefined> = {
+  all: undefined,
+  pending: "PENDING_PAYMENT",
+  paid: "PAID",
+  cancelled: "CANCELLED",
+  // Refunds are a second axis of the order, not a `status`: Booking cannot filter by them yet.
+  refunded: null,
+};
+
+/**
+ * GET /orders (booking 11): the buyer's own orders, newest first. The page is 1-based on screen and
+ * 0-based on the wire.
+ * @throws ApiError `BOOKING_ORDER_STATUS_INVALID`, `ERR_PAGE_*`, 401, or any gateway failure
+ */
 export async function fetchBuyerOrders(
   filter: OrderFilter,
   page: number,
   signal?: AbortSignal,
-) {
-  const params = new URLSearchParams({
-    status: filter,
-    page: String(page),
-    page_size: String(ORDERS_PAGE_SIZE),
-  });
-  return IS_MOCK_API
-    ? withMockLatency(
-        () => mockGetBuyerOrders(filter, page, ORDERS_PAGE_SIZE),
-        signal,
-        mockOrdersLatencyMs(),
-      )
-    : apiRequest<BuyerOrderDto[], PaginationMeta & ServerTimeMeta>(
-        `${API_PATHS.orders}?${params}`,
-        { signal },
-      );
+): Promise<ApiResponse<BuyerOrderListItemDto[], PaginationMeta>> {
+  if (isMockApiDomain("orders")) {
+    return withMockLatency(
+      () => mockGetBuyerOrders(filter, page, ORDERS_PAGE_SIZE),
+      signal,
+      mockOrdersLatencyMs(),
+    );
+  }
+  const status = ORDER_STATUS_QUERY[filter];
+  if (status === null) {
+    return { data: [], meta: { total: 0, page, page_size: ORDERS_PAGE_SIZE, has_next: false } };
+  }
+  const params = new URLSearchParams({ page: String(page - 1), size: String(ORDERS_PAGE_SIZE) });
+  if (status) params.set("status", status);
+  const response = await apiRequest<SpringPageDto<ApiOrderSummary>>(`${API_PATHS.orders}?${params}`, { signal });
+  const { content, totalElements, totalPages, size } = response.data;
+  return {
+    data: content.map(toBuyerOrderListItem),
+    meta: { total: totalElements, page, page_size: size, has_next: page < totalPages },
+  };
 }
 
-/** GET /orders/{id}, composed snapshot for the buyer detail; throws 403/404 or gateway errors. */
+/**
+ * GET /orders/{id} (booking 12): one order of the buyer with its items, payment state and tickets;
+ * `serverTime` gives the clock offset of its countdown.
+ * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404, also for another buyer's order),
+ *   `BOOKING_ORDER_ID_INVALID` (400), or any gateway failure
+ */
 export async function fetchBuyerOrder(orderId: string, signal?: AbortSignal) {
-  const response = IS_MOCK_API
-    ? await withMockLatency(
-        () => mockGetBuyerOrder(orderId),
-        signal,
-        mockOrdersLatencyMs(),
-      )
-    : await apiRequest<BuyerOrderDto, ServerTimeMeta>(
-        `${API_PATHS.orders}/${encodeURIComponent(orderId)}`,
-        { signal },
-      );
-  return { ...response, clockOffsetMs: clockOffset(response.meta) };
+  if (isMockApiDomain("orders")) {
+    const response = await withMockLatency(
+      () => mockGetBuyerOrder(orderId),
+      signal,
+      mockOrdersLatencyMs(),
+    );
+    return { ...response, clockOffsetMs: clockOffset(response.meta) };
+  }
+  const response = await apiRequest<ApiOrder>(`${API_PATHS.orders}/${encodeURIComponent(orderId)}`, { signal });
+  return { data: toBuyerOrder(response.data), meta: response.meta, clockOffsetMs: clockOffset({ server_time: response.data.serverTime }) };
 }
 
 /** Assumed POST /orders/{id}/ticket-emails; queues delivery, returning its server-owned cooldown. */
