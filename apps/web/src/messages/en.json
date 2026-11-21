@@ -1003,6 +1003,13 @@
         "REJECTED": "Rejected the application",
         "REJECTED_WITH": "Rejected the application: {reason}",
         "EXPIRED": "Supplement deadline passed, application expired"
+      },
+      "changeRequestActions": {
+        "CLAIMED": "Claimed the request",
+        "RELEASED": "Returned the request to the queue",
+        "APPROVED": "Approved the change; the new information took effect",
+        "REJECTED": "Rejected the change request",
+        "REJECTED_WITH": "Rejected the change request: {reason}"
       }
     },
     "move": {
@@ -1983,22 +1990,16 @@
     }
   },
   "AdminLegalChanges": {
-    "summary": "{pending, number} pending, {overdue, number} overdue",
-    "statusTabsLabel": "Legal change status",
+    "summary": "{pending, number} waiting, {overdue, number} overdue",
+    "statusTabsLabel": "Change request status",
     "filters": {
-      "keywordLabel": "Organization or tax code",
-      "keywordPlaceholder": "Search organization, tax code...",
-      "changeTypeLabel": "Change type",
-      "changeTypeAll": "All change types",
-      "changeTypeLegal": "Legal information",
-      "changeTypePayout": "Payout account",
-      "changeTypeRepresentative": "Legal representative",
-      "changeTypeCombined": "Combined changes",
-      "dateFrom": "From submission date",
-      "dateTo": "To submission date",
+      "keywordLabel": "Organization name or tax code",
+      "keywordPlaceholder": "Search organization name, tax code...",
+      "dateFrom": "Submitted from",
+      "dateTo": "Submitted to",
       "assigneeLabel": "Assignee",
       "assigneeAll": "All",
-      "assigneeMine": "Assigned to you",
+      "assigneeMine": "Assigned to me",
       "assigneeOthers": "Others",
       "assigneeUnassigned": "Unassigned",
       "submitSearch": "Search",
@@ -2006,132 +2007,147 @@
     },
     "columns": {
       "organization": "Organization",
+      "taxCode": "Tax code",
       "changeType": "Change type",
-      "submittedAt": "Submitted at",
+      "submittedAt": "Submitted",
       "slaDueAt": "SLA due",
       "assignee": "Assignee",
       "status": "Status",
       "actions": "Actions"
     },
     "types": {
-      "LEGAL_INFO": "Legal info",
+      "LEGAL_INFO": "Legal information",
       "PAYOUT_ACCOUNT": "Payout account",
       "REPRESENTATIVE": "Representative",
-      "COMBINED": "Combined"
+      "COMBINED": "Combined change",
+      "NONE": "Documents only"
     },
     "claim": "Claim",
     "claiming": "Claiming...",
-    "claimSuccess": "Claimed change request of {name}.",
-    "claimFailed": "Could not claim request. Check your network connection and try again.",
-    "resubmissionBadge": "Round {count}",
-    "previousAssignee": "Prev: {name}",
-    "pendingSettlementBadge": "Pending payout",
-    "pendingSettlementTooltip": "Organization has pending settlements. Cannot mark as paid until this request is resolved.",
+    "claimSuccess": "Claimed the request of {name}.",
+    "dismiss": "Dismiss",
     "drawer": {
-      "title": "Change request preview",
-      "openReview": "Open review",
       "status": "Status",
-      "organization": "Organization",
-      "taxCode": "Tax code",
       "changeType": "Change type",
-      "submittedAt": "Submitted at",
+      "changedFields": "Changed fields",
+      "taxCode": "Tax code",
+      "requester": "Requester",
+      "submittedAt": "Submitted",
       "slaDueAt": "SLA due",
       "assignee": "Assignee",
       "unassigned": "Unassigned",
-      "previousAssignee": "Previous reviewer",
-      "submissionCount": "Submission round",
-      "contactEmail": "Contact email",
-      "reason": "Reason for change",
-      "pendingSettlementWarning": "This organization has {count, plural, other {# pending settlement(s)}} currently blocked from disbursement."
+      "supplementDeadline": "Supplement deadline"
     },
     "emptyMessage": "No requests in this status.",
-    "filteredEmptyMessage": "No results match the selected filters.",
-    "errorMessage": "Could not load change requests. Check your network connection and try again.",
+    "filteredEmptyMessage": "No results for the selected filters.",
+    "errorMessage": "Could not load the change requests. Check your connection and try again.",
     "csvFileName": "legal-change-requests.csv",
     "csvHeaders": {
       "organization": "Organization",
       "taxCode": "Tax code",
       "changeType": "Change type",
-      "submittedAt": "Submitted at",
+      "changedFields": "Changed fields",
+      "submittedAt": "Submitted",
       "slaDueAt": "SLA due",
       "assignee": "Assignee",
-      "status": "Status",
-      "pendingSettlement": "Pending payout"
+      "status": "Status"
     }
   },
   "AdminLegalChangeReview": {
-    "backToQueue": "Back to legal changes queue",
-    "submissionRound": "Round {count}",
-    "submittedAtPrefix": "Submitted at",
+    "backToQueue": "Back to legal change queue",
+    "submittedAtPrefix": "Submitted",
     "slaDuePrefix": "SLA due",
-    "noticeCurrentStillActive": "Current information remains effective while under review. Once approved, proposed information takes effect immediately.",
-    "warningPendingSettlement": "This organization has pending settlements. Disbursements cannot be marked as paid until this change request is approved or rejected.",
+    "dismiss": "Dismiss",
+    "retry": "Retry",
+    "noticeCurrentStillActive": "The current information stays in effect while the request is reviewed. Once approved, the new information takes effect immediately.",
+    "warningNotRepresentative": "The requester is no longer the organization's representative, so this request cannot be approved. Request a supplement or reject it.",
+    "warningOrganizationClosed": "The organization is closed, so its legal data cannot change. Reject the request.",
     "taxCodeReadOnly": "Tax code (read-only)",
-    "taxCodeReadOnlyBadge": "Tax code cannot be changed",
-    "taxCodeReadOnlyNote": "Tax code cannot be changed per platform rules. A new legal entity must register a new organization.",
-    "diffCaption": "Comparison of current effective information and proposed changes",
-    "diffSectionTitle": "Proposed changes comparison",
-    "documentsSectionTitle": "New legal documents",
-    "historySectionTitle": "Submission history and supplement requests",
-    "auditLogSectionTitle": "Audit log",
-    "reasonTitle": "Reason provided by Legal Representative",
-    "otpVerified": "OTP verified via {channel} at {time}",
-    "otpChannelSms": "SMS",
-    "otpChannelEmail": "Email",
-    "changeTypeBadge": "Request: {type}",
+    "taxCodeReadOnlyBadge": "Tax code cannot change",
+    "taxCodeReadOnlyNote": "The tax code cannot change under platform rules. A new legal entity must register a new organization.",
+    "diffCaption": "Information in effect compared with the proposed change",
+    "diffSectionTitle": "Proposed changes",
+    "newDocumentsNote": "New documents attached: {documents}. See the documents section below.",
+    "documentsSectionTitle": "Attached documents",
+    "documentsEmpty": "The request has no attached documents.",
+    "reasonTitle": "Reason given by the representative",
+    "reasonEmpty": "The requester gave no reason.",
     "fields": {
       "legalName": "Legal name",
-      "taxCode": "Tax code",
-      "representativeName": "Legal representative",
-      "representativeId": "Representative ID number",
-      "contactAddress": "Registered / contact address",
+      "address": "Registered address",
+      "cityCode": "Province/city",
+      "legalRepresentativeName": "Legal representative",
+      "idCardNumber": "Representative ID number",
       "bankName": "Payout bank",
-      "bankAccountNumber": "Payout account number",
-      "bankAccountHolder": "Account holder name"
+      "bankAccountNo": "Payout account number",
+      "bankAccountHolder": "Payout account holder"
+    },
+    "requester": {
+      "title": "Requester",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Current role",
+      "isRepresentative": "Representative of the organization",
+      "notRepresentative": "No longer the representative"
     },
     "criteria": {
-      "complete": "All information and required documents are provided, clear and legally valid.",
-      "matches": "Legal name, tax code and representative match documents and tax registry data; tax code is active.",
-      "bank": "Bank account holder matches legal name (individual accounts for individuals, corporate accounts for businesses).",
-      "risk": "Manual check found no connection to organizations locked for fraud or outstanding debts, and no signs of impersonation."
+      "complete": "Complete information and valid documents (clear images, still legally valid).",
+      "matches": "Legal name, tax code and representative match the documents and tax authority data; the tax code is active.",
+      "bank": "Bank account holder matches the legal name (individuals: own account; businesses: business account).",
+      "risk": "Manual checks find no link to an organization locked for fraud or unrecovered debt, and no sign of impersonation."
     },
     "supplement": {
       "groups": {
-        "legal": "Legal info & representative",
+        "legal": "Legal information",
+        "representative": "Representative",
+        "documents": "Documents",
         "payout": "Payout account",
-        "documents": "Supporting documents"
-      },
-      "fields": {
-        "legalName": "Legal name",
-        "representative": "Representative details",
-        "address": "Registered address",
-        "bankAccount": "Account number / Bank",
-        "accountHolder": "Account holder name",
-        "documentLicense": "Business registration certificate",
-        "documentId": "Representative ID card",
-        "documentBank": "Bank account confirmation"
+        "explanation": "Explanation"
       }
     },
     "rejection": {
-      "title": "Reject legal change request for {name}?",
-      "consequence1": "Currently active legal information and payout account will remain unchanged.",
-      "consequence2": "Pending settlements (if any) will resume disbursement to the current bank account.",
-      "reasons": {
-        "holderMismatch": "Account holder name does not match legal name or wrong account type",
-        "invalidDocuments": "Documents show signs of forgery, blurriness or are invalid",
-        "taxMismatch": "Information does not match tax authority registry or tax code is closed",
-        "riskImpersonation": "Detected risk of impersonation or connection to a suspended organization",
-        "other": "Other unresolvable reason"
-      }
+      "title": "Reject the change request of {name}?",
+      "consequence1": "The legal information and payout account in effect stay unchanged.",
+      "consequence2": "The representative receives the reason by email and may submit a new request."
     },
-    "successApproved": "Legal change request approved. New information is now active.",
-    "successRequestedInfo": "Information supplement request sent to the organizer. Deadline is 14 days.",
-    "successRejected": "Legal change request has been rejected. Previous information remains active.",
-    "successReleased": "Change request returned to queue.",
-    "successClaimed": "Claimed change request.",
+    "latestDecision": {
+      "title": "Latest decision",
+      "reviewer": "Reviewer",
+      "reviewedAt": "Time",
+      "rejectionReason": "Rejection reason",
+      "requestedFields": "Fields to supplement",
+      "deadline": "Supplement deadline",
+      "note": "Note"
+    },
+    "closedPanel": {
+      "title": "Decision",
+      "message": "The request is closed ({status}); no actions remain.",
+      "waitingSupplement": "Waiting for the representative to supplement. No actions remain until the request is resubmitted."
+    },
+    "successApproved": "The change request was approved. The new information is now in effect.",
+    "successRequestedInfo": "Supplement request sent to the representative. They have 14 days to respond.",
+    "successRejected": "The change request was rejected. The current information stays in effect.",
+    "successReleased": "Returned the request to the queue.",
+    "successClaimed": "Claimed the change request.",
     "errorNotFound": "Legal change request not found.",
-    "errorLoading": "Could not load change request details. Check your network connection and try again.",
-    "loading": "Loading legal change request..."
+    "errorLoading": "Could not load the change request. Check your connection and try again.",
+    "loading": "Loading change request...",
+    "errors": {
+      "ADMIN_ORG_CHANGE_ALREADY_CLAIMED": "Another admin is already reviewing this request.",
+      "ADMIN_ORG_CHANGE_CLAIM_REQUIRED": "Only the admin reviewing this request can do this.",
+      "ADMIN_ORG_CHANGE_INVALID_STATE": "The request status changed, so this action is no longer possible. The screen has been refreshed.",
+      "ADMIN_ORG_CHANGE_CONCURRENT_UPDATE": "The request or organization was just changed by another action. The data was refreshed; try again.",
+      "ADMIN_ORG_CHANGE_ORGANIZATION_UNAVAILABLE": "The organization is no longer active, so its legal data cannot change.",
+      "ADMIN_ORG_CHANGE_REQUESTER_NOT_REPRESENTATIVE": "The requester is no longer the organization's representative, so the request cannot be approved.",
+      "ADMIN_ORG_CHANGE_NOT_FOUND": "The request no longer exists.",
+      "ADMIN_ORG_CHANGE_SUPPLEMENT_FIELDS_INVALID": "Pick at least one field to supplement.",
+      "ADMIN_ORG_CHANGE_NOTE_INVALID": "A note is required and must not exceed 2,000 characters.",
+      "ADMIN_ORG_CHANGE_REJECTION_REASON_INVALID": "Pick a rejection reason from the catalog.",
+      "ORG_TAX_CODE_CHANGE_FORBIDDEN": "The request carries a different tax code, so it cannot be approved.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "This account no longer has platform admin access.",
+      "generic": "Could not complete the action. Check your connection and try again."
+    }
   },
   "AdminEventReviews": {
     "summary": "{pending, number} events awaiting review",
@@ -4181,7 +4197,9 @@
       "idCardFrontKey": "ID card, front",
       "idCardBackKey": "ID card, back",
       "businessLicenseKey": "Business registration certificate",
-      "logoKey": "Organizer logo"
+      "logoKey": "Organizer logo",
+      "supportingDocumentKeys": "Other supporting documents",
+      "reason": "Reason for change"
     },
     "rejectionReasons": {
       "TAX_CODE_INVALID": "Tax code does not exist or is inactive",
