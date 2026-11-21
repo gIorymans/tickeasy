@@ -1003,6 +1003,13 @@
         "REJECTED": "Từ chối hồ sơ",
         "REJECTED_WITH": "Từ chối hồ sơ: {reason}",
         "EXPIRED": "Quá hạn bổ sung, hồ sơ hết hạn"
+      },
+      "changeRequestActions": {
+        "CLAIMED": "Nhận xử lý yêu cầu",
+        "RELEASED": "Trả yêu cầu về hàng đợi",
+        "APPROVED": "Duyệt yêu cầu thay đổi, áp dụng thông tin mới",
+        "REJECTED": "Từ chối yêu cầu thay đổi",
+        "REJECTED_WITH": "Từ chối yêu cầu thay đổi: {reason}"
       }
     },
     "move": {
@@ -2307,12 +2314,6 @@
     "filters": {
       "keywordLabel": "Tên tổ chức hoặc mã số thuế",
       "keywordPlaceholder": "Tìm tên tổ chức, mã số thuế...",
-      "changeTypeLabel": "Loại thay đổi",
-      "changeTypeAll": "Tất cả loại thay đổi",
-      "changeTypeLegal": "Thông tin pháp lý",
-      "changeTypePayout": "Tài khoản nhận tiền",
-      "changeTypeRepresentative": "Người đại diện pháp luật",
-      "changeTypeCombined": "Thay đổi kết hợp",
       "dateFrom": "Từ ngày gửi",
       "dateTo": "Đến ngày gửi",
       "assigneeLabel": "Người xử lý",
@@ -2325,6 +2326,7 @@
     },
     "columns": {
       "organization": "Tổ chức",
+      "taxCode": "Mã số thuế",
       "changeType": "Loại thay đổi",
       "submittedAt": "Ngày gửi",
       "slaDueAt": "Hạn SLA",
@@ -2336,32 +2338,24 @@
       "LEGAL_INFO": "Thông tin pháp lý",
       "PAYOUT_ACCOUNT": "Tài khoản nhận tiền",
       "REPRESENTATIVE": "Người đại diện",
-      "COMBINED": "Thay đổi kết hợp"
+      "COMBINED": "Thay đổi kết hợp",
+      "NONE": "Chỉ bổ sung giấy tờ"
     },
     "claim": "Nhận xử lý",
     "claiming": "Đang nhận...",
     "claimSuccess": "Đã nhận xử lý yêu cầu của {name}.",
-    "claimFailed": "Chưa nhận xử lý được yêu cầu. Kiểm tra kết nối mạng rồi thử lại.",
-    "resubmissionBadge": "Lần {count}",
-    "previousAssignee": "Trước: {name}",
-    "pendingSettlementBadge": "Có kỳ chờ chi",
-    "pendingSettlementTooltip": "Tổ chức đang có kỳ quyết toán chờ chi. Không thể ghi nhận đã chi cho tới khi yêu cầu này được duyệt hoặc từ chối.",
+    "dismiss": "Đóng",
     "drawer": {
-      "title": "Chi tiết yêu cầu thay đổi",
-      "openReview": "Vào trang duyệt",
       "status": "Trạng thái",
-      "organization": "Tổ chức",
-      "taxCode": "Mã số thuế",
       "changeType": "Loại thay đổi",
+      "changedFields": "Trường thay đổi",
+      "taxCode": "Mã số thuế",
+      "requester": "Người gửi",
       "submittedAt": "Ngày gửi",
       "slaDueAt": "Hạn SLA",
       "assignee": "Người xử lý",
       "unassigned": "Chưa phân công",
-      "previousAssignee": "Admin xử lý trước",
-      "submissionCount": "Lần gửi",
-      "contactEmail": "Email liên hệ",
-      "reason": "Lý do thay đổi",
-      "pendingSettlementWarning": "Tổ chức này đang có {count, plural, other {# kỳ}} quyết toán chờ chi bị tạm giữ giải ngân."
+      "supplementDeadline": "Hạn bổ sung"
     },
     "emptyMessage": "Không còn yêu cầu ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
@@ -2371,42 +2365,50 @@
       "organization": "Tổ chức",
       "taxCode": "Mã số thuế",
       "changeType": "Loại thay đổi",
+      "changedFields": "Trường thay đổi",
       "submittedAt": "Ngày gửi",
       "slaDueAt": "Hạn SLA",
       "assignee": "Người xử lý",
-      "status": "Trạng thái",
-      "pendingSettlement": "Kỳ chờ chi"
+      "status": "Trạng thái"
     }
   },
   "AdminLegalChangeReview": {
     "backToQueue": "Về hàng đợi thay đổi pháp lý",
-    "submissionRound": "Lần gửi {count}",
     "submittedAtPrefix": "Gửi lúc",
     "slaDuePrefix": "Hạn SLA",
-    "noticeCurrentStillActive": "Thông tin cũ vẫn tiếp tục có hiệu lực trong thời gian chờ duyệt. Khi yêu cầu được duyệt, thông tin mới sẽ có hiệu lực ngay lập tức.",
-    "warningPendingSettlement": "Tổ chức này đang có kỳ quyết toán chờ chi. Không thể ghi nhận đã chi cho tới khi yêu cầu thay đổi này được duyệt hoặc từ chối.",
+    "dismiss": "Đóng",
+    "retry": "Thử lại",
+    "noticeCurrentStillActive": "Thông tin cũ vẫn có hiệu lực trong thời gian chờ duyệt. Khi yêu cầu được duyệt, thông tin mới có hiệu lực ngay.",
+    "warningNotRepresentative": "Người gửi không còn là Người đại diện của tổ chức nên yêu cầu này không duyệt được. Hãy yêu cầu bổ sung hoặc từ chối.",
+    "warningOrganizationClosed": "Tổ chức đã đóng nên không thể đổi thông tin pháp lý. Hãy từ chối yêu cầu.",
     "taxCodeReadOnly": "Mã số thuế (chỉ đọc)",
     "taxCodeReadOnlyBadge": "Không được đổi mã số thuế",
     "taxCodeReadOnlyNote": "Không được đổi mã số thuế theo quy định nền tảng. Pháp nhân mới bắt buộc phải đăng ký tổ chức mới.",
     "diffCaption": "So sánh thông tin đang hiệu lực và đề xuất thay đổi",
     "diffSectionTitle": "So sánh thông tin thay đổi",
-    "documentsSectionTitle": "Giấy tờ pháp lý mới",
-    "historySectionTitle": "Lịch sử các lần gửi và yêu cầu bổ sung",
-    "auditLogSectionTitle": "Nhật ký thao tác",
+    "newDocumentsNote": "Kèm giấy tờ mới: {documents}. Xem ở mục giấy tờ bên dưới.",
+    "documentsSectionTitle": "Giấy tờ gửi kèm",
+    "documentsEmpty": "Yêu cầu không kèm giấy tờ.",
     "reasonTitle": "Lý do thay đổi do Người đại diện cung cấp",
-    "otpVerified": "Đã xác thực OTP qua {channel} lúc {time}",
-    "otpChannelSms": "SMS",
-    "otpChannelEmail": "Email",
-    "changeTypeBadge": "Yêu cầu: {type}",
+    "reasonEmpty": "Người gửi không ghi lý do.",
     "fields": {
       "legalName": "Tên pháp lý",
-      "taxCode": "Mã số thuế",
-      "representativeName": "Người đại diện pháp luật",
-      "representativeId": "Số CCCD người đại diện",
-      "contactAddress": "Địa chỉ trụ sở / liên hệ",
+      "address": "Địa chỉ trụ sở",
+      "cityCode": "Tỉnh/thành phố",
+      "legalRepresentativeName": "Người đại diện pháp luật",
+      "idCardNumber": "Số CCCD người đại diện",
       "bankName": "Ngân hàng nhận tiền",
-      "bankAccountNumber": "Số tài khoản nhận tiền",
+      "bankAccountNo": "Số tài khoản nhận tiền",
       "bankAccountHolder": "Tên chủ tài khoản nhận tiền"
+    },
+    "requester": {
+      "title": "Người gửi yêu cầu",
+      "name": "Họ tên",
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "role": "Vai trò hiện tại",
+      "isRepresentative": "Người đại diện của tổ chức",
+      "notRepresentative": "Không còn là Người đại diện"
     },
     "criteria": {
       "complete": "Đủ thông tin và giấy tờ hợp lệ (ảnh rõ nét, còn hiệu lực pháp lý).",
@@ -2416,41 +2418,55 @@
     },
     "supplement": {
       "groups": {
-        "legal": "Thông tin pháp lý và người đại diện",
+        "legal": "Thông tin pháp lý",
+        "representative": "Người đại diện",
+        "documents": "Giấy tờ",
         "payout": "Tài khoản nhận tiền",
-        "documents": "Giấy tờ chứng minh"
-      },
-      "fields": {
-        "legalName": "Tên pháp lý",
-        "representative": "Thông tin người đại diện",
-        "address": "Địa chỉ trụ sở",
-        "bankAccount": "Số tài khoản / Ngân hàng",
-        "accountHolder": "Tên chủ tài khoản",
-        "documentLicense": "Giấy phép ĐKDN / Đăng ký HKD",
-        "documentId": "CCCD người đại diện",
-        "documentBank": "Giấy xác nhận tài khoản ngân hàng"
+        "explanation": "Giải trình"
       }
     },
     "rejection": {
       "title": "Từ chối yêu cầu thay đổi của {name}?",
-      "consequence1": "Thông tin pháp lý và tài khoản nhận tiền đang hiệu lực sẽ được giữ nguyên không đổi.",
-      "consequence2": "Các kỳ quyết toán chờ chi (nếu có) sẽ được mở lại để tiếp tục chi trả vào tài khoản hiện tại.",
-      "reasons": {
-        "holderMismatch": "Tên chủ tài khoản không khớp tên pháp lý hoặc sai loại tài khoản",
-        "invalidDocuments": "Giấy tờ có dấu hiệu làm giả, mờ rách hoặc không hợp lệ",
-        "taxMismatch": "Thông tin không khớp dữ liệu cơ quan thuế hoặc MST đã đóng",
-        "riskImpersonation": "Phát hiện rủi ro mạo danh hoặc liên quan tổ chức bị khóa",
-        "other": "Lý do khác (không thể khắc phục)"
-      }
+      "consequence1": "Thông tin pháp lý và tài khoản nhận tiền đang hiệu lực được giữ nguyên.",
+      "consequence2": "Người đại diện nhận lý do từ chối qua email và có thể gửi yêu cầu mới."
+    },
+    "latestDecision": {
+      "title": "Quyết định gần nhất",
+      "reviewer": "Người xử lý",
+      "reviewedAt": "Thời điểm",
+      "rejectionReason": "Lý do từ chối",
+      "requestedFields": "Trường cần bổ sung",
+      "deadline": "Hạn bổ sung",
+      "note": "Ghi chú"
+    },
+    "closedPanel": {
+      "title": "Quyết định",
+      "message": "Yêu cầu đã có kết quả ({status}), không còn thao tác nào.",
+      "waitingSupplement": "Đang chờ Người đại diện bổ sung. Không còn thao tác nào cho tới khi yêu cầu được gửi lại."
     },
     "successApproved": "Yêu cầu thay đổi đã được duyệt. Thông tin mới chính thức có hiệu lực.",
-    "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức. Thời hạn bổ sung là 14 ngày.",
+    "successRequestedInfo": "Đã gửi yêu cầu bổ sung tới Người đại diện. Thời hạn bổ sung là 14 ngày.",
     "successRejected": "Yêu cầu thay đổi đã bị từ chối. Thông tin cũ tiếp tục có hiệu lực.",
     "successReleased": "Đã trả yêu cầu về hàng đợi.",
     "successClaimed": "Đã nhận xử lý yêu cầu thay đổi.",
     "errorNotFound": "Không tìm thấy yêu cầu thay đổi pháp lý.",
     "errorLoading": "Chưa tải được thông tin yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
-    "loading": "Đang tải yêu cầu thay đổi..."
+    "loading": "Đang tải yêu cầu thay đổi...",
+    "errors": {
+      "ADMIN_ORG_CHANGE_ALREADY_CLAIMED": "Yêu cầu đã có admin khác nhận xử lý.",
+      "ADMIN_ORG_CHANGE_CLAIM_REQUIRED": "Chỉ admin đang xử lý yêu cầu mới thực hiện được thao tác này.",
+      "ADMIN_ORG_CHANGE_INVALID_STATE": "Trạng thái yêu cầu đã thay đổi nên không thực hiện được thao tác này. Dữ liệu trên màn hình đã được làm mới.",
+      "ADMIN_ORG_CHANGE_CONCURRENT_UPDATE": "Yêu cầu hoặc tổ chức vừa được thay đổi bởi một thao tác khác. Dữ liệu đã được làm mới, hãy thử lại.",
+      "ADMIN_ORG_CHANGE_ORGANIZATION_UNAVAILABLE": "Tổ chức không còn hoạt động nên không thể đổi thông tin pháp lý.",
+      "ADMIN_ORG_CHANGE_REQUESTER_NOT_REPRESENTATIVE": "Người gửi không còn là Người đại diện của tổ chức nên không thể duyệt.",
+      "ADMIN_ORG_CHANGE_NOT_FOUND": "Yêu cầu không còn tồn tại.",
+      "ADMIN_ORG_CHANGE_SUPPLEMENT_FIELDS_INVALID": "Chọn ít nhất một trường cần bổ sung.",
+      "ADMIN_ORG_CHANGE_NOTE_INVALID": "Ghi chú là bắt buộc và không quá 2.000 ký tự.",
+      "ADMIN_ORG_CHANGE_REJECTION_REASON_INVALID": "Chọn lý do từ chối trong danh mục.",
+      "ORG_TAX_CODE_CHANGE_FORBIDDEN": "Yêu cầu chứa mã số thuế khác với tổ chức nên không thể duyệt.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng.",
+      "generic": "Chưa thực hiện được thao tác. Kiểm tra kết nối mạng rồi thử lại."
+    }
   },
   "AdminEventReviews": {
     "summary": "{pending, number} sự kiện chờ duyệt",
@@ -4181,7 +4197,9 @@
       "idCardFrontKey": "CCCD mặt trước",
       "idCardBackKey": "CCCD mặt sau",
       "businessLicenseKey": "Giấy chứng nhận đăng ký kinh doanh",
-      "logoKey": "Logo ban tổ chức"
+      "logoKey": "Logo ban tổ chức",
+      "supportingDocumentKeys": "Giấy tờ chứng minh khác",
+      "reason": "Lý do thay đổi"
     },
     "rejectionReasons": {
       "TAX_CODE_INVALID": "Mã số thuế không tồn tại hoặc ngừng hoạt động",

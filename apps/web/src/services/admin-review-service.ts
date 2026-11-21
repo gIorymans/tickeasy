@@ -6,13 +6,6 @@ import {
   type AssigneeFilter,
 } from "@/mocks/admin-review.mock";
 import {
-  mockDecideLegalChange,
-  mockGetLegalChange,
-  mockListLegalChanges,
-  type LegalChangeListQuery,
-  type LegalChangeSortKey,
-} from "@/mocks/admin-legal-changes.mock";
-import {
   mockDecideEventReview,
   mockGetEventReview,
   mockListEventReviews,
@@ -26,9 +19,6 @@ import type {
   EventReviewListMeta,
   EventReviewRowDto,
   EventReviewSortKey,
-  LegalChangeDetailDto,
-  LegalChangeListMeta,
-  LegalChangeRowDto,
   SystemParameters,
   SystemParametersDto,
 } from "@/types/admin";
@@ -38,8 +28,6 @@ export type {
   AssigneeFilter,
   EventReviewListQuery,
   EventReviewSortKey,
-  LegalChangeListQuery,
-  LegalChangeSortKey,
 };
 
 /**
@@ -63,72 +51,6 @@ const DECISION_PATH: Record<ApplicationDecision["kind"], string> = {
   requestInfo: "supplement-requests",
   reject: "rejections",
 };
-
-/* ==========================================================================
-   Legal & Payout Account Change Services (TASK 06)
-   ========================================================================== */
-
-const LEGAL_CHANGE_SORT_PARAM: Record<LegalChangeSortKey, string> = {
-  slaDueAt: "sla_due_at",
-  submittedAt: "submitted_at",
-  legalName: "legal_name",
-};
-
-/**
- * One page of the legal change requests queue with the tab counts.
- * @throws ApiError when the call failed
- */
-export async function fetchLegalChanges(query: LegalChangeListQuery, signal?: AbortSignal) {
-  if (IS_MOCK_API) return withMockLatency(() => mockListLegalChanges(query), signal);
-  const params = new URLSearchParams({
-    status: query.status,
-    sort: `${query.direction === "desc" ? "-" : ""}${LEGAL_CHANGE_SORT_PARAM[query.sort]}`,
-    page: String(query.page),
-    page_size: String(query.pageSize),
-  });
-  if (query.keyword) params.set("q", query.keyword);
-  if (query.changeType) params.set("change_type", query.changeType);
-  if (query.fromDate) params.set("from", query.fromDate);
-  if (query.toDate) params.set("to", query.toDate);
-  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
-  return apiRequest<LegalChangeRowDto[], LegalChangeListMeta>(
-    `${API_PATHS.adminLegalChanges}?${params}`,
-    { signal },
-  );
-}
-
-/**
- * Single legal change request detail for the review screen.
- * @throws ApiError when the call failed
- */
-export async function fetchLegalChange(id: string, signal?: AbortSignal): Promise<LegalChangeDetailDto | null> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetLegalChange(id), signal)
-    : await apiRequest<LegalChangeDetailDto | null>(
-        `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}`,
-        { signal },
-      );
-  return response.data;
-}
-
-/**
- * Records a review decision on a legal change request (claim, release, approve, requestInfo, reject).
- * @throws ApiError when the call failed
- */
-export async function decideLegalChange(id: string, decision: ApplicationDecision): Promise<void> {
-  if (IS_MOCK_API) {
-    await withMockLatency(() => mockDecideLegalChange(id, decision));
-    return;
-  }
-  await apiRequest<null>(
-    `${API_PATHS.adminLegalChanges}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(decision),
-    },
-  );
-}
 
 /* ==========================================================================
    Event Reviews Services (TASK 07)

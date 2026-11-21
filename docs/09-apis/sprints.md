@@ -336,13 +336,13 @@
 - [x] **POST api/v1/admin/organizer-applications/{applicationId}/approve** (!Important: transaction, outbox, Kafka)
 - [x] POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests
 - [x] POST api/v1/admin/organizer-applications/{applicationId}/rejections
-- [ ] GET api/v1/admin/organization-change-requests
-- [ ] GET api/v1/admin/organization-change-requests/{changeRequestId}
-- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/release
-- [ ] **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
-- [ ] POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
+- [x] GET api/v1/admin/organization-change-requests
+- [x] GET api/v1/admin/organization-change-requests/{changeRequestId}
+- [x] **POST api/v1/admin/organization-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/release
+- [x] **POST api/v1/admin/organization-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests
+- [x] POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections
 
 </details>
 
@@ -353,24 +353,24 @@
 <details>
 <summary>Unit test</summary>
 
-- [ ] Ma trận phân quyền theo vai trò trong tổ chức và vai trò nhân sự nền tảng (NFR06)
-- [ ] Lời mời: hết hạn, đã thu hồi, người được mời đang thuộc tổ chức khác
+- [x] Ma trận phân quyền theo vai trò trong tổ chức và vai trò nhân sự nền tảng (NFR06)
+- [x] Lời mời: hết hạn, đã thu hồi, người được mời đang thuộc tổ chức khác
 
 </details>
 
 <details>
 <summary>Integration test</summary>
 
-- [ ] `claim` hồ sơ BTC và thay đổi pháp lý: hai admin claim cùng lúc, chỉ một người thành công
-- [ ] `approve` hồ sơ BTC và thay đổi pháp lý: trạng thái và outbox cùng transaction, event lên Kafka đúng schema
-- [ ] Phân quyền Gateway và Identity: mỗi vai trò chỉ gọi được API của mình
+- [x] `claim` hồ sơ BTC và thay đổi pháp lý: hai admin claim cùng lúc, chỉ một người thành công
+- [x] `approve` hồ sơ BTC và thay đổi pháp lý: trạng thái và outbox cùng transaction, event lên Kafka đúng schema
+- [x] Phân quyền Gateway và Identity: mỗi vai trò chỉ gọi được API của mình
 - [ ] Notification nhận trùng `event_id` của `ORDER_*`, `PAYMENT_*` chỉ gửi một email
 
 </details>
 
 **5. Ghi lại số liệu test**
 
-- [ ] Báo cáo `s2-identity.md`
+- [x] Báo cáo `s2-identity.md`
 
 </td>
 <td valign="top">

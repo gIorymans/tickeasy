@@ -18,10 +18,15 @@ export interface DiffField {
   label: string;
   current: DiffValue;
   proposed: DiffValue;
+  /**
+   * Whether the field changed, when the server knows better than the shown values: masked numbers
+   * that differ only in hidden digits look the same. Defaults to comparing the values.
+   */
+  changed?: boolean;
 }
 
-function isSame(a: DiffValue, b: DiffValue): boolean {
-  return a.value === b.value;
+function isChanged(field: DiffField): boolean {
+  return field.changed ?? field.current.value !== field.proposed.value;
 }
 
 /**
@@ -34,8 +39,8 @@ export function AdminChangeDiff({ fields, caption }: { fields: DiffField[]; capt
   const t = useTranslations("AdminUi.diff");
   const { formatMoney, formatCount, formatPercentChange } = useAdminFormatters();
   const [changedOnly, setChangedOnly] = useState(fields.length > DIFF_CHANGED_ONLY_THRESHOLD);
-  const changedCount = fields.filter((field) => !isSame(field.current, field.proposed)).length;
-  const shown = changedOnly ? fields.filter((field) => !isSame(field.current, field.proposed)) : fields;
+  const changedCount = fields.filter(isChanged).length;
+  const shown = changedOnly ? fields.filter(isChanged) : fields;
 
   const formatValue = (value: DiffValue) => {
     if (value.value === null) return null;
@@ -96,7 +101,7 @@ export function AdminChangeDiff({ fields, caption }: { fields: DiffField[]; capt
           </thead>
           <tbody>
             {shown.map((field) => {
-              const changed = !isSame(field.current, field.proposed);
+              const changed = isChanged(field);
               const change = changed ? describeChange(field) : null;
               const isNumber = field.current.kind !== "text";
               const current = formatValue(field.current);

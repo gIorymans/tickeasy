@@ -74,6 +74,22 @@ docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERRO
 
 Hồ sơ: `...0301` PENDING quá hạn SLA (doanh nghiệp, đủ giấy tờ), `...0302` PENDING vừa nộp (cá nhân), `...0303` REVIEWING do `oa-admin-2` giữ, `...0304` PENDING nhưng người nộp đã là thành viên tổ chức `...0307` (duyệt bị chặn), `...0305` DRAFT (admin không thấy), `...0306` REJECTED, `...0307` tổ chức đang hoạt động. Id đầy đủ có dạng `00000000-0000-4000-8000-000000000301`.
 
+Nhóm API duyệt thay đổi pháp lý và tài khoản nhận tiền (23-29) dùng seed riêng [seed-organization-change-requests-data.sql](seed-organization-change-requests-data.sql), cần thêm migration V009 và chạy lại được nhiều lần:
+
+```bash
+docker exec -i tickeasy-infra-postgres-1 psql -U tickeasy -d identity -v ON_ERROR_STOP=1 < docs/09-apis/requests/identity/seed-organization-change-requests-data.sql
+```
+
+| Email | Vai trò |
+|---|---|
+| `oc-admin@tickeasy.test` | Quản lý nền tảng (`...0411`) |
+| `oc-admin-2@tickeasy.test` | Quản lý nền tảng (`...0412`), đang xử lý yêu cầu `...0433` |
+| `oc-buyer@tickeasy.test` | Người mua vé, không có vai trò nền tảng |
+| `oc-rep@tickeasy.test`, `oc-manager@tickeasy.test` | Người đại diện và Quản lý tổ chức `...0401` |
+| `oc-rep-2@tickeasy.test`, `oc-former-rep@tickeasy.test` | Người đại diện hiện tại và cựu Người đại diện của tổ chức `...0402` |
+
+Tổ chức: `...0401` và `...0402` đang hoạt động, `...0403` đã đóng. Yêu cầu: `...0431` PENDING quá hạn SLA đổi tài khoản nhận tiền, `...0432` PENDING đổi người đại diện do cựu đại diện gửi (duyệt bị chặn), `...0433` REVIEWING do `oc-admin-2` giữ, của tổ chức đã đóng (duyệt bị chặn), `...0434` PENDING đổi địa chỉ và giấy phép, `...0435` PENDING đổi tên pháp lý, `...0436` APPROVED, `...0437` yêu cầu đóng tổ chức (không thuộc nhóm API này). Id đầy đủ có dạng `00000000-0000-4000-8000-000000000431`.
+
 Hành vi hệ thống đi kèm, không có API riêng:
 
 - Hồ sơ NEED_INFO nộp lại được giao thẳng cho admin đã yêu cầu bổ sung (REVIEWING, nhật ký `ASSIGNED`, actor null) nếu người này còn là Quản lý nền tảng; nếu không, hồ sơ về hàng đợi PENDING.
@@ -109,3 +125,10 @@ Bản Postman có kiểm tra tự động: [identity-members-invitations.postman
 | 20 | POST api/v1/admin/organizer-applications/{applicationId}/approve | [20-post-admin-organizer-application-approve-request.md](20-post-admin-organizer-application-approve-request.md) |
 | 21 | POST api/v1/admin/organizer-applications/{applicationId}/supplement-requests | [21-post-admin-organizer-application-supplement-requests-request.md](21-post-admin-organizer-application-supplement-requests-request.md) |
 | 22 | POST api/v1/admin/organizer-applications/{applicationId}/rejections | [22-post-admin-organizer-application-rejections-request.md](22-post-admin-organizer-application-rejections-request.md) |
+| 23 | GET api/v1/admin/organization-change-requests | [23-get-admin-organization-change-requests-request.md](23-get-admin-organization-change-requests-request.md) |
+| 24 | GET api/v1/admin/organization-change-requests/{changeRequestId} | [24-get-admin-organization-change-request-request.md](24-get-admin-organization-change-request-request.md) |
+| 25 | POST api/v1/admin/organization-change-requests/{changeRequestId}/claim | [25-post-admin-organization-change-request-claim-request.md](25-post-admin-organization-change-request-claim-request.md) |
+| 26 | POST api/v1/admin/organization-change-requests/{changeRequestId}/release | [26-post-admin-organization-change-request-release-request.md](26-post-admin-organization-change-request-release-request.md) |
+| 27 | POST api/v1/admin/organization-change-requests/{changeRequestId}/approve | [27-post-admin-organization-change-request-approve-request.md](27-post-admin-organization-change-request-approve-request.md) |
+| 28 | POST api/v1/admin/organization-change-requests/{changeRequestId}/supplement-requests | [28-post-admin-organization-change-request-supplement-requests-request.md](28-post-admin-organization-change-request-supplement-requests-request.md) |
+| 29 | POST api/v1/admin/organization-change-requests/{changeRequestId}/rejections | [29-post-admin-organization-change-request-rejections-request.md](29-post-admin-organization-change-request-rejections-request.md) |

@@ -41,6 +41,7 @@ export const LEGAL_CHANGE_TYPE_TONE: Record<LegalChangeType, AdminStatusTone> = 
   PAYOUT_ACCOUNT: "warning",
   REPRESENTATIVE: "neutral",
   COMBINED: "info",
+  NONE: "neutral",
 };
 
 /** Tone per settlement status (analytics `settlements.status`). */

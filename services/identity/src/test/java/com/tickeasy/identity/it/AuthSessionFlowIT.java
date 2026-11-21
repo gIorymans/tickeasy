@@ -40,8 +40,7 @@ class AuthSessionFlowIT extends BaseIdentityIntegrationTest {
   @DisplayName(
       "Luồng Auth E2E: Đăng nhập -> Gọi me -> Refresh token -> Xoay token -> Đăng xuất và blacklist")
   void authSessionFlow_endToEnd() {
-    UUID accountId = UUID.randomUUID();
-    String email = "it-flow-" + accountId + "@example.com";
+    String email = "it-flow-" + UUID.randomUUID() + "@example.com";
     String password = "StrongPassword123!";
 
     Account account =
@@ -52,8 +51,8 @@ class AuthSessionFlowIT extends BaseIdentityIntegrationTest {
             .displayName("IT User")
             .status(AccountStatus.ACTIVE)
             .build();
-    account.setId(accountId);
-    accountRepository.save(account);
+    // The id is generated on insert; setting it upfront would make save() merge a missing row.
+    UUID accountId = accountRepository.save(account).getId();
 
     // 1. Đăng nhập qua POST /api/v1/sessions
     CreateSessionRequest loginRequest = new CreateSessionRequest();

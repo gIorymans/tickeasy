@@ -14,9 +14,17 @@ import { AdminNotice } from "./admin-notice";
  * `audit-entry` list at the end of every detail page: time, who acted ("Hệ thống" for automatic
  * actions such as the D+3 settlement or an expired application), what and why; newest first.
  * @param recordId record whose log is shown
+ * @param subject kind of record, which names the review actions ("hồ sơ" or "yêu cầu thay đổi")
  */
-export function AdminAuditLog({ recordId }: { recordId: string }) {
+export function AdminAuditLog({
+  recordId,
+  subject = "application",
+}: {
+  recordId: string;
+  subject?: "application" | "changeRequest";
+}) {
   const t = useTranslations("AdminUi.audit");
+  const actions = subject === "changeRequest" ? "changeRequestActions" : "actions";
   const documentLabel = useDocumentLabel();
   const fieldList = useSupplementFieldList();
   const reasonLabel = useRejectionReasonLabel();
@@ -33,12 +41,13 @@ export function AdminAuditLog({ recordId }: { recordId: string }) {
           : t("actions.SUPPLEMENT_REQUESTED_WITH", { fields: fieldList(entry.supplementFields) });
       case "REJECTED":
         return entry.rejectionReason === null
-          ? t("actions.REJECTED")
-          : t("actions.REJECTED_WITH", { reason: reasonLabel(entry.rejectionReason) });
+          ? t(`${actions}.REJECTED`)
+          : t(`${actions}.REJECTED_WITH`, { reason: reasonLabel(entry.rejectionReason) });
       case "CLAIMED":
-      case "ASSIGNED":
       case "RELEASED":
       case "APPROVED":
+        return t(`${actions}.${entry.action}`);
+      case "ASSIGNED":
       case "EXPIRED":
         return t(`actions.${entry.action}`);
       default:
