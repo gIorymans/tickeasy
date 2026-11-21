@@ -353,24 +353,24 @@
 <details>
 <summary>Unit test</summary>
 
-- [ ] Ma trận phân quyền theo vai trò trong tổ chức và vai trò nhân sự nền tảng (NFR06)
-- [ ] Lời mời: hết hạn, đã thu hồi, người được mời đang thuộc tổ chức khác
+- [x] Ma trận phân quyền theo vai trò trong tổ chức và vai trò nhân sự nền tảng (NFR06)
+- [x] Lời mời: hết hạn, đã thu hồi, người được mời đang thuộc tổ chức khác
 
 </details>
 
 <details>
 <summary>Integration test</summary>
 
-- [ ] `claim` hồ sơ BTC và thay đổi pháp lý: hai admin claim cùng lúc, chỉ một người thành công
-- [ ] `approve` hồ sơ BTC và thay đổi pháp lý: trạng thái và outbox cùng transaction, event lên Kafka đúng schema
-- [ ] Phân quyền Gateway và Identity: mỗi vai trò chỉ gọi được API của mình
+- [x] `claim` hồ sơ BTC và thay đổi pháp lý: hai admin claim cùng lúc, chỉ một người thành công
+- [x] `approve` hồ sơ BTC và thay đổi pháp lý: trạng thái và outbox cùng transaction, event lên Kafka đúng schema
+- [x] Phân quyền Gateway và Identity: mỗi vai trò chỉ gọi được API của mình
 - [ ] Notification nhận trùng `event_id` của `ORDER_*`, `PAYMENT_*` chỉ gửi một email
 
 </details>
 
 **5. Ghi lại số liệu test**
 
-- [ ] Báo cáo `s2-identity.md`
+- [x] Báo cáo `s2-identity.md`
 
 </td>
 <td valign="top">
