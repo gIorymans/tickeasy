@@ -133,3 +133,4 @@ __pycache__/
 /.codex/config.toml
 /infra/mcp/
 /.claude/settings.local.json
+/.claude/launch.json
