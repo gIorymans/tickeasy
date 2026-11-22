@@ -158,7 +158,8 @@ export const API_PATHS = {
   adminSearch: "/api/v1/admin/search",
   adminSystemParameters: "/api/v1/admin/system-parameters",
   adminOrganizerApplications: "/api/v1/admin/organizer-applications",
-  adminLegalChanges: "/api/v1/admin/legal-changes",
+  /** Identity review of legal and payout change requests of active organizations. */
+  adminLegalChanges: "/api/v1/admin/organization-change-requests",
   adminEventReviews: "/api/v1/admin/event-reviews",
   adminAuditLogs: "/api/v1/admin/audit-logs",
   /**

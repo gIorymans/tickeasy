@@ -28,8 +28,7 @@ class AccountDeletionOutboxTransactionIT extends BaseIdentityIntegrationTest {
   @DisplayName(
       "Transactional Outbox Case 1: Xóa tài khoản thành công -> DB accounts và outbox_events cập nhật nguyên tử")
   void deleteAccount_success_atomicAccountsAndOutbox() {
-    UUID accountId = UUID.randomUUID();
-    String originalEmail = "delete-success-" + accountId + "@example.com";
+    String originalEmail = "delete-success-" + UUID.randomUUID() + "@example.com";
 
     Account account =
         Account.builder()
@@ -39,8 +38,8 @@ class AccountDeletionOutboxTransactionIT extends BaseIdentityIntegrationTest {
             .phone("0912345678")
             .status(AccountStatus.ACTIVE)
             .build();
-    account.setId(accountId);
-    accountRepository.save(account);
+    // The id is generated on insert; setting it upfront would make save() merge a missing row.
+    UUID accountId = accountRepository.save(account).getId();
 
     // Thực thi xóa tài khoản qua service có @Transactional
     accountDeletionTransactionService.deleteAccount(accountId);
@@ -68,15 +67,15 @@ class AccountDeletionOutboxTransactionIT extends BaseIdentityIntegrationTest {
     assertThat(outboxEvent.get("aggregate_type")).isEqualTo("ACCOUNT");
     assertThat(outboxEvent.get("aggregate_id")).isEqualTo(accountId.toString());
     assertThat(outboxEvent.get("event_type")).isEqualTo("ACCOUNT_DELETED");
-    assertThat(outboxEvent.get("status")).isEqualTo("PENDING");
+    // The relay polls every 500 ms and may already have published the committed event.
+    assertThat(outboxEvent.get("status")).isIn("PENDING", "PUBLISHED");
   }
 
   @Test
   @DisplayName(
       "Transactional Outbox Case 2: Lỗi giữa chừng trong transaction -> Rollback cả accounts lẫn outbox_events")
   void deleteAccount_errorMidway_rollsBackBothAccountsAndOutbox() {
-    UUID accountId = UUID.randomUUID();
-    String originalEmail = "delete-fail-" + accountId + "@example.com";
+    String originalEmail = "delete-fail-" + UUID.randomUUID() + "@example.com";
 
     Account account =
         Account.builder()
@@ -85,8 +84,8 @@ class AccountDeletionOutboxTransactionIT extends BaseIdentityIntegrationTest {
             .displayName("Keep Me")
             .status(AccountStatus.ACTIVE)
             .build();
-    account.setId(accountId);
-    accountRepository.save(account);
+    // The id is generated on insert; setting it upfront would make save() merge a missing row.
+    UUID accountId = accountRepository.save(account).getId();
 
     TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
 

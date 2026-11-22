@@ -19,6 +19,7 @@ export const QUERY_KEYS = {
   adminApplicationCounts: (queryKey: string) => ["admin", "organizer-applications", "counts", queryKey] as const,
   adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
   adminLegalChanges: (queryKey: string) => ["admin", "legal-changes", queryKey] as const,
+  adminLegalChangeCounts: (queryKey: string) => ["admin", "legal-changes", "counts", queryKey] as const,
   adminLegalChange: (id: string) => ["admin", "legal-change", id] as const,
   adminEventReviews: (queryKey: string) => ["admin", "event-reviews", queryKey] as const,
   adminEventReview: (id: string) => ["admin", "event-review", id] as const,
