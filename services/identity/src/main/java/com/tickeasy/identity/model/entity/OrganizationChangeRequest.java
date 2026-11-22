@@ -3,6 +3,7 @@ package com.tickeasy.identity.model.entity;
 import com.tickeasy.common.model.BaseEntity;
 import com.tickeasy.identity.model.enums.ChangeRequestStatus;
 import com.tickeasy.identity.model.enums.ChangeRequestType;
+import com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -50,8 +52,28 @@ public class OrganizationChangeRequest extends BaseEntity {
   @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
   private Map<String, Object> payload;
 
+  /**
+   * Note of the latest review decision (supplement request or rejection), sent to the requester.
+   */
   @Column(name = "note", columnDefinition = "text")
   private String note;
+
+  /** Payload field names the representative must fix while the request is NEED_INFO. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "supplement_fields", columnDefinition = "jsonb")
+  private List<String> supplementFields;
+
+  @Column(name = "supplement_deadline_at")
+  private Instant supplementDeadlineAt;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "rejection_reason")
+  private OrganizerApplicationRejectionReason rejectionReason;
+
+  /** Fields that differed from the organization when the request was approved. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "applied_fields", columnDefinition = "jsonb")
+  private List<String> appliedFields;
 
   @Column(name = "claimed_by")
   private UUID claimedBy;

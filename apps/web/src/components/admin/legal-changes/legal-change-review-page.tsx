@@ -1,57 +1,129 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
+import { useRejectionReasonLabel, useSupplementFieldList } from "@/components/admin/ui/admin-application-labels";
 import { AdminAuditLog } from "@/components/admin/ui/admin-audit-log";
 import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
-import { AdminCode, AdminDateTime, AdminSlaDue } from "@/components/admin/ui/admin-cells";
+import { AdminCode, AdminDateTime, AdminEmptyValue, AdminSlaDue } from "@/components/admin/ui/admin-cells";
 import { AdminChangeDiff, type DiffField } from "@/components/admin/ui/admin-change-diff";
+import type { ConfirmReasonOption } from "@/components/admin/ui/admin-confirm-dialog";
 import {
   AdminDecisionPanel,
   AdminReviewLayout,
   type DecisionCriterion,
   type SupplementGroup,
 } from "@/components/admin/ui/admin-decision-panel";
-import type { ConfirmReasonOption } from "@/components/admin/ui/admin-confirm-dialog";
 import { AdminDocumentViewer } from "@/components/admin/ui/admin-document-viewer";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
-import { useAdminFormatters } from "@/hooks/use-admin-formatters";
-import {
-  useDecideLegalChange,
-  useLegalChange,
-  useSystemParameters,
-} from "@/hooks/use-admin-review";
+import { useDecideLegalChange, useLegalChange } from "@/hooks/use-admin-review";
+import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
+import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import { LEGAL_CHANGE_TONE, LEGAL_CHANGE_TYPE_TONE } from "@/lib/admin/status";
-import { MOCK_CURRENT_ADMIN } from "@/mocks/admin-review.mock";
-import type { LegalChangeDetailDto } from "@/types/admin";
+import { isApiError } from "@/lib/api/api-error";
+import type { LegalChangeDecision } from "@/services/admin-legal-change-service";
+import type {
+  LegalChangeDetail,
+  LegalChangeSupplementField,
+  LegalSnapshotDto,
+  OrganizerApplicationRejectionReason,
+} from "@/types/admin";
+import { LEGAL_CHANGE_STALE_STATE_CODES, useLegalChangeErrorMessage } from "./use-legal-change-error-message";
+
+const REJECTION_REASONS: readonly OrganizerApplicationRejectionReason[] = [
+  "TAX_CODE_INVALID",
+  "FORGED_DOCUMENT",
+  "RISK_CRITERIA",
+  "IMPERSONATION",
+  "OTHER",
+];
 
 /**
- * Screen Duyệt thay đổi pháp lý và tài khoản nhận tiền (TASK 06).
- * Left column:
- *   - Read-only tax code note (business rule 3.5: Cannot change tax code).
- *   - Notice that previous info remains active during review.
- *   - Warning when organization has pending settlements (cannot mark as paid).
- *   - AdminChangeDiff side-by-side comparison with neon highlighter for changed fields.
- *   - OTP verification info & change reason.
- *   - New documents viewer (AdminDocumentViewer) with auto audit log entry.
- *   - Submission history & audit log.
- * Right column:
- *   - 360px sticky decision panel with 4 criteria checklist (business rule 3.2).
- *   - Actions: Claim, Release, Approve, Request info (14 days), Reject (reason catalog).
- *   - Read-only mode if claimed by another admin or already closed.
+ * Supplement choices of the decision panel, by group. Each choice unlocks one or more Identity
+ * fields: the representative picks a bank from a list, which sets both its code and its name.
+ */
+type SupplementGroupId = "legal" | "representative" | "documents" | "payout" | "explanation";
+
+const SUPPLEMENT_CHOICES: {
+  group: SupplementGroupId;
+  choices: { id: string; fields: LegalChangeSupplementField[] }[];
+}[] = [
+  {
+    group: "legal",
+    choices: [
+      { id: "legalName", fields: ["legalName"] },
+      { id: "address", fields: ["address"] },
+      { id: "cityCode", fields: ["cityCode"] },
+    ],
+  },
+  {
+    group: "representative",
+    choices: [
+      { id: "legalRepresentativeName", fields: ["legalRepresentativeName"] },
+      { id: "idCardNumber", fields: ["idCardNumber"] },
+    ],
+  },
+  {
+    group: "documents",
+    choices: [
+      { id: "idCardFrontKey", fields: ["idCardFrontKey"] },
+      { id: "idCardBackKey", fields: ["idCardBackKey"] },
+      { id: "businessLicenseKey", fields: ["businessLicenseKey"] },
+      { id: "supportingDocumentKeys", fields: ["supportingDocumentKeys"] },
+    ],
+  },
+  {
+    group: "payout",
+    choices: [
+      { id: "bank", fields: ["bankCode", "bankName"] },
+      { id: "bankAccountNo", fields: ["bankAccountNo"] },
+      { id: "bankAccountHolder", fields: ["bankAccountHolder"] },
+    ],
+  },
+  {
+    group: "explanation",
+    choices: [{ id: "reason", fields: ["reason"] }],
+  },
+];
+
+const FIELDS_BY_CHOICE = new Map(
+  SUPPLEMENT_CHOICES.flatMap((group) => group.choices).map((choice) => [choice.id, choice.fields]),
+);
+
+/** Rows of the comparison, each tied to the Identity fields that make it count as changed. */
+type DiffRowId = Exclude<keyof LegalSnapshotDto, "taxCode" | "bankCode">;
+
+const DIFF_ROWS: { id: DiffRowId; fields: string[] }[] = [
+  { id: "legalName", fields: ["legalName"] },
+  { id: "address", fields: ["address"] },
+  { id: "cityCode", fields: ["cityCode"] },
+  { id: "legalRepresentativeName", fields: ["legalRepresentativeName"] },
+  { id: "idCardNumber", fields: ["idCardNumber"] },
+  { id: "bankName", fields: ["bankCode", "bankName"] },
+  { id: "bankAccountNo", fields: ["bankAccountNo"] },
+  { id: "bankAccountHolder", fields: ["bankAccountHolder"] },
+];
+
+/** Documents carried by the request whose new version is not shown in the comparison. */
+const DOCUMENT_FIELDS = ["idCardFrontKey", "idCardBackKey", "businessLicenseKey"];
+
+/**
+ * Screen Duyệt thay đổi pháp lý và tài khoản nhận tiền (TASK 06), backed by Identity
+ * `GET /api/v1/admin/organization-change-requests/{id}` and its review actions.
+ * Left column: read-only tax code, data in effect next to the proposal, requester, reason, new
+ * documents, latest decision, audit log. Right column: sticky decision panel.
  */
 export function LegalChangeReviewPage({ id: propId }: { id?: string } = {}) {
   const params = useParams<{ id: string }>();
   const id = propId ?? params?.id ?? "";
   const t = useTranslations("AdminLegalChangeReview");
   const changeQuery = useLegalChange(id);
-  const parametersQuery = useSystemParameters();
 
   if (changeQuery.isPending) {
     return (
@@ -75,7 +147,7 @@ export function LegalChangeReviewPage({ id: propId }: { id?: string } = {}) {
               onClick={() => void changeQuery.refetch()}
               className={adminButtonVariants({ variant: "secondary" })}
             >
-              Thử lại
+              {t("retry")}
             </button>
           }
         />
@@ -103,25 +175,48 @@ export function LegalChangeReviewPage({ id: propId }: { id?: string } = {}) {
     <LegalChangeReviewWorkspace
       key={changeQuery.data.id}
       legalChange={changeQuery.data}
-      dueSoonHours={parametersQuery.data?.slaDueSoonHours ?? 24}
       lastUpdatedAt={changeQuery.dataUpdatedAt}
     />
   );
 }
 
+function DetailList({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-admin-xl gap-y-admin-md text-admin-body-md md:grid-cols-[200px_minmax(0,1fr)]">
+      {children}
+    </dl>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-admin-md rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg">
+      <h2 className="text-admin-title-md text-admin-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Text value or the shared empty marker, so missing data never collapses a row. */
+function Value({ value }: { value: string | null | undefined }) {
+  return value ? <>{value}</> : <AdminEmptyValue />;
+}
+
 function LegalChangeReviewWorkspace({
   legalChange,
-  dueSoonHours,
   lastUpdatedAt,
 }: {
-  legalChange: LegalChangeDetailDto;
-  dueSoonHours: number;
+  legalChange: LegalChangeDetail;
   lastUpdatedAt: number;
 }) {
   const t = useTranslations("AdminLegalChangeReview");
   const tStatus = useTranslations("AdminStatus.legalChange");
   const tTypes = useTranslations("AdminLegalChanges.types");
-  const { formatDateTime } = useAdminFormatters();
+  const tFields = useTranslations("AdminApplicationLabels.supplementFields");
+  const fieldList = useSupplementFieldList();
+  const reasonLabel = useRejectionReasonLabel();
+  const errorMessage = useLegalChangeErrorMessage();
+  const currentAdminId = useCurrentPlatformStaff()?.accountId ?? null;
   const decideMutation = useDecideLegalChange();
 
   const [notice, setNotice] = useState<{
@@ -136,155 +231,85 @@ function LegalChangeReviewWorkspace({
     { id: "risk", label: t("criteria.risk") },
   ];
 
-  const supplementGroups: SupplementGroup[] = [
-    {
-      id: "legal",
-      label: t("supplement.groups.legal"),
-      fields: [
-        { id: "legalName", label: t("supplement.fields.legalName") },
-        { id: "representative", label: t("supplement.fields.representative") },
-        { id: "address", label: t("supplement.fields.address") },
-      ],
-    },
-    {
-      id: "payout",
-      label: t("supplement.groups.payout"),
-      fields: [
-        { id: "bankAccount", label: t("supplement.fields.bankAccount") },
-        { id: "accountHolder", label: t("supplement.fields.accountHolder") },
-      ],
-    },
-    {
-      id: "documents",
-      label: t("supplement.groups.documents"),
-      fields: [
-        { id: "documentLicense", label: t("supplement.fields.documentLicense") },
-        { id: "documentId", label: t("supplement.fields.documentId") },
-        { id: "documentBank", label: t("supplement.fields.documentBank") },
-      ],
-    },
-  ];
+  const supplementGroups: SupplementGroup[] = SUPPLEMENT_CHOICES.map(({ group, choices }) => ({
+    id: group,
+    label: t(`supplement.groups.${group}`),
+    fields: choices.map((choice) => ({ id: choice.id, label: tFields(choice.fields[0]) })),
+  }));
 
-  const fieldLabelMap = new Map(
-    supplementGroups.flatMap((group) => group.fields).map((field) => [field.id, field.label]),
-  );
+  const rejectionReasons: ConfirmReasonOption[] = REJECTION_REASONS.map((reason) => ({
+    id: reason,
+    label: reasonLabel(reason),
+  }));
 
-  const rejectReasons: ConfirmReasonOption[] = [
-    { id: "holderMismatch", label: t("rejection.reasons.holderMismatch") },
-    { id: "invalidDocuments", label: t("rejection.reasons.invalidDocuments") },
-    { id: "taxMismatch", label: t("rejection.reasons.taxMismatch") },
-    { id: "riskImpersonation", label: t("rejection.reasons.riskImpersonation") },
-    { id: "other", label: t("rejection.reasons.other") },
-  ];
+  /**
+   * Sends a decision; a refusal is rethrown with a message the decision panel can show. When the
+   * record changed under the admin, the refreshed data remounts the panel and its message would be
+   * lost, so the reason also stays on the page.
+   */
+  const decide = async (decision: LegalChangeDecision) => {
+    try {
+      await decideMutation.mutateAsync({ id: legalChange.id, decision });
+      setNotice(null);
+    } catch (error) {
+      const message = errorMessage(error);
+      setNotice(
+        isApiError(error) && LEGAL_CHANGE_STALE_STATE_CODES.has(error.code) ? { tone: "danger", message } : null,
+      );
+      throw new Error(message);
+    }
+  };
 
   const handleClaim = async () => {
-    await decideMutation.mutateAsync({
-      id: legalChange.id,
-      decision: { kind: "claim" },
-    });
+    await decide({ kind: "claim" });
     setNotice({ tone: "info", message: t("successClaimed") });
   };
 
   const handleRelease = async () => {
-    await decideMutation.mutateAsync({
-      id: legalChange.id,
-      decision: { kind: "release" },
-    });
+    await decide({ kind: "release" });
     setNotice({ tone: "info", message: t("successReleased") });
   };
 
   const handleApprove = async () => {
-    await decideMutation.mutateAsync({
-      id: legalChange.id,
-      decision: { kind: "approve" },
-    });
+    await decide({ kind: "approve" });
     setNotice({ tone: "success", message: t("successApproved") });
   };
 
   const handleRequestInfo = async ({ fieldIds, note }: { fieldIds: string[]; note: string }) => {
-    await decideMutation.mutateAsync({
-      id: legalChange.id,
-      decision: {
-        kind: "requestInfo",
-        fields: fieldIds.map((fid) => fieldLabelMap.get(fid) ?? fid),
-        note,
-      },
-    });
+    const fields = [...new Set(fieldIds.flatMap((choiceId) => FIELDS_BY_CHOICE.get(choiceId) ?? []))];
+    await decide({ kind: "requestInfo", fields, note: note.trim() });
     setNotice({ tone: "info", message: t("successRequestedInfo") });
   };
 
   const handleReject = async ({ reasonId, note }: { reasonId: string; note: string }) => {
-    const reasonLabel = rejectReasons.find((item) => item.id === reasonId)?.label ?? reasonId;
-    await decideMutation.mutateAsync({
-      id: legalChange.id,
-      decision: {
-        kind: "reject",
-        reasonLabel,
-        note,
-      },
-    });
+    const reason = REJECTION_REASONS.find((item) => item === reasonId);
+    if (!reason) throw new Error(errorMessage(null));
+    await decide({ kind: "reject", reason, note: note.trim() });
     setNotice({ tone: "warning", message: t("successRejected") });
   };
 
   const statusTag = (
-    <AdminStatusTag
-      tone={LEGAL_CHANGE_TONE[legalChange.status]}
-      label={tStatus(legalChange.status)}
-    />
+    <AdminStatusTag tone={LEGAL_CHANGE_TONE[legalChange.status]} label={tStatus(legalChange.status)} />
   );
 
   const isOpen = legalChange.status === "SUBMITTED" || legalChange.status === "REVIEWING";
-  const isMine = legalChange.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id;
+  const isMine = currentAdminId !== null && legalChange.assignee?.accountId === currentAdminId;
+  const requester = legalChange.requesterAccount;
+  const organizationClosed = legalChange.organization.status === "CLOSED";
+  const changed = new Set(legalChange.changedFields);
+  const newDocuments = DOCUMENT_FIELDS.filter((field) => changed.has(field)) as LegalChangeSupplementField[];
+  const hasLatestDecision = legalChange.lastReviewer !== null && legalChange.reviewedAt !== null;
 
-  // Comparison fields
-  const diffFields: DiffField[] = [
-    {
-      id: "legalName",
-      label: t("fields.legalName"),
-      current: { kind: "text", value: legalChange.current_legal_name },
-      proposed: { kind: "text", value: legalChange.proposed_legal_name },
-    },
-    {
-      id: "contactAddress",
-      label: t("fields.contactAddress"),
-      current: { kind: "text", value: legalChange.current_contact_address },
-      proposed: { kind: "text", value: legalChange.proposed_contact_address },
-    },
-    {
-      id: "representativeName",
-      label: t("fields.representativeName"),
-      current: { kind: "text", value: legalChange.current_representative_name },
-      proposed: { kind: "text", value: legalChange.proposed_representative_name },
-    },
-    {
-      id: "representativeId",
-      label: t("fields.representativeId"),
-      current: { kind: "text", value: legalChange.current_representative_id_number ?? null },
-      proposed: { kind: "text", value: legalChange.proposed_representative_id_number ?? null },
-    },
-    {
-      id: "bankName",
-      label: t("fields.bankName"),
-      current: { kind: "text", value: legalChange.current_bank_name },
-      proposed: { kind: "text", value: legalChange.proposed_bank_name },
-    },
-    {
-      id: "bankAccountNumber",
-      label: t("fields.bankAccountNumber"),
-      current: { kind: "text", value: legalChange.current_bank_account_number },
-      proposed: { kind: "text", value: legalChange.proposed_bank_account_number },
-    },
-    {
-      id: "bankAccountHolder",
-      label: t("fields.bankAccountHolder"),
-      current: { kind: "text", value: legalChange.current_bank_account_holder },
-      proposed: { kind: "text", value: legalChange.proposed_bank_account_holder },
-    },
-  ];
+  const diffFields: DiffField[] = DIFF_ROWS.map((row) => ({
+    id: row.id,
+    label: t(`fields.${row.id}`),
+    current: { kind: "text", value: legalChange.current[row.id] },
+    proposed: { kind: "text", value: legalChange.proposed[row.id] },
+    changed: row.fields.some((field) => changed.has(field)),
+  }));
 
   return (
     <AdminPage>
-      {/* Back navigation link */}
       <div>
         <Link
           href={ADMIN_ROUTES.legalChanges}
@@ -295,38 +320,30 @@ function LegalChangeReviewWorkspace({
         </Link>
       </div>
 
-      {/* Main Review Layout */}
       <AdminReviewLayout
         content={
           <div className="flex flex-col gap-admin-xl">
-            {/* Header */}
             <header className="flex flex-col gap-admin-sm">
               <div className="flex flex-wrap items-center gap-admin-sm">
-                <h1 className="text-admin-title-lg text-admin-ink">{legalChange.legal_name}</h1>
+                <h1 className="min-w-0 break-words text-admin-title-lg text-admin-ink">{legalChange.legalName}</h1>
                 <div className="flex items-center gap-admin-xs">
                   {statusTag}
                   <AdminStatusTag
-                    tone={LEGAL_CHANGE_TYPE_TONE[legalChange.change_type]}
-                    label={tTypes(legalChange.change_type)}
+                    tone={LEGAL_CHANGE_TYPE_TONE[legalChange.changeType]}
+                    label={tTypes(legalChange.changeType)}
                   />
-                  {legalChange.submission_count > 1 && (
-                    <span className="rounded-admin-sm bg-admin-warning-surface px-admin-xs py-0.5 text-admin-label-sm font-medium text-admin-warning">
-                      {t("submissionRound", { count: legalChange.submission_count })}
-                    </span>
-                  )}
                 </div>
               </div>
-
               <div className="flex flex-wrap items-center gap-x-admin-lg gap-y-admin-xs text-admin-body-sm text-admin-ink-muted">
                 <span>
-                  {t("submittedAtPrefix")}: <AdminDateTime value={legalChange.submitted_at} />
+                  {t("submittedAtPrefix")}: <AdminDateTime value={legalChange.submittedAt} />
                 </span>
-                {legalChange.sla_due_at && (
+                {legalChange.slaDueAt && (
                   <span className="inline-flex items-center gap-1.5">
                     <span>{t("slaDuePrefix")}:</span>
                     <AdminSlaDue
-                      dueAt={legalChange.sla_due_at}
-                      dueSoonHours={dueSoonHours}
+                      dueAt={legalChange.slaDueAt}
+                      dueSoonHours={DEFAULT_SLA_DUE_SOON_HOURS}
                       nowMs={lastUpdatedAt}
                     />
                   </span>
@@ -334,7 +351,6 @@ function LegalChangeReviewWorkspace({
               </div>
             </header>
 
-            {/* Notification banner */}
             {notice && (
               <AdminNotice
                 tone={notice.tone}
@@ -345,160 +361,144 @@ function LegalChangeReviewWorkspace({
                     onClick={() => setNotice(null)}
                     className="text-admin-body-sm text-admin-ink underline hover:no-underline"
                   >
-                    Đóng
+                    {t("dismiss")}
                   </button>
                 }
               />
             )}
 
-            {/* Read-only Tax Code Banner */}
+            {isOpen && requester && !requester.representative && (
+              <AdminNotice tone="warning" message={t("warningNotRepresentative")} />
+            )}
+            {isOpen && organizationClosed && <AdminNotice tone="warning" message={t("warningOrganizationClosed")} />}
+
             <div className="flex flex-col gap-admin-xs rounded-admin-md border border-admin-border bg-admin-surface-sunken p-admin-md">
               <div className="flex flex-wrap items-center gap-admin-sm">
-                <span className="text-admin-label-sm text-admin-ink-muted">
-                  {t("taxCodeReadOnly")}:
+                <span className="text-admin-label-sm text-admin-ink-muted">{t("taxCodeReadOnly")}:</span>
+                <span className="group/row">
+                  <AdminCode value={legalChange.taxCode} />
                 </span>
-                <AdminCode value={legalChange.tax_code} />
                 <span className="rounded border border-admin-border bg-admin-surface px-admin-sm py-0.5 text-admin-label-xs font-semibold text-admin-ink-muted">
                   {t("taxCodeReadOnlyBadge")}
                 </span>
               </div>
-              <p className="text-admin-body-sm text-admin-ink-muted">
-                {t("taxCodeReadOnlyNote")}
-              </p>
+              <p className="text-admin-body-sm text-admin-ink-muted">{t("taxCodeReadOnlyNote")}</p>
             </div>
 
-            {/* Pending Settlement Warning */}
-            {legalChange.has_pending_settlement && (
-              <AdminNotice
-                tone="warning"
-                message={t("warningPendingSettlement")}
-              />
+            {isOpen && <AdminNotice tone="info" message={t("noticeCurrentStillActive")} />}
+
+            <section className="flex flex-col gap-admin-md">
+              <h2 className="text-admin-title-md text-admin-ink">{t("diffSectionTitle")}</h2>
+              <AdminChangeDiff fields={diffFields} caption={t("diffCaption")} />
+              {newDocuments.length > 0 && (
+                <p className="text-admin-body-sm text-admin-ink-muted">
+                  {t("newDocumentsNote", { documents: fieldList(newDocuments) })}
+                </p>
+              )}
+            </section>
+
+            {requester && (
+              <DetailSection title={t("requester.title")}>
+                <DetailList>
+                  <dt className="text-admin-ink-muted">{t("requester.name")}</dt>
+                  <dd className="text-admin-ink">
+                    <Value value={requester.fullName ?? requester.displayName} />
+                  </dd>
+
+                  <dt className="text-admin-ink-muted">{t("requester.email")}</dt>
+                  <dd className="break-all text-admin-ink">{requester.email}</dd>
+
+                  <dt className="text-admin-ink-muted">{t("requester.phone")}</dt>
+                  <dd className="font-mono text-admin-ink">
+                    <Value value={requester.phone} />
+                  </dd>
+
+                  <dt className="text-admin-ink-muted">{t("requester.role")}</dt>
+                  <dd className="text-admin-ink">
+                    {requester.representative ? t("requester.isRepresentative") : t("requester.notRepresentative")}
+                  </dd>
+                </DetailList>
+              </DetailSection>
             )}
 
-            {/* Info Notice: Previous info remains active */}
-            <AdminNotice
-              tone="info"
-              message={t("noticeCurrentStillActive")}
-            />
+            <DetailSection title={t("reasonTitle")}>
+              {legalChange.reason ? (
+                <p className="whitespace-pre-line break-words rounded-admin-md bg-admin-surface-sunken p-admin-md text-admin-body-md leading-relaxed text-admin-ink">
+                  {legalChange.reason}
+                </p>
+              ) : (
+                <p className="text-admin-body-md text-admin-ink-muted">{t("reasonEmpty")}</p>
+              )}
+            </DetailSection>
 
-            {/* Side-by-side comparison (AdminChangeDiff) */}
             <section className="flex flex-col gap-admin-md">
-              <div className="flex items-center justify-between border-b border-admin-border pb-admin-xs">
-                <h2 className="text-admin-title-md font-semibold text-admin-ink">
-                  {t("diffSectionTitle")}
-                </h2>
-              </div>
-              <AdminChangeDiff
-                fields={diffFields}
-                caption={t("diffCaption")}
-              />
+              <h2 className="text-admin-title-md text-admin-ink">{t("documentsSectionTitle")}</h2>
+              {legalChange.documentTypes.length > 0 ? (
+                <AdminDocumentViewer recordType="ORGANIZATION_CHANGE_REQUEST" recordId={legalChange.id} />
+              ) : (
+                <p className="text-admin-body-md text-admin-ink-muted">{t("documentsEmpty")}</p>
+              )}
             </section>
 
-            {/* Reason & OTP Verification metadata */}
-            <section className="flex flex-col gap-admin-sm rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg">
-              <h3 className="text-admin-title-sm font-semibold text-admin-ink">
-                {t("reasonTitle")}
-              </h3>
-              <p className="rounded-admin-md bg-admin-surface-sunken p-admin-md text-admin-body-md text-admin-ink leading-relaxed">
-                {legalChange.reason}
-              </p>
-              <div className="mt-1 flex items-center gap-admin-xs text-admin-body-sm text-admin-ink-muted">
-                <CheckCircle2 className="size-4 text-admin-success shrink-0" aria-hidden />
-                <span>
-                  {t("otpVerified", {
-                    channel: legalChange.otp_channel === "SMS" ? t("otpChannelSms") : t("otpChannelEmail"),
-                    time: formatDateTime(legalChange.otp_verified_at),
-                  })}
-                </span>
-              </div>
-            </section>
+            {hasLatestDecision && (
+              <DetailSection title={t("latestDecision.title")}>
+                <DetailList>
+                  <dt className="text-admin-ink-muted">{t("latestDecision.reviewer")}</dt>
+                  <dd className="text-admin-ink">{legalChange.lastReviewer?.name}</dd>
 
-            {/* New documents viewer */}
-            <section className="flex flex-col gap-admin-md">
-              <div className="border-b border-admin-border pb-admin-xs">
-                <h2 className="text-admin-title-md font-semibold text-admin-ink">
-                  {t("documentsSectionTitle")}
-                </h2>
-              </div>
-              <AdminDocumentViewer recordType="ORGANIZATION_CHANGE_REQUEST" recordId={legalChange.id} />
-            </section>
+                  <dt className="text-admin-ink-muted">{t("latestDecision.reviewedAt")}</dt>
+                  <dd className="text-admin-ink">
+                    <AdminDateTime value={legalChange.reviewedAt} />
+                  </dd>
 
-            {/* History of submissions / corrections */}
-            {legalChange.submissions && legalChange.submissions.length > 0 && (
-              <section className="flex flex-col gap-admin-md">
-                <div className="border-b border-admin-border pb-admin-xs">
-                  <h2 className="text-admin-title-md font-semibold text-admin-ink">
-                    {t("historySectionTitle")}
-                  </h2>
-                </div>
-                <div className="flex flex-col gap-admin-md">
-                  {legalChange.submissions.map((sub) => (
-                    <div
-                      key={sub.round}
-                      className="flex flex-col gap-admin-xs rounded-admin-md border border-admin-border bg-admin-surface p-admin-md text-admin-body-md"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-admin-xs">
-                        <span className="font-semibold text-admin-ink">
-                          {t("submissionRound", { count: sub.round })}
-                        </span>
-                        <span className="text-admin-body-sm text-admin-ink-muted">
-                          <AdminDateTime value={sub.submitted_at} />
-                        </span>
-                      </div>
+                  {legalChange.rejectionReason && (
+                    <>
+                      <dt className="text-admin-ink-muted">{t("latestDecision.rejectionReason")}</dt>
+                      <dd className="text-admin-ink">{reasonLabel(legalChange.rejectionReason)}</dd>
+                    </>
+                  )}
 
-                      {sub.requested_fields && sub.requested_fields.length > 0 && (
-                        <div className="mt-1 text-admin-body-sm text-admin-warning">
-                          <span className="font-medium">Yêu cầu bổ sung: </span>
-                          {sub.requested_fields.join(", ")}
-                        </div>
-                      )}
+                  {legalChange.supplementFields.length > 0 && (
+                    <>
+                      <dt className="text-admin-ink-muted">{t("latestDecision.requestedFields")}</dt>
+                      <dd className="text-admin-ink">{fieldList(legalChange.supplementFields)}</dd>
+                    </>
+                  )}
 
-                      {sub.note && (
-                        <div className="text-admin-body-sm text-admin-ink-muted">
-                          <span className="font-medium text-admin-ink">Ghi chú: </span>
-                          {sub.note}
-                        </div>
-                      )}
+                  {legalChange.supplementDeadlineAt && (
+                    <>
+                      <dt className="text-admin-ink-muted">{t("latestDecision.deadline")}</dt>
+                      <dd className="text-admin-ink">
+                        <AdminDateTime value={legalChange.supplementDeadlineAt} />
+                      </dd>
+                    </>
+                  )}
 
-                      {sub.reviewed_by && (
-                        <div className="text-[11px] text-admin-ink-muted">
-                          Người yêu cầu: {sub.reviewed_by.name}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
+                  {legalChange.note && (
+                    <>
+                      <dt className="text-admin-ink-muted">{t("latestDecision.note")}</dt>
+                      <dd className="whitespace-pre-line break-words text-admin-ink">{legalChange.note}</dd>
+                    </>
+                  )}
+                </DetailList>
+              </DetailSection>
             )}
 
-            {/* Audit log */}
-            <section className="flex flex-col gap-admin-md">
-              <div className="border-b border-admin-border pb-admin-xs">
-                <h2 className="text-admin-title-md font-semibold text-admin-ink">
-                  {t("auditLogSectionTitle")}
-                </h2>
-              </div>
-              <AdminAuditLog recordId={legalChange.id} />
-            </section>
+            <AdminAuditLog recordId={legalChange.id} subject="changeRequest" />
           </div>
         }
         panel={
           isOpen ? (
             <AdminDecisionPanel
-              key={`${legalChange.status}-${legalChange.assignee?.account_id ?? "none"}`}
+              key={`${legalChange.status}-${legalChange.assignee?.accountId ?? "none"}`}
               status={statusTag}
-              assignee={
-                legalChange.assignee && {
-                  name: legalChange.assignee.name,
-                  isMe: isMine,
-                }
-              }
+              assignee={legalChange.assignee && { name: legalChange.assignee.name, isMe: isMine }}
               criteria={criteria}
               supplementGroups={supplementGroups}
               rejection={{
-                title: t("rejection.title", { name: legalChange.legal_name }),
+                title: t("rejection.title", { name: legalChange.legalName }),
                 consequences: [t("rejection.consequence1"), t("rejection.consequence2")],
-                reasons: rejectReasons,
+                reasons: rejectionReasons,
               }}
               onClaim={handleClaim}
               onRelease={handleRelease}
@@ -508,10 +508,12 @@ function LegalChangeReviewWorkspace({
             />
           ) : (
             <aside className="flex flex-col gap-admin-md rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg xl:sticky xl:top-[calc(var(--spacing-admin-app-bar)+var(--spacing-admin-xl))]">
-              <h2 className="text-admin-title-sm text-admin-ink">Quyết định</h2>
+              <h2 className="text-admin-title-sm text-admin-ink">{t("closedPanel.title")}</h2>
               <div className="self-start">{statusTag}</div>
               <p className="text-admin-body-md text-admin-ink-muted">
-                Yêu cầu đã có kết quả ({tStatus(legalChange.status)}), không còn thao tác nào.
+                {legalChange.status === "NEEDS_INFO"
+                  ? t("closedPanel.waitingSupplement")
+                  : t("closedPanel.message", { status: tStatus(legalChange.status) })}
               </p>
             </aside>
           )

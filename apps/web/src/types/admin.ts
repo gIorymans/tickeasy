@@ -613,8 +613,8 @@ export interface AuditEntry {
   action: AuditActionCode;
   /** Documents opened by a `DOCUMENT_VIEWED` entry. */
   documentIds: string[];
-  /** Fields of a `SUPPLEMENT_REQUESTED` entry. */
-  supplementFields: OrganizerApplicationSupplementField[];
+  /** Fields of a `SUPPLEMENT_REQUESTED` entry, of an application or a legal change request. */
+  supplementFields: (OrganizerApplicationSupplementField | LegalChangeSupplementField)[];
   /** Reason of a `REJECTED` entry. */
   rejectionReason: OrganizerApplicationRejectionReason | null;
   note: string | null;
@@ -652,65 +652,147 @@ export type LegalChangeStatus =
   | "APPROVED"
   | "REJECTED";
 
-/** Categories of changes in a legal change request. */
+/** What a legal change request touches (Identity `OrganizationChangeType`). */
 export type LegalChangeType =
   | "LEGAL_INFO"
   | "PAYOUT_ACCOUNT"
   | "REPRESENTATIVE"
-  | "COMBINED";
+  | "COMBINED"
+  /** Nothing differs from the data in effect, for example only supporting documents were sent. */
+  | "NONE";
 
-export interface LegalChangeRowDto {
+/** Identity `ChangeRequestStatus` of a legal change request. */
+export type LegalChangeStatusDto = "PENDING" | "REVIEWING" | "NEED_INFO" | "APPROVED" | "REJECTED";
+
+/** Field of a legal change request a reviewer can ask the representative to fix (Identity `SUPPLEMENTABLE_FIELDS`). */
+export type LegalChangeSupplementField =
+  | "legalName"
+  | "address"
+  | "cityCode"
+  | "businessLicenseKey"
+  | "legalRepresentativeName"
+  | "idCardNumber"
+  | "idCardFrontKey"
+  | "idCardBackKey"
+  | "bankCode"
+  | "bankName"
+  | "bankAccountNo"
+  | "bankAccountHolder"
+  | "supportingDocumentKeys"
+  | "reason";
+
+/**
+ * Identity `AdminOrganizationChangeRequestSummaryResponse`: a queue row of
+ * `GET /api/v1/admin/organization-change-requests`, also returned by every review action.
+ */
+export interface AdminLegalChangeSummaryDto {
   id: string;
-  organization_id: string;
-  legal_name: string;
-  tax_code: string | null;
-  change_type: LegalChangeType;
-  submitted_at: string;
-  /** Deadline of the current submission, set by the gateway from the SLA parameter. */
-  sla_due_at: string | null;
+  status: LegalChangeStatusDto;
+  changeType: LegalChangeType;
+  /** Fields whose proposal differs from the data in effect (or that differed at approval). */
+  changedFields: string[];
+  organizationId: string;
+  legalName: string | null;
+  displayName: string | null;
+  taxCode: string | null;
+  requester: AdminReviewerDto | null;
+  submittedAt: string;
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  lastReviewer: AdminReviewerDto | null;
+  supplementDeadlineAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Identity `OrganizationLegalSnapshotResponse`; ID card and bank account numbers come masked. */
+export interface LegalSnapshotDto {
+  legalName: string | null;
+  taxCode: string | null;
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  idCardNumber: string | null;
+  bankCode: string | null;
+  bankName: string | null;
+  bankAccountNo: string | null;
+  bankAccountHolder: string | null;
+}
+
+/** Identity `AdminOrganizationChangeRequestDetailResponse` of `GET .../organization-change-requests/{id}`. */
+export interface AdminLegalChangeDetailDto {
+  id: string;
+  status: LegalChangeStatusDto;
+  changeType: LegalChangeType;
+  changedFields: string[];
+  organization: {
+    id: string;
+    displayName: string | null;
+    orgType: OrganizationType | null;
+    status: "INACTIVE" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+    contactEmail: string | null;
+  };
+  requester: {
+    accountId: string;
+    email: string;
+    fullName: string | null;
+    displayName: string | null;
+    phone: string | null;
+    status: string;
+    /** False when the requester is no longer the active representative; approval is then refused. */
+    representative: boolean;
+  } | null;
+  current: LegalSnapshotDto;
+  proposed: LegalSnapshotDto;
+  reason: string | null;
+  /** Document ids accepted by `POST /api/v1/admin/document-views`. */
+  documentTypes: string[];
+  submittedAt: string;
+  slaDueAt: string | null;
+  overdue: boolean;
+  assignee: AdminReviewerDto | null;
+  claimedAt: string | null;
+  supplementFields: LegalChangeSupplementField[] | null;
+  supplementDeadlineAt: string | null;
+  note: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  lastReviewer: AdminReviewerDto | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** One row of the legal change queue as the admin UI shows it. */
+export interface LegalChangeRow {
+  id: string;
   status: LegalChangeStatus;
-  assignee: { account_id: string; name: string } | null;
-  has_pending_settlement: boolean;
-  submission_count: number;
-  contact_email: string;
-  previous_assignee?: { account_id: string; name: string } | null;
+  changeType: LegalChangeType;
+  changedFields: string[];
+  organizationId: string;
+  legalName: string;
+  displayName: string | null;
+  taxCode: string | null;
+  requester: AdminReviewer | null;
+  submittedAt: string;
+  slaDueAt: string | null;
+  assignee: AdminReviewer | null;
+  lastReviewer: AdminReviewer | null;
+  supplementDeadlineAt: string | null;
 }
 
-export interface LegalChangeDetailDto extends LegalChangeRowDto {
-  // Current active details (Đang hiệu lực)
-  current_legal_name: string;
-  current_representative_name: string;
-  current_representative_id_number?: string | null;
-  current_contact_address: string;
-  current_bank_name: string;
-  current_bank_account_number: string;
-  current_bank_account_holder: string;
-
-  // Proposed changes (Đề xuất)
-  proposed_legal_name: string;
-  proposed_representative_name: string;
-  proposed_representative_id_number?: string | null;
-  proposed_contact_address: string;
-  proposed_bank_name: string;
-  proposed_bank_account_number: string;
-  proposed_bank_account_holder: string;
-
-  // Reason submitted by the representative
-  reason: string;
-  // OTP verification info (business rule 3.5 requires email or SMS OTP)
-  otp_verified_at: string;
-  otp_channel: "EMAIL" | "SMS";
-  // Number of settlements on hold waiting for this request
-  pending_settlement_count?: number;
-  submissions: OrganizerApplicationSubmissionDto[];
-}
-
-export interface LegalChangeListMeta {
-  total: number;
-  page: number;
-  page_size: number;
-  has_next: boolean;
-  counts_by_status: Record<LegalChangeStatus, number>;
+/** A legal change request on the review screen. */
+export interface LegalChangeDetail extends LegalChangeRow {
+  organization: AdminLegalChangeDetailDto["organization"];
+  requesterAccount: AdminLegalChangeDetailDto["requester"];
+  current: LegalSnapshotDto;
+  proposed: LegalSnapshotDto;
+  reason: string | null;
+  documentTypes: string[];
+  supplementFields: LegalChangeSupplementField[];
+  note: string | null;
+  rejectionReason: OrganizerApplicationRejectionReason | null;
+  reviewedAt: string | null;
 }
 
 /** Status of an event in the review queue (TASK 07). */

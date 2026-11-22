@@ -995,6 +995,46 @@ public enum ErrorCode {
       "ADMIN_ORG_APP_REJECTION_REASON_INVALID",
       400,
       "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
+  ADMIN_ORG_CHANGE_NOT_FOUND(
+      "ADMIN_ORG_CHANGE_NOT_FOUND", 404, "Organization legal change request not found"),
+  ADMIN_ORG_CHANGE_SEARCH_QUERY_INVALID(
+      "ADMIN_ORG_CHANGE_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
+  ADMIN_ORG_CHANGE_SORT_INVALID(
+      "ADMIN_ORG_CHANGE_SORT_INVALID", 400, "sort must be submittedAt or -submittedAt"),
+  ADMIN_ORG_CHANGE_TIME_RANGE_INVALID(
+      "ADMIN_ORG_CHANGE_TIME_RANGE_INVALID", 400, "submittedFrom must not be after submittedTo"),
+  ADMIN_ORG_CHANGE_INVALID_STATE(
+      "ADMIN_ORG_CHANGE_INVALID_STATE", 409, "Change request status does not allow this action"),
+  ADMIN_ORG_CHANGE_ALREADY_CLAIMED(
+      "ADMIN_ORG_CHANGE_ALREADY_CLAIMED",
+      409,
+      "Change request is already being reviewed by another admin"),
+  ADMIN_ORG_CHANGE_CLAIM_REQUIRED(
+      "ADMIN_ORG_CHANGE_CLAIM_REQUIRED",
+      409,
+      "Only the admin who claimed the change request can perform this action"),
+  ADMIN_ORG_CHANGE_CONCURRENT_UPDATE(
+      "ADMIN_ORG_CHANGE_CONCURRENT_UPDATE",
+      409,
+      "Change request or organization was changed by another request; reload and try again"),
+  ADMIN_ORG_CHANGE_ORGANIZATION_UNAVAILABLE(
+      "ADMIN_ORG_CHANGE_ORGANIZATION_UNAVAILABLE",
+      409,
+      "Organization is not active or suspended, so its legal data cannot be changed"),
+  ADMIN_ORG_CHANGE_REQUESTER_NOT_REPRESENTATIVE(
+      "ADMIN_ORG_CHANGE_REQUESTER_NOT_REPRESENTATIVE",
+      409,
+      "Requester is no longer the active representative of the organization"),
+  ADMIN_ORG_CHANGE_SUPPLEMENT_FIELDS_INVALID(
+      "ADMIN_ORG_CHANGE_SUPPLEMENT_FIELDS_INVALID",
+      400,
+      "fields must list 1 to 20 distinct supplementable change request fields"),
+  ADMIN_ORG_CHANGE_NOTE_INVALID(
+      "ADMIN_ORG_CHANGE_NOTE_INVALID", 400, "note is required and must not exceed 2000 characters"),
+  ADMIN_ORG_CHANGE_REJECTION_REASON_INVALID(
+      "ADMIN_ORG_CHANGE_REJECTION_REASON_INVALID",
+      400,
+      "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
 
   // Identity Sprint 3: admin organization management
   ADMIN_ORG_NOT_FOUND("ADMIN_ORG_NOT_FOUND", 404, "Organization not found"),
