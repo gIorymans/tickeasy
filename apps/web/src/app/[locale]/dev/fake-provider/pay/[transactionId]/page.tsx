@@ -8,15 +8,15 @@ export const metadata: Metadata = { title: "Cổng thanh toán giả lập", rob
 
 /**
  * Dev-only checkout page of the Payment `FAKE_PROVIDER`, opened by the `payUrl` it returns
- * (`PAYMENT_FAKE_PROVIDER_PAY_URL_BASE`). Production builds answer 404.
+ * (`PAYMENT_FAKE_PROVIDER_PAY_URL_BASE`). Production builds answer 404. The transaction id and the
+ * query are read on the client, inside the Suspense boundary, so the route is never blocked.
  */
-export default async function FakeProviderPayRoute({ params }: { params: Promise<{ transactionId: string }> }) {
+export default async function FakeProviderPayRoute() {
   if (process.env.NODE_ENV !== "development") notFound();
   await resolvePageLocale();
-  const { transactionId } = await params;
   return (
     <Suspense>
-      <FakeProviderPayPage transactionId={transactionId} />
+      <FakeProviderPayPage />
     </Suspense>
   );
 }
