@@ -56,6 +56,21 @@ public class MongoOutboxWriter {
         causationId);
   }
 
+  /**
+   * Enqueues an organizer refund request event, keyed by request id so that consumers see the
+   * events of one request in order.
+   */
+  public void enqueueRefundRequestEvent(UUID refundRequestId, String eventType, Object payload) {
+    enqueue(
+        "REFUND_REQUEST",
+        refundRequestId.toString(),
+        KafkaTopics.REFUND_REQUEST_TOPIC,
+        eventType,
+        payload,
+        null,
+        null);
+  }
+
   private void enqueue(
       String aggregateType,
       String aggregateId,

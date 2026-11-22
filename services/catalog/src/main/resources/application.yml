@@ -56,6 +56,14 @@ tickeasy:
       grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
       grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
       grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
+    analytics:
+      grpc-target: ${ANALYTICS_GRPC_TARGET:localhost:9096}
+      grpc-tls-enabled: ${ANALYTICS_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${ANALYTICS_GRPC_DEADLINE_MS:5000}
+    booking:
+      grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
+      grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${BOOKING_GRPC_DEADLINE_MS:5000}
     search:
       enabled: ${CATALOG_SEARCH_ENABLED:true}
       periodic-sync-enabled: ${CATALOG_SEARCH_PERIODIC_SYNC_ENABLED:true}
