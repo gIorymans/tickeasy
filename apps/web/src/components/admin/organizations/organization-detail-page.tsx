@@ -91,14 +91,25 @@ function BackLink() {
 function OrganizationDetail({ organization }: { organization: OrganizationDetailDto }) {
   const t = useTranslations("AdminOrganizationDetail");
   const tStatus = useTranslations("AdminStatus.organization");
+  const tSync = useTranslations("AdminOrganizationDetail.salesSync");
   const { formatDateTime } = useAdminFormatters();
   const [action, setAction] = useState<OrganizationAction | null>(null);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   const isSuspended = organization.status === "SUSPENDED";
+  const isActive = organization.status === "ACTIVE";
   const lastSuspension = isSuspended
     ? [...organization.status_history].reverse().find((change) => change.action === "SUSPEND")
     : undefined;
+  // Catalog pauses and resumes the events after Identity answered; say so until it confirms.
+  const lastChange = organization.status_history.at(-1);
+  const salesSyncMessage = lastSuspension?.sales_sync
+    ? lastSuspension.sales_sync.status === "PENDING" || lastSuspension.sales_sync.event_count === null
+      ? tSync("pausePending")
+      : tSync("pauseDone", { count: lastSuspension.sales_sync.event_count })
+    : lastChange?.action === "UNSUSPEND" && !isSuspended && lastChange.sales_sync?.status === "PENDING"
+      ? tSync("resumePending")
+      : null;
   const canReassign = representativeCandidates(organization).length > 0;
   const canRemoveDisplay = removableDisplayFields(organization).length > 0;
 
@@ -153,7 +164,7 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
             >
               {t("actions.unsuspend")}
             </button>
-          ) : (
+          ) : isActive ? (
             <button
               type="button"
               onClick={() => setAction("suspend")}
@@ -161,7 +172,7 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
             >
               {t("actions.suspend")}
             </button>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -191,6 +202,8 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
           message={t("suspendedNotice", { date: formatDateTime(lastSuspension.occurred_at) })}
         />
       )}
+
+      {salesSyncMessage && <AdminNotice tone="info" message={salesSyncMessage} />}
 
       <div className="grid gap-admin-xl xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="flex min-w-0 flex-col gap-admin-xl">

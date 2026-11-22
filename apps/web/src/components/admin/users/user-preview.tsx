@@ -20,7 +20,7 @@ export function UserPreview({ row }: { row: UserRowDto }) {
   const query = useUser(row.id);
   const detail = query.data;
   const lastLock =
-    detail?.status === "INACTIVE"
+    detail?.status === "LOCKED"
       ? [...detail.status_history].reverse().find((change) => change.action === "LOCK")
       : undefined;
 
@@ -70,8 +70,12 @@ export function UserPreview({ row }: { row: UserRowDto }) {
       {detail && (
         <DetailFields>
           <DetailField label={t("phone")}>{detail.phone ?? <AdminEmptyValue />}</DetailField>
-          <DetailField label={t("orders")}>{formatCount(detail.order_count)}</DetailField>
-          <DetailField label={t("validTickets")}>{formatCount(detail.valid_ticket_count)}</DetailField>
+          <DetailField label={t("orders")}>
+            {detail.order_count === null ? <AdminEmptyValue /> : formatCount(detail.order_count)}
+          </DetailField>
+          <DetailField label={t("validTickets")}>
+            {detail.valid_ticket_count === null ? <AdminEmptyValue /> : formatCount(detail.valid_ticket_count)}
+          </DetailField>
         </DetailFields>
       )}
     </div>

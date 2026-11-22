@@ -24,5 +24,32 @@ export interface OrgBroadcastDto extends BroadcastValues {
 }
 export interface OrgBroadcastData {
   campaigns: OrgBroadcastDto[];
-  recipients: { session_id: string | null; count: number }[];
+  recipients: { session_id: string | null; channel: BroadcastChannel; count: number }[];
+}
+
+/** Campaign as Notification Service answers it (`BroadcastResponse`, camelCase). */
+export interface ApiBroadcast {
+  id: string;
+  orgId: string;
+  eventId: string;
+  createdBy: string;
+  sessionId: string | null;
+  channel: BroadcastChannel;
+  title: string;
+  subject: string | null;
+  content: string;
+  status: BroadcastStatus;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  scheduledAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+/** `BroadcastAudienceResponse`: the first row (`sessionId` null) counts the whole event. */
+export interface ApiBroadcastAudience {
+  channel: BroadcastChannel;
+  recipients: { sessionId: string | null; count: number }[];
 }

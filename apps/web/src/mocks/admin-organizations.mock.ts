@@ -15,6 +15,7 @@ import type {
   OrganizationSortKey,
   OrganizationStatus,
   OrganizationStatusChangeDto,
+  OrganizationTabStatus,
   OrganizationType,
 } from "@/types/admin";
 import type { OrgRoleCode } from "@/types/organization";
@@ -34,7 +35,7 @@ const daysAhead = (days: number) => iso(NOW_MS + days * DAY_MS);
 const OTHER_ADMIN: AdminActorDto = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
 
 export interface OrganizationListQuery {
-  status: OrganizationStatus;
+  status: OrganizationTabStatus;
   keyword?: string;
   sort?: OrganizationSortKey;
   direction?: "asc" | "desc";
@@ -572,8 +573,8 @@ function toDetail(org: OrganizationRecord): OrganizationDetailDto {
 
 const COMPARATORS: Record<OrganizationSortKey, (a: OrganizationRowDto, b: OrganizationRowDto) => number> = {
   legalName: (a, b) => a.legal_name.localeCompare(b.legal_name, "vi"),
-  onSaleEvents: (a, b) => a.on_sale_event_count - b.on_sale_event_count,
-  unpaidDebt: (a, b) => a.unpaid_debt_amount - b.unpaid_debt_amount,
+  onSaleEvents: (a, b) => (a.on_sale_event_count ?? 0) - (b.on_sale_event_count ?? 0),
+  unpaidDebt: (a, b) => (a.unpaid_debt_amount ?? 0) - (b.unpaid_debt_amount ?? 0),
   createdAt: (a, b) => a.created_at.localeCompare(b.created_at),
 };
 
@@ -594,9 +595,9 @@ export function mockListOrganizations(
         matchesSearchTerm(row.tax_code, keyword),
     );
 
-  const counts: Record<OrganizationStatus, number> = { ACTIVE: 0, SUSPENDED: 0 };
+  const counts: Record<OrganizationTabStatus, number> = { ACTIVE: 0, SUSPENDED: 0 };
   rows.forEach((row) => {
-    counts[row.status] += 1;
+    if (row.status !== "CLOSED") counts[row.status] += 1;
   });
 
   const comparator = COMPARATORS[query.sort ?? "legalName"];
