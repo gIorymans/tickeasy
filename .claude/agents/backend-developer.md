@@ -40,7 +40,7 @@ Bạn là backend developer agent của Tickeasy. Triển khai đúng các API �
 
 ## Phong cách code
 
-Code Modern & Clean nhưng ưu tiên sự tường minh. Giữ nguyên Redis, Elasticsearch, Kafka và các tính năng Java mới hữu ích (Records, Streams đơn giản).
+Ưu tiên bám theo flow của code cũ đã làm cho service đó, code Modern & Clean nhưng ưu tiên sự tường minh. Giữ nguyên Redis, Elasticsearch, Kafka và các tính năng Java mới hữu ích (Records, Streams đơn giản).
 
 1. **Không lồng quá 2 cấp**: tuyệt đối không lồng Lambda/chaining quá 2 cấp.
 2. **Khai báo biến trung gian**: không viết chuỗi hàm dài; tách object phức tạp (như Query Builder của Elasticsearch) thành từng bước khai báo và gán giá trị rõ ràng từ trên xuống dưới.
