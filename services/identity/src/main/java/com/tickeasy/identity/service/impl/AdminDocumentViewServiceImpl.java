@@ -76,6 +76,7 @@ public class AdminDocumentViewServiceImpl implements AdminDocumentViewService {
         switch (recordType) {
           case ORGANIZER_APPLICATION -> applicationDocuments(recordId);
           case ORGANIZATION_CHANGE_REQUEST -> changeRequestDocuments(recordId);
+          default -> throw new BusinessException(ErrorCode.ADMIN_DOCUMENT_RECORD_TYPE_INVALID);
         };
     if (documentRefs.isEmpty()) {
       throw new BusinessException(ErrorCode.ADMIN_DOCUMENT_NOT_AVAILABLE);
