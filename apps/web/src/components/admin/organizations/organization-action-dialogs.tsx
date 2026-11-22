@@ -8,6 +8,7 @@ import {
   useSuspendOrganization,
   useUnsuspendOrganization,
 } from "@/hooks/use-admin-organizations";
+import { useOrganizationErrorMessage } from "./use-organization-error-message";
 import type { OrganizationDetailDto, OrganizationDisplayField } from "@/types/admin";
 
 export type OrganizationAction = "suspend" | "unsuspend" | "reassign" | "removeDisplay";
@@ -44,10 +45,13 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
   const unsuspend = useUnsuspendOrganization();
   const reassign = useReassignRepresentative();
   const removeDisplay = useRemoveDisplayContent();
+  const describeError = useOrganizationErrorMessage();
 
   const id = organization.id;
   const name = organization.legal_name;
-  const pausedCount = organization.events.filter((item) => item.paused_by_suspension).length;
+  // Catalog confirms how many events the suspension paused; until then (or without events) it is unknown.
+  const lastSuspension = [...organization.status_history].reverse().find((change) => change.action === "SUSPEND");
+  const pausedCount = lastSuspension?.sales_sync?.event_count ?? null;
   const candidates: ConfirmReasonOption[] = representativeCandidates(organization).map((member) => ({
     id: member.account_id,
     label: `${member.name} (${member.email})`,
@@ -66,7 +70,9 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         onClose={onClose}
         title={t("suspend.title", { name })}
         consequences={[
-          t("suspend.onSale", { count: organization.on_sale_event_count }),
+          organization.on_sale_event_count === null
+            ? t("suspend.onSaleUnknown")
+            : t("suspend.onSale", { count: organization.on_sale_event_count }),
           t("suspend.tickets"),
           t("suspend.noNewEvents"),
           t("suspend.settlements"),
@@ -75,6 +81,7 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         confirmLabel={t("suspend.confirm")}
         pendingLabel={t("suspend.pending")}
         tone="danger"
+        describeError={describeError}
         onConfirm={async ({ note }) => {
           await suspend.mutateAsync({ id, reason: note });
           onDone(tDone("suspend"));
@@ -84,11 +91,15 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         isOpen={action === "unsuspend"}
         onClose={onClose}
         title={t("unsuspend.title", { name })}
-        consequences={[t("unsuspend.resume", { count: pausedCount }), t("unsuspend.newEvents")]}
+        consequences={[
+          pausedCount === null ? t("unsuspend.resumeUnknown") : t("unsuspend.resume", { count: pausedCount }),
+          t("unsuspend.newEvents"),
+        ]}
         note={{ label: t("unsuspend.note"), required: true }}
         confirmLabel={t("unsuspend.confirm")}
         pendingLabel={t("unsuspend.pending")}
         tone="primary"
+        describeError={describeError}
         onConfirm={async ({ note }) => {
           await unsuspend.mutateAsync({ id, reason: note });
           onDone(tDone("unsuspend"));
@@ -99,7 +110,7 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         onClose={onClose}
         title={t("reassign.title", { name })}
         consequences={[
-          t("reassign.current", { name: organization.representative.name }),
+          ...(organization.representative ? [t("reassign.current", { name: organization.representative.name })] : []),
           t("reassign.duty"),
           t("reassign.evidence"),
         ]}
@@ -110,6 +121,7 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         confirmLabel={t("reassign.confirm")}
         pendingLabel={t("reassign.pending")}
         tone="primary"
+        describeError={describeError}
         onConfirm={async ({ reasonId, note }) => {
           if (!reasonId) return;
           await reassign.mutateAsync({ id, accountId: reasonId, note });
@@ -129,6 +141,7 @@ export function OrganizationActionDialogs({ organization, action, onClose, onDon
         confirmLabel={t("removeDisplay.confirm")}
         pendingLabel={t("removeDisplay.pending")}
         tone="danger"
+        describeError={describeError}
         onConfirm={async ({ reasonId, note }) => {
           const field = DISPLAY_FIELDS.find((item) => item === reasonId);
           if (!field) return;

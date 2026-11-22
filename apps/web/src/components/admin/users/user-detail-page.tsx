@@ -82,7 +82,7 @@ function UserDetail({ user }: { user: UserDetailDto }) {
   const [action, setAction] = useState<UserAction | null>(null);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
-  const isLocked = user.status === "INACTIVE";
+  const isLocked = user.status === "LOCKED";
   const lastLock = isLocked
     ? [...user.status_history].reverse().find((change) => change.action === "LOCK")
     : undefined;

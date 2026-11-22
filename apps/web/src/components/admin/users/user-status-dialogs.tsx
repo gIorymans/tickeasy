@@ -7,6 +7,7 @@ import { useLockUser, useUnlockUser } from "@/hooks/use-admin-users";
 import { Link } from "@/i18n/navigation";
 import type { UserDetailDto } from "@/types/admin";
 import { userName } from "./user-cells";
+import { useUserErrorMessage } from "./use-user-error-message";
 
 export type UserAction = "lock" | "unlock";
 
@@ -25,12 +26,15 @@ export function UserStatusDialogs({ user, action, onClose, onDone }: UserStatusD
   const tRole = useTranslations("AdminOrganizationDetail.members.roles");
   const lock = useLockUser();
   const unlock = useUnlockUser();
+  const describeError = useUserErrorMessage();
   const name = userName(user) ?? user.email;
   const membership = user.membership;
 
   const lockConsequences = [
     t("lock.access"),
-    `${t("lock.tickets")} ${t("lock.ticketCount", { count: user.valid_ticket_count })}`,
+    user.valid_ticket_count === null
+      ? t("lock.tickets")
+      : `${t("lock.tickets")} ${t("lock.ticketCount", { count: user.valid_ticket_count })}`,
   ];
   if (membership) {
     lockConsequences.push(
@@ -64,6 +68,7 @@ export function UserStatusDialogs({ user, action, onClose, onDone }: UserStatusD
         confirmLabel={t("lock.confirm")}
         pendingLabel={t("lock.pending")}
         tone="danger"
+        describeError={describeError}
         onConfirm={async ({ note }) => {
           await lock.mutateAsync({ id: user.id, reason: note });
           onDone(tDone("lock"));
@@ -83,6 +88,7 @@ export function UserStatusDialogs({ user, action, onClose, onDone }: UserStatusD
         confirmLabel={t("unlock.confirm")}
         pendingLabel={t("unlock.pending")}
         tone="primary"
+        describeError={describeError}
         onConfirm={async ({ note }) => {
           await unlock.mutateAsync({ id: user.id, reason: note });
           onDone(tDone("unlock"));

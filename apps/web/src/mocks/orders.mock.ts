@@ -381,9 +381,10 @@ export function mockResendOrderTickets(
   sessionStorage.setItem(storageKey, String(sentAt + EMAIL_COOLDOWN_MS));
   return {
     data: {
+      notificationId: crypto.randomUUID(),
       email: order.recipient.email,
-      sent_at: iso(sentAt),
-      next_allowed_at: iso(sentAt + EMAIL_COOLDOWN_MS),
+      sentAt: iso(sentAt),
+      nextAllowedAt: iso(sentAt + EMAIL_COOLDOWN_MS),
     },
     meta: {},
   };

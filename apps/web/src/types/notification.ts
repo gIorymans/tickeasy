@@ -13,3 +13,16 @@ export interface InAppNotificationDto {
   read_at: string | null;
   created_at: string;
 }
+
+/** Notification as Notification Service answers it (`NotificationResponse`, camelCase). */
+export interface ApiNotification {
+  id: string;
+  type: InAppNotificationType;
+  title: string;
+  body: string;
+  linkUrl: string | null;
+  refType: InAppNotificationDto["ref_type"];
+  refId: string | null;
+  readAt: string | null;
+  createdAt: string;
+}

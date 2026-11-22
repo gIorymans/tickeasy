@@ -48,19 +48,27 @@ export function OrganizationPreview({ row }: { row: OrganizationRowDto }) {
           {row.tax_code ? <AdminCode value={row.tax_code} /> : <AdminEmptyValue />}
         </DetailField>
         <DetailField label={tDrawer("representative")}>
-          <span className="block">{row.representative.name}</span>
-          <span className="block text-admin-body-sm text-admin-ink-muted">{row.representative.email}</span>
+          {row.representative ? (
+            <>
+              <span className="block">{row.representative.name}</span>
+              <span className="block text-admin-body-sm text-admin-ink-muted">{row.representative.email}</span>
+            </>
+          ) : (
+            <AdminEmptyValue />
+          )}
         </DetailField>
-        <DetailField label={tDrawer("onSaleEvents")}>{row.on_sale_event_count}</DetailField>
+        <DetailField label={tDrawer("onSaleEvents")}>
+          {row.on_sale_event_count === null ? <AdminEmptyValue /> : row.on_sale_event_count}
+        </DetailField>
         <DetailField label={tDrawer("feeRate")}>
           {row.fee_rate_bp !== null
             ? tDrawer("feeRateOwn", { rate: formatFeeRate(row.fee_rate_bp) })
-            : detail
+            : detail?.default_fee_rate_bp != null
               ? tDrawer("feeRateDefault", { rate: formatFeeRate(detail.default_fee_rate_bp) })
               : t("defaultFeeRate")}
         </DetailField>
         <DetailField label={tDrawer("unpaidDebt")}>
-          <AdminMoney amount={row.unpaid_debt_amount} />
+          {row.unpaid_debt_amount === null ? <AdminEmptyValue /> : <AdminMoney amount={row.unpaid_debt_amount} />}
         </DetailField>
       </DetailFields>
 

@@ -41,6 +41,8 @@ interface AdminConfirmDialogProps {
   tone: "danger" | "primary";
   /** Runs the action; a rejection keeps the dialog open with an error. */
   onConfirm: (input: AdminConfirmInput) => Promise<void>;
+  /** Message for a refused action, by its error; without it the dialog shows the generic failure. */
+  describeError?: (error: unknown) => string;
 }
 
 /**
@@ -66,6 +68,7 @@ function ConfirmModal({
   pendingLabel,
   tone,
   onConfirm,
+  describeError,
 }: AdminConfirmDialogProps) {
   const t = useTranslations("AdminUi.confirm");
   const noteId = useId();
@@ -75,6 +78,7 @@ function ConfirmModal({
   const [noteText, setNoteText] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   const [phase, setPhase] = useState<"idle" | "pending" | "failed">("idle");
+  const [failure, setFailure] = useState<string | null>(null);
   // A ref, not state, so a second press in the same tick is ignored too.
   const isRunning = useRef(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
@@ -105,8 +109,9 @@ function ConfirmModal({
       await onConfirm({ reasonId, note: noteText.trim() });
       isRunning.current = false;
       onClose();
-    } catch {
+    } catch (error) {
       isRunning.current = false;
+      setFailure(describeError ? describeError(error) : null);
       setPhase("failed");
     }
   };
@@ -136,7 +141,7 @@ function ConfirmModal({
               <li key={index}>{item}</li>
             ))}
           </ul>
-  
+
           {reasonOptions && reasonOptions.length > 0 && (
             <fieldset
               aria-describedby={showErrors && reasonMissing ? reasonErrorId : undefined}
@@ -167,7 +172,7 @@ function ConfirmModal({
               )}
             </fieldset>
           )}
-  
+
           {note && (
             <div className="flex flex-col gap-admin-xs">
               <label htmlFor={noteId} className="text-admin-label-md text-admin-ink-muted">
@@ -195,9 +200,9 @@ function ConfirmModal({
               )}
             </div>
           )}
-  
-          {phase === "failed" && <AdminNotice tone="danger" message={t("failed")} />}
-  
+
+          {phase === "failed" && <AdminNotice tone="danger" message={failure ?? t("failed")} />}
+
           <div className="flex flex-wrap justify-between gap-admin-sm pt-admin-sm">
             {/* Initial focus on "Hủy", the safe choice (ADMIN_DESIGN.md Components, dialog). */}
             <button
