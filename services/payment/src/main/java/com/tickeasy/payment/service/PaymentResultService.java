@@ -25,4 +25,13 @@ public interface PaymentResultService {
    * stay PENDING.
    */
   void expireOverdue(UUID orderId);
+
+  /**
+   * Asks the provider for the result of one PENDING transaction and applies it when final, under
+   * the row lock so a callback arriving at the same time cannot emit a second event. Covers
+   * gateways that do not call back on failure and setups without a public callback URL.
+   *
+   * @return true when the transaction left PENDING
+   */
+  boolean reconcile(UUID paymentTransactionId);
 }
