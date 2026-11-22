@@ -33,6 +33,37 @@ public class MongoOutboxWriter {
       Object payload,
       String correlationId,
       String causationId) {
+    enqueue(
+        DEFAULT_AGGREGATE_TYPE,
+        aggregateEventId.toString(),
+        KafkaTopics.EVENT_LIFECYCLE_TOPIC,
+        eventType,
+        payload,
+        correlationId,
+        causationId);
+  }
+
+  /** Enqueues an acknowledgement on the organization topic, keyed by organization id. */
+  public void enqueueOrganizationEvent(
+      UUID organizationId, String eventType, Object payload, String causationId) {
+    enqueue(
+        "ORGANIZATION",
+        organizationId.toString(),
+        KafkaTopics.ORGANIZATION_TOPIC,
+        eventType,
+        payload,
+        null,
+        causationId);
+  }
+
+  private void enqueue(
+      String aggregateType,
+      String aggregateId,
+      String topic,
+      String eventType,
+      Object payload,
+      String correlationId,
+      String causationId) {
     String payloadJson;
     try {
       payloadJson = objectMapper.writeValueAsString(payload);
@@ -52,9 +83,9 @@ public class MongoOutboxWriter {
     CatalogOutboxRecord record =
         CatalogOutboxRecord.builder()
             .eventId(UUID.randomUUID())
-            .aggregateType(DEFAULT_AGGREGATE_TYPE)
-            .aggregateId(aggregateEventId.toString())
-            .topic(KafkaTopics.EVENT_LIFECYCLE_TOPIC)
+            .aggregateType(aggregateType)
+            .aggregateId(aggregateId)
+            .topic(topic)
             .eventType(eventType)
             .eventVersion(DEFAULT_EVENT_VERSION)
             .producer(DEFAULT_PRODUCER)
@@ -72,6 +103,6 @@ public class MongoOutboxWriter {
         "Enqueued outbox record eventId={} eventType={} aggregateId={}",
         record.getEventId(),
         eventType,
-        aggregateEventId);
+        aggregateId);
   }
 }

@@ -2,6 +2,7 @@ package com.tickeasy.catalog.controller;
 
 import com.tickeasy.catalog.model.dto.event.EventSubmissionResponse;
 import com.tickeasy.catalog.service.EventSubmissionService;
+import com.tickeasy.catalog.service.OrganizationSuspensionService;
 import com.tickeasy.common.annotation.RequireRole;
 import com.tickeasy.common.context.UserContext;
 import com.tickeasy.common.context.UserContextHolder;
@@ -28,6 +29,7 @@ public class EventSubmissionController {
       "/api/v1/organizations/current/events/{eventId}/submissions";
 
   private final EventSubmissionService submissions;
+  private final OrganizationSuspensionService suspensionService;
 
   /** Submits a draft or rejected event for administrator approval review. */
   @PostMapping
@@ -36,6 +38,7 @@ public class EventSubmissionController {
       @PathVariable @Pattern(regexp = Patterns.UUID, message = "CATALOG_EVENT_ID_INVALID")
           String eventId) {
     UserContext actor = UserContextHolder.requireOrganization();
+    suspensionService.requireNotSuspended(actor.getOrganizationId());
     return ResponseEntity.ok(
         ApiResponse.success(
             submissions.submit(

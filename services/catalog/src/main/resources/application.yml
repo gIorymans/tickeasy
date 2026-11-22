@@ -42,6 +42,9 @@ spring:
     socket-timeout: ${ELASTICSEARCH_SOCKET_TIMEOUT:30s}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:catalog-service}
+      auto-offset-reset: earliest
   grpc:
     server:
       port: ${CATALOG_GRPC_PORT:9092}

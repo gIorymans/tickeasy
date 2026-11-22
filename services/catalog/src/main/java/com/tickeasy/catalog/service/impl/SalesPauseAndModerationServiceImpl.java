@@ -253,6 +253,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
             .unset("pausedByRole")
             .unset("pauseReason")
             .unset("pausedAt")
+            .unset("pausedBySuspensionId")
             .set("updatedAt", now)
             .inc("revision", 1L);
 
