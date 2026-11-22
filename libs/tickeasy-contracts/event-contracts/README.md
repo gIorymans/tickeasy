@@ -23,6 +23,7 @@ Mọi message dùng envelope chuẩn của `common-kafka` (`EventEnvelope`) do `
 | `order-events` (`ORDER_TOPIC`) | `orderId` | `ORDER` | `ORDER_PAID`, `ORDER_CANCELLED`, `ORDER_AUTO_REFUND_REQUESTED` |
 | `payment-events` (`PAYMENT_TOPIC`) | `orderId` | `PAYMENT` | `PAYMENT_SUCCEEDED`, `PAYMENT_FAILED`, `PAYMENT_REFUNDED` |
 | `ticket-events` (`TICKET_TOPIC`) | `orderId` | `TICKET` | `TICKETS_ISSUED` |
+| `refund-request-events` (`REFUND_REQUEST_TOPIC`) | `refundRequestId` | `REFUND_REQUEST` | `REFUND_REQUEST_SUBMITTED`, `ORGANIZER_REFUND_APPROVED`, `ORGANIZER_REFUND_REJECTED` |
 
 Event thanh toán và vé dùng `orderId` làm key để mọi event của một đơn nằm cùng partition và giữ thứ tự tương đối.
 
@@ -38,6 +39,9 @@ Event thanh toán và vé dùng `orderId` làm key để mọi event của một
 | `PAYMENT_FAILED` | 1 | Payment | Booking | [payment-failed.v1](schemas/payment/payment-failed.v1.schema.json) |
 | `PAYMENT_REFUNDED` | 1 | Payment | Booking, Notification | [payment-refunded.v1](schemas/payment/payment-refunded.v1.schema.json) |
 | `TICKETS_ISSUED` | 1 | Ticketing | Notification | [tickets-issued.v1](schemas/ticket/tickets-issued.v1.schema.json) |
+| `REFUND_REQUEST_SUBMITTED` | 1 | Catalog | Read model | Chưa có schema; payload `RefundRequestSubmittedPayload` |
+| `ORGANIZER_REFUND_APPROVED` | 1 | Catalog | Booking, Ticketing, Analytics | Chưa có schema; payload `OrganizerRefundApprovedPayload` |
+| `ORGANIZER_REFUND_REJECTED` | 1 | Catalog | Analytics, Notification | Chưa có schema; payload `OrganizerRefundRejectedPayload` |
 
 `EVENT_APPROVED` là đề xuất từ phía nhận (Booking), cần chủ Catalog xác nhận trước khi phát bản thật.
 
