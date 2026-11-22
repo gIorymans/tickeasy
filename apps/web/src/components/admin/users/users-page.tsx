@@ -15,12 +15,11 @@ import { ADMIN_ROUTES, adminUserPath } from "@/config/admin-routes";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useUsers } from "@/hooks/use-admin-users";
 import { ACCOUNT_TONE } from "@/lib/admin/status";
-import type { AccountStatus } from "@/types/account";
-import type { UserRowDto, UserSortKey } from "@/types/admin";
+import type { UserRowDto, UserSortKey, UserStatus } from "@/types/admin";
 import { UserName, userName, UserOrganization, UserSignInMethods } from "./user-cells";
 import { UserPreview } from "./user-preview";
 
-const TABS: readonly AccountStatus[] = ["ACTIVE", "INACTIVE"];
+const TABS: readonly UserStatus[] = ["ACTIVE", "LOCKED", "INACTIVE"];
 const SORTS: readonly UserSortKey[] = ["name", "createdAt"];
 const FILTER_KEYS = ["q"] as const;
 
@@ -91,7 +90,7 @@ export function UsersPage() {
       <AdminPageHeader
         title={tPages("users")}
         description={
-          meta ? t("summary", { active: meta.counts_by_status.ACTIVE, locked: meta.counts_by_status.INACTIVE }) : undefined
+          meta ? t("summary", { active: meta.counts_by_status.ACTIVE, locked: meta.counts_by_status.LOCKED }) : undefined
         }
       />
 

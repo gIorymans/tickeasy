@@ -84,7 +84,7 @@ export function useResendOrderTickets(orderId: string) {
   const coolingDown = Boolean(
     mutation.data &&
     now !== null &&
-    Date.parse(mutation.data.next_allowed_at) > now,
+    Date.parse(mutation.data.nextAllowedAt) > now,
   );
   return { ...mutation, coolingDown };
 }

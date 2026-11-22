@@ -19,7 +19,7 @@ export function BroadcastComposer({ event, recipients, pending, error, onSubmit,
   const f = useOrgFormatters();
   const state = useBroadcastComposer(event.sessions.map((session) => session.id));
   const { values, issues, attempted } = state;
-  const count = recipients.find((row) => row.session_id === values.session_id)?.count ?? 0;
+  const count = recipients.find((row) => row.session_id === values.session_id && row.channel === values.channel)?.count ?? 0;
   const selectedSession = event.sessions.find((session) => session.id === values.session_id);
   const scope = selectedSession ? f.formatTableDateTime(selectedSession.startsAt) : t.all;
   const sms = smsMetrics(values.content);

@@ -35,7 +35,15 @@ export type ApiDomain =
   /** Booking step 2: priced checkout of a hold, recipient and voucher (Booking). */
   | "checkout"
   /** Booking step 3 and the payment result: order, payment session and order polling (Booking). */
-  | "payment";
+  | "payment"
+  /** Buyer in-app inbox and the ticket email resend (Notification). */
+  | "notifications"
+  /** Organizer broadcasts of one event (Notification). */
+  | "broadcasts"
+  /** Platform admin: organizations list, detail and actions (Identity). */
+  | "admin-organizations"
+  /** Platform admin: accounts list, detail, lock and unlock (Identity). */
+  | "admin-accounts";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
@@ -154,6 +162,14 @@ export const API_PATHS = {
   adminLegalChanges: "/api/v1/admin/organization-change-requests",
   adminEventReviews: "/api/v1/admin/event-reviews",
   adminAuditLogs: "/api/v1/admin/audit-logs",
+  /**
+   * Approved organizations (Identity). `GET ?status=&q=&orgType=&sort=&page=&size=` pages the list,
+   * `${adminOrganizations}/{id}` reads one; `POST .../suspend|reactivate|content-removals` and
+   * `PUT .../representative` act on it.
+   */
+  adminOrganizations: "/api/v1/admin/organizations",
+  /** Accounts (Identity). `GET ?status=&q=&sort=&page=&size=`, `${adminAccounts}/{id}`, `POST .../lock|unlock`. */
+  adminAccounts: "/api/v1/admin/accounts",
   /**
    * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
    * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;

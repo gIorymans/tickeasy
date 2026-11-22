@@ -44,8 +44,27 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  outbox:
+    enabled: true
   inbox:
     enabled: true
+  notification:
+    identity:
+      grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
+      grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
+    booking:
+      grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
+      grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${BOOKING_GRPC_DEADLINE_MS:3000}
+    web-base-url: ${NOTIFICATION_WEB_BASE_URL:http://localhost:3000}
+    ticket-email:
+      # An order may resend its ticket email once per cooldown and at most max-per-hour times.
+      cooldown: ${NOTIFICATION_TICKET_EMAIL_COOLDOWN:60s}
+      max-per-hour: ${NOTIFICATION_TICKET_EMAIL_MAX_PER_HOUR:5}
+    broadcast:
+      batch-size: ${NOTIFICATION_BROADCAST_BATCH_SIZE:200}
+      scheduler-interval-ms: ${NOTIFICATION_BROADCAST_SCHEDULER_INTERVAL_MS:30000}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@tickeasy.com}

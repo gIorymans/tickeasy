@@ -32,6 +32,20 @@
             <groupId>com.tickeasy</groupId>
             <artifactId>common-outbox</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-redis</artifactId>
+        </dependency>
+
+        <!-- gRPC clients to Identity (organization access) and Booking (order owner) -->
+        <dependency>
+            <groupId>com.tickeasy</groupId>
+            <artifactId>common-grpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
 
         <!-- JPA + PostgreSQL -->
         <dependency>

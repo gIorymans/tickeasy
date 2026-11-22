@@ -26,8 +26,14 @@ export function LegalSection({ organization }: OrganizationProp) {
         </DetailField>
         <DetailField label={t("address")}>{organization.address ?? <AdminEmptyValue />}</DetailField>
         <DetailField label={t("representative")}>
-          <span className="block">{organization.representative.name}</span>
-          <span className="block text-admin-body-sm text-admin-ink-muted">{organization.representative.email}</span>
+          {organization.representative ? (
+            <>
+              <span className="block">{organization.representative.name}</span>
+              <span className="block text-admin-body-sm text-admin-ink-muted">{organization.representative.email}</span>
+            </>
+          ) : (
+            <AdminEmptyValue />
+          )}
         </DetailField>
         <DetailField label={t("createdAt")}>
           <AdminDateTime value={organization.created_at} />
@@ -60,7 +66,7 @@ export function PayoutSection({ organization }: OrganizationProp) {
     <DetailSection title={t("title")}>
       {account ? (
         <DetailFields>
-          <DetailField label={t("bank")}>{account.bank_name}</DetailField>
+          <DetailField label={t("bank")}>{account.bank_name ?? <AdminEmptyValue />}</DetailField>
           <DetailField label={t("accountNumber")}>
             <AdminCode value={account.account_number} />
           </DetailField>
@@ -153,12 +159,16 @@ export function FeeSection({ organization }: OrganizationProp) {
             )}
           </DetailField>
           <DetailField label={t("default")}>
-            <span className="text-admin-number-md">
-              {formatFeeRate(organization.default_fee_rate_bp)}
-              {!hasOwnRate && (
-                <span className="ml-admin-sm text-admin-body-sm text-admin-ink-muted">{t("applied")}</span>
-              )}
-            </span>
+            {organization.default_fee_rate_bp === null ? (
+              <AdminEmptyValue />
+            ) : (
+              <span className="text-admin-number-md">
+                {formatFeeRate(organization.default_fee_rate_bp)}
+                {!hasOwnRate && (
+                  <span className="ml-admin-sm text-admin-body-sm text-admin-ink-muted">{t("applied")}</span>
+                )}
+              </span>
+            )}
           </DetailField>
           {organization.fee_rate_note && <DetailField label={t("note")}>{organization.fee_rate_note}</DetailField>}
         </DetailFields>

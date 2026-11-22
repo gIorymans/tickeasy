@@ -1002,7 +1002,13 @@
         "SUPPLEMENT_REQUESTED_WITH": "Yêu cầu bổ sung: {fields}",
         "REJECTED": "Từ chối hồ sơ",
         "REJECTED_WITH": "Từ chối hồ sơ: {reason}",
-        "EXPIRED": "Quá hạn bổ sung, hồ sơ hết hạn"
+        "EXPIRED": "Quá hạn bổ sung, hồ sơ hết hạn",
+        "ACCOUNT_LOCKED": "Khóa tài khoản",
+        "ACCOUNT_UNLOCKED": "Mở khóa tài khoản",
+        "ORGANIZATION_SUSPENDED": "Tạm khóa tổ chức",
+        "ORGANIZATION_REACTIVATED": "Mở khóa tổ chức",
+        "REPRESENTATIVE_REASSIGNED": "Chỉ định lại Người đại diện",
+        "CONTENT_REMOVED": "Gỡ thông tin hiển thị"
       },
       "changeRequestActions": {
         "CLAIMED": "Nhận xử lý yêu cầu",
@@ -1121,7 +1127,8 @@
     },
     "organization": {
       "ACTIVE": "Hoạt động",
-      "SUSPENDED": "Tạm khóa"
+      "SUSPENDED": "Tạm khóa",
+      "CLOSED": "Đã đóng"
     },
     "organizationEvent": {
       "ON_SALE": "Đang bán",
@@ -1133,7 +1140,8 @@
     },
     "account": {
       "ACTIVE": "Hoạt động",
-      "INACTIVE": "Đã khóa"
+      "INACTIVE": "Chưa kích hoạt",
+      "LOCKED": "Đã khóa"
     },
     "promotion": {
       "ACTIVE": "Hoạt động",
@@ -3202,7 +3210,7 @@
     "retry": "Thử lại",
     "logoAlt": "Logo {name}",
     "legalNameLine": "Tên pháp lý: {name}",
-    "suspendedNotice": "Tổ chức tạm khóa từ {date}. Sự kiện đang bán đã tạm dừng, vé đã bán vẫn có hiệu lực.",
+    "suspendedNotice": "Tổ chức tạm khóa từ {date}. Vé đã bán vẫn có hiệu lực.",
     "actions": {
       "label": "Thao tác với tổ chức",
       "suspend": "Tạm khóa tổ chức",
@@ -3265,7 +3273,8 @@
       "state": "Trạng thái",
       "pausedBySuspension": "Tạm dừng do khóa tổ chức",
       "empty": "Tổ chức chưa có sự kiện nào.",
-      "onSaleCount": "{count, number} đang bán"
+      "onSaleCount": "{count, number} đang bán",
+      "unavailable": "Danh sách sự kiện sẽ hiển thị khi hệ thống kết nối với dịch vụ Sự kiện."
     },
     "settlements": {
       "title": "Kỳ quyết toán",
@@ -3274,7 +3283,8 @@
       "event": "Sự kiện",
       "netRevenue": "Doanh thu ròng",
       "status": "Trạng thái",
-      "empty": "Tổ chức chưa có kỳ quyết toán nào."
+      "empty": "Tổ chức chưa có kỳ quyết toán nào.",
+      "unavailable": "Kỳ quyết toán sẽ hiển thị khi hệ thống kết nối với dịch vụ Phân tích."
     },
     "debts": {
       "title": "Công nợ",
@@ -3284,7 +3294,8 @@
       "remaining": "Còn lại",
       "status": "Trạng thái",
       "empty": "Tổ chức không có công nợ.",
-      "unpaidTotal": "Công nợ chưa trả: {amount}"
+      "unpaidTotal": "Công nợ chưa trả: {amount}",
+      "unavailable": "Công nợ sẽ hiển thị khi hệ thống kết nối với dịch vụ Thanh toán."
     },
     "fee": {
       "title": "Tỷ lệ phí",
@@ -3316,7 +3327,8 @@
         "settlements": "Quyết toán sự kiện đã diễn ra vẫn tiếp tục bình thường.",
         "note": "Lý do tạm khóa",
         "confirm": "Tạm khóa tổ chức",
-        "pending": "Đang tạm khóa..."
+        "pending": "Đang tạm khóa...",
+        "onSaleUnknown": "Các sự kiện đang bán sẽ tạm dừng."
       },
       "unsuspend": {
         "title": "Mở khóa tổ chức {name}?",
@@ -3324,7 +3336,8 @@
         "newEvents": "Tổ chức được tạo và gửi duyệt sự kiện mới.",
         "note": "Lý do mở khóa",
         "confirm": "Mở khóa tổ chức",
-        "pending": "Đang mở khóa..."
+        "pending": "Đang mở khóa...",
+        "resumeUnknown": "Các sự kiện bị tạm dừng do khóa tổ chức sẽ mở bán lại."
       },
       "reassign": {
         "title": "Chỉ định lại Người đại diện của {name}?",
@@ -3367,6 +3380,28 @@
       "reassign": "Đã chỉ định {name} làm Người đại diện.",
       "removeDisplay": "Đã gỡ thông tin hiển thị.",
       "dismiss": "Đóng"
+    },
+    "salesSync": {
+      "pausePending": "Đang tạm dừng bán các sự kiện đang mở bán. Danh sách sự kiện cập nhật sau khi hệ thống xác nhận.",
+      "pauseDone": "{count, plural, =0 {Không có sự kiện nào đang bán cần tạm dừng.} other {# sự kiện đang bán đã tạm dừng.}}",
+      "resumePending": "Đang mở bán lại các sự kiện đã bị tạm dừng do khóa tổ chức."
+    },
+    "errors": {
+      "generic": "Chưa thực hiện được. Kiểm tra kết nối mạng rồi thử lại.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản của bạn không có quyền thực hiện thao tác này.",
+      "ADMIN_ORG_NOT_FOUND": "Không tìm thấy tổ chức.",
+      "ADMIN_ORG_REASON_INVALID": "Lý do không được để trống và dài tối đa 2000 ký tự.",
+      "ADMIN_ORG_STATUS_INVALID": "Trạng thái hiện tại của tổ chức không cho phép thao tác này. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_ALREADY_SUSPENDED": "Tổ chức đã bị tạm khóa trước đó. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_NOT_SUSPENDED": "Tổ chức không ở trạng thái tạm khóa. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_REPRESENTATIVE_ACCOUNT_INVALID": "Chọn một Quản lý tổ chức.",
+      "ADMIN_ORG_REPRESENTATIVE_NOTE_INVALID": "Văn bản xác nhận không được để trống và dài tối đa 2000 ký tự.",
+      "ADMIN_ORG_REPRESENTATIVE_NOT_ELIGIBLE": "Người được chọn không còn là Quản lý tổ chức đang hoạt động. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_REPRESENTATIVE_UNCHANGED": "Thành viên này đã là Người đại diện. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_CONTENT_FIELD_INVALID": "Thông tin cần gỡ không hợp lệ.",
+      "ADMIN_ORG_CONTENT_REASON_INVALID": "Lý do không được để trống và dài tối đa 2000 ký tự.",
+      "ADMIN_ORG_CONTENT_NOTHING_TO_REMOVE": "Tổ chức không còn nội dung này để gỡ. Dữ liệu đã được tải lại.",
+      "ADMIN_ORG_CONCURRENT_UPDATE": "Có thay đổi khác vừa được lưu cho tổ chức này. Dữ liệu đã được tải lại, hãy kiểm tra rồi thử lại."
     }
   },
   "AdminUsers": {
@@ -3453,7 +3488,8 @@
       "title": "Đơn hàng và vé",
       "orders": "Số đơn hàng",
       "validTickets": "Số vé hợp lệ",
-      "readOnly": "Chỉ xem. Không sửa đơn hàng hay vé tại màn này."
+      "readOnly": "Chỉ xem. Không sửa đơn hàng hay vé tại màn này.",
+      "unavailable": "Số đơn hàng và vé sẽ hiển thị khi hệ thống kết nối với dịch vụ Đặt vé và Vé."
     },
     "history": {
       "title": "Lịch sử khóa và mở",
@@ -3491,6 +3527,17 @@
       "lock": "Đã khóa tài khoản. Các phiên đăng nhập đã bị thu hồi.",
       "unlock": "Đã mở khóa tài khoản.",
       "dismiss": "Đóng"
+    },
+    "errors": {
+      "generic": "Chưa thực hiện được. Kiểm tra kết nối mạng rồi thử lại.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản của bạn không có quyền thực hiện thao tác này.",
+      "ADMIN_ACCOUNT_NOT_FOUND": "Không tìm thấy tài khoản.",
+      "ADMIN_ACCOUNT_REASON_INVALID": "Lý do không được để trống và dài tối đa 1000 ký tự.",
+      "ADMIN_ACCOUNT_ALREADY_LOCKED": "Tài khoản đã bị khóa trước đó. Dữ liệu đã được tải lại.",
+      "ADMIN_ACCOUNT_NOT_LOCKED": "Tài khoản không ở trạng thái khóa. Dữ liệu đã được tải lại.",
+      "ADMIN_ACCOUNT_STATUS_NOT_LOCKABLE": "Chỉ khóa được tài khoản đang hoạt động. Dữ liệu đã được tải lại.",
+      "ADMIN_ACCOUNT_SELF_LOCK_FORBIDDEN": "Không khóa được chính tài khoản của bạn.",
+      "ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED": "Không khóa được tài khoản Quản lý nền tảng."
     }
   },
   "AdminCategories": {

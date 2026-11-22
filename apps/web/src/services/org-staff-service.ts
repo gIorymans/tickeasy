@@ -1,3 +1,4 @@
+import { API_PATHS } from "@/config/api";
 import { IDENTITY_API_PATHS } from "@/config/identity";
 import { ApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
@@ -7,11 +8,25 @@ import type { LocalizedTextDto } from "@/types/catalog";
 import type { OrgRoleCode } from "@/types/organization";
 import type { OrgInvitation, OrgInvitationStatus, OrgStaffData, OrgStaffMember, StaffCommand } from "@/types/org-staff";
 
-/**
- * Assigning staff to events has no REST endpoint yet (`/organizations/current/events/{id}/staff`
- * is planned for sprint 3); the screen hides the assignment controls until it exists.
- */
-export const IS_STAFF_ASSIGNMENT_AVAILABLE = false;
+/** Assigning members to one event is served by Identity at `${orgEvents}/{eventId}/staff`. */
+export const IS_STAFF_ASSIGNMENT_AVAILABLE = true;
+
+/** Identity `EventStaffResponse`. */
+interface EventStaffDto {
+  membershipId: string;
+  accountId: string;
+  eventId: string;
+  fullName: string | null;
+  email: string;
+  avatarUrl: string | null;
+  roleCode: OrgRoleCode;
+  assignedAt: string;
+  assignedBy: string;
+}
+
+function eventStaffPath(eventId: string) {
+  return `${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/staff`;
+}
 
 /** Largest page Identity accepts (`PageRequest.MAX_SIZE`); the invitation panel has no pager. */
 const INVITATION_PAGE_SIZE = 100;
@@ -151,18 +166,28 @@ async function readOpenInvitations(signal?: AbortSignal): Promise<InvitationDto[
 /**
  * Loads members, the events they can be assigned to and, for managers, open invitations.
  * @param includeInvitations only ORG_MANAGER may list invitations; others would get 403
+ * @param eventId when set, the event's assignments come from its staff endpoint, which is authoritative
  * @throws ApiError `ERR_FORBIDDEN` for check-in staff, `ORG_NOT_MEMBER` without a membership
  */
 export async function loadOrgStaff(
   includeInvitations = false,
   organization: { id: string; name: string } = { id: "", name: "" },
   signal?: AbortSignal,
+  eventId = "",
 ): Promise<{ data: OrgStaffData }> {
-  const [allMembers, invitations] = await Promise.all([
+  const [allMembers, invitations, assigned] = await Promise.all([
     identityDataRequest<MemberDto[]>(membersPath, { signal }),
     includeInvitations ? readOpenInvitations(signal) : Promise.resolve([]),
+    eventId ? identityDataRequest<EventStaffDto[]>(eventStaffPath(eventId), { signal }) : Promise.resolve(null),
   ]);
-  const members = allMembers.filter((member) => member.status === "ACTIVE");
+  const assignedIds = new Set(assigned?.map((staff) => staff.membershipId));
+  const members = allMembers
+    .filter((member) => member.status === "ACTIVE")
+    .map((member) => {
+      if (!assigned) return member;
+      const others = (member.eventIds ?? []).filter((id) => id !== eventId);
+      return { ...member, eventIds: assignedIds.has(member.membershipId) ? [...others, eventId] : others };
+    });
   const events = await readAssignedEventNames(members, signal);
   return {
     data: {
@@ -215,7 +240,17 @@ export async function submitStaffCommand(command: StaffCommand): Promise<void> {
       });
       return;
     case "assign":
-      throw new ApiError("STAFF_ASSIGNMENT_UNAVAILABLE", "Event staff assignment is not available yet", 501);
+      if (command.assigned) {
+        await identityDataRequest<EventStaffDto>(eventStaffPath(command.eventId), {
+          method: "POST",
+          body: JSON.stringify({ memberId: command.id }),
+        });
+      } else {
+        await identityDataRequest<unknown>(`${eventStaffPath(command.eventId)}/${encodeURIComponent(command.id)}`, {
+          method: "DELETE",
+        });
+      }
+      return;
     default:
       throw new ApiError("STAFF_COMMAND_UNSUPPORTED", "Unsupported staff command", 400);
   }

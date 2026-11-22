@@ -87,6 +87,10 @@ public class Event {
   @Field("pauseReason")
   private String pauseReason;
 
+  /** Organization suspension that paused this event; set only for suspension-driven pauses. */
+  @Field("pausedBySuspensionId")
+  private UUID pausedBySuspensionId;
+
   @Field("contentRemoval")
   private ContentRemovalInfo contentRemoval;
 

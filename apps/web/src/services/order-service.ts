@@ -1,4 +1,4 @@
-import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
+import { API_PATHS, isMockApiDomain } from "@/config/api";
 import { ORDERS_PAGE_SIZE } from "@/config/orders";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, PaginationMeta, SpringPageDto } from "@/lib/api/types";
@@ -78,11 +78,17 @@ export async function fetchBuyerOrder(orderId: string, signal?: AbortSignal) {
   return { data: toBuyerOrder(response.data), meta: response.meta, clockOffsetMs: clockOffset({ server_time: response.data.serverTime }) };
 }
 
-/** Assumed POST /orders/{id}/ticket-emails; queues delivery, returning its server-owned cooldown. */
+/**
+ * POST /orders/{id}/ticket-emails (notification, 202): queues the ticket email again and returns its
+ * server-owned cooldown.
+ * @throws ApiError 404 `NOTIFICATION_ORDER_NOT_FOUND`, 403 `NOTIFICATION_ORDER_ACCESS_DENIED`,
+ *   409 `NOTIFICATION_ORDER_NOT_PAID` or `NOTIFICATION_TICKETS_NOT_ISSUED`, 429
+ *   `NOTIFICATION_TICKET_EMAIL_RATE_LIMITED`, 503 `NOTIFICATION_BOOKING_UNAVAILABLE`
+ */
 export async function resendOrderTickets(
   orderId: string,
 ): Promise<TicketEmailReceiptDto> {
-  const response = IS_MOCK_API
+  const response = isMockApiDomain("notifications")
     ? await withMockLatency(
         () => mockResendOrderTickets(orderId),
         undefined,

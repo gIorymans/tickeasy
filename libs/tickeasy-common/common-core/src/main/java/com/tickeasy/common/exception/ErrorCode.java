@@ -1036,6 +1036,83 @@ public enum ErrorCode {
       400,
       "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
 
+  // Identity Sprint 3: admin organization management
+  ADMIN_ORG_NOT_FOUND("ADMIN_ORG_NOT_FOUND", 404, "Organization not found"),
+  ADMIN_ORG_SEARCH_QUERY_INVALID(
+      "ADMIN_ORG_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
+  ADMIN_ORG_SORT_INVALID(
+      "ADMIN_ORG_SORT_INVALID",
+      400,
+      "sort must be legalName or createdAt, optionally prefixed with -"),
+  ADMIN_ORG_REASON_INVALID(
+      "ADMIN_ORG_REASON_INVALID", 400, "reason is required and must not exceed 2000 characters"),
+  ADMIN_ORG_STATUS_INVALID(
+      "ADMIN_ORG_STATUS_INVALID", 409, "Organization status does not allow this action"),
+  ADMIN_ORG_ALREADY_SUSPENDED(
+      "ADMIN_ORG_ALREADY_SUSPENDED", 409, "Organization is already suspended"),
+  ADMIN_ORG_NOT_SUSPENDED("ADMIN_ORG_NOT_SUSPENDED", 409, "Organization is not suspended"),
+  ADMIN_ORG_REPRESENTATIVE_ACCOUNT_INVALID(
+      "ADMIN_ORG_REPRESENTATIVE_ACCOUNT_INVALID", 400, "accountId is required and must be a UUID"),
+  ADMIN_ORG_REPRESENTATIVE_NOTE_INVALID(
+      "ADMIN_ORG_REPRESENTATIVE_NOTE_INVALID",
+      400,
+      "note is required and must not exceed 2000 characters"),
+  ADMIN_ORG_REPRESENTATIVE_NOT_ELIGIBLE(
+      "ADMIN_ORG_REPRESENTATIVE_NOT_ELIGIBLE",
+      409,
+      "The new representative must be an active organization manager of this organization"),
+  ADMIN_ORG_REPRESENTATIVE_UNCHANGED(
+      "ADMIN_ORG_REPRESENTATIVE_UNCHANGED", 409, "This member is already the representative"),
+  ADMIN_ORG_CONTENT_FIELD_INVALID(
+      "ADMIN_ORG_CONTENT_FIELD_INVALID", 400, "field must be DISPLAY_NAME, LOGO or DESCRIPTION"),
+  ADMIN_ORG_CONTENT_REASON_INVALID(
+      "ADMIN_ORG_CONTENT_REASON_INVALID",
+      400,
+      "reason is required and must not exceed 2000 characters"),
+  ADMIN_ORG_CONTENT_NOTHING_TO_REMOVE(
+      "ADMIN_ORG_CONTENT_NOTHING_TO_REMOVE", 409, "The organization has no such content to remove"),
+  ADMIN_ORG_CONCURRENT_UPDATE(
+      "ADMIN_ORG_CONCURRENT_UPDATE",
+      409,
+      "Another change was saved to this organization first; reload and try again"),
+
+  // Identity Sprint 3: event staff assignment and admin accounts
+  ORG_EVENT_STAFF_MEMBER_ID_INVALID(
+      "ORG_EVENT_STAFF_MEMBER_ID_INVALID", 400, "memberId is required and must be a UUID"),
+  ORG_EVENT_STAFF_NOT_FOUND(
+      "ORG_EVENT_STAFF_NOT_FOUND", 404, "Member is not assigned to this event"),
+  ORG_EVENT_STAFF_ALREADY_ASSIGNED(
+      "ORG_EVENT_STAFF_ALREADY_ASSIGNED", 409, "Member is already assigned to this event"),
+  ORG_EVENT_STAFF_ROLE_NOT_ASSIGNABLE(
+      "ORG_EVENT_STAFF_ROLE_NOT_ASSIGNABLE",
+      409,
+      "Organization managers cover every event and cannot be assigned to one event"),
+  ORG_EVENT_STAFF_ASSIGN_FORBIDDEN(
+      "ORG_EVENT_STAFF_ASSIGN_FORBIDDEN",
+      403,
+      "Event managers may only assign or remove check-in staff on events assigned to them"),
+  ADMIN_ACCOUNT_NOT_FOUND("ADMIN_ACCOUNT_NOT_FOUND", 404, "Account not found"),
+  ADMIN_ACCOUNT_STATUS_FILTER_INVALID(
+      "ADMIN_ACCOUNT_STATUS_FILTER_INVALID", 400, "status must be ACTIVE, INACTIVE or LOCKED"),
+  ADMIN_ACCOUNT_SEARCH_QUERY_INVALID(
+      "ADMIN_ACCOUNT_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
+  ADMIN_ACCOUNT_SORT_INVALID(
+      "ADMIN_ACCOUNT_SORT_INVALID",
+      400,
+      "sort must be createdAt or name, optionally prefixed with '-'"),
+  ADMIN_ACCOUNT_REASON_INVALID(
+      "ADMIN_ACCOUNT_REASON_INVALID",
+      400,
+      "reason is required and must not exceed 1000 characters"),
+  ADMIN_ACCOUNT_ALREADY_LOCKED("ADMIN_ACCOUNT_ALREADY_LOCKED", 409, "Account is already locked"),
+  ADMIN_ACCOUNT_NOT_LOCKED("ADMIN_ACCOUNT_NOT_LOCKED", 409, "Account is not locked"),
+  ADMIN_ACCOUNT_STATUS_NOT_LOCKABLE(
+      "ADMIN_ACCOUNT_STATUS_NOT_LOCKABLE", 409, "Only active accounts can be locked"),
+  ADMIN_ACCOUNT_SELF_LOCK_FORBIDDEN(
+      "ADMIN_ACCOUNT_SELF_LOCK_FORBIDDEN", 403, "Platform staff cannot lock their own account"),
+  ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED(
+      "ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED", 403, "Platform staff accounts cannot be locked"),
+
   // Catalog Sprint 2
   CATALOG_EVENT_STATUS_NOT_EDITABLE(
       "CATALOG_EVENT_STATUS_NOT_EDITABLE", 409, "Event status does not allow this operation"),
@@ -1099,6 +1176,10 @@ public enum ErrorCode {
       "CATALOG_EVENT_CANNOT_PAUSE_SALE",
       409,
       "Event cannot be paused in its current state or is already paused"),
+  CATALOG_ORGANIZATION_SUSPENDED(
+      "CATALOG_ORGANIZATION_SUSPENDED",
+      403,
+      "Organization is suspended and cannot create or submit events"),
   CATALOG_EVENT_CANNOT_RESUME_SALE(
       "CATALOG_EVENT_CANNOT_RESUME_SALE", 409, "Event sales are not currently paused"),
   CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN(
@@ -1134,7 +1215,67 @@ public enum ErrorCode {
   CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE(
       "CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE",
       400,
-      "System parameter value is outside the permitted range");
+      "System parameter value is outside the permitted range"),
+
+  // Notification service
+  NOTIFICATION_ID_INVALID(
+      "NOTIFICATION_ID_INVALID", 400, "Notification ID must be a canonical UUID"),
+  NOTIFICATION_NOT_FOUND("NOTIFICATION_NOT_FOUND", 404, "Notification not found"),
+  NOTIFICATION_READ_VALUE_INVALID(
+      "NOTIFICATION_READ_VALUE_INVALID", 400, "read must be true when it is sent"),
+  NOTIFICATION_ORDER_ID_INVALID(
+      "NOTIFICATION_ORDER_ID_INVALID", 400, "Order ID must be a canonical UUID"),
+  NOTIFICATION_ORDER_NOT_FOUND("NOTIFICATION_ORDER_NOT_FOUND", 404, "Order not found"),
+  NOTIFICATION_ORDER_ACCESS_DENIED(
+      "NOTIFICATION_ORDER_ACCESS_DENIED", 403, "Order belongs to another account"),
+  NOTIFICATION_ORDER_NOT_PAID(
+      "NOTIFICATION_ORDER_NOT_PAID", 409, "Only a paid order has tickets to send"),
+  NOTIFICATION_TICKETS_NOT_ISSUED(
+      "NOTIFICATION_TICKETS_NOT_ISSUED",
+      409,
+      "Tickets of the order are not issued yet, please retry shortly"),
+  NOTIFICATION_TICKET_EMAIL_RATE_LIMITED(
+      "NOTIFICATION_TICKET_EMAIL_RATE_LIMITED",
+      429,
+      "Ticket email was requested too often, please retry later"),
+  NOTIFICATION_BOOKING_UNAVAILABLE(
+      "NOTIFICATION_BOOKING_UNAVAILABLE",
+      503,
+      "Order owner cannot be verified right now, please retry"),
+  NOTIFICATION_IDENTITY_UNAVAILABLE(
+      "NOTIFICATION_IDENTITY_UNAVAILABLE",
+      503,
+      "Organization access cannot be verified right now, please retry"),
+  NOTIFICATION_EVENT_ID_INVALID(
+      "NOTIFICATION_EVENT_ID_INVALID", 400, "Event ID must be a canonical UUID"),
+  NOTIFICATION_BROADCAST_ID_INVALID(
+      "NOTIFICATION_BROADCAST_ID_INVALID", 400, "Broadcast ID must be a canonical UUID"),
+  NOTIFICATION_BROADCAST_NOT_FOUND(
+      "NOTIFICATION_BROADCAST_NOT_FOUND", 404, "Broadcast not found for this event"),
+  NOTIFICATION_BROADCAST_SESSION_ID_INVALID(
+      "NOTIFICATION_BROADCAST_SESSION_ID_INVALID", 400, "sessionId must be a canonical UUID"),
+  NOTIFICATION_BROADCAST_SESSION_NOT_FOUND(
+      "NOTIFICATION_BROADCAST_SESSION_NOT_FOUND",
+      422,
+      "sessionId does not belong to this event or has no buyers"),
+  NOTIFICATION_BROADCAST_CHANNEL_INVALID(
+      "NOTIFICATION_BROADCAST_CHANNEL_INVALID", 400, "channel must be EMAIL or SMS"),
+  NOTIFICATION_BROADCAST_TITLE_INVALID(
+      "NOTIFICATION_BROADCAST_TITLE_INVALID", 400, "title is required and at most 255 characters"),
+  NOTIFICATION_BROADCAST_CONTENT_INVALID(
+      "NOTIFICATION_BROADCAST_CONTENT_INVALID",
+      400,
+      "content is required and at most 5000 characters"),
+  NOTIFICATION_BROADCAST_SCHEDULE_INVALID(
+      "NOTIFICATION_BROADCAST_SCHEDULE_INVALID",
+      400,
+      "scheduledAt must be at least one minute and at most one year in the future"),
+  NOTIFICATION_BROADCAST_NO_RECIPIENTS(
+      "NOTIFICATION_BROADCAST_NO_RECIPIENTS", 422, "No buyer matches this broadcast"),
+  NOTIFICATION_BROADCAST_ALREADY_STARTED(
+      "NOTIFICATION_BROADCAST_ALREADY_STARTED",
+      409,
+      "Broadcast already started or finished and can no longer be cancelled");
 
   private final String code;
   private final int status;

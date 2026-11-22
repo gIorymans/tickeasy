@@ -92,13 +92,19 @@ export function PurchasesSection({ user }: UserProp) {
       <div className="flex flex-col gap-admin-md">
         <DetailFields>
           <DetailField label={t("orders")}>
-            <span className="text-admin-number-md">{formatCount(user.order_count)}</span>
+            {user.order_count === null ? <AdminEmptyValue /> : <span className="text-admin-number-md">{formatCount(user.order_count)}</span>}
           </DetailField>
           <DetailField label={t("validTickets")}>
-            <span className="text-admin-number-md">{formatCount(user.valid_ticket_count)}</span>
+            {user.valid_ticket_count === null ? (
+              <AdminEmptyValue />
+            ) : (
+              <span className="text-admin-number-md">{formatCount(user.valid_ticket_count)}</span>
+            )}
           </DetailField>
         </DetailFields>
-        <p className="text-admin-body-sm text-admin-ink-muted">{t("readOnly")}</p>
+        <p className="text-admin-body-sm text-admin-ink-muted">
+          {user.order_count === null && user.valid_ticket_count === null ? t("unavailable") : t("readOnly")}
+        </p>
       </div>
     </DetailSection>
   );
