@@ -26,6 +26,9 @@ spring:
     show-sql: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:identity-service}
+      auto-offset-reset: earliest
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -34,6 +37,8 @@ spring:
 
 tickeasy:
   outbox:
+    enabled: true
+  inbox:
     enabled: true
   auth:
     login-max-failures: 5

@@ -15,5 +15,14 @@ public enum AdminAuditAction {
   SUPPLEMENT_REQUESTED,
   REJECTED,
   /** The system closed a record whose supplement deadline passed without a resubmission. */
-  EXPIRED
+  EXPIRED,
+  /** An account was locked with a reason; its sessions were revoked. */
+  ACCOUNT_LOCKED,
+  ACCOUNT_UNLOCKED,
+  ORGANIZATION_SUSPENDED,
+  ORGANIZATION_REACTIVATED,
+  /** Staff appointed another organization manager as the representative. */
+  REPRESENTATIVE_REASSIGNED,
+  /** Staff took down public display content of an organization. */
+  CONTENT_REMOVED
 }

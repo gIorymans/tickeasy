@@ -1,6 +1,5 @@
 import { matchesSearchTerm } from "@/lib/admin/search-match";
 import type { ApiResponse } from "@/lib/api/types";
-import type { AccountStatus } from "@/types/account";
 import type {
   AccountSignInMethod,
   AccountStatusChangeDto,
@@ -11,6 +10,7 @@ import type {
   UserMembershipDto,
   UserRowDto,
   UserSortKey,
+  UserStatus,
 } from "@/types/admin";
 import { mockOrganizationMemberships } from "./admin-organizations.mock";
 import { appendMockAuditEntry, MOCK_CURRENT_ADMIN, seedMockAuditLog } from "./admin-review.mock";
@@ -24,7 +24,7 @@ const daysAgo = (days: number) => new Date(NOW_MS - days * DAY_MS).toISOString()
 const OTHER_ADMIN: AdminActorDto = { account_id: "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84", name: "Trương Quốc Huy" };
 
 export interface UserListQuery {
-  status: AccountStatus;
+  status: UserStatus;
   keyword?: string;
   sort?: UserSortKey;
   direction?: "asc" | "desc";
@@ -46,7 +46,7 @@ interface UserRecord {
   phone: string | null;
   sign_in_methods: AccountSignInMethod[];
   is_platform_admin: boolean;
-  status: AccountStatus;
+  status: UserStatus;
   created_at: string;
   terms_accepted_at: string | null;
   order_count: number;
@@ -113,7 +113,7 @@ const STANDALONE_ACCOUNTS: UserRecord[] = [
     createdDaysAgo: 160,
     order_count: 23,
     valid_ticket_count: 38,
-    status: "INACTIVE",
+    status: "LOCKED",
     status_history: [
       {
         id: "acc-tung-lock-1",
@@ -201,7 +201,7 @@ const MEMBER_ACCOUNTS: UserRecord[] = mockOrganizationMemberships().map(({ membe
     createdDaysAgo: Math.round((NOW_MS - new Date(member.joined_at).getTime()) / DAY_MS) + 30 + (index % 5) * 7,
     order_count: (index * 7) % 11,
     valid_ticket_count: (index * 5) % 7,
-    status: isLockedRepresentative ? "INACTIVE" : "ACTIVE",
+    status: isLockedRepresentative ? "LOCKED" : "ACTIVE",
     status_history: isLockedRepresentative
       ? [
           {
@@ -296,7 +296,7 @@ export function mockListUsers(query: UserListQuery, signal?: AbortSignal): Promi
         matchesSearchTerm(row.display_name, keyword) ||
         matchesSearchTerm(row.full_name, keyword),
     );
-  const counts: Record<AccountStatus, number> = { ACTIVE: 0, INACTIVE: 0 };
+  const counts: Record<UserStatus, number> = { ACTIVE: 0, LOCKED: 0, INACTIVE: 0 };
   rows.forEach((row) => {
     counts[row.status] += 1;
   });
@@ -334,10 +334,10 @@ export function mockLockUser(id: string, reason: string): Promise<ApiResponse<Us
   return withMockLatency(() => {
     const user = findOrThrow(id);
     if (user.is_platform_admin) throw new Error("Không khóa tài khoản Quản lý nền tảng tại đây.");
-    if (user.status === "INACTIVE") throw new Error("Tài khoản đã bị khóa.");
+    if (user.status === "LOCKED") throw new Error("Tài khoản đã bị khóa.");
     const text = reason.trim();
     if (!text) throw new Error("Nhập lý do khóa.");
-    user.status = "INACTIVE";
+    user.status = "LOCKED";
     user.status_history = [
       ...user.status_history,
       { id: `${id}-lock-${Date.now()}`, action: "LOCK", reason: text, occurred_at: new Date().toISOString(), actor: MOCK_CURRENT_ADMIN },

@@ -1002,7 +1002,13 @@
         "SUPPLEMENT_REQUESTED_WITH": "Asked for a supplement: {fields}",
         "REJECTED": "Rejected the application",
         "REJECTED_WITH": "Rejected the application: {reason}",
-        "EXPIRED": "Supplement deadline passed, application expired"
+        "EXPIRED": "Supplement deadline passed, application expired",
+        "ACCOUNT_LOCKED": "Account locked",
+        "ACCOUNT_UNLOCKED": "Account unlocked",
+        "ORGANIZATION_SUSPENDED": "Organization suspended",
+        "ORGANIZATION_REACTIVATED": "Organization reactivated",
+        "REPRESENTATIVE_REASSIGNED": "Representative reassigned",
+        "CONTENT_REMOVED": "Display content removed"
       },
       "changeRequestActions": {
         "CLAIMED": "Claimed the request",
@@ -1121,7 +1127,8 @@
     },
     "organization": {
       "ACTIVE": "Active",
-      "SUSPENDED": "Suspended"
+      "SUSPENDED": "Suspended",
+      "CLOSED": "Closed"
     },
     "organizationEvent": {
       "ON_SALE": "On sale",
@@ -1133,7 +1140,8 @@
     },
     "account": {
       "ACTIVE": "Active",
-      "INACTIVE": "Locked"
+      "INACTIVE": "Not activated",
+      "LOCKED": "Locked"
     },
     "promotion": {
       "ACTIVE": "Active",
@@ -2883,7 +2891,7 @@
     "retry": "Try again",
     "logoAlt": "{name} logo",
     "legalNameLine": "Legal name: {name}",
-    "suspendedNotice": "Suspended since {date}. Events on sale are paused; sold tickets stay valid.",
+    "suspendedNotice": "Suspended since {date}. Sold tickets stay valid.",
     "actions": {
       "label": "Organization actions",
       "suspend": "Suspend organization",
@@ -2946,7 +2954,8 @@
       "state": "Status",
       "pausedBySuspension": "Paused by the suspension",
       "empty": "The organization has no events.",
-      "onSaleCount": "{count, number} on sale"
+      "onSaleCount": "{count, number} on sale",
+      "unavailable": "Events will show once the system is connected to the Catalog service."
     },
     "settlements": {
       "title": "Settlements",
@@ -2955,7 +2964,8 @@
       "event": "Event",
       "netRevenue": "Net revenue",
       "status": "Status",
-      "empty": "The organization has no settlements."
+      "empty": "The organization has no settlements.",
+      "unavailable": "Settlements will show once the system is connected to the Analytics service."
     },
     "debts": {
       "title": "Debts",
@@ -2965,7 +2975,8 @@
       "remaining": "Remaining",
       "status": "Status",
       "empty": "The organization has no debts.",
-      "unpaidTotal": "Unpaid debt: {amount}"
+      "unpaidTotal": "Unpaid debt: {amount}",
+      "unavailable": "Debts will show once the system is connected to the Payment service."
     },
     "fee": {
       "title": "Fee rate",
@@ -2997,7 +3008,8 @@
         "settlements": "Settlements of past events continue as usual.",
         "note": "Reason for suspension",
         "confirm": "Suspend organization",
-        "pending": "Suspending..."
+        "pending": "Suspending...",
+        "onSaleUnknown": "Events on sale will be paused."
       },
       "unsuspend": {
         "title": "Reactivate {name}?",
@@ -3005,7 +3017,8 @@
         "newEvents": "The organization can create and submit new events.",
         "note": "Reason for reactivation",
         "confirm": "Reactivate organization",
-        "pending": "Reactivating..."
+        "pending": "Reactivating...",
+        "resumeUnknown": "Events paused by the suspension will go back on sale."
       },
       "reassign": {
         "title": "Reassign the representative of {name}?",
@@ -3048,6 +3061,28 @@
       "reassign": "{name} is now the representative.",
       "removeDisplay": "Display content taken down.",
       "dismiss": "Dismiss"
+    },
+    "salesSync": {
+      "pausePending": "Pausing the events on sale. The event list updates once the system confirms.",
+      "pauseDone": "{count, plural, =0 {No event on sale needed pausing.} one {# event on sale was paused.} other {# events on sale were paused.}}",
+      "resumePending": "Putting the events paused by the suspension back on sale."
+    },
+    "errors": {
+      "generic": "The action did not go through. Check your connection and try again.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Your account is not allowed to do this.",
+      "ADMIN_ORG_NOT_FOUND": "The organization was not found.",
+      "ADMIN_ORG_REASON_INVALID": "The reason is required and can be up to 2000 characters.",
+      "ADMIN_ORG_STATUS_INVALID": "The current status of the organization does not allow this. The data was reloaded.",
+      "ADMIN_ORG_ALREADY_SUSPENDED": "The organization was already suspended. The data was reloaded.",
+      "ADMIN_ORG_NOT_SUSPENDED": "The organization is not suspended. The data was reloaded.",
+      "ADMIN_ORG_REPRESENTATIVE_ACCOUNT_INVALID": "Choose an organization manager.",
+      "ADMIN_ORG_REPRESENTATIVE_NOTE_INVALID": "The confirmation reference is required and can be up to 2000 characters.",
+      "ADMIN_ORG_REPRESENTATIVE_NOT_ELIGIBLE": "The chosen person is no longer an active organization manager. The data was reloaded.",
+      "ADMIN_ORG_REPRESENTATIVE_UNCHANGED": "This member is already the representative. The data was reloaded.",
+      "ADMIN_ORG_CONTENT_FIELD_INVALID": "The content to remove is not valid.",
+      "ADMIN_ORG_CONTENT_REASON_INVALID": "The reason is required and can be up to 2000 characters.",
+      "ADMIN_ORG_CONTENT_NOTHING_TO_REMOVE": "The organization no longer has this content. The data was reloaded.",
+      "ADMIN_ORG_CONCURRENT_UPDATE": "Another change was just saved for this organization. The data was reloaded, check it and try again."
     }
   },
   "AdminUsers": {
@@ -3134,7 +3169,8 @@
       "title": "Orders and tickets",
       "orders": "Orders",
       "validTickets": "Valid tickets",
-      "readOnly": "Read only. Orders and tickets cannot be edited here."
+      "readOnly": "Read only. Orders and tickets cannot be edited here.",
+      "unavailable": "Order and ticket counts will show once the system is connected to the Booking and Ticketing services."
     },
     "history": {
       "title": "Lock history",
@@ -3172,6 +3208,17 @@
       "lock": "Account locked. Its sessions were revoked.",
       "unlock": "Account unlocked.",
       "dismiss": "Dismiss"
+    },
+    "errors": {
+      "generic": "The action did not go through. Check your connection and try again.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Your account is not allowed to do this.",
+      "ADMIN_ACCOUNT_NOT_FOUND": "The account was not found.",
+      "ADMIN_ACCOUNT_REASON_INVALID": "The reason is required and can be up to 1000 characters.",
+      "ADMIN_ACCOUNT_ALREADY_LOCKED": "The account was already locked. The data was reloaded.",
+      "ADMIN_ACCOUNT_NOT_LOCKED": "The account is not locked. The data was reloaded.",
+      "ADMIN_ACCOUNT_STATUS_NOT_LOCKABLE": "Only active accounts can be locked. The data was reloaded.",
+      "ADMIN_ACCOUNT_SELF_LOCK_FORBIDDEN": "You cannot lock your own account.",
+      "ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED": "Platform staff accounts cannot be locked."
     }
   },
   "AdminCategories": {

@@ -62,7 +62,7 @@ export interface AdminSearchUserDto {
   email: string;
   display_name: string | null;
   full_name: string | null;
-  status: AccountStatus;
+  status: UserStatus;
 }
 
 /** Fixture shape of organizations in the mock admin screens that still have no backend. */
@@ -577,7 +577,13 @@ export type AuditActionCode =
   | "APPROVED"
   | "SUPPLEMENT_REQUESTED"
   | "REJECTED"
-  | "EXPIRED";
+  | "EXPIRED"
+  | "ACCOUNT_LOCKED"
+  | "ACCOUNT_UNLOCKED"
+  | "ORGANIZATION_SUSPENDED"
+  | "ORGANIZATION_REACTIVATED"
+  | "REPRESENTATIVE_REASSIGNED"
+  | "CONTENT_REMOVED";
 
 /** Identity `AdminAuditLogResponse`; `actor` is null for actions the system took on its own. */
 export interface AuditLogDto {
@@ -966,8 +972,14 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   description_violation?: ContentViolationDto;
 }
 
-/** identity `organizations.status` (data model 3.2, business rule 3.6). */
-export type OrganizationStatus = "ACTIVE" | "SUSPENDED";
+/**
+ * identity `organizations.status` (data model 3.2, business rule 3.6). The list only offers the
+ * first two; `CLOSED` can still be read on a record opened from search.
+ */
+export type OrganizationStatus = "ACTIVE" | "SUSPENDED" | "CLOSED";
+
+/** Statuses with a tab on the organizations list. */
+export type OrganizationTabStatus = Exclude<OrganizationStatus, "CLOSED">;
 
 /** identity `organizations.org_type`. */
 export type OrganizationType = "INDIVIDUAL" | "BUSINESS";
@@ -1003,19 +1015,20 @@ export interface OrganizationRowDto {
   /** Required for `BUSINESS`, may be null for `INDIVIDUAL`. */
   tax_code: string | null;
   org_type: OrganizationType;
-  representative: OrganizationRepresentativeDto;
-  on_sale_event_count: number;
+  representative: OrganizationRepresentativeDto | null;
+  /** Events on sale; null while the Catalog figure is not served with the organization. */
+  on_sale_event_count: number | null;
   /** Own platform fee in basis points; null means the platform-wide rate applies. */
   fee_rate_bp: number | null;
-  /** Remaining amount of the organization's unpaid and partially paid debts. */
-  unpaid_debt_amount: number;
+  /** Remaining amount of unpaid and partially paid debts; null while Payment's figure is not served. */
+  unpaid_debt_amount: number | null;
   status: OrganizationStatus;
   created_at: string;
 }
 
 export interface OrganizationListMeta {
   total: number;
-  counts_by_status: Record<OrganizationStatus, number>;
+  counts_by_status: Record<OrganizationTabStatus, number>;
 }
 
 export interface OrganizationMemberDto {
@@ -1037,6 +1050,13 @@ export interface OrganizationEventDto {
   paused_by_suspension: boolean;
 }
 
+/** Progress of the Catalog step that follows a suspension or reactivation. */
+export interface OrganizationSalesSyncDto {
+  status: "PENDING" | "CONFIRMED";
+  /** Events Catalog paused or resumed; null until it confirms. */
+  event_count: number | null;
+}
+
 /** Suspension or reactivation of the organization, with the mandatory reason. */
 export interface OrganizationStatusChangeDto {
   id: string;
@@ -1044,6 +1064,8 @@ export interface OrganizationStatusChangeDto {
   reason: string;
   occurred_at: string;
   actor: AdminActorDto;
+  /** Pause of the events on sale (SUSPEND) or their resumption (UNSUSPEND); absent on the mock. */
+  sales_sync?: OrganizationSalesSyncDto | null;
 }
 
 /** Display content taken down by an admin, kept so the takedown can be traced. */
@@ -1056,7 +1078,7 @@ export interface OrganizationDisplayRemovalDto {
 }
 
 export interface OrganizationPayoutAccountDto {
-  bank_name: string;
+  bank_name: string | null;
   account_number: string;
   account_holder: string;
 }
@@ -1069,22 +1091,26 @@ export interface OrganizationDetailDto extends OrganizationRowDto {
   logo_url: string | null;
   description: string | null;
   payout_account: OrganizationPayoutAccountDto | null;
-  verified_at: string;
+  verified_at: string | null;
   members: OrganizationMemberDto[];
-  events: OrganizationEventDto[];
-  settlements: SettlementRowDto[];
-  debts: DebtRowDto[];
+  /** Events, settlements and debts belong to other services; null while they are not served here. */
+  events: OrganizationEventDto[] | null;
+  settlements: SettlementRowDto[] | null;
+  debts: DebtRowDto[] | null;
   fee_rate_note: string | null;
   fee_rate_updated_at: string | null;
   fee_rate_updated_by: AdminActorDto | null;
-  /** Platform-wide rate in basis points, shown next to the own rate. */
-  default_fee_rate_bp: number;
+  /** Platform-wide rate in basis points, shown next to the own rate; null while it is not served. */
+  default_fee_rate_bp: number | null;
   status_history: OrganizationStatusChangeDto[];
   display_removals: OrganizationDisplayRemovalDto[];
 }
 
 /** How an account signs in: password (`password_hash`) and/or Google (`google_id`). */
 export type AccountSignInMethod = "PASSWORD" | "GOOGLE";
+
+/** identity `accounts.status` as staff see it; `LOCKED` is what a staff lock sets (rule 2.3). */
+export type UserStatus = "ACTIVE" | "LOCKED" | "INACTIVE";
 
 export type UserSortKey = "name" | "createdAt";
 
@@ -1110,13 +1136,13 @@ export interface UserRowDto {
   membership: UserMembershipDto | null;
   /** Quản lý nền tảng accounts cannot be locked from this screen. */
   is_platform_admin: boolean;
-  status: AccountStatus;
+  status: UserStatus;
   created_at: string;
 }
 
 export interface UserListMeta {
   total: number;
-  counts_by_status: Record<AccountStatus, number>;
+  counts_by_status: Record<UserStatus, number>;
 }
 
 /** Lock or unlock of an account, with the mandatory reason (business rule 2.3). */
@@ -1132,8 +1158,9 @@ export interface AccountStatusChangeDto {
 export interface UserDetailDto extends UserRowDto {
   phone: string | null;
   terms_accepted_at: string | null;
-  order_count: number;
-  valid_ticket_count: number;
+  /** Orders and valid tickets belong to other services; null while they are not served here. */
+  order_count: number | null;
+  valid_ticket_count: number | null;
   status_history: AccountStatusChangeDto[];
 }
 
@@ -1400,4 +1427,128 @@ export interface DashboardOverviewDto {
   };
   series: DashboardGmvPointDto[];
   top_events: DashboardTopEventDto[];
+}
+
+/** `AdminOrganizationPersonResponse` of Identity: a representative, member or acting staff. */
+export interface AdminOrganizationPersonApiDto {
+  accountId: string;
+  name: string | null;
+  email: string | null;
+}
+
+/** `AdminOrganizationSummaryResponse`, one row of `GET /api/v1/admin/organizations`. */
+export interface AdminOrganizationSummaryApiDto {
+  id: string;
+  legalName: string;
+  displayName: string | null;
+  taxCode: string | null;
+  orgType: OrganizationType;
+  representative: AdminOrganizationPersonApiDto | null;
+  feeRateBp: number | null;
+  status: OrganizationStatus;
+  createdAt: string;
+}
+
+export interface AdminOrganizationMemberApiDto {
+  membershipId: string;
+  accountId: string;
+  name: string | null;
+  email: string | null;
+  roleCode: string;
+  representative: boolean;
+  joinedAt: string;
+}
+
+export interface AdminOrganizationSuspensionApiDto {
+  suspensionId: string;
+  status: "IN_FORCE" | "LIFTED";
+  reason: string;
+  suspendedBy: AdminOrganizationPersonApiDto | null;
+  suspendedAt: string;
+  salesPauseStatus: "PENDING" | "CONFIRMED";
+  salesPausedEventCount: number | null;
+  salesPausedAt: string | null;
+  liftedReason: string | null;
+  liftedBy: AdminOrganizationPersonApiDto | null;
+  liftedAt: string | null;
+  salesResumeStatus: "PENDING" | "CONFIRMED" | null;
+  salesResumedEventCount: number | null;
+  salesResumedAt: string | null;
+}
+
+export interface AdminOrganizationContentRemovalApiDto {
+  id: string;
+  field: OrganizationDisplayField;
+  reason: string;
+  removedAt: string;
+  actor: AdminOrganizationPersonApiDto | null;
+}
+
+/** `AdminOrganizationDetailResponse`, also the result of every action on the organization. */
+export interface AdminOrganizationDetailApiDto extends AdminOrganizationSummaryApiDto {
+  address: string | null;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  logoUrl: string | null;
+  description: string | null;
+  payoutAccount: { bankCode: string | null; bankName: string | null; accountNumber: string; accountHolder: string | null } | null;
+  members: AdminOrganizationMemberApiDto[];
+  feeRateNote: string | null;
+  feeRateUpdatedAt: string | null;
+  feeRateUpdatedBy: AdminOrganizationPersonApiDto | null;
+  suspension: AdminOrganizationSuspensionApiDto | null;
+  suspensions: AdminOrganizationSuspensionApiDto[];
+  contentRemovals: AdminOrganizationContentRemovalApiDto[];
+  verifiedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminAccountMembershipApiDto {
+  organizationId: string;
+  organizationName: string | null;
+  organizationStatus: OrganizationStatus;
+  role: string;
+  isRepresentative: boolean;
+  joinedAt: string;
+  isActive: boolean;
+}
+
+/** `AdminAccountSummaryResponse`, one row of `GET /api/v1/admin/accounts`. */
+export interface AdminAccountSummaryApiDto {
+  id: string;
+  email: string;
+  displayName: string | null;
+  fullName: string | null;
+  signInMethods: AccountSignInMethod[];
+  membership: AdminAccountMembershipApiDto | null;
+  isPlatformAdmin: boolean;
+  status: UserStatus | "DELETED";
+  createdAt: string;
+}
+
+/** `AdminAccountListResponse`: a Spring page plus the counts that feed the status tabs. */
+export interface AdminAccountListApiDto {
+  content: AdminAccountSummaryApiDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  countsByStatus: Partial<Record<UserStatus | "DELETED", number>>;
+}
+
+/** `AdminAccountDetailResponse`, also the result of lock and unlock. */
+export interface AdminAccountDetailApiDto extends AdminAccountSummaryApiDto {
+  phone: string | null;
+  termsAcceptedAt: string | null;
+  orderCount: number | null;
+  validTicketCount: number | null;
+  statusHistory: {
+    id: string;
+    action: "LOCK" | "UNLOCK";
+    reason: string;
+    occurredAt: string;
+    actor: { accountId: string; name: string | null } | null;
+  }[];
 }

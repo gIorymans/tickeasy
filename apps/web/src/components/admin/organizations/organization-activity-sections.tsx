@@ -21,6 +21,11 @@ type OrganizationProp = { organization: OrganizationDetailDto };
 
 const LINK_CLASS = "text-admin-ink underline-offset-4 hover:underline";
 
+/** Shown instead of a table whose data belongs to a service Identity cannot read yet. */
+function UnavailableNote({ message }: { message: string }) {
+  return <p className="px-admin-lg py-admin-md text-admin-body-md text-admin-ink-muted">{message}</p>;
+}
+
 export function MembersSection({ organization }: OrganizationProp) {
   const t = useTranslations("AdminOrganizationDetail.members");
   const { formatCount } = useAdminFormatters();
@@ -57,9 +62,12 @@ export function EventsSection({ organization }: OrganizationProp) {
   return (
     <DetailSection
       title={t("title")}
-      meta={t("onSaleCount", { count: organization.on_sale_event_count })}
+      meta={organization.on_sale_event_count === null ? undefined : t("onSaleCount", { count: organization.on_sale_event_count })}
       flush
     >
+      {organization.events === null ? (
+        <UnavailableNote message={t("unavailable")} />
+      ) : (
       <DetailTable<OrganizationEventDto>
         caption={t("caption")}
         rows={organization.events}
@@ -87,6 +95,7 @@ export function EventsSection({ organization }: OrganizationProp) {
           },
         ]}
       />
+      )}
     </DetailSection>
   );
 }
@@ -96,6 +105,9 @@ export function SettlementsSection({ organization }: OrganizationProp) {
   const tStatus = useTranslations("AdminStatus.settlement");
   return (
     <DetailSection title={t("title")} flush>
+      {organization.settlements === null ? (
+        <UnavailableNote message={t("unavailable")} />
+      ) : (
       <DetailTable<SettlementRowDto>
         caption={t("caption")}
         rows={organization.settlements}
@@ -120,6 +132,7 @@ export function SettlementsSection({ organization }: OrganizationProp) {
           },
         ]}
       />
+      )}
     </DetailSection>
   );
 }
@@ -131,9 +144,16 @@ export function DebtsSection({ organization }: OrganizationProp) {
   return (
     <DetailSection
       title={t("title")}
-      meta={organization.unpaid_debt_amount > 0 ? t("unpaidTotal", { amount: formatMoney(organization.unpaid_debt_amount) }) : undefined}
+      meta={
+        organization.unpaid_debt_amount !== null && organization.unpaid_debt_amount > 0
+          ? t("unpaidTotal", { amount: formatMoney(organization.unpaid_debt_amount) })
+          : undefined
+      }
       flush
     >
+      {organization.debts === null ? (
+        <UnavailableNote message={t("unavailable")} />
+      ) : (
       <DetailTable<DebtRowDto>
         caption={t("caption")}
         rows={organization.debts}
@@ -158,6 +178,7 @@ export function DebtsSection({ organization }: OrganizationProp) {
           },
         ]}
       />
+      )}
     </DetailSection>
   );
 }

@@ -3,6 +3,7 @@ package com.tickeasy.identity.repository;
 import com.tickeasy.identity.model.entity.OrganizationMembership;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,11 @@ public interface OrganizationMembershipRepository
     extends JpaRepository<OrganizationMembership, UUID> {
 
   List<OrganizationMembership> findByOrgId(UUID orgId);
+
+  List<OrganizationMembership> findByOrgIdAndStatus(UUID orgId, MembershipStatus status);
+
+  List<OrganizationMembership> findByOrgIdInAndStatusAndIsRepresentativeTrue(
+      Collection<UUID> orgIds, MembershipStatus status);
 
   List<OrganizationMembership> findByAccountId(UUID accountId);
 

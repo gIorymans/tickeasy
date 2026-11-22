@@ -1,4 +1,3 @@
-import type { AccountStatus } from "@/types/account";
 import type {
   DebtStatus,
   EventReviewStatus,
@@ -10,6 +9,7 @@ import type {
   PromotionStatus,
   OrganizerApplicationStatus,
   SettlementStatus,
+  UserStatus,
 } from "@/types/admin";
 
 /** The five fixed tones of `status-tag-*` (ADMIN_DESIGN.md Components, status tags). */
@@ -80,6 +80,7 @@ export const DEBT_TONE: Record<DebtStatus, AdminStatusTone> = {
 export const ORGANIZATION_TONE: Record<OrganizationStatus, AdminStatusTone> = {
   ACTIVE: "success",
   SUSPENDED: "danger",
+  CLOSED: "neutral",
 };
 
 /** Tone per sale state of an organization's event (TASK 13). */
@@ -92,10 +93,11 @@ export const ORGANIZATION_EVENT_TONE: Record<OrganizationEventState, AdminStatus
   CANCELLED: "neutral",
 };
 
-/** Tone per account status (business rule 2.3); `INACTIVE` is shown as "Đã khóa". */
-export const ACCOUNT_TONE: Record<AccountStatus, AdminStatusTone> = {
+/** Tone per account status (business rule 2.3); `LOCKED` is shown as "Đã khóa". */
+export const ACCOUNT_TONE: Record<UserStatus, AdminStatusTone> = {
   ACTIVE: "success",
-  INACTIVE: "danger",
+  LOCKED: "danger",
+  INACTIVE: "neutral",
 };
 
 /** Tone per voucher status (ADMIN_DESIGN.md: "Tạm dừng (mã giảm giá)" is a warning). */

@@ -49,6 +49,12 @@ export function AdminAuditLog({
         return t(`${actions}.${entry.action}`);
       case "ASSIGNED":
       case "EXPIRED":
+      case "ACCOUNT_LOCKED":
+      case "ACCOUNT_UNLOCKED":
+      case "ORGANIZATION_SUSPENDED":
+      case "ORGANIZATION_REACTIVATED":
+      case "REPRESENTATIVE_REASSIGNED":
+      case "CONTENT_REMOVED":
         return t(`actions.${entry.action}`);
       default:
         // Actions added to Identity later still show, by their code.

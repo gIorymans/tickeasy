@@ -13,14 +13,15 @@ import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminOrganizationPath } from "@/config/admin-routes";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
-import { useOrganizations } from "@/hooks/use-admin-organizations";
+import { useOrganizationCounts, useOrganizations } from "@/hooks/use-admin-organizations";
 import { ORGANIZATION_TONE } from "@/lib/admin/status";
-import type { OrganizationRowDto, OrganizationSortKey, OrganizationStatus } from "@/types/admin";
+import type { OrganizationRowDto, OrganizationSortKey, OrganizationTabStatus } from "@/types/admin";
 import { OrganizationFeeRate } from "./organization-fee-rate";
 import { OrganizationPreview } from "./organization-preview";
 
-const TABS: readonly OrganizationStatus[] = ["ACTIVE", "SUSPENDED"];
-const SORTS: readonly OrganizationSortKey[] = ["legalName", "onSaleEvents", "unpaidDebt", "createdAt"];
+const TABS: readonly OrganizationTabStatus[] = ["ACTIVE", "SUSPENDED"];
+// On-sale events and debts belong to other services, so Identity can only sort its own columns.
+const SORTS: readonly OrganizationSortKey[] = ["legalName", "createdAt"];
 const FILTER_KEYS = ["q"] as const;
 
 /**
@@ -49,11 +50,13 @@ export function OrganizationsPage() {
     pageSize: list.pageSize,
   });
 
+  const counts = useOrganizationCounts(keyword).data;
+
   const [preview, setPreview] = useState<OrganizationRowDto | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const rows = query.data?.items ?? [];
-  const meta = query.data?.meta;
+  const total = query.data?.total ?? 0;
 
   const tableState: AdminTableState = query.isPending
     ? { status: "loading" }
@@ -77,14 +80,18 @@ export function OrganizationsPage() {
       id: "representative",
       header: t("columns.representative"),
       isSecondary: true,
-      cell: (row) => row.representative.name,
+      cell: (row) => row.representative?.name ?? <AdminEmptyValue />,
     },
     {
       id: "onSaleEvents",
       header: t("columns.onSaleEvents"),
-      sortKey: "onSaleEvents",
       align: "end",
-      cell: (row) => <span className="text-admin-number-md">{row.on_sale_event_count}</span>,
+      cell: (row) =>
+        row.on_sale_event_count === null ? (
+          <AdminEmptyValue />
+        ) : (
+          <span className="text-admin-number-md">{row.on_sale_event_count}</span>
+        ),
     },
     {
       id: "feeRate",
@@ -95,9 +102,8 @@ export function OrganizationsPage() {
     {
       id: "unpaidDebt",
       header: t("columns.unpaidDebt"),
-      sortKey: "unpaidDebt",
       align: "end",
-      cell: (row) => <AdminMoney amount={row.unpaid_debt_amount} />,
+      cell: (row) => (row.unpaid_debt_amount === null ? <AdminEmptyValue /> : <AdminMoney amount={row.unpaid_debt_amount} />),
     },
     {
       id: "status",
@@ -111,9 +117,7 @@ export function OrganizationsPage() {
       <AdminPageHeader
         title={tPages("organizations")}
         description={
-          meta
-            ? t("summary", { active: meta.counts_by_status.ACTIVE, suspended: meta.counts_by_status.SUSPENDED })
-            : undefined
+          counts ? t("summary", { active: counts.ACTIVE, suspended: counts.SUSPENDED }) : undefined
         }
       />
 
@@ -133,7 +137,7 @@ export function OrganizationsPage() {
         tabs={TABS.map((tab) => ({
           id: tab,
           label: tStatus(tab),
-          count: meta?.counts_by_status[tab],
+          count: counts?.[tab],
           href: list.tabHref(tab),
         }))}
       />
@@ -175,11 +179,11 @@ export function OrganizationsPage() {
         phone={{ statusColumnId: "status", fieldColumnIds: ["taxCode", "representative", "unpaidDebt"] }}
         keyboardNavigation
         footer={
-          meta && meta.total > 0 ? (
+          total > 0 ? (
             <AdminPagination
               page={list.page}
               pageSize={list.pageSize}
-              total={meta.total}
+              total={total}
               onPageChange={list.setPage}
               onPageSizeChange={list.setPageSize}
             />

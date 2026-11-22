@@ -93,7 +93,8 @@ export interface OrderRefundDto {
 
 /** Notification response; the server owns the resend cooldown. */
 export interface TicketEmailReceiptDto {
+  notificationId: string;
   email: string;
-  sent_at: string;
-  next_allowed_at: string;
+  sentAt: string;
+  nextAllowedAt: string;
 }

@@ -4,9 +4,9 @@ export const ORDERS_PAGE_SIZE = 6;
 export const ORDERS_REFRESH_MS = 15_000;
 export const ORDER_ERROR_CODES = {
   unavailable: "BOOKING_ORDERS_UNAVAILABLE",
-  ticketsUnavailable: "NOTIFICATION_TICKETS_UNAVAILABLE",
+  ticketsUnavailable: "NOTIFICATION_TICKETS_NOT_ISSUED",
   emailUnavailable: "NOTIFICATION_EMAIL_UNAVAILABLE",
-  emailRateLimited: "NOTIFICATION_EMAIL_RATE_LIMITED",
+  emailRateLimited: "NOTIFICATION_TICKET_EMAIL_RATE_LIMITED",
 } as const;
 export const ORDER_FILTERS: readonly OrderFilter[] = [
   "all",
