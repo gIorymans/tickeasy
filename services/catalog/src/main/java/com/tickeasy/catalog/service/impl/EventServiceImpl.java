@@ -16,6 +16,7 @@ import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.security.OrganizationAccessGuard;
 import com.tickeasy.catalog.service.EventService;
+import com.tickeasy.catalog.service.OrganizationSuspensionService;
 import com.tickeasy.catalog.service.support.SlugGenerator;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
@@ -46,6 +47,7 @@ public class EventServiceImpl implements EventService {
   private final OrganizationEventAccessAdapter identity;
   private final EventMapper mapper;
   private final SlugGenerator slugs;
+  private final OrganizationSuspensionService suspensionService;
 
   @Override
   public PageResponse<EventSummaryResponse> list(
@@ -73,6 +75,7 @@ public class EventServiceImpl implements EventService {
   @Override
   public EventResponse create(UUID organizationId, UUID actorId, CreateEventRequest request) {
     guard.requireWriter(organizationId, actorId);
+    suspensionService.requireNotSuspended(organizationId);
     ObjectId categoryId = new ObjectId(request.getCategoryId());
     categories
         .findById(categoryId)
