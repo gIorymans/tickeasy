@@ -33,6 +33,16 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
   Optional<PaymentTransaction> findByProviderAndProviderTransId(
       PaymentMethod.Provider provider, String id);
 
+  /** Ids of PENDING transactions of one provider created inside the given window. */
+  @Query(
+      "select p.id from PaymentTransaction p where p.provider = :provider"
+          + " and p.status = com.tickeasy.payment.model.entity.PaymentTransaction.Status.PENDING"
+          + " and p.createdAt between :createdFrom and :createdTo order by p.createdAt")
+  List<UUID> findPendingIds(
+      @Param("provider") PaymentMethod.Provider provider,
+      @Param("createdFrom") Instant createdFrom,
+      @Param("createdTo") Instant createdTo);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select p from PaymentTransaction p where p.id=:id")
   Optional<PaymentTransaction> findByIdForUpdate(@Param("id") UUID id);

@@ -14,6 +14,7 @@ public class PaymentMethod {
   public enum Provider {
     VNPAY,
     MOMO,
+    ZALOPAY,
     FAKE_PROVIDER
   }
 

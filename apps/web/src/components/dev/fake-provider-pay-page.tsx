@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { paymentResultPath } from "@/config/routes";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
@@ -31,8 +31,9 @@ const FAILURE_REASONS: Partial<Record<FakeOutcome, string>> = {
   CANCELLED: "Cancelled by buyer (fake provider)",
 };
 
-function resultUrl(orderId: string, locale: AppLocale): string {
-  return new URL(getPathname({ href: paymentResultPath(orderId), locale }), window.location.origin).toString();
+/** Same-origin path of the Tickeasy result page; relative, so it renders the same on the server. */
+function resultPath(orderId: string, locale: AppLocale): string {
+  return getPathname({ href: paymentResultPath(orderId), locale });
 }
 
 /**
@@ -41,7 +42,8 @@ function resultUrl(orderId: string, locale: AppLocale): string {
  * the browser returns to the Tickeasy result page, which reads the order from the gateway and trusts
  * nothing in this page's query.
  */
-export function FakeProviderPayPage({ transactionId }: { transactionId: string }) {
+export function FakeProviderPayPage() {
+  const { transactionId } = useParams<{ transactionId: string }>();
   const params = useSearchParams();
   const locale = useLocale() as AppLocale;
   const { formatPrice, formatDateTime } = useEventFormatters();
@@ -75,7 +77,7 @@ export function FakeProviderPayPage({ transactionId }: { transactionId: string }
         return;
       }
       if (orderId) {
-        window.location.assign(resultUrl(orderId, locale));
+        window.location.assign(resultPath(orderId, locale));
         return;
       }
       setMessage(`Đã gửi kết quả (${body?.data?.outcome ?? "OK"}). Không có mã đơn để quay về trang kết quả.`);
@@ -143,7 +145,7 @@ export function FakeProviderPayPage({ transactionId }: { transactionId: string }
         )}
       </section>
       {orderId && (
-        <a href={resultUrl(orderId, locale)} className="self-start text-body-md text-ink underline">
+        <a href={resultPath(orderId, locale)} className="self-start text-body-md text-ink underline">
           Quay về Tickeasy mà không trả kết quả
         </a>
       )}

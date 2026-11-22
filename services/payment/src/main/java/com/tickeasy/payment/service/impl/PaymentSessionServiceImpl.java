@@ -161,7 +161,8 @@ public class PaymentSessionServiceImpl implements PaymentSessionService {
             transaction.getAmount(),
             transaction.getCurrency(),
             transaction.getExpiresAt(),
-            command.orderInfo());
+            command.orderInfo(),
+            transaction.getCreatedAt());
     ProviderSession session = callProvider(provider, providerRequest);
 
     transaction.setPayUrl(session.payUrl());

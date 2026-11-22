@@ -1,75 +1,238 @@
 % =====================================================================
 % CHƯƠNG V. TRIỂN KHAI VÀ KIỂM THỬ
-% Nguồn: infra/README.md, infra/guides/, docs/00-standard (quy trình Git,
-%        chuẩn kiểm thử), docs/04-testing và docs/05-deployment (hiện còn trống).
-% Nguyên tắc: mô tả những gì đã thực sự làm và đo được. Kết quả kiểm thử
-% phải có số liệu, môi trường đo và cách đo; không ghi "hệ thống chạy ổn định"
-% khi không có số liệu đi kèm.
+% Nguồn: infra/README.md, infra/terraform/*.tf, infra/compose/compose.yaml,
+%        .github/workflows/ci.yml, docs/00-standard/software-development-standard.md,
+%        docs/04-testing/reports/*.md, docs/06-adr/0001, 0003.
+% Nguyên tắc:
+%   - Hai môi trường hạ tầng: dev (đã chạy) và production (thiết kế đã chốt).
+%   - Số liệu unit test lấy từ lượt chạy `mvn -o test` ngày 22/11/2026; số liệu
+%     integration test lấy từ docs/04-testing/reports. Không ghi số liệu không có nguồn.
+%   - Kết quả kiểm thử tải để trống cho tới khi chạy thật.
+% Sơ đồ: draw.io ở diagrams/chuong-5/, ảnh PNG ở figures/chuong-5/ cùng tên file.
 % =====================================================================
 \Chuong{Triển khai và kiểm thử}
 \label{chap:trien-khai}
 
-\canbosung{Đoạn dẫn chương.}
-
+% ---------------------------------------------------------------------
 \section{Triển khai}
 \label{sec:trien-khai}
 
 \subsection{Tổ chức mã nguồn}
-% Monorepo: apps/web, apps/mobile, services/*, libs/tickeasy-common,
-% libs/tickeasy-contracts, infra, docs. Có thể dùng một bảng ngắn.
-\canbosung{Cấu trúc mã nguồn.}
+\label{subsec:ma-nguon}
 
-\subsection{Môi trường phát triển và hạ tầng}
-% Hạ tầng dev: Docker Compose trên một máy chủ AWS EC2, dựng và xóa bằng
-% OpenTofu, truy cập qua Tailscale, không mở cổng công khai (infra/README.md).
-% Kèm sơ đồ triển khai nếu có.
-\begin{figure}[H]
-  \centering
-  \chenhinh{chuong-5/so-do-trien-khai.png}{Sơ đồ triển khai môi trường phát triển}
-  \caption{Sơ đồ triển khai môi trường phát triển}
-  \label{fig:so-do-trien-khai}
-  \nguon{Nhóm thực hiện}
-\end{figure}
-
-\canbosung{Mô tả môi trường và hạ tầng triển khai.}
-
-\subsection{Quy trình phát triển}
-% Quy ước nhánh, commit, review (docs/00-standard, mục 1). Viết ngắn.
-\canbosung{Quy trình phát triển của nhóm.}
-
-\subsection{Giám sát hệ thống}
-% Các service gửi traces, metrics, logs qua OTLP về SigNoz. Có thể kèm
-% ảnh chụp một trace của luồng đặt vé.
-\canbosung{Cách giám sát hệ thống khi vận hành.}
-
-\section{Kiểm thử}
-\label{sec:kiem-thu}
-
-\subsection{Chiến lược kiểm thử}
-% Phạm vi, loại kiểm thử, công cụ. Theo chuẩn của nhóm (docs/00-standard,
-% mục 5): không chỉ kiểm thử luồng thuận lợi mà cả dữ liệu biên, sai định
-% dạng, tranh chấp đồng thời, lỗi từ dịch vụ bên ngoài.
-\canbosung{Chiến lược kiểm thử.}
-
-\subsection{Kiểm thử chức năng}
-% Bảng ca kiểm thử theo mẫu dưới, chọn các ca gắn với use case chính.
-\canbosung{Đoạn dẫn về các ca kiểm thử chức năng.}
+Toàn bộ mã nguồn nằm trong một kho Git duy nhất (monorepo), nhờ đó một thay đổi về hợp đồng gRPC hay lược đồ sự kiện được sửa cùng các service liên quan trong một lần review. Phía máy chủ là dự án Maven nhiều module trên Java 21 (Bảng~\ref{tab:cau-truc-ma-nguon}).
 
 \begin{table}[H]
-  \caption{Một số ca kiểm thử chức năng}
-  \label{tab:ca-kiem-thu}
-  \begin{tabularx}{\linewidth}{|Q{1.4cm}|L|L|L|Q{1.8cm}|}
+  \caption{Cấu trúc thư mục chính của mã nguồn}
+  \label{tab:cau-truc-ma-nguon}
+  \begin{tabularx}{\linewidth}{|P{4.6cm}|L|}
     \hline
-    \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+    \thead{Thư mục} & \thead{Nội dung} \\
     \hline
-    \canbosung{TC01} & & & & \\ \hline
-     & & & & \\ \hline
+    \ma{apps/web} & Web App (Next.js) cho người mua, ban tổ chức và quản lý nền tảng \\ \hline
+    \ma{apps/mobile} & Scanner App (Flutter) cho nhân viên soát vé \\ \hline
+    \ma{services/api-gateway} & API Gateway \\ \hline
+    \ma{services/identity}, \ma{catalog}, \ma{booking}, \ma{payment}, \ma{ticketing}, \ma{analytics}, \ma{notification} & Bảy service nghiệp vụ Spring Boot, mỗi service có cấu hình và migration cơ sở dữ liệu riêng \\ \hline
+    \ma{libs} & Thư viện Java dùng chung (\ma{tickeasy-common}) và hợp đồng API, lược đồ sự kiện (\ma{tickeasy-contracts}) \\ \hline
+    \ma{infra} & Mã OpenTofu, Docker Compose, cấu hình SigNoz \\ \hline
+    \ma{docs} & Tài liệu chuẩn, yêu cầu, nghiệp vụ, kiến trúc, API, kiểm thử và ADR \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}
 
+\subsection{Môi trường phát triển và hạ tầng}
+\label{subsec:moi-truong}
+
+Hệ thống có hai môi trường hạ tầng: dev dùng chung cho cả nhóm và production phục vụ người dùng thật. Lập trình viên chạy service đang sửa trên máy cá nhân và kết nối vào hạ tầng dữ liệu của dev.
+
+\textbf{Môi trường dev.} Toàn bộ hạ tầng dữ liệu (PostgreSQL, MongoDB, Redis, Kafka, Elasticsearch, MinIO) và SigNoz chạy bằng Docker Compose trên một máy EC2 tại region \ma{ap-southeast-1} (Hình~\ref{fig:moi-truong-dev}). Máy chủ không mở cổng nào ra Internet; thành viên truy cập qua mạng riêng Tailscale.
+
+% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-1-moi-truong-dev.drawio
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-5/hinh-5-1-moi-truong-dev.png}{Máy EC2 không mở inbound, hai compose project, truy cập qua Tailscale (nguồn draw.io: diagrams/chuong-5/hinh-5-1-moi-truong-dev.drawio)}
+  \caption{Hạ tầng môi trường dev}
+  \label{fig:moi-truong-dev}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\textbf{Môi trường production.} Hệ thống đặt trên AWS, region \ma{ap-southeast-1}, trải trên hai vùng sẵn sàng (Availability Zone, AZ) để chịu được sự cố của một AZ (Hình~\ref{fig:ha-tang-production}). Các thành phần chính:
+\begin{itemize}
+  \item \textbf{Lớp biên:} CloudFront kèm AWS WAF ở phía trước, chống tấn công từ chối dịch vụ và bot (NFR06); Application Load Balancer nhận lưu lượng và chuyển vào cụm.
+  \item \textbf{Ứng dụng:} Amazon EKS chạy Web App, API Gateway và bảy service. Node dùng chip Graviton, phần tăng tải khi mở bán dùng node Spot; các service chịu tải cao (Gateway, Catalog, Booking, Payment) co giãn theo CPU bằng HPA và luôn có ít nhất 2 bản sao trải theo AZ.
+  \item \textbf{Dữ liệu:} dữ liệu tiền, đơn hàng và vé dùng dịch vụ managed có bản sao ở AZ khác (RDS PostgreSQL Multi-AZ, MongoDB Atlas, ElastiCache for Valkey, S3). Dữ liệu là bản chiếu hoặc phát lại được từ nguồn (Kafka, Elasticsearch) chạy trong cụm để giảm công vận hành.
+  \item \textbf{Bảo mật:} node và cơ sở dữ liệu nằm ở subnet private; bí mật lưu ở SSM Parameter Store và đồng bộ vào Kubernetes bằng External Secrets; GitHub Actions truy cập AWS qua OIDC, không giữ khóa dài hạn.
+\end{itemize}
+
+% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-2-ha-tang-production.drawio
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-2-ha-tang-production.png}{CloudFront và WAF ở biên, ALB và NAT ở subnet public, node EKS, RDS, ElastiCache ở subnet private trên 2 AZ (nguồn draw.io: diagrams/chuong-5/hinh-5-2-ha-tang-production.drawio)}
+  \caption{Kiến trúc hạ tầng production trên AWS}
+  \label{fig:ha-tang-production}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\subsection{Quy trình phát triển}
+\label{subsec:quy-trinh-phat-hanh}
+
+
+CI chạy trên GitHub Actions cho mỗi pull request (Hình~\ref{fig:quy-trinh-phat-hanh}): dựa trên đồ thị phụ thuộc Maven, CI chỉ build và chạy unit test của các service bị ảnh hưởng, Web App được kiểm tra lint và build, và migration được đối chiếu với lớp ánh xạ dữ liệu trên PostgreSQL thật bằng Testcontainers. Sau khi merge, migration được áp dụng tự động lên database của dev. Quy trình triển khai liên tục (CD) lên production chạy migration trước; chỉ khi thành công, image mới được build, đẩy lên Amazon ECR và cập nhật vào cụm bằng Helm. Nếu health check thất bại, hệ thống quay về bản trước bằng \ma{helm}~\ma{rollback}. Quy trình CD hiện tạm tắt vì production chưa được dựng.
+
+% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-3-quy-trinh-phat-hanh.drawio
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-5/hinh-5-3-quy-trinh-phat-hanh.png}{Nhánh, pull request, CI, merge, CD, production và rollback (nguồn draw.io: diagrams/chuong-5/hinh-5-3-quy-trinh-phat-hanh.drawio)}
+  \caption{Quy trình từ nhánh tính năng đến production}
+  \label{fig:quy-trinh-phat-hanh}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\subsection{Giám sát hệ thống}
+\label{subsec:giam-sat}
+
+Hệ thống dùng SigNoz để thu thập traces, metrics và logs. Mỗi service gắn OpenTelemetry Java agent và gửi dữ liệu về SigNoz qua giao thức OTLP. Ở dev, SigNoz chạy cùng máy với hạ tầng dữ liệu; ở production, SigNoz đặt trên một máy EC2 riêng ngoài cụm EKS để sự cố của cụm không làm mất giám sát.
+
+Dashboard và cảnh báo gắn với các chỉ tiêu phi chức năng: độ trễ p95 theo API, tỷ lệ lỗi 5xx, độ trễ của consumer Kafka, CPU, heap và pool kết nối. Hình~\ref{fig:trace-dat-ve} là trace của một yêu cầu giữ chỗ, thấy được đường đi qua Gateway, Booking, Catalog và Redis.
+
+% Lưu tại figures/chuong-5/hinh-5-4-trace-giu-cho.png
+\begin{figure}[H]
+  \centering
+  \chenhinh{chuong-5/hinh-5-4-trace-giu-cho.png}{Ảnh chụp SigNoz: trace của một yêu cầu giữ chỗ qua Gateway, Booking, Catalog và Redis trên dev}
+  \caption{Trace của một yêu cầu giữ chỗ trên SigNoz}
+  \label{fig:trace-dat-ve}
+  \nguon{Nhóm thực hiện, chụp từ SigNoz của môi trường dev}
+\end{figure}
+
+Về sao lưu, dữ liệu gốc (PostgreSQL, MongoDB) có bản sao đồng bộ ở AZ khác và sao lưu định kỳ, khôi phục được về thời điểm bất kỳ. Redis, Kafka và Elasticsearch không cần sao lưu vì dữ liệu dựng lại hoặc phát lại được từ nguồn: Kafka từ bảng outbox trong PostgreSQL, Elasticsearch từ MongoDB.
+
+% ---------------------------------------------------------------------
+\section{Kiểm thử}
+\label{sec:kiem-thu}
+
+\subsection{Chiến lược kiểm thử}
+\label{subsec:chien-luoc-kiem-thu}
+
+Nhóm kiểm thử theo mô hình kim tự tháp: nhiều kiểm thử đơn vị chạy nhanh ở đáy, ít kiểm thử đầu cuối và kiểm thử tải ở đỉnh vì tốn thời gian và cần môi trường riêng (Bảng~\ref{tab:muc-kiem-thu}). Kiểm thử bao phủ cả dữ liệu biên, dữ liệu sai định dạng, tranh chấp đồng thời và lỗi từ dịch vụ bên ngoài, không chỉ luồng thuận lợi. Kiểm thử đơn vị và tích hợp dùng Testcontainers để dựng PostgreSQL, Redis, Kafka thật rồi xóa sau khi chạy, nên không phụ thuộc môi trường dùng chung. CI hiện chạy unit test và bước đối chiếu migration; kiểm thử tích hợp chạy trên máy lập trình viên, kiểm thử API và đầu cuối chạy trên dev.
+
+\begin{table}[H]
+  \caption{Các mức kiểm thử}
+  \label{tab:muc-kiem-thu}
+  \begin{tabularx}{\linewidth}{|P{2.6cm}|P{4.2cm}|P{3.2cm}|L|}
+    \hline
+    \thead{Mức} & \thead{Công cụ} & \thead{Nơi chạy} & \thead{Trọng tâm} \\
+    \hline
+    Đơn vị & JUnit 5, Mockito, AssertJ & Máy lập trình viên, CI & Quy tắc nghiệp vụ, giá trị biên, phân quyền, tính tiền \\ \hline
+    Tích hợp & Spring Boot Test, Testcontainers & Máy lập trình viên & Giao dịch kèm outbox, tranh chấp đồng thời trên kho thật \\ \hline
+    API và đầu cuối & REST Client, Postman, MoMo sandbox & Dev & JWT, phân quyền, luồng nghiệp vụ trọn vẹn \\ \hline
+    Tải và đồng thời & k6, SigNoz & Hạ tầng production & NFR01--NFR04 \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+\subsection{Kiểm thử chức năng}
+\label{subsec:kiem-thu-chuc-nang}
+
+Bảng~\ref{tab:ket-qua-unit} là kết quả chạy toàn bộ unit test bằng \ma{mvn}~\ma{-o}~\ma{test} (JDK 21, Windows 10). Docker không chạy trong lượt này nên các ca cần Testcontainers bị bỏ qua.
+
+\begin{table}[H]
+  \caption{Kết quả kiểm thử đơn vị theo module}
+  \label{tab:ket-qua-unit}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|Q{1.3cm}|Q{1.3cm}|Q{1.3cm}|Q{1.4cm}|L|}
+    \hline
+    \thead{Module} & \thead{Tổng} & \thead{Đạt} & \thead{Lỗi} & \thead{Bỏ qua} & \thead{Ghi chú} \\
+    \hline
+    API Gateway & 20 & 18 & 2 & 0 & Metric bị đếm hai lần khi Redis lỗi \\ \hline
+    Identity & 179 & 179 & 0 & 0 & \\ \hline
+    Catalog & 132 & 132 & 0 & 0 & \\ \hline
+    Booking & 36 & 30 & 0 & 6 & 6 ca cần Redis, PostgreSQL thật \\ \hline
+    Payment & 0 & 0 & 0 & 0 & Chưa có unit test \\ \hline
+    Ticketing & 3 & 3 & 0 & 0 & \\ \hline
+    Analytics & 0 & 0 & 0 & 0 & Chưa có unit test \\ \hline
+    Notification & 4 & 4 & 0 & 0 & \\ \hline
+    common-redis & 7 & 7 & 0 & 0 & \\ \hline
+    \textbf{Tổng} & \textbf{381} & \textbf{373} & \textbf{2} & \textbf{6} & \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+
+
+\begin{table}[H]
+  \caption{Kết quả kiểm thử tích hợp theo service}
+  \label{tab:ket-qua-integration}
+  \begin{tabularx}{\linewidth}{|P{3.0cm}|Q{2.0cm}|Q{1.2cm}|Q{1.2cm}|Q{1.5cm}|L|}
+    \hline
+    \thead{Phạm vi} & \thead{Ngày chạy} & \thead{Tổng} & \thead{Đạt} & \thead{Chưa\\đạt} & \thead{Ghi chú} \\
+    \hline
+    Identity & 14/11/2026 & 52 & 52 & 0 & Ổn định qua 3 lần chạy \\ \hline
+    Identity qua Gateway & 14/11/2026 & 23 & 23 & 0 & JWT thật, gọi qua Gateway \\ \hline
+    Catalog & 31/10/2026 & 8 & 6 & 2 & Lỗi chuyển đổi dữ liệu cache, đã sửa. \\ \hline
+    Booking, API Gateway, Payment, Ticketing, Analytics, Notification & \multicolumn{4}{c|}{} & \\ \hline
+  \end{tabularx}
+  \nguon{Báo cáo kiểm thử Identity sprint 2, Catalog sprint 1 của nhóm}
+\end{table}
+
+Bảng~\ref{tab:ca-kiem-thu} liệt kê các ca tiêu biểu, chọn theo use case chính và các chỉ tiêu về tính đúng (NFR03, NFR05, NFR06).
+
+\begin{longtable}{|Q{1.2cm}|P{3.0cm}|Y{5}{9.6cm}|P{3.6cm}|Q{1.8cm}|}
+  \caption{Một số ca kiểm thử chức năng và tích hợp}
+  \label{tab:ca-kiem-thu} \\
+  \hline
+  \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+  \hline
+  \endfirsthead
+  \multicolumn{5}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo Bảng~\ref{tab:ca-kiem-thu})} \\
+  \hline
+  \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+  \hline
+  \endhead
+  TC01 & Khóa đăng nhập sau 5 lần sai (NFR06) & Sai mật khẩu 4 lần, sai lần thứ 5, rồi nhập đúng khi đang bị khóa & Lần 1--4 trả 401; lần 5 trả 429; nhập đúng vẫn 429 & Đạt \\ \hline
+  TC02 & Xoay refresh token & Đăng nhập, xoay token, dùng lại token cũ, đăng xuất & Token cũ bị từ chối 401 & Đạt \\ \hline
+  TC03 & Hai quản lý cùng nhận một hồ sơ ban tổ chức & 8 lời gọi đồng thời, 10 vòng, chạy 3 lần & Mỗi vòng đúng một người thắng & Đạt (30/30 vòng) \\ \hline
+  TC04 & Phân quyền qua Gateway (NFR06) & 19 cặp API và vai trò với JWT thật; token sửa chữ ký; header danh tính giả & Đúng mã trạng thái theo vai trò; token giả trả 401 & Đạt (23/23) \\ \hline
+  TC05 & Cache chi tiết sự kiện & Đọc lại từ Redis; sửa rồi đọc; đọc đồng thời khi cache trống & Sửa thì cache bị xóa; đọc đồng thời chỉ gọi MongoDB 1 lần & Chưa đạt (1/3) \\ \hline
+  TC06 & Tính tiền khi thanh toán & Giá ưu đãi, giảm theo nhóm, mã giảm giá, phí, giá trị biên & Tổng tiền và phí đúng quy tắc & Đạt (24/24) \\ \hline
+  TC07 & Chống bán vượt (NFR03) & 1.000 yêu cầu đồng thời giữ 1 ghế; 50 vé đứng với số lượng 1--4 & Đúng 1 người giữ được ghế; tồn kho không âm &  \\ \hline
+  TC08 & IPN MoMo gửi trùng (NFR05) & Gửi lặp cùng một IPN thành công & Chỉ phát một sự kiện thanh toán, phát vé một lần & Chưa chạy \\ \hline
+  TC09 & Luồng mua vé đầu cuối & Ban tổ chức tạo và gửi duyệt sự kiện; người mua tìm, giữ chỗ, áp mã, thanh toán sandbox & Đơn chuyển đã thanh toán, vé QR hiển thị &  \\ \hline
+\end{longtable}
+\nguon{Báo cáo kiểm thử sprint 1, 2 của nhóm}
+
+Kiểm thử đã phát hiện ba vấn đề. Metric lỗi Redis của Gateway bị đếm hai lần, làm cảnh báo dựa trên metric này báo sai. Báo cáo sprint 1 của Identity ghi kiểm thử tích hợp đạt, nhưng thực tế toàn bộ bị bỏ qua âm thầm do Testcontainers không tương thích Docker Engine 29; nhóm đã sửa và từ đó ghi rõ số ca thực sự chạy. Cuối cùng, cache của Catalog lỗi chuyển đổi dữ liệu và đọc đồng thời gọi MongoDB 2 lần thay vì 1.
+
 \subsection{Kiểm thử hiệu năng và tính đồng thời}
-% Đo theo đúng chỉ tiêu NFR01-NFR04: kịch bản, công cụ, môi trường (cấu
-% hình máy), số liệu p95, số vé bán ra so với tồn kho khi có 1.000 yêu
-% cầu đồng thời. Trình bày bằng bảng "Chỉ tiêu - Kết quả đo - Đạt/Chưa đạt".
-\canbosung{Kịch bản và kết quả kiểm thử hiệu năng.}
+\label{subsec:kiem-thu-hieu-nang}
+
+Kiểm thử tải dùng mô hình tải mở của k6: yêu cầu được phát với tốc độ cố định, không phụ thuộc thời gian phản hồi. Kiểm thử chạy trên hạ tầng production trước khi mở bán, với máy sinh tải đặt cùng region. Dev không dùng để đo vì máy sinh tải và các dịch vụ dữ liệu dùng chung tài nguyên, nên số đo phản ánh giới hạn của dev chứ không phải năng lực hệ thống. Tải tăng dần từ 100 đến 1.000 RPS, riêng mức 1.000 RPS lặp lại 3 lần; một kịch bản chỉ đạt khi p95 dưới chỉ tiêu, tỷ lệ lỗi dưới 0,1\% và kết quả lặp lại ở cả 3 lần. Các kịch bản ở Bảng~\ref{tab:kich-ban-tai}.
+
+\begin{table}[H]
+  \caption{Kịch bản kiểm thử hiệu năng và tính đồng thời}
+  \label{tab:kich-ban-tai}
+  \begin{tabularx}{\linewidth}{|Q{1.1cm}|P{2.4cm}|L|P{3.6cm}|Q{1.5cm}|}
+    \hline
+    \thead{Mã} & \thead{Kịch bản} & \thead{API} & \thead{Mô hình tải} & \thead{Chỉ tiêu} \\
+    \hline
+    TT01 & Đọc sự kiện & GET \ma{/events}, \ma{/events/suggestions}, \ma{/events/{slug}} & 1.000 RPS cho từng API & NFR01 \\ \hline
+    TT02 & Phòng chờ & POST \ma{/waiting-room-entries} và luồng SSE & Nhiều tài khoản vào cùng lúc & NFR02 \\ \hline
+    TT03 & Giữ chỗ và tạo đơn & POST \ma{/reservations}, PUT \ma{/reservations/{id}/voucher}, POST \ma{/orders} & 1.000 RPS, mỗi lượt một tài khoản & NFR02 \\ \hline
+    TT04 & Toàn vẹn tồn kho & Như TT03, trên suất diễn có ít vé & Đối soát vé giữ, bán với tồn kho & NFR03 \\ \hline
+    TT05 & Soát vé & POST \ma{/checkin-scans} và quét offline & Nhiều thiết bị quét đồng thời & NFR04 \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+\begin{table}[H]
+  \caption{Kết quả kiểm thử hiệu năng theo chỉ tiêu}
+  \label{tab:ket-qua-hieu-nang}
+  \begin{tabularx}{\linewidth}{|Q{1.6cm}|P{4.6cm}|L|Q{2.2cm}|}
+    \hline
+    \thead{Chỉ tiêu} & \thead{Mục tiêu} & \thead{Kết quả đo} & \thead{Đánh giá} \\
+    \hline
+    NFR01 & p95 dưới 200 ms ở 1.000 RPS cho từng API đọc &  &  \\ \hline
+    NFR02 & p95 dưới 500 ms ở 1.000 RPS cho giữ chỗ, áp mã, tạo đơn &  &  \\ \hline
+    NFR03 & Không bán vượt khi có từ 1.000 yêu cầu đồng thời &  &  \\ \hline
+    NFR04 & Mỗi lượt quét dưới 1 giây, kể cả offline &  &  \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}

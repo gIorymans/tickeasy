@@ -1,2 +1,3 @@
 com.tickeasy.common.redis.config.BlockingRedisConfig
 com.tickeasy.common.redis.service.RedisService
+com.tickeasy.common.redis.config.RedisTracingConfig
