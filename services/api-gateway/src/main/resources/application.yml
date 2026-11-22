@@ -184,6 +184,8 @@ tickeasy:
         - method: POST
           path: /api/v1/payments/webhook/momo
         - method: POST
+          path: /api/v1/payments/webhook/zalopay
+        - method: POST
           path: /api/v1/internal/waiting-room/trigger
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:true}
