@@ -566,7 +566,7 @@
 <details>
 <summary>Danh sách công việc (1)</summary>
 
-- [ ] Mẫu email hoàn tiền và hủy đơn
+- [x] Mẫu email hoàn tiền và hủy đơn
 
 </details>
 
@@ -575,28 +575,28 @@
 <details>
 <summary>Danh sách API (22)</summary>
 
-- [ ] GET api/v1/organizations/current/events/{eventId}/staff
-- [ ] POST api/v1/organizations/current/events/{eventId}/staff
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/staff/{memberId}
-- [ ] GET api/v1/admin/organizations
-- [ ] GET api/v1/admin/organizations/{organizationId}
-- [ ] GET api/v1/admin/organizations/{organizationId}/members
-- [ ] **POST api/v1/admin/organizations/{organizationId}/suspend** (!Important: saga, Kafka, outbox)
-- [ ] POST api/v1/admin/organizations/{organizationId}/reactivate
-- [ ] PUT api/v1/admin/organizations/{organizationId}/representative
-- [ ] POST api/v1/admin/organizations/{organizationId}/content-removals
-- [ ] GET api/v1/admin/accounts
-- [ ] GET api/v1/admin/accounts/{accountId}
-- [ ] **POST api/v1/admin/accounts/{accountId}/lock** (!Important: Kafka, outbox, Redis)
-- [ ] POST api/v1/admin/accounts/{accountId}/unlock
-- [ ] GET api/v1/notifications
-- [ ] PATCH api/v1/notifications
-- [ ] PATCH api/v1/notifications/{notificationId}
-- [ ] **POST api/v1/orders/{orderId}/ticket-emails** (!Important: Kafka, rate limit)
-- [ ] GET api/v1/organizations/current/events/{eventId}/broadcasts
-- [ ] **POST api/v1/organizations/current/events/{eventId}/broadcasts** (!Important: Kafka, async batch, scheduling)
-- [ ] GET api/v1/organizations/current/events/{eventId}/broadcasts/audience
-- [ ] DELETE api/v1/organizations/current/events/{eventId}/broadcasts/{broadcastId}
+- [x] GET api/v1/organizations/current/events/{eventId}/staff
+- [x] POST api/v1/organizations/current/events/{eventId}/staff
+- [x] DELETE api/v1/organizations/current/events/{eventId}/staff/{memberId}
+- [x] GET api/v1/admin/organizations
+- [x] GET api/v1/admin/organizations/{organizationId}
+- [x] GET api/v1/admin/organizations/{organizationId}/members
+- [x] **POST api/v1/admin/organizations/{organizationId}/suspend** (!Important: saga, Kafka, outbox)
+- [x] POST api/v1/admin/organizations/{organizationId}/reactivate
+- [x] PUT api/v1/admin/organizations/{organizationId}/representative
+- [x] POST api/v1/admin/organizations/{organizationId}/content-removals
+- [x] GET api/v1/admin/accounts
+- [x] GET api/v1/admin/accounts/{accountId}
+- [x] **POST api/v1/admin/accounts/{accountId}/lock** (!Important: Kafka, outbox, Redis)
+- [x] POST api/v1/admin/accounts/{accountId}/unlock
+- [x] GET api/v1/notifications
+- [x] PATCH api/v1/notifications
+- [x] PATCH api/v1/notifications/{notificationId}
+- [x] **POST api/v1/orders/{orderId}/ticket-emails** (!Important: Kafka, rate limit)
+- [x] GET api/v1/organizations/current/events/{eventId}/broadcasts
+- [x] **POST api/v1/organizations/current/events/{eventId}/broadcasts** (!Important: Kafka, async batch, scheduling)
+- [x] GET api/v1/organizations/current/events/{eventId}/broadcasts/audience
+- [x] DELETE api/v1/organizations/current/events/{eventId}/broadcasts/{broadcastId}
 
 </details>
 
