@@ -41,6 +41,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
   public static final String USER_ROLES_HEADER = "X-User-Roles";
   public static final String ORGANIZATION_ID_HEADER = "X-Organization-Id";
 
+  private static final String BLACKLIST_KEY_PREFIX = "identity:auth:bl:";
+
+  /** Written by Identity while an account is locked; see AdminAccountServiceImpl. */
+  private static final String LOCKED_ACCOUNT_KEY_PREFIX = "identity:auth:locked:";
+
   /** Single role from the Identity {@code role} claim, kept alongside {@code X-User-Roles}. */
   public static final String USER_ROLE_HEADER = "X-User-Role";
 
@@ -118,57 +123,67 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
       return unauthenticated(exchange, "Invalid or expired token");
     }
     String jti = claims.getId();
-    Mono<Boolean> blacklistCheck;
-    if (StringUtils.hasText(jti) && redisTemplate != null) {
-      String blacklistKey = "identity:auth:bl:" + jti;
-      blacklistCheck =
-          redisTemplate
-              .hasKey(blacklistKey)
-              .onErrorResume(
-                  e -> {
-                    log.error(
-                        "Redis error while checking token blacklist for key {}", blacklistKey, e);
-                    if (meterRegistry != null) {
-                      meterRegistry.counter("gateway.auth.blacklist.redis.errors").increment();
-                    }
-                    if (blacklistFailOpen) {
-                      return Mono.just(false);
-                    } else {
-                      return Mono.error(
-                          new ResponseStatusException(
-                              HttpStatus.SERVICE_UNAVAILABLE,
-                              "Authentication service temporarily unavailable"));
-                    }
-                  });
-    } else {
-      blacklistCheck = Mono.just(false);
+    Mono<Boolean> blacklistCheck = Mono.just(false);
+    if (StringUtils.hasText(jti)) {
+      blacklistCheck = isKeyPresent(BLACKLIST_KEY_PREFIX + jti);
     }
+    // Identity sets this marker when platform staff lock the account, so tokens issued before
+    // the lock stop working at the next request instead of at their expiry.
+    Mono<Boolean> lockedCheck = isKeyPresent(LOCKED_ACCOUNT_KEY_PREFIX + userId);
 
-    return blacklistCheck.flatMap(
-        isBlacklisted -> {
-          if (Boolean.TRUE.equals(isBlacklisted)) {
-            return unauthenticated(exchange, "Token has been revoked");
-          }
+    return lockedCheck
+        .zipWith(blacklistCheck)
+        .flatMap(
+            flags -> {
+              if (Boolean.TRUE.equals(flags.getT1())) {
+                return unauthenticated(exchange, "Account is locked");
+              }
+              if (Boolean.TRUE.equals(flags.getT2())) {
+                return unauthenticated(exchange, "Token has been revoked");
+              }
 
-          requestBuilder.header(USER_ID_HEADER, userId);
-          String roles = extractRoles(claims);
-          if (StringUtils.hasText(roles)) {
-            requestBuilder.header(USER_ROLES_HEADER, roles);
-          }
-          String role = claims.get("role", String.class);
-          if (StringUtils.hasText(role)) {
-            requestBuilder.header(USER_ROLE_HEADER, role);
-          }
-          String organizationId = claims.get("orgId", String.class);
-          if (StringUtils.hasText(organizationId)) {
-            requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
-          }
+              requestBuilder.header(USER_ID_HEADER, userId);
+              String roles = extractRoles(claims);
+              if (StringUtils.hasText(roles)) {
+                requestBuilder.header(USER_ROLES_HEADER, roles);
+              }
+              String role = claims.get("role", String.class);
+              if (StringUtils.hasText(role)) {
+                requestBuilder.header(USER_ROLE_HEADER, role);
+              }
+              String organizationId = claims.get("orgId", String.class);
+              if (StringUtils.hasText(organizationId)) {
+                requestBuilder.header(ORGANIZATION_ID_HEADER, organizationId);
+              }
 
-          ServerWebExchange mutatedExchange =
-              exchange.mutate().request(requestBuilder.build()).build();
-          mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
-          return Mono.just(mutatedExchange);
-        });
+              ServerWebExchange mutatedExchange =
+                  exchange.mutate().request(requestBuilder.build()).build();
+              mutatedExchange.getAttributes().put(USER_ID_ATTRIBUTE, userId);
+              return Mono.just(mutatedExchange);
+            });
+  }
+
+  /** Checks one Redis key, honouring the fail-open setting when Redis is unavailable. */
+  private Mono<Boolean> isKeyPresent(String key) {
+    if (redisTemplate == null) {
+      return Mono.just(false);
+    }
+    return redisTemplate
+        .hasKey(key)
+        .onErrorResume(
+            e -> {
+              log.error("Redis error while checking token blacklist for key {}", key, e);
+              if (meterRegistry != null) {
+                meterRegistry.counter("gateway.auth.blacklist.redis.errors").increment();
+              }
+              if (blacklistFailOpen) {
+                return Mono.just(false);
+              }
+              return Mono.error(
+                  new ResponseStatusException(
+                      HttpStatus.SERVICE_UNAVAILABLE,
+                      "Authentication service temporarily unavailable"));
+            });
   }
 
   private boolean isPublic(ServerHttpRequest request) {
