@@ -51,6 +51,19 @@ tickeasy:
       # Only used in the dev and local profiles, where FakePaymentProvider exists.
       pay-url-base: ${PAYMENT_FAKE_PROVIDER_PAY_URL_BASE:http://localhost:3000/dev/fake-provider/pay}
       secret-key: ${PAYMENT_FAKE_PROVIDER_SECRET_KEY:dev-only-fake-provider-secret}
+    zalopay:
+      # Off until credentials are set; sandbox test credentials: github.com/zalopay-samples/test-apps.
+      enabled: ${ZALOPAY_ENABLED:false}
+      app-id: ${ZALOPAY_APP_ID:0}
+      key1: ${ZALOPAY_KEY1:}
+      key2: ${ZALOPAY_KEY2:}
+      endpoint: ${ZALOPAY_ENDPOINT:https://sb-openapi.zalopay.vn/v2}
+      # Public Gateway URL of /api/v1/payments/webhook/zalopay; blank in local development, where
+      # the reconcile worker queries ZaloPay instead.
+      callback-url: ${ZALOPAY_CALLBACK_URL:}
+      redirect-url-template: ${ZALOPAY_REDIRECT_URL_TEMPLATE:http://localhost:3000/orders/{orderId}/payment-result}
+      timeout: ${ZALOPAY_TIMEOUT:10s}
+      reconcile-interval: ${ZALOPAY_RECONCILE_INTERVAL:PT10S}
 
 management:
   endpoints:

@@ -147,6 +147,43 @@ public class PaymentResultServiceImpl implements PaymentResultService {
     }
   }
 
+  @Override
+  @Transactional
+  public boolean reconcile(UUID paymentTransactionId) {
+    Optional<PaymentTransaction> locked =
+        transactionRepository.findByIdForUpdate(paymentTransactionId);
+    if (locked.isEmpty() || locked.get().getStatus() != PaymentTransaction.Status.PENDING) {
+      return false;
+    }
+    PaymentTransaction transaction = locked.get();
+    Optional<PaymentProvider> provider = providerRegistry.find(transaction.getProvider());
+    if (provider.isEmpty()) {
+      return false;
+    }
+
+    Optional<ProviderPaymentResult> providerResult = provider.get().queryResult(transaction);
+    if (providerResult.isEmpty()) {
+      return false;
+    }
+    ProviderPaymentResult result = providerResult.get();
+    if (result.amount() != null && result.amount() != transaction.getAmount()) {
+      log.warn(
+          "{} reports amount {} for transaction {} of amount {}; left PENDING",
+          transaction.getProvider(),
+          result.amount(),
+          transaction.getId(),
+          transaction.getAmount());
+      return false;
+    }
+    applyResult(transaction, result, Instant.now());
+    log.info(
+        "Reconciled {} transaction {} as {}",
+        transaction.getProvider(),
+        transaction.getId(),
+        transaction.getStatus());
+    return true;
+  }
+
   private PaymentTransaction findTransaction(
       PaymentMethod.Provider provider, ProviderPaymentResult result, boolean lock) {
     if (result == null || result.paymentTransactionId() == null) {
