@@ -35,6 +35,50 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
   Page<Order> findByBuyerAccountIdAndStatus(
       UUID buyerAccountId, Order.Status status, Pageable pageable);
 
+  /** Sales figures of one session, read through {@link #sumRefundImpactBySession}. */
+  interface SessionRefundImpactView {
+    UUID getSessionId();
+
+    long getOrderCount();
+
+    long getTicketCount();
+
+    long getPaidAmount();
+
+    long getRefundedAmount();
+
+    long getPlatformFeeAmount();
+  }
+
+  /**
+   * Paid orders of the sessions grouped by session. Item and cancellation sums are aggregated per
+   * order first so that joining them does not multiply the order amounts.
+   */
+  @Query(
+      value =
+          """
+          select o.session_id as sessionId,
+                 count(*) as orderCount,
+                 coalesce(sum(i.ticket_count), 0) as ticketCount,
+                 coalesce(sum(o.payable_amount), 0) as paidAmount,
+                 coalesce(sum(c.refunded_amount), 0) as refundedAmount,
+                 coalesce(sum(i.platform_fee_amount), 0) as platformFeeAmount
+          from orders o
+          left join (
+              select order_id, sum(quantity) as ticket_count,
+                     sum(platform_fee_amount) as platform_fee_amount
+              from order_items group by order_id) i on i.order_id = o.id
+          left join (
+              select order_id, sum(refund_amount) as refunded_amount
+              from order_cancellations where status = 'COMPLETED' group by order_id) c
+              on c.order_id = o.id
+          where o.event_id = :eventId and o.session_id in (:sessionIds) and o.paid_at is not null
+          group by o.session_id
+          """,
+      nativeQuery = true)
+  List<SessionRefundImpactView> sumRefundImpactBySession(
+      @Param("eventId") UUID eventId, @Param("sessionIds") List<UUID> sessionIds);
+
   /** Orders still waiting for payment whose payment time ended before {@code expiredBefore}. */
   @Query(
       """
