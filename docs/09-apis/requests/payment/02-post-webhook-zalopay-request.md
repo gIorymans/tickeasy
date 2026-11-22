@@ -3,7 +3,8 @@
 # Chỉ có khi Payment bật ZALOPAY_ENABLED=true (khóa sandbox công khai app 2554 của github.com/zalopay-samples/test-apps,
 # đặt trong .env gốc, không commit).
 # Body: {"data": "<chuỗi JSON>", "mac": HMAC-SHA256(key2, data), "type": 1}. ZaloPay chỉ gọi callback khi thanh toán
-# thành công; luôn trả HTTP 200, kết quả nằm trong return_code: 1 đã nhận, 2 đã xử lý trước đó, -1 từ chối (không retry),
+# thành công; luôn trả HTTP 200, kết quả nằm trong return_code: 1 đã nhận (kể cả gửi lại khi giao dịch đã SUCCESS),
+# 2 đã xử lý với kết quả khác SUCCESS, -1 từ chối (không retry),
 # 0 lỗi tạm thời (ZaloPay gọi lại tối đa 3 lần).
 # app_trans_id = yyMMdd (giờ Việt Nam) + "_" + id payment_transactions bỏ dấu gạch, nên map ngược được không cần cột riêng.
 # Luồng sau khi chữ ký hợp lệ giống fake provider: ghi payment_webhooks, chỉ chuyển từ PENDING, outbox PAYMENT_SUCCEEDED.
@@ -36,7 +37,8 @@ Content-Type: application/json
 }
 
 ### 2. Gửi lại ca 1 (callback trùng, NFR05)
-# Mong đợi 200, return_code 2. Không có PAYMENT_SUCCEEDED thứ hai.
+# Mong đợi 200, return_code 1 (giao dịch đã SUCCESS vẫn trả 1: ZaloPay coi mã khác 1 là chưa xác nhận và không
+# chuyển người mua về Tickeasy). payment_webhooks thêm dòng processed = true, không có PAYMENT_SUCCEEDED thứ hai.
 POST {{gatewayUrl}}/api/v1/payments/webhook/zalopay
 Content-Type: application/json
 
@@ -89,9 +91,10 @@ Content-Type: application/json
 }
 
 # Giới hạn không kiểm được bằng request đơn lẻ:
-# - Callback thật từ ZaloPay cần URL public trỏ vào Gateway (ZALOPAY_CALLBACK_URL). Khi không có, trang kết quả của
-#   ZaloPay chờ callback mặc định của app dùng chung hết hạn (hơn 1 phút) rồi mới chuyển người mua về
-#   /orders/{orderId}/payment-result; worker đối soát vẫn chốt giao dịch trong khoảng 10 đến 25 giây.
+# - Callback thật từ ZaloPay cần URL public trỏ vào Gateway (ZALOPAY_CALLBACK_URL, ví dụ Tailscale Funnel chỉ mở
+#   đúng đường dẫn này). ZaloPay chỉ chuyển người mua về /orders/{orderId}/payment-result sau khi callback trả
+#   return_code 1. Không có URL public thì trang ZaloPay chờ callback mặc định của app dùng chung hết hạn (hơn 1 phút);
+#   worker đối soát vẫn chốt giao dịch trong khoảng 10 đến 25 giây.
 # - Thanh toán thất bại: ZaloPay không gọi callback; worker query nhận return_code 2 và chuyển giao dịch sang FAILED.
 # - Thẻ test sandbox: Visa 4111111111111111, hạn tương lai bất kỳ (ví dụ 12/30), CVV 123 chạy được (2026-11-22);
 #   thẻ ATM SBI 9704540000000062 gặp lỗi hệ thống phía sandbox ZaloPay.
