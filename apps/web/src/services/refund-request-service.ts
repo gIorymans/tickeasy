@@ -1,7 +1,5 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
-import { withMockLatency } from "@/mocks/mock-utils";
-import { mockCreateRefundRequest, mockGetRefundRequest, mockListRefundRequests, mockRefundImpact } from "@/mocks/org-refund-requests.mock";
 import type {
   CreateRefundRequestInput,
   RefundImpactDto,
@@ -13,9 +11,6 @@ import type {
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-/** Refund requests share their event ids with the organizer event pages, so they follow that domain. */
-const IS_ORG_MOCKED = () => isMockApiDomain("org-events");
-
 function eventPath(eventId: string, suffix: string) {
   return `${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/${suffix}`;
 }
@@ -25,7 +20,6 @@ function eventPath(eventId: string, suffix: string) {
  * knows which session would be left last and can explain the new settlement date.
  */
 export async function fetchRefundImpact(eventId: string, signal?: AbortSignal): Promise<RefundImpactDto> {
-  if (IS_ORG_MOCKED()) return withMockLatency(() => mockRefundImpact(eventId), signal);
   return (await apiRequest<RefundImpactDto>(eventPath(eventId, "refund-impact"), { signal })).data;
 }
 
@@ -54,18 +48,15 @@ export function toRefundImpactView(impact: RefundImpactDto, sessionId: string | 
 
 /** Submits the request; it waits in PENDING_APPROVAL until an admin decides. Never retried. */
 export async function createRefundRequest(eventId: string, input: CreateRefundRequestInput): Promise<RefundRequestDto> {
-  if (IS_ORG_MOCKED()) return withMockLatency(() => mockCreateRefundRequest(eventId, input));
   return (await apiRequest<RefundRequestDto>(eventPath(eventId, "refund-requests"), { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(input) })).data;
 }
 
 /** Requests of one event, newest first; one page is enough for an event. */
 export async function listRefundRequests(eventId: string, signal?: AbortSignal): Promise<RefundRequestPageDto> {
-  if (IS_ORG_MOCKED()) return withMockLatency(() => mockListRefundRequests(eventId), signal);
   return (await apiRequest<RefundRequestPageDto>(`${eventPath(eventId, "refund-requests")}?page=0&size=100`, { signal })).data;
 }
 
 export async function getRefundRequest(eventId: string, refundRequestId: string, signal?: AbortSignal): Promise<RefundRequestDto> {
-  if (IS_ORG_MOCKED()) return withMockLatency(() => mockGetRefundRequest(eventId, refundRequestId), signal);
   return (await apiRequest<RefundRequestDto>(eventPath(eventId, `refund-requests/${encodeURIComponent(refundRequestId)}`), { signal })).data;
 }
 

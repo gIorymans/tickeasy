@@ -813,7 +813,9 @@
     "debtDetail": "Chi tiết công nợ",
     "promotionDetail": "Chi tiết mã giảm giá",
     "promotionNew": "Tạo mã giảm giá",
-    "promotionEdit": "Sửa mã giảm giá"
+    "promotionEdit": "Sửa mã giảm giá",
+    "refundRequests": "Yêu cầu hoàn tiền",
+    "refundRequestReview": "Duyệt yêu cầu hoàn tiền"
   },
   "AdminPending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
@@ -4254,6 +4256,113 @@
       "RISK_CRITERIA": "Liên quan tổ chức bị khóa vì gian lận hoặc công nợ chưa thu hồi",
       "IMPERSONATION": "Có dấu hiệu mạo danh",
       "OTHER": "Lý do khác (không thể khắc phục)"
+    }
+  },
+  "AdminRefundRequests": {
+    "summary": "Ban tổ chức yêu cầu hoàn 100% cho người mua khi hủy suất diễn hoặc sự kiện. Duyệt để khởi tạo hoàn tiền, từ chối để giải phóng quyết toán.",
+    "statusTabsLabel": "Lọc theo trạng thái",
+    "status": {
+      "PENDING_APPROVAL": "Chờ duyệt",
+      "APPROVED": "Đã duyệt",
+      "PROCESSING": "Đang hoàn tiền",
+      "ACTION_REQUIRED": "Cần xử lý",
+      "COMPLETED": "Đã hoàn tiền",
+      "REJECTED": "Đã từ chối"
+    },
+    "reasonType": {
+      "SESSION_CANCELLED": "Hủy suất diễn",
+      "EVENT_CANCELLED": "Hủy sự kiện",
+      "EVENT_INTERRUPTED": "Sự kiện bị gián đoạn",
+      "ORGANIZER_COMPENSATION": "Bồi thường của ban tổ chức"
+    },
+    "scope": {
+      "EVENT": "Toàn bộ sự kiện",
+      "SESSIONS": "{count, plural, other {# suất diễn}}"
+    },
+    "columns": {
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "reasonType": "Loại",
+      "scope": "Phạm vi",
+      "submittedAt": "Gửi lúc",
+      "status": "Trạng thái"
+    },
+    "unknownEvent": "Sự kiện đã bị xóa",
+    "unknownOrganization": "Chưa tải được tên tổ chức",
+    "emptyMessage": "Không có yêu cầu hoàn tiền ở trạng thái này.",
+    "errorMessage": "Chưa tải được danh sách yêu cầu hoàn tiền.",
+    "backToList": "Danh sách yêu cầu hoàn tiền",
+    "loading": "Đang tải yêu cầu hoàn tiền…",
+    "loadError": "Chưa tải được yêu cầu hoàn tiền.",
+    "notFound": "Không tìm thấy yêu cầu hoàn tiền.",
+    "retry": "Thử lại",
+    "sections": {
+      "request": "Yêu cầu",
+      "sessions": "Suất diễn trong phạm vi",
+      "settlement": "Quyết toán",
+      "decision": "Quyết định"
+    },
+    "fields": {
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "reasonType": "Loại",
+      "reason": "Lý do của ban tổ chức",
+      "announcement": "Thông báo gửi người mua",
+      "submittedAt": "Gửi lúc",
+      "status": "Trạng thái",
+      "reviewedAt": "Quyết định lúc",
+      "note": "Ghi chú",
+      "feeConfigVersion": "Phiên bản cấu hình phí",
+      "settlementStatus": "Trạng thái quyết toán",
+      "hold": "Giữ quyết toán"
+    },
+    "sessionColumns": {
+      "sessionNo": "Suất",
+      "startsAt": "Bắt đầu",
+      "status": "Trạng thái",
+      "paused": "Tạm dừng bán"
+    },
+    "sessionStatus": {
+      "SCHEDULED": "Theo lịch",
+      "CANCELLED": "Đã hủy",
+      "COMPLETED": "Đã kết thúc"
+    },
+    "sessionDeleted": "Suất đã bị xóa",
+    "paused": "Đã tạm dừng",
+    "notPaused": "Không",
+    "noSessions": "Không có suất diễn.",
+    "noSettlement": "Sự kiện chưa lập quyết toán; trạng thái yêu cầu chặn giải ngân về sau.",
+    "holdActive": "Đang giữ quyết toán",
+    "approvalRevoked": "Đã thu hồi phê duyệt quyết toán chưa giải ngân; cần duyệt lại sau khi hoàn tiền xong.",
+    "pendingHint": "Duyệt sẽ hoàn 100% số tiền người mua đã trả cho các suất trong phạm vi. Với lý do hủy, các suất còn theo lịch chuyển Đã hủy.",
+    "decidedHint": "Yêu cầu đã được quyết định; không thể thay đổi.",
+    "approve": "Duyệt hoàn tiền",
+    "reject": "Từ chối",
+    "approveTitle": "Duyệt hoàn tiền cho “{event}”?",
+    "approveConsequences": {
+      "refund": "Người mua của {count, plural, other {# suất diễn}} được hoàn 100% số tiền đã thanh toán qua MoMo.",
+      "cancel": "Các suất còn theo lịch trong phạm vi chuyển Đã hủy và vé chưa sử dụng bị vô hiệu.",
+      "keep": "Trạng thái suất và lịch sử soát vé được giữ nguyên.",
+      "notify": "Thông báo của ban tổ chức được gửi tới người mua."
+    },
+    "approveNote": "Ghi chú",
+    "approving": "Đang duyệt…",
+    "rejectTitle": "Từ chối yêu cầu hoàn tiền của “{event}”?",
+    "rejectConsequences": {
+      "release": "Quyết toán được giải phóng khỏi yêu cầu này.",
+      "paused": "Các suất vẫn tạm dừng bán; ban tổ chức tự mở bán lại.",
+      "visible": "Ban tổ chức thấy nguyên văn lý do từ chối."
+    },
+    "rejectNote": "Lý do từ chối",
+    "rejecting": "Đang từ chối…",
+    "approved": "Đã duyệt yêu cầu hoàn tiền.",
+    "rejected": "Đã từ chối yêu cầu hoàn tiền.",
+    "errors": {
+      "statusChanged": "Yêu cầu đã được quyết định bởi người khác. Tải lại để xem trạng thái mới.",
+      "notFound": "Yêu cầu không còn tồn tại.",
+      "financeConfig": "Chưa có cấu hình phí nền tảng nên chưa thể duyệt. Kiểm tra mục Tỷ lệ phí.",
+      "forbidden": "Tài khoản không có quyền thực hiện thao tác này.",
+      "generic": "Chưa thực hiện được thao tác. Thử lại sau ít phút."
     }
   }
 }
