@@ -1,6 +1,11 @@
 import { cacheLife } from "next/cache";
 import type { AppLocale } from "@/i18n/routing";
-import { fetchCategories, fetchEventCities, fetchFeaturedEvents } from "./catalog-service";
+import {
+  fetchCategories,
+  fetchCategoryPreviewEvents,
+  fetchEventCities,
+  fetchFeaturedEvents,
+} from "./catalog-service";
 
 // Server-only cached reads for admin-configured catalog data shown on the home page.
 // Caching lets these sections ship in the static shell (NFR01: home is a hot read path).
@@ -17,6 +22,13 @@ export async function getCachedCategories(locale: AppLocale) {
   "use cache";
   cacheLife("minutes");
   return fetchCategories(locale);
+}
+
+/** The first upcoming events of one category, previewed on the home page. */
+export async function getCachedCategoryPreviewEvents(locale: AppLocale, categorySlug: string) {
+  "use cache";
+  cacheLife("minutes");
+  return fetchCategoryPreviewEvents({ locale, categorySlug });
 }
 
 /** Cities offered by the city picker. */
