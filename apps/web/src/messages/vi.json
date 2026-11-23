@@ -874,6 +874,7 @@
     "noAccount": "Chưa có tài khoản?",
     "registerLink": "Đăng ký",
     "google": "Đăng nhập bằng Google",
+    "googleTerms": "Nếu chưa có tài khoản, tiếp tục với Google nghĩa là bạn đồng ý với <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách dữ liệu cá nhân</privacy> của Tickeasy.",
     "errors": {
       "invalidCredentials": "Email hoặc mật khẩu không đúng. Kiểm tra lại rồi đăng nhập.",
       "failed": "Chưa đăng nhập được. Kiểm tra kết nối mạng rồi thử lại.",

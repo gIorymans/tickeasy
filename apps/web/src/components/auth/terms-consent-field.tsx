@@ -53,6 +53,32 @@ export function TermsConsentField({
   );
 }
 
+/**
+ * Notice under the Google button on the sign-in screen. Google can create an account from there
+ * too, so continuing counts as accepting the terms (business rule 2.1).
+ */
+export function GoogleTermsNotice() {
+  const t = useTranslations("Register");
+  const tLogin = useTranslations("Login");
+  const policyLink = (href: string) => {
+    const renderLink = (chunks: ReactNode) => (
+      <PolicyLink href={href} newTabLabel={t("newTab")}>
+        {chunks}
+      </PolicyLink>
+    );
+    return renderLink;
+  };
+
+  return (
+    <p className="text-body-sm text-ink-muted">
+      {tLogin.rich("googleTerms", {
+        terms: policyLink(ROUTES.termsOfUse),
+        privacy: policyLink(ROUTES.privacyPolicy),
+      })}
+    </p>
+  );
+}
+
 interface PolicyLinkProps {
   href: string;
   /** "(mở trong thẻ mới)", read by screen readers only. */

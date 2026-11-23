@@ -33,16 +33,16 @@ public interface AccountMapper {
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "passwordHash", ignore = true)
-  @Mapping(target = "displayName", source = "fullName")
+  @Mapping(target = "displayName", source = "profile.fullName")
   @Mapping(target = "phone", ignore = true)
   @Mapping(target = "avatarKey", ignore = true)
   @Mapping(target = "status", constant = "ACTIVE")
   @Mapping(target = "termsAcceptedAt", expression = "java(now())")
-  @Mapping(target = "termsVersion", ignore = true)
+  @Mapping(target = "termsVersion", source = "termsVersion")
   @Mapping(target = "deletedAt", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
-  Account toGoogleAccount(GoogleOAuthProfile profile);
+  Account toGoogleAccount(GoogleOAuthProfile profile, String termsVersion);
 
   @Mapping(target = "hasPassword", expression = "java(account.getPasswordHash() != null)")
   @Mapping(target = "googleLinked", expression = "java(account.getGoogleId() != null)")

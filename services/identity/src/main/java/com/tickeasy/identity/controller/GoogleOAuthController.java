@@ -6,7 +6,6 @@ import com.tickeasy.identity.model.dto.response.GoogleAuthorizationResponse;
 import com.tickeasy.identity.model.dto.response.GoogleOAuthExchangeResponse;
 import com.tickeasy.identity.service.GoogleOAuthService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -38,12 +37,17 @@ public class GoogleOAuthController {
         .body(ApiResponse.success(googleOAuthService.createAuthorization(redirectUri, returnUrl)));
   }
 
-  /** Exchanges the Google code and redirects the browser with a short-lived handoff code. */
+  /**
+   * Exchanges the Google code and redirects the browser with a short-lived handoff code. Google
+   * sends {@code error} instead of {@code code} when the user cancels, so every parameter is
+   * optional and failures also end in a redirect to the web app.
+   */
   @GetMapping("/callback")
   public ResponseEntity<Void> callback(
-      @RequestParam @NotBlank(message = "VALIDATION_ERROR") String code,
-      @RequestParam @NotBlank(message = "VALIDATION_ERROR") String state) {
-    URI redirectUri = googleOAuthService.handleCallback(code, state);
+      @RequestParam(required = false) String code,
+      @RequestParam(required = false) String state,
+      @RequestParam(required = false) String error) {
+    URI redirectUri = googleOAuthService.handleCallback(code, state, error);
     return ResponseEntity.status(HttpStatus.FOUND)
         .cacheControl(CacheControl.noStore())
         .header("Referrer-Policy", "no-referrer")

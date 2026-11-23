@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { AuthNotice, SessionEndedNotice } from "@/components/feedback/session-ended-notice";
 import { Button } from "@/components/ui/button";
 import { PasswordField, TextField } from "@/components/ui/form-field";
-import { AUTH_ERROR_PARAM, RETURN_URL_PARAM, ROUTES } from "@/config/routes";
+import { AUTH_ERROR_PARAM, AUTH_ERRORS, RETURN_URL_PARAM, ROUTES } from "@/config/routes";
 import { useGoogleSignIn, useSendEmailCode } from "@/hooks/use-auth-flows";
 import { useAuthIssueMessage } from "@/hooks/use-auth-issue-message";
 import { useSignIn } from "@/hooks/use-sign-in";
@@ -21,6 +21,7 @@ import { AuthDivider } from "./auth-divider";
 import { AuthSwitchLink } from "./auth-switch-link";
 import { CaptchaChallenge } from "./captcha-challenge";
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { GoogleTermsNotice } from "./terms-consent-field";
 
 interface SignInFormProps {
   /** The account exists but never confirmed its email: a new code was sent, continue with it. */
@@ -42,7 +43,9 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
   const issueMessage = useAuthIssueMessage();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get(RETURN_URL_PARAM);
-  const googleFailedOnReturn = searchParams.get(AUTH_ERROR_PARAM) === "google";
+  const returnError = searchParams.get(AUTH_ERROR_PARAM);
+  const googleFailedOnReturn = returnError === AUTH_ERRORS.google;
+  const googleLockedOnReturn = returnError === AUTH_ERRORS.googleLocked;
   const signIn = useSignIn(returnUrl);
   const sendCode = useSendEmailCode();
   const google = useGoogleSignIn(returnUrl);
@@ -117,7 +120,11 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
         />
       );
     }
-    if (google.isError || (googleFailedOnReturn && google.isIdle && signIn.isIdle)) {
+    const isUntouched = google.isIdle && signIn.isIdle;
+    if (googleLockedOnReturn && isUntouched) {
+      return <AuthNotice tone="danger" message={tSession("locked")} showSupport />;
+    }
+    if (google.isError || (googleFailedOnReturn && isUntouched)) {
       return <AuthNotice tone="danger" message={t("errors.googleFailed")} />;
     }
     return <SessionEndedNotice />;
@@ -186,6 +193,7 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
           google.mutate({ acceptedTerms: false });
         }}
       />
+      <GoogleTermsNotice />
       <AuthSwitchLink
         question={t("noAccount")}
         linkLabel={t("registerLink")}
