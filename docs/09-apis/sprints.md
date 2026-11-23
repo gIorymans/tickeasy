@@ -38,8 +38,8 @@
 - [ ] **POST api/v1/sessions** (!Important: rate limit, Redis)
 - [ ] POST api/v1/sessions/current/refresh
 - [ ] DELETE api/v1/sessions/current
-- [ ] GET api/v1/oauth/google/authorization
-- [ ] GET api/v1/oauth/google/callback
+- [x] GET api/v1/oauth/google/authorization
+- [x] GET api/v1/oauth/google/callback
 - [ ] POST api/v1/password-resets
 - [ ] POST api/v1/password-resets/confirm
 - [ ] GET api/v1/accounts/me
