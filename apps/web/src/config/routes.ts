@@ -60,8 +60,10 @@ export const OFFLINE_CAPABLE_PATH_PREFIXES: readonly string[] = [
 /** Query parameter names shared between the route guard and the login screen. */
 export const RETURN_URL_PARAM = "returnUrl";
 export const AUTH_REASON_PARAM = "reason";
-/** Set by the gateway when it sends the browser back from Google without a session: `google`. */
+/** Set by the Google callback route when the browser comes back from Google without a session. */
 export const AUTH_ERROR_PARAM = "error";
+/** Values of {@link AUTH_ERROR_PARAM}: Google sign-in failed, or the account is locked. */
+export const AUTH_ERRORS = { google: "google", googleLocked: "google_locked" } as const;
 export const SEARCH_KEYWORD_PARAM = "q";
 export const SEARCH_CITY_PARAM = "city";
 export const SEARCH_CATEGORY_PARAM = "category";
