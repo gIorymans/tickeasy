@@ -37,6 +37,12 @@ public class GoogleOAuthServiceImpl implements GoogleOAuthService {
   private static final int HANDOFF_CODE_BYTES = 32;
   private static final int MAX_RETURN_URL_LENGTH = 2048;
   private static final String DEFAULT_RETURN_URL = "/";
+  private static final String CODE_PARAM = "code";
+  private static final String ERROR_PARAM = "error";
+  private static final String GOOGLE_ACCESS_DENIED = "access_denied";
+  private static final String ERROR_CANCELLED = "cancelled";
+  private static final String ERROR_LOCKED = "locked";
+  private static final String ERROR_FAILED = "failed";
 
   private final RedisService redisService;
   private final GoogleOAuthProperties properties;
@@ -80,9 +86,28 @@ public class GoogleOAuthServiceImpl implements GoogleOAuthService {
   }
 
   @Override
-  public URI handleCallback(String code, String state) {
-    Object storedState = redisService.getAndDelete(STATE_PREFIX + state);
-    if (storedState == null) {
+  public URI handleCallback(String code, String state, String error) {
+    if (StringUtils.hasText(error)) {
+      consumeState(state);
+      return webCallback(
+          ERROR_PARAM, GOOGLE_ACCESS_DENIED.equals(error) ? ERROR_CANCELLED : ERROR_FAILED);
+    }
+
+    try {
+      return webCallback(CODE_PARAM, issueHandoffCode(code, state));
+    } catch (BusinessException exception) {
+      log.warn("Google OAuth callback rejected: {}", exception.getErrorCode());
+      boolean locked = exception.getErrorCode() == ErrorCode.AUTH_ACCOUNT_LOCKED;
+      return webCallback(ERROR_PARAM, locked ? ERROR_LOCKED : ERROR_FAILED);
+    } catch (RuntimeException exception) {
+      log.error("Google OAuth callback failed", exception);
+      return webCallback(ERROR_PARAM, ERROR_FAILED);
+    }
+  }
+
+  private String issueHandoffCode(String code, String state) {
+    Object storedState = consumeState(state);
+    if (storedState == null || !StringUtils.hasText(code)) {
       throw new UnauthorizedException();
     }
 
@@ -101,9 +126,17 @@ public class GoogleOAuthServiceImpl implements GoogleOAuthService {
         serialize(handoffPayload, "OAuth handoff"),
         properties.getHandoffTtl().toMillis(),
         TimeUnit.MILLISECONDS);
+    return handoffCode;
+  }
 
+  /** Deletes the single-use state, so a cancelled or failed attempt cannot be replayed. */
+  private Object consumeState(String state) {
+    return StringUtils.hasText(state) ? redisService.getAndDelete(STATE_PREFIX + state) : null;
+  }
+
+  private URI webCallback(String param, String value) {
     return UriComponentsBuilder.fromUriString(properties.getWebCallbackUri())
-        .queryParam("code", handoffCode)
+        .queryParam(param, value)
         .build()
         .encode()
         .toUri();

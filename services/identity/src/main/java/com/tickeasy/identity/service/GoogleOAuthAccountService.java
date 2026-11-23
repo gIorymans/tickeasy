@@ -3,6 +3,7 @@ package com.tickeasy.identity.service;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.exception.UnauthorizedException;
+import com.tickeasy.identity.config.GoogleOAuthProperties;
 import com.tickeasy.identity.model.dto.GoogleOAuthProfile;
 import com.tickeasy.identity.model.dto.response.AuthSessionResponse;
 import com.tickeasy.identity.model.entity.Account;
@@ -22,6 +23,7 @@ public class GoogleOAuthAccountService {
   private final AccountRepository accountRepository;
   private final AccountMapper accountMapper;
   private final AuthSessionTokenService authSessionTokenService;
+  private final GoogleOAuthProperties googleOAuthProperties;
 
   /** Links or creates the account for a verified Google profile without issuing browser tokens. */
   @Transactional
@@ -54,7 +56,8 @@ public class GoogleOAuthAccountService {
   }
 
   private Account createAccount(GoogleOAuthProfile profile) {
-    return accountRepository.saveAndFlush(accountMapper.toGoogleAccount(profile));
+    return accountRepository.saveAndFlush(
+        accountMapper.toGoogleAccount(profile, googleOAuthProperties.getTermsVersion()));
   }
 
   private void validateActive(Account account) {

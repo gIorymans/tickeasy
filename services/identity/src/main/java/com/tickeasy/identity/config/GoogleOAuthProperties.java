@@ -21,4 +21,10 @@ public class GoogleOAuthProperties {
   private String webCallbackUri = "http://localhost:3000/api/identity/oauth/google/callback";
   private Duration handoffTtl = Duration.ofSeconds(60);
   private boolean mockEnabled;
+
+  /**
+   * Terms version recorded for accounts created through Google. The Google button tells the user
+   * that continuing accepts the terms, so this must match the version the web app shows.
+   */
+  private String termsVersion = "v1.0";
 }
