@@ -11,7 +11,7 @@ export default async function BuyerLayout({ children }: { children: ReactNode })
   // Every layout registers the locale itself: the header and footer read translations.
   await resolvePageLocale();
   return (
-    <div className={cn("flex flex-1 flex-col", BOTTOM_NAV_OFFSET_CLASS)}>
+    <div data-buyer-shell className={cn("flex flex-1 flex-col", BOTTOM_NAV_OFFSET_CLASS)}>
       <SiteHeader />
       <main id={MAIN_CONTENT_ID} className="flex-1">
         {children}

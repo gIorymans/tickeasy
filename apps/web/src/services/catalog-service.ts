@@ -1,4 +1,4 @@
-import { API_PATHS, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
+import { API_PATHS, CATEGORY_PREVIEW_LIMIT, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
 import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
@@ -156,6 +156,35 @@ export async function fetchFeaturedEvents(locale: AppLocale): Promise<EventSumma
     return (await fetchPublicEventPage({ locale, query, page: 1, pageSize })).items;
   }
   const response = await withMockLatency(() => mockGetFeaturedEvents(pageSize));
+  return response.data.map((dto) => toEventSummary(dto, locale));
+}
+
+/**
+ * The next few upcoming events of one category, for its preview on the home page.
+ * @param params.categorySlug `category.slug`, the same value the search page filters by
+ * @throws ApiError when the request fails
+ */
+export async function fetchCategoryPreviewEvents(params: {
+  locale: AppLocale;
+  categorySlug: string;
+}): Promise<EventSummary[]> {
+  const { locale, categorySlug } = params;
+  const pageSize = CATEGORY_PREVIEW_LIMIT;
+  if (!IS_PUBLIC_EVENTS_MOCKED) {
+    const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt", category: categorySlug });
+    return (await fetchPublicEventPage({ locale, query, page: 1, pageSize })).items;
+  }
+  const criteria: EventSearchCriteria = {
+    keyword: "",
+    cityCode: null,
+    categorySlug,
+    startsFrom: null,
+    startsTo: null,
+    priceMin: null,
+    priceMax: null,
+    sort: "next_session_starts_at",
+  };
+  const response = await withMockLatency(() => mockSearchEvents(criteria, 1, pageSize));
   return response.data.map((dto) => toEventSummary(dto, locale));
 }
 

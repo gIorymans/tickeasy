@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Container } from "@/components/layout/container";
-import { CategoryChips } from "@/components/home/category-chips";
+import { CategorySections } from "@/components/home/category-sections";
 import { FeaturedEvents } from "@/components/home/featured-events";
 import { HomeCityProvider } from "@/components/home/home-city-context";
 import { HomeHero } from "@/components/home/home-hero";
@@ -53,7 +53,7 @@ export default async function HomePage() {
 
       <Container className="flex flex-col gap-2xl py-2xl md:gap-3xl md:py-3xl">
         <FeaturedEvents locale={locale} />
-        <CategoryChips locale={locale} />
+        <CategorySections locale={locale} />
         {HOME_PROMOTION && <PromoBanner promotion={HOME_PROMOTION} />}
 
         <Suspense fallback={<UpcomingEventsFallback heading={t("upcomingHeading")} />}>
