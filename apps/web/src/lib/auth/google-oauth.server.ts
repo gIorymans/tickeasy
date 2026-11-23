@@ -1,9 +1,9 @@
 import "server-only";
 
-import { API_BASE_URL } from "@/config/api";
+import { IDENTITY_API_PATHS, IDENTITY_GATEWAY_URL } from "@/config/identity";
 
-const AUTHORIZATION_PATH = "/api/v1/oauth/google/authorization";
-const EXCHANGE_PATH = "/api/v1/oauth/google/exchange";
+const AUTHORIZATION_PATH = IDENTITY_API_PATHS.googleAuthorization;
+const EXCHANGE_PATH = IDENTITY_API_PATHS.googleExchange;
 
 interface GatewayEnvelope<TData> {
   success: boolean;
@@ -25,10 +25,13 @@ export interface GoogleExchangeData {
   returnUrl: string;
 }
 
+/**
+ * Calls the Gateway directly, like the other Identity BFF routes. The browser-facing dev proxy
+ * rejects server-side POSTs because they carry no Origin header (CSRF guard).
+ */
 function gatewayBaseUrl(): string {
-  const configured = process.env.IDENTITY_GATEWAY_URL ?? API_BASE_URL;
-  if (!configured) throw new Error("Identity Gateway URL is not configured");
-  return configured.replace(/\/$/, "");
+  if (!IDENTITY_GATEWAY_URL) throw new Error("Identity Gateway URL is not configured");
+  return IDENTITY_GATEWAY_URL;
 }
 
 async function readEnvelope<TData>(response: Response): Promise<TData> {

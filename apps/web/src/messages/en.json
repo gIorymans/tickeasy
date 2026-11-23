@@ -874,6 +874,7 @@
     "noAccount": "No account yet?",
     "registerLink": "Sign up",
     "google": "Sign in with Google",
+    "googleTerms": "If you don't have an account yet, continuing with Google means you agree to Tickeasy's <terms>Terms of use</terms> and <privacy>Personal data policy</privacy>.",
     "errors": {
       "invalidCredentials": "Incorrect email or password. Check them and sign in again.",
       "failed": "Could not sign in. Check your connection and try again.",
