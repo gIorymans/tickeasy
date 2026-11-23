@@ -196,6 +196,9 @@ export const UNREAD_COUNT_REFRESH_MS = 60_000;
 /** Featured posters shown on the home page strip. */
 export const FEATURED_EVENTS_LIMIT = 10;
 
+/** Upcoming events previewed under each category on the home page. */
+export const CATEGORY_PREVIEW_LIMIT = 3;
+
 /** Upcoming events loaded per "Show more" step on the home page. */
 export const UPCOMING_EVENTS_PAGE_SIZE = 10;
 
