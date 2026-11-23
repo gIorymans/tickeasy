@@ -128,6 +128,16 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /*
+   * The buyer header is sticky (64px bar + 1px border), so content right under it is covered.
+   * Telling the browser lets anchor jumps land below the header, and lets the Next.js router
+   * see a page top hidden behind the header as off-screen, so it scrolls back to the top on
+   * navigation instead of leaving the page a little scrolled.
+   */
+  html:has([data-buyer-shell]) {
+    scroll-padding-top: calc(var(--spacing-4xl) + 1px);
+  }
+
   body {
     background-color: var(--color-neutral);
     color: var(--color-ink);
