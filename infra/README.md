@@ -1,6 +1,6 @@
 # Hạ tầng dev (ngữ cảnh cho agent)
 
-Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.large`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không có port public nào**: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
+Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (KRaft), Elasticsearch (chỉ để tìm kiếm), MinIO và SigNoz (traces, metrics, logs). Chạy bằng Docker Compose trên **một EC2 AWS** (`t3.large`, `ap-southeast-1`), dựng và xóa bằng OpenTofu. Máy chủ **không mở port dịch vụ nào ra internet**, chỉ mở UDP 41641 cho WireGuard của Tailscale: mọi truy cập đi qua Tailscale, host là `tickeasy-dev`.
 
 Địa chỉ và tài khoản từng dịch vụ:
 
@@ -25,7 +25,7 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 |---|---|
 | `compose/` | Project `tickeasy-infra`: `compose.yaml` (6 dịch vụ lõi), `.env.example`, `kafka-topics.txt` và `minio-buckets.txt` (danh sách topic, bucket cần tạo), `postgres/init/` (script tạo các database của service) |
 | `signoz/` | Project `signoz`: `casting.yaml` (Foundry), `pours/` (compose đã sinh, không sửa tay), `compose.override.yaml` (chỉnh tay, hiện đặt giới hạn RAM ClickHouse), `alerts/` (alert rule bật phòng chờ, áp dụng bằng `task signoz:alerts`) |
-| `terraform/` | EC2, ổ data, security group không inbound, mật khẩu ngẫu nhiên, auth key Tailscale; `templates/` chứa cloud-init và `.env` của máy chủ |
+| `terraform/` | EC2, ổ data, security group chỉ inbound UDP 41641 (Tailscale), mật khẩu ngẫu nhiên, auth key Tailscale; `templates/` chứa cloud-init và `.env` của máy chủ |
 | `scripts/` | `infra.ps1` điều phối các lệnh `task` (PowerShell 5.1); `signoz-alerts.ps1` tạo kênh webhook và alert rule qua API SigNoz; `init-data.sh` tạo topic Kafka và bucket MinIO từ hai file danh sách, `deploy` tự gọi |
 | `Taskfile.yml` | Định nghĩa lệnh `task`, được include từ `Taskfile.yml` ở gốc repo |
 | `guides/` | [GUIDE.md](guides/GUIDE.md) hướng dẫn kết nối cho team; [BUILDSTEP.md](guides/BUILDSTEP.md) kế hoạch dựng hạ tầng; [MIGSTEP.md](guides/MIGSTEP.md) các bước chuyển sang SigNoz kèm kết quả kiểm chứng (đã hoàn tất) |
@@ -54,6 +54,7 @@ Hạ tầng dev dùng chung của Tickeasy: PostgreSQL, MongoDB, Redis, Kafka (K
 - Kafka phải truy cập bằng tên `tickeasy-dev:9094`, không dùng IP, vì broker trả địa chỉ advertised cho client.
 - Git Bash trên Windows đổi `/opt/...` thành đường dẫn Windows: đặt `MSYS_NO_PATHCONV=1` khi gọi `docker exec`.
 - PowerShell 5.1 coi mọi dòng stderr của lệnh native là lỗi: `infra.ps1` kiểm tra exit code thủ công, đừng bật `$ErrorActionPreference = 'Stop'`.
+- Security group không có inbound thì client sau NAT khó (4G, nhiều router nhà) không kết nối trực tiếp được, mọi lưu lượng đi qua relay DERP (`tailscale ping` báo `via DERP`). Đường relay chập chờn vài giây làm OTLP `Connect timed out`, Redis timeout, Hikari báo connection closed cùng lúc ở mọi service. Vì vậy security group mở UDP 41641.
 - IP Tailscale của `tickeasy-dev` đổi mỗi lần dựng lại VM; tên thì không. Luôn dùng tên.
 - Foundry mặc định dùng image `:latest`; `casting.yaml` đã ghim bằng `image:` (ghi `version:` không có tác dụng).
 - Cổng OTLP 4317/4318 của SigNoz chỉ mở sau khi tạo tài khoản admin đầu tiên trên giao diện (ingester lấy cấu hình qua OpAMP, cần organization).
