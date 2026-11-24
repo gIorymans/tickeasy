@@ -1,0 +1,39 @@
+name: GCP auth check
+
+# Manual check for phase 1 of docs/05-deployment/gcp-production-plan.md:
+# GitHub signs in to GCP without a key, reads the state bucket and pushes an image.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check:
+    name: Sign in, read state bucket, push image
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Read the state bucket
+        run: gcloud storage ls "gs://${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Push a test image
+        env:
+          IMAGE: ${{ vars.GCP_REGISTRY }}/auth-check:${{ github.sha }}
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker pull busybox:1.37
+          docker tag busybox:1.37 "$IMAGE"
+          docker push "$IMAGE"
+          echo "Pushed $IMAGE"
