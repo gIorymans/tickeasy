@@ -145,7 +145,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
   const saveTime = draft.savedAt ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(draft.savedAt)) : "";
   const next = async () => {
     if (stepIndex === 4) {
-      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action && IS_ORG_EVENTS_MOCKED) await review.submit(cap);
+      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action) await review.submit(cap);
       return;
     }
     if (currentInvalid || stepIndex > 3) return;
@@ -194,7 +194,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
                 {draft.saveState === "error" && <Button variant="secondary" size="compact" className="self-start" onClick={() => void draft.save()}>{t.retry}</Button>}
                 <p className="text-body-sm text-ink-subtle">{t.localDraft}</p>
                 {stepIndex === 4 && <>
-                  <p className="text-body-sm text-ink-subtle">{IS_ORG_EVENTS_MOCKED ? reviewCopy.local : reviewCopy.localOnly}</p>
+                  {IS_ORG_EVENTS_MOCKED && <p className="text-body-sm text-ink-subtle">{reviewCopy.local}</p>}
                   {!referenceReady && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reference.isError ? t.referenceError : reference.isPending ? t.loading : t.noReference}</p>{reference.isError && <Button variant="secondary" size="compact" disabled={reference.isFetching} onClick={() => void reference.refetch()}>{t.retry}</Button>}</div>}
                   {!policyConfig.isSuccess && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reviewCopy.loadError}</p><Button variant="secondary" size="compact" onClick={() => void policyConfig.refetch()} disabled={policyConfig.isFetching}>{reviewCopy.retry}</Button></div>}
                   {review.error === "submit" && <p role="alert" className="text-body-sm text-danger">{reviewCopy.submitError}</p>}
@@ -203,7 +203,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
                 {sync.error && <p role="alert" className="text-body-sm text-danger">{sync.error === "create-first" ? t.syncCreateFirst : t.syncError}</p>}
                 <div className="flex justify-between gap-md">{stepIndex > 0 ? <Button variant="secondary" size="compact" onClick={() => selectStep(stepIndex - 1)}>{t.previous}</Button> : <span />}
                   {stepIndex < 4 && <Button type="submit" size="compact" disabled={currentInvalid || draft.saveState === "saving" || sync.isPending} aria-describedby={currentInvalid ? stepIndex === 0 ? "draft-issues-title draft-issues" : stepIndex === 1 ? "session-issues-title session-issues" : stepIndex === 2 ? "ticketing-issues-title ticketing-issues" : "policy-issues-title policy-issues" : undefined}>{draft.saveState === "saving" || sync.isPending ? t.saving : t.next}</Button>}
-                  {stepIndex === 4 && <Button type="submit" size="compact" disabled={reviewIssues.length > 0 || !referenceReady || !policyConfig.isSuccess || isSuspended || review.action !== null || !IS_ORG_EVENTS_MOCKED} aria-describedby={isSuspended ? "review-suspended" : reviewIssues.length ? "review-issues" : undefined}>{review.action === "submit" ? reviewCopy.submitting : reviewCopy.submit}</Button>}
+                  {stepIndex === 4 && <Button type="submit" size="compact" disabled={reviewIssues.length > 0 || !referenceReady || !policyConfig.isSuccess || isSuspended || review.action !== null} aria-describedby={isSuspended ? "review-suspended" : reviewIssues.length ? "review-issues" : undefined}>{review.action === "submit" ? reviewCopy.submitting : reviewCopy.submit}</Button>}
                 </div>
               </div>
               </fieldset>

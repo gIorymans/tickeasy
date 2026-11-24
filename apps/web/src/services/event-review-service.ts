@@ -1,3 +1,5 @@
+import { API_PATHS } from "@/config/api";
+import { apiRequest } from "@/lib/api/client";
 import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor } from "@/services/org-event-service";
 import { ApiError } from "@/lib/api/api-error";
 import type { ApiResponse } from "@/lib/api/types";
@@ -8,10 +10,6 @@ import { getPolicyIssues } from "@/lib/organization/event-policy";
 import { mockGetCurrentMembership, mockGetOrgEvent, mockGetOrgEvents } from "@/mocks/org-workspace.mock";
 import { draftFromOrgEvent, pendingEvent, writeReviewRecord } from "@/mocks/org-event-review.mock";
 import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
-
-function assertMockAdapter() {
-  if (!IS_ORG_EVENTS_MOCKED) throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review API is not available", 503);
-}
 
 /** Loads authorized draft/rejection metadata without fabricating fields missing from list fixtures. */
 export async function loadEventEditor(eventId: string) {
@@ -34,7 +32,11 @@ function requireEditable(eventId: string) {
 
 /** Mock approval submission; authorization and all step validation are checked again at mutation time. */
 export async function submitEventReview(eventId: string, id: string, values: EventDraftValues, cap: number): Promise<ApiResponse<{ id: string }>> {
-  assertMockAdapter();
+  if (!IS_ORG_EVENTS_MOCKED) {
+    // The catalog re-validates sessions, tickets and policies; the event already exists server-side after step 1.
+    await apiRequest<unknown>(`${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/submissions`, { method: "POST" });
+    return { data: { id: eventId }, meta: {} };
+  }
   return withMockLatency(() => {
     const { membership } = requireEditable(eventId);
     if (membership.organization.status === "SUSPENDED") throw new ApiError("ORG_SUSPENDED", "Organization is suspended", 403);

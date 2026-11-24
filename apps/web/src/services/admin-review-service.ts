@@ -1,4 +1,4 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
+import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import {
   mockGetSystemParameters,
@@ -14,10 +14,9 @@ import {
   type EventReviewListQuery,
 } from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
+import { decideEventSubmission, fetchEventSubmission, fetchEventSubmissions } from "@/services/admin-event-submission-service";
 import type {
   EventReviewDetailDto,
-  EventReviewListMeta,
-  EventReviewRowDto,
   EventReviewSortKey,
   SystemParameters,
   SystemParametersDto,
@@ -44,48 +43,17 @@ export async function fetchSystemParameters(signal?: AbortSignal): Promise<Syste
   };
 }
 
-const DECISION_PATH: Record<ApplicationDecision["kind"], string> = {
-  claim: "claim",
-  release: "release",
-  approve: "approve",
-  requestInfo: "supplement-requests",
-  reject: "rejections",
-};
-
 /* ==========================================================================
    Event Reviews Services (TASK 07)
    ========================================================================== */
-
-const EVENT_REVIEW_SORT_PARAM: Record<EventReviewSortKey, string> = {
-  nearestPerformanceAt: "nearest_performance_at",
-  submittedAt: "submitted_at",
-  eventName: "event_name",
-  organizerName: "organizer_name",
-};
 
 /**
  * One page of the event reviews queue with the tab counts (TASK 07).
  * @throws ApiError when the call failed
  */
 export async function fetchEventReviews(query: EventReviewListQuery, signal?: AbortSignal) {
-  if (IS_MOCK_API) return withMockLatency(() => mockListEventReviews(query), signal);
-  const params = new URLSearchParams({
-    status: query.status,
-    sort: `${query.direction === "desc" ? "-" : ""}${EVENT_REVIEW_SORT_PARAM[query.sort]}`,
-    page: String(query.page),
-    page_size: String(query.pageSize),
-  });
-  if (query.keyword) params.set("q", query.keyword);
-  if (query.organizer) params.set("organizer", query.organizer);
-  if (query.category) params.set("category", query.category);
-  if (query.city) params.set("city", query.city);
-  if (query.fromDate) params.set("from", query.fromDate);
-  if (query.toDate) params.set("to", query.toDate);
-  if (query.assignee && query.assignee !== "all") params.set("assignee", query.assignee);
-  return apiRequest<EventReviewRowDto[], EventReviewListMeta>(
-    `${API_PATHS.adminEventReviews}?${params}`,
-    { signal },
-  );
+  if (isMockApiDomain("admin-event-reviews")) return withMockLatency(() => mockListEventReviews(query), signal);
+  return fetchEventSubmissions(query, signal);
 }
 
 /**
@@ -93,12 +61,9 @@ export async function fetchEventReviews(query: EventReviewListQuery, signal?: Ab
  * @throws ApiError when the call failed
  */
 export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewDetailDto | null> {
-  const response = IS_MOCK_API
+  const response = isMockApiDomain("admin-event-reviews")
     ? await withMockLatency(() => mockGetEventReview(id), signal)
-    : await apiRequest<EventReviewDetailDto | null>(
-        `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}`,
-        { signal },
-      );
+    : { data: await fetchEventSubmission(id, signal), meta: {} };
   return response.data;
 }
 
@@ -107,18 +72,11 @@ export async function fetchEventReview(id: string, signal?: AbortSignal): Promis
  * @throws ApiError when the call failed
  */
 export async function decideEventReview(id: string, decision: ApplicationDecision): Promise<void> {
-  if (IS_MOCK_API) {
+  if (isMockApiDomain("admin-event-reviews")) {
     await withMockLatency(() => mockDecideEventReview(id, decision));
     return;
   }
-  await apiRequest<null>(
-    `${API_PATHS.adminEventReviews}/${encodeURIComponent(id)}/${DECISION_PATH[decision.kind]}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(decision),
-    },
-  );
+  await decideEventSubmission(id, decision);
 }
 
 /**
