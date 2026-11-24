@@ -34,8 +34,23 @@ management:
       export:
         url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
         step: 10s
+        # Micrometer defaults to a 1s connect timeout, so a short network stall drops a whole batch.
+        connect-timeout: 5s
     logging:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+
+---
+# Dev: services reach SigNoz over Tailscale, where short stalls are common. A failed export only
+# loses telemetry, so silence these warnings instead of flooding every service's console with
+# stack traces. Check SigNoz (or drop these two lines) when telemetry seems to be missing.
+spring:
+  config:
+    activate:
+      on-profile: dev
+logging:
+  level:
+    io.micrometer.registry.otlp.OtlpMeterRegistry: ERROR
+    io.opentelemetry.exporter.internal.http.HttpExporter: OFF
 
 ---
 # Cấu hình log riêng khi chạy Prod (Chuyển sang dạng JSON)
