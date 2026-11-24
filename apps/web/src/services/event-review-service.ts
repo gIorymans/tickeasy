@@ -1,6 +1,7 @@
 import { API_PATHS } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
-import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor } from "@/services/org-event-service";
+import { deleteOrgEvent, IS_ORG_EVENTS_MOCKED, loadOrgEventEditor, updateOrgEvent } from "@/services/org-event-service";
+import { syncOrgEventTicketing } from "@/services/org-event-ticketing-service";
 import { ApiError } from "@/lib/api/api-error";
 import type { ApiResponse } from "@/lib/api/types";
 import { getEventDraftIssues, type EventDraftValues } from "@/lib/organization/event-draft";
@@ -33,6 +34,9 @@ function requireEditable(eventId: string) {
 /** Mock approval submission; authorization and all step validation are checked again at mutation time. */
 export async function submitEventReview(eventId: string, id: string, values: EventDraftValues, cap: number): Promise<ApiResponse<{ id: string }>> {
   if (!IS_ORG_EVENTS_MOCKED) {
+    // Translations are edited at review, after the steps that saved the content; save them first.
+    await updateOrgEvent(eventId, values);
+    await syncOrgEventTicketing(eventId, values.ticketing, () => undefined);
     // The catalog re-validates sessions, tickets and policies; the event already exists server-side after step 1.
     await apiRequest<unknown>(`${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}/submissions`, { method: "POST" });
     return { data: { id: eventId }, meta: {} };

@@ -65,12 +65,10 @@ export function BannerEditor() {
     {processing && <p role="status" className="text-body-sm text-ink-subtle">{t.processingImage}</p>}
     {candidate && <section className="flex flex-col gap-md" aria-labelledby="banner-crop-title">
       <h3 id="banner-crop-title" className="text-label-md">{t.bannerCrop}</h3>
-      <p className="text-body-sm text-ink-subtle">{t.cropLive}</p>
       <div className="relative aspect-video overflow-hidden rounded-md bg-neutral">
         <canvas ref={previewCanvas} width={1280} height={720} className="h-full w-full" role="img" aria-label={t.bannerCrop} />
       </div>
       <div className="flex flex-col gap-xs"><label htmlFor="crop-zoom" className="text-label-md">{t.zoom} · {Math.round(zoom * 100)}%</label><input id="crop-zoom" type="range" min={1} max={3} step={0.01} value={zoom} className="min-h-tap-min w-full accent-ink" onChange={(event) => setZoom(Number(event.target.value))} /></div>
-      <p className="text-body-sm text-ink-subtle">{t.cropHorizontalHint}</p>
       {(["x", "y"] as const).map((axis) => <div key={axis} className="flex flex-col gap-xs">
         <label htmlFor={`crop-${axis}`} className="text-label-md">{axis === "x" ? t.horizontal : t.vertical}</label>
         <input id={`crop-${axis}`} type="range" min={0} max={100} value={position[axis]} disabled={processing} className="min-h-tap-min w-full accent-ink" onChange={(event) => setPosition((current) => ({ ...current, [axis]: Number(event.target.value) }))} />

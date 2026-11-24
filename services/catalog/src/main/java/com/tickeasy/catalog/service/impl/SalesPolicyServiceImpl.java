@@ -1,5 +1,6 @@
 package com.tickeasy.catalog.service.impl;
 
+import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.SalesPolicyResponse;
 import com.tickeasy.catalog.model.dto.event.UpdateSalesPolicyRequest;
 import com.tickeasy.catalog.model.entity.Event;
@@ -8,7 +9,10 @@ import com.tickeasy.catalog.service.SalesPolicyService;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.catalog.service.support.EventEditPolicy;
 import com.tickeasy.catalog.service.support.GuardedEventWriter;
+import com.tickeasy.catalog.service.support.TicketTypeRules;
+import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,7 +48,23 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
     boolean keepWindow = request.saleStartAt() == null;
     Instant saleStartAt = keepWindow ? event.getSaleStartAt() : request.saleStartAt();
     Instant saleEndAt = keepWindow ? event.getSaleEndAt() : request.saleEndAt();
-    writer.updateSalesPolicy(event, policy, saleStartAt, saleEndAt);
+    // Ticket types have no window of their own; they follow every change of the event window.
+    List<Event.TicketClass> classes =
+        TicketTypeRules.withSaleWindow(event.getTicketClasses(), saleStartAt, saleEndAt);
+    // The per-order cap of every type follows the account limit; a group discount it would put
+    // out of reach is refused rather than silently left unusable.
+    if (classes != null) {
+      for (Event.TicketClass ticket : classes) {
+        TicketTypeRules.derivePerOrderCap(ticket, request.maxTicketsPerAccount());
+        if (ticket.getGroupDiscounts() != null
+            && ticket.getGroupDiscounts().stream()
+                .anyMatch(discount -> !GroupDiscountServiceImpl.fits(ticket, discount))) {
+          throw new EventException(
+              ErrorCode.CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT);
+        }
+      }
+    }
+    writer.updateSalesPolicy(event, policy, saleStartAt, saleEndAt, classes);
     return mapper.toResponse(policy, saleStartAt, saleEndAt);
   }
 }

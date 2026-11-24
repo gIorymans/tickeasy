@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Plus, Trash2 } from "lucide-react";
+import { IconButton } from "../ui/icon-button";
 import type { DraftOffer, DraftTicketClass, TicketingIssue } from "@/lib/organization/event-ticketing";
 import { CREATOR_INPUT } from "./creator-fields";
 import { TicketDateField, TicketField, TicketNumberField } from "./ticketing-fields";
@@ -15,14 +17,14 @@ export function TicketOffersEditor({ item, index, issues, onChange }: { item: Dr
     {item.offers.map((offer, offerIndex) => {
       const path = `ticketClasses.${index}.offers.${offerIndex}`;
       const error = (field: string) => { const issue = issues.find((issue) => issue.field === `${path}.${field}`); return issue ? t[issue.key] : undefined; };
-      return <div key={offer.id} className="flex min-w-0 flex-col gap-lg border-b border-border pb-lg pl-lg">
+      return <div key={offer.id} role="group" aria-label={`${t.offers} ${offerIndex + 1}`} className="flex min-w-0 flex-col gap-lg border-b border-border pb-lg">
+        <div className="flex items-center justify-between gap-sm"><span className="text-label-md">{t.offers} {offerIndex + 1}</span><IconButton icon={Trash2} tone="danger" label={`${t.removeOffer} ${offerIndex + 1}`} onClick={() => onChange(item.offers.filter((entry) => entry.id !== offer.id))} /></div>
         <TicketField id={`draft-${path}.type`} label={t.offerType}><select id={`draft-${path}.type`} value={offer.type} onChange={(event) => update(offerIndex, { type: event.target.value as DraftOffer["type"] })} className={CREATOR_INPUT}><option value="TIME">{t.time}</option><option value="QUANTITY">{t.count}</option></select></TicketField>
         <TicketNumberField id={`draft-${path}.price`} label={t.offerPrice} value={offer.price} money error={error("price")} onChange={(price) => update(offerIndex, { price })} />
         {offer.type === "TIME" ? <div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketDateField id={`draft-${path}.startsAt`} label={t.offerStart} value={offer.startsAt} onChange={(startsAt) => update(offerIndex, { startsAt })} /><TicketDateField id={`draft-${path}.endsAt`} label={t.offerEnd} value={offer.endsAt} error={error("endsAt")} onChange={(endsAt) => update(offerIndex, { endsAt })} /></div>
           : <TicketNumberField id={`draft-${path}.quantity`} label={t.firstTickets} value={offer.quantity} error={error("quantity")} onChange={(quantity) => update(offerIndex, { quantity })} />}
-        <Button variant="tertiary" size="compact" className="self-start text-danger" onClick={() => onChange(item.offers.filter((entry) => entry.id !== offer.id))}>{t.removeOffer}</Button>
       </div>;
     })}
-    <Button variant="secondary" size="compact" className="self-start" onClick={() => onChange([...item.offers, { id: crypto.randomUUID(), type: "TIME", price: null, startsAt: item.saleStartAt, endsAt: null, quantity: null }])}>{t.addOffer}</Button>
+    <Button variant="secondary" size="compact" className="self-start" onClick={() => onChange([...item.offers, { id: crypto.randomUUID(), type: "TIME", price: null, startsAt: item.saleStartAt, endsAt: null, quantity: null }])}><Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />{t.addOffer}</Button>
   </section>;
 }

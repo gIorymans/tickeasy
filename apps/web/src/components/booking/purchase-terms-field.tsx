@@ -9,7 +9,7 @@ import { Link } from "@/i18n/navigation";
 interface PurchaseTermsFieldProps {
   isSelected: boolean;
   onChange: (selected: boolean) => void;
-  errorMessage: string | null;
+  isInvalid: boolean;
   isDisabled: boolean;
   /** The hidden native checkbox, focused when paying without the tick. */
   inputRef: RefObject<HTMLInputElement | null>;
@@ -22,7 +22,7 @@ interface PurchaseTermsFieldProps {
 export function PurchaseTermsField({
   isSelected,
   onChange,
-  errorMessage,
+  isInvalid,
   isDisabled,
   inputRef,
 }: PurchaseTermsFieldProps) {
@@ -43,7 +43,7 @@ export function PurchaseTermsField({
       name="acceptedPurchaseTerms"
       isSelected={isSelected}
       onChange={onChange}
-      errorMessage={errorMessage}
+      isInvalid={isInvalid}
       isDisabled={isDisabled}
       inputRef={inputRef}
     >

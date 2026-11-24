@@ -18,7 +18,6 @@ export function OrderCode({ code }: { code: string }) {
       <span className="min-w-0 rounded-sm bg-neutral p-sm font-mono text-code-md break-words text-ink">{code}</span>
       <Button variant="tertiary" onClick={() => void copy(code)} aria-label={t("copyLabel")}>
         <Copy aria-hidden size={20} strokeWidth={1.75} />
-        {t("copy")}
       </Button>
       <p role="status" className="text-body-sm text-ink-muted">
         {status === "copied" && t("copied")}

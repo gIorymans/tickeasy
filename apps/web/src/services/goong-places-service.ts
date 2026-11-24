@@ -59,6 +59,18 @@ export async function searchVenuePlaces(input: string, sessionToken: string, sig
   return z.object({ predictions: z.array(predictionSchema).optional() }).parse(payload).predictions ?? [];
 }
 
+export interface VenueReverseResult { name: string; address: string; province: string }
+
+/** Resolve a map point to the nearest address; returns null when Goong has no match. */
+export async function reverseGeocodeVenue(latitude: number, longitude: number, signal: AbortSignal): Promise<VenueReverseResult | null> {
+  const payload = await requestPlace("/Geocode", { latlng: `${latitude},${longitude}` }, signal);
+  const schema = z.object({ results: z.array(z.object({ name: z.string().optional(), formatted_address: z.string(), compound: compoundSchema.optional() })).optional() });
+  const first = schema.parse(payload).results?.[0];
+  if (!first) return null;
+  const province = first.compound?.province || first.formatted_address.split(",").at(-1)?.trim() || "";
+  return { name: first.name ?? "", address: first.formatted_address, province };
+}
+
 /** Resolve the selected prediction using the same session token. */
 export async function getVenuePlaceDetail(placeId: string, sessionToken: string, signal: AbortSignal): Promise<VenuePlaceDetail> {
   const payload = await requestPlace("/Place/Detail", { place_id: placeId, sessiontoken: sessionToken }, signal);

@@ -98,12 +98,9 @@ export function RecipientForm({
 
   return (
     <section aria-labelledby="recipient-heading" className="flex flex-col gap-md">
-      <div className="flex flex-col gap-xs">
-        <h2 id="recipient-heading" className="text-headline-sm text-ink">
-          {t("heading")}
-        </h2>
-        <p className="text-body-sm text-ink-muted">{t("intro")}</p>
-      </div>
+      <h2 id="recipient-heading" className="text-headline-sm text-ink">
+        {t("heading")}
+      </h2>
       <form
         id={formId}
         noValidate
@@ -137,7 +134,6 @@ export function RecipientForm({
           type="tel"
           autoComplete="tel-national"
           inputMode="tel"
-          helper={t("phoneHelper")}
           error={issueText(errors.phone?.message)}
           disabled={isSubmitting}
           aria-required
@@ -149,7 +145,6 @@ export function RecipientForm({
             inputMode="numeric"
             autoComplete="off"
             maxLength={ID_CARD_NUMBER_LENGTH}
-            helper={t("idCardHelper")}
             error={issueText(errors.idCardNumber?.message)}
             disabled={isSubmitting}
             aria-required
@@ -172,7 +167,6 @@ export function RecipientForm({
                   }}
                   inputRef={updateProfileRef}
                   isDisabled={isSubmitting}
-                  helper={t("updateProfileHelper")}
                 >
                   {t("updateProfile")}
                 </CheckboxField>

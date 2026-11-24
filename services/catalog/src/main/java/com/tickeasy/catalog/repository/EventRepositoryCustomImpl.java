@@ -73,13 +73,20 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
 
   @Override
   public boolean updateSalesPolicyIfUnchanged(
-      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt) {
-    return apply(
-        event,
+      Event event,
+      Event.SalesPolicy salesPolicy,
+      Instant saleStartAt,
+      Instant saleEndAt,
+      List<Event.TicketClass> ticketClasses) {
+    Update update =
         revised(new Update())
             .set("salesPolicy", salesPolicy)
             .set("saleStartAt", saleStartAt)
-            .set("saleEndAt", saleEndAt));
+            .set("saleEndAt", saleEndAt);
+    if (ticketClasses != null) {
+      update.set("ticketClasses", ticketClasses);
+    }
+    return apply(event, update);
   }
 
   @Override
@@ -147,7 +154,7 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
 
   /** Matches the undeleted document only while all guard fields equal the loaded values. */
   private Query unchanged(Event event) {
-    return Query.query(
+    Criteria criteria =
         Criteria.where("_id")
             .is(event.getId())
             .and("orgId")
@@ -163,8 +170,35 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
             .and("firstApprovedAt")
             .is(event.getFirstApprovedAt())
             .and("feeLockedAt")
-            .is(event.getFeeLockedAt())
-            .and("approval")
-            .is(event.getApproval()));
+            .is(event.getFeeLockedAt());
+    return Query.query(approvalUnchanged(criteria, event.getApproval()));
+  }
+
+  /**
+   * Matches the approval field by field. An equality on the whole embedded document also compares
+   * key order, and the review steps add keys with {@code $set} in an order that differs from the
+   * entity, so a whole-document match never succeeds once an event has been claimed or reviewed.
+   */
+  private static Criteria approvalUnchanged(Criteria criteria, Event.ApprovalInfo approval) {
+    if (approval == null) {
+      return criteria.and("approval").is(null);
+    }
+    return criteria
+        .and("approval.status")
+        .is(approval.getStatus())
+        .and("approval.submittedBy")
+        .is(approval.getSubmittedBy())
+        .and("approval.submittedAt")
+        .is(approval.getSubmittedAt())
+        .and("approval.assignedAdminId")
+        .is(approval.getAssignedAdminId())
+        .and("approval.claimedAt")
+        .is(approval.getClaimedAt())
+        .and("approval.reviewedBy")
+        .is(approval.getReviewedBy())
+        .and("approval.reviewedAt")
+        .is(approval.getReviewedAt())
+        .and("approval.reviewNote")
+        .is(approval.getReviewNote());
   }
 }

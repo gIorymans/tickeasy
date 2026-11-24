@@ -93,10 +93,6 @@ export function FakeProviderPayPage() {
       <header className="flex flex-col gap-sm">
         <p className="text-label-sm text-ink-subtle">Chỉ có khi chạy npm run dev</p>
         <h1 className="text-headline-lg text-ink">Cổng thanh toán giả lập (Fake wallet)</h1>
-        <p className="text-body-md text-ink-muted">
-          Trình duyệt đã rời Tickeasy sang trang của cổng thanh toán. Chọn kết quả cổng trả về: Payment nhận callback có
-          chữ ký như từ cổng thật, rồi trang kết quả của Tickeasy hỏi trạng thái đơn từ máy chủ.
-        </p>
       </header>
       <dl className="flex flex-col gap-md bg-surface p-lg">
         <div className="flex flex-col gap-xs">

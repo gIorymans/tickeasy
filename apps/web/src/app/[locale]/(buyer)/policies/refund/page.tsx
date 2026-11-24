@@ -1,9 +1,11 @@
+import { LegalDocument } from "@/components/legal/legal-document";
+import { buildPageMetadata } from "@/components/feedback/pending-page";
+import { REFUND_POLICY } from "@/content/legal/refund";
 import { resolvePageLocale } from "@/i18n/page-locale";
-import { buildPageMetadata, PendingPage } from "@/components/feedback/pending-page";
 
 export const generateMetadata = buildPageMetadata("refundPolicy");
 
 export default async function RefundPolicyPage() {
-  await resolvePageLocale();
-  return <PendingPage titleKey="refundPolicy" />;
+  const locale = await resolvePageLocale();
+  return <LegalDocument doc={REFUND_POLICY[locale]} current="refund" />;
 }

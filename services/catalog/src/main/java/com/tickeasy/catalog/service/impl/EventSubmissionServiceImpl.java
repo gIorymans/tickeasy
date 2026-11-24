@@ -45,7 +45,8 @@ public class EventSubmissionServiceImpl implements EventSubmissionService {
   @Override
   @Transactional
   public EventSubmissionResponse submit(UUID organizationId, UUID actorId, UUID eventId) {
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    // Event managers may submit the events assigned to them, not only the organization manager.
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     if (event.getStatus() != EventStatus.DRAFT && event.getStatus() != EventStatus.REJECTED) {
       throw new EventException(ErrorCode.CATALOG_EVENT_SUBMIT_INVALID_STATUS);
@@ -95,7 +96,7 @@ public class EventSubmissionServiceImpl implements EventSubmissionService {
   @Override
   @Transactional
   public EventSubmissionResponse cancelSubmission(UUID organizationId, UUID actorId, UUID eventId) {
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     if (event.getStatus() != EventStatus.PENDING_APPROVAL
         || event.getApproval() == null

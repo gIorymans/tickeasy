@@ -1,9 +1,11 @@
+import { LegalDocument } from "@/components/legal/legal-document";
+import { buildPageMetadata } from "@/components/feedback/pending-page";
+import { TERMS_OF_USE } from "@/content/legal/terms";
 import { resolvePageLocale } from "@/i18n/page-locale";
-import { buildPageMetadata, PendingPage } from "@/components/feedback/pending-page";
 
 export const generateMetadata = buildPageMetadata("termsOfUse");
 
 export default async function TermsOfUsePage() {
-  await resolvePageLocale();
-  return <PendingPage titleKey="termsOfUse" />;
+  const locale = await resolvePageLocale();
+  return <LegalDocument doc={TERMS_OF_USE[locale]} current="terms" />;
 }

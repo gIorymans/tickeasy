@@ -29,11 +29,15 @@ public class PatchTicketTypeRequest {
 
   private List<@Size(min = 1, max = 64, message = "CATALOG_TICKET_TYPE_ZONE_INVALID") String> zones;
 
-  @Min(value = 1, message = "CATALOG_TICKET_TYPE_MAX_PER_ORDER_INVALID")
+  /** Ignored: an order is capped by the event's per-account limit. Kept for older clients. */
   private Integer maxPerOrder;
 
+  /** Ignored: a ticket type sells within the event's sale window. Kept for older clients. */
   private Instant saleStartAt;
+
+  /** Ignored: a ticket type sells within the event's sale window. Kept for older clients. */
   private Instant saleEndAt;
+
   @JsonIgnore private final Set<String> suppliedFields = new HashSet<>();
 
   public void setName(LocalizedTextRequest value) {

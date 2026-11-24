@@ -1,43 +1,89 @@
-import { IS_MOCK_API } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { ApiError } from "@/lib/api/api-error";
-import type { ApiResponse } from "@/lib/api/types";
-import { eventDraftSchema, type EventDraftValues } from "@/lib/organization/event-draft";
-import { eventEditChanges, eventEditIssues, immediateEventEdit } from "@/lib/organization/event-edit";
-import { mockGetEventEdit } from "@/mocks/org-event-edit.mock";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
-import { writeReviewRecord } from "@/mocks/org-event-review.mock";
-import { mockGetCurrentMembership, mockGetOrgEvent } from "@/mocks/org-workspace.mock";
+import { apiRequest } from "@/lib/api/client";
+import { toTextBody } from "@/lib/i18n/localized-text";
+import type { EventDraftValues } from "@/lib/organization/event-draft";
+import { eventEditChanges, immediateEventEdit } from "@/lib/organization/event-edit";
+import { fetchOrgEventOverview } from "@/services/org-event-overview-service";
+import { loadOrgEventEditor, replaceOrgEventBanner, toVenueBody } from "@/services/org-event-service";
 import type { EventEditSection, OrgEventEditData } from "@/types/org-event-edit";
 
-function requireAdapter() { if (!IS_MOCK_API) throw new ApiError("CATALOG_EDIT_UNAVAILABLE", "Event edit API is unavailable", 503); }
+const JSON_HEADERS = { "Content-Type": "application/json" };
+const eventPath = (eventId: string) => `${API_PATHS.orgEvents}/${encodeURIComponent(eventId)}`;
 
-/** Load an authorized approved event; errors remain visible and can be retried. */
-export async function loadApprovedEventEdit(eventId: string): Promise<ApiResponse<OrgEventEditData>> {
-  requireAdapter();
-  return withMockLatency(() => {
-    if (readMockCookie("tickeasy_mock_event_edit") === "load-error") throw new ApiError("CATALOG_EDIT_UNAVAILABLE", "Cannot load editor", 503);
-    return { data: mockGetEventEdit(eventId), meta: {} };
-  });
+/** Gateway payload of `EventChangeRequestResponse`, the fields this screen reads. */
+interface ChangeRequestDto {
+  id: string;
+  status: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
+  reason: string;
+  submittedAt: string;
 }
 
-/** Recheck authorization and inventory at mutation time; public catalog stays on the approved version. */
-export async function saveApprovedEventEdit(eventId: string, next: EventDraftValues, section: EventEditSection, reason: string | null): Promise<ApiResponse<OrgEventEditData>> {
-  requireAdapter();
-  return withMockLatency(() => {
-    const event = structuredClone(mockGetOrgEvent(eventId).data);
-    const membership = mockGetCurrentMembership().data;
-    if (!membership || !["ORG_MANAGER", "EVENT_MANAGER"].includes(membership.role_code)) throw new ApiError("ORG_EVENT_FORBIDDEN", "No permission", 403);
-    if (!["APPROVED", "PUBLISHED"].includes(event.status)) throw new ApiError("CATALOG_EVENT_NOT_EDITABLE", "Event is no longer editable", 409);
-    const data = mockGetEventEdit(eventId);
-    eventDraftSchema.parse(next);
-    if (eventEditIssues(data, next, section).length) throw new ApiError("CATALOG_EDIT_INVALID", "Check edited fields", 422);
-    if (reason !== null && (!reason.trim() || event.change_request?.status === "PENDING")) throw new ApiError("CATALOG_CHANGE_PENDING", "Cannot submit this change request", 409);
-    if (readMockCookie("tickeasy_mock_event_edit") === "save-error") throw new ApiError("CATALOG_EDIT_UNAVAILABLE", "Cannot save changes", 503);
-    const current = immediateEventEdit(data.values, next, section);
-    if (eventEditIssues(data, current, section).length) throw new ApiError("CATALOG_EDIT_INVALID", "Immediate changes exceed current capacity", 422);
-    const changes = eventEditChanges(data.values, next, section, "vi");
-    if (reason !== null && changes.length) event.change_request = { status: "PENDING", submitted_at: new Date().toISOString(), reason: reason.trim(), review_note: null };
-    writeReviewRecord(event, current, false, false, reason !== null ? next : undefined);
-    return { data: { ...data, values: current }, meta: {} };
-  });
+type OpenStatus = "PENDING" | "IN_REVIEW";
+const isOpen = (request: ChangeRequestDto): request is ChangeRequestDto & { status: OpenStatus } => request.status === "PENDING" || request.status === "IN_REVIEW";
+
+/**
+ * Loads an approved event for editing: its content and sessions from the catalog, the sold tickets
+ * per performance from the overview, and the change request still waiting for review, if any.
+ * @throws ApiError any gateway failure; the screen shows it with a retry
+ */
+export async function loadApprovedEventEdit(eventId: string): Promise<OrgEventEditData> {
+  const [{ values }, overview, requests] = await Promise.all([
+    loadOrgEventEditor(eventId),
+    fetchOrgEventOverview(eventId),
+    apiRequest<ChangeRequestDto[]>(`${eventPath(eventId)}/change-requests`),
+  ]);
+  const pending = requests.data.find(isOpen);
+  return {
+    values,
+    inventory: overview.inventory.map((row) => ({ sessionId: row.session_id, ticketClassId: row.ticket_class_id, sold: row.tickets_sold })),
+    // The catalog fixes ticket configuration and the refund policy at the first approval.
+    seatMapLocked: true,
+    pendingChange: pending ? { status: pending.status, reason: pending.reason, submittedAt: pending.submittedAt } : null,
+  };
+}
+
+/**
+ * Saves one section of an approved event.
+ * - What buyers see and the catalog lets change at once (description, FAQs, banner) is saved right away.
+ * - What the reviewer approved (name, venue) goes in one change request with the `reason`, and the public
+ *   event keeps the approved version until it is accepted.
+ * Only the information section is connected; sessions and ticket classes still answer as unavailable.
+ * @throws ApiError `CATALOG_EDIT_UNAVAILABLE` for a section that is not connected, or any gateway failure
+ */
+export async function saveApprovedEventEdit(eventId: string, next: EventDraftValues, section: EventEditSection, reason: string | null): Promise<OrgEventEditData> {
+  if (section !== "info") throw new ApiError("CATALOG_EDIT_UNAVAILABLE", "Editing this section is not available yet", 503);
+  const data = await loadApprovedEventEdit(eventId);
+  const current = immediateEventEdit(data.values, next, section);
+
+  if (current.bannerUrl !== data.values.bannerUrl && current.bannerUrl.startsWith("data:")) {
+    await replaceOrgEventBanner(eventId, current.bannerUrl, current.bannerName);
+  }
+  const contentChanged = JSON.stringify([current.description, current.faqs.map(({ question, answer }) => ({ question, answer }))])
+    !== JSON.stringify([data.values.description, data.values.faqs.map(({ question, answer }) => ({ question, answer }))]);
+  if (contentChanged) {
+    await apiRequest(eventPath(eventId), {
+      method: "PATCH",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        description: toTextBody(current.description),
+        faqs: current.faqs.map((faq) => ({ question: toTextBody(faq.question), answer: toTextBody(faq.answer) })),
+      }),
+    });
+  }
+
+  if (reason !== null && eventEditChanges(data.values, next, section, "vi").length) {
+    const nameChanged = JSON.stringify(data.values.name) !== JSON.stringify(next.name);
+    const venueChanged = JSON.stringify([data.values.venue.name, data.values.venue.address]) !== JSON.stringify([next.venue.name, next.venue.address]);
+    await apiRequest(`${eventPath(eventId)}/change-requests`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        ...(nameChanged ? { name: toTextBody(next.name) } : {}),
+        ...(venueChanged ? { venue: await toVenueBody({ ...next, venue: { ...data.values.venue, name: next.venue.name, address: next.venue.address } }) } : {}),
+        reason: reason.trim(),
+      }),
+    });
+  }
+  return loadApprovedEventEdit(eventId);
 }

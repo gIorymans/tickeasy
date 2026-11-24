@@ -206,6 +206,8 @@ export interface EventDetail {
     longitude: number;
   };
   descriptionHtml: string;
+  /** Language the organizer wrote the content in, when it has no translation to the reader's language. */
+  untranslatedLang?: "vi" | "en" | null;
   bannerUrl: string;
   saleStartAt: string;
   saleEndAt: string;

@@ -24,12 +24,16 @@ public record UpdateRefundPolicyRequest(
 
   /** Optional localized explanation; buyers otherwise see the policy built from its tiers. */
   public record Description(
-      @NotBlank(message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
-          @Size(max = 2000, message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
-          String vi,
-      @NotBlank(message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
-          @Size(max = 2000, message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
-          String en) {}
+      @Size(max = 2000, message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID") String vi,
+      @Size(max = 2000, message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID") String en) {
+
+    /** One language is enough; buyers of the other language see it as written. */
+    @JsonIgnore
+    @AssertTrue(message = "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID")
+    public boolean isAnyVariantPresent() {
+      return (vi != null && !vi.isBlank()) || (en != null && !en.isBlank());
+    }
+  }
 
   /** One refund step, expressed in hours before the selected session. */
   public record Tier(

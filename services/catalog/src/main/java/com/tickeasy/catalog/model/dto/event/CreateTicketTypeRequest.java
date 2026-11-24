@@ -44,14 +44,16 @@ public class CreateTicketTypeRequest {
           @Size(max = 64, message = "CATALOG_TICKET_TYPE_ZONE_INVALID") String>
       zones;
 
-  @NotNull(message = "CATALOG_TICKET_TYPE_MAX_PER_ORDER_REQUIRED")
-  @Min(value = 1, message = "CATALOG_TICKET_TYPE_MAX_PER_ORDER_INVALID")
+  /**
+   * Ignored: the only purchase limit is the event's per-account limit, so a ticket type caps an
+   * order at its own quantity. Kept for older clients.
+   */
   private Integer maxPerOrder;
 
-  @NotNull(message = "CATALOG_TICKET_TYPE_SALE_START_REQUIRED")
+  /** Ignored: a ticket type sells within the event's sale window. Kept for older clients. */
   private Instant saleStartAt;
 
-  @NotNull(message = "CATALOG_TICKET_TYPE_SALE_END_REQUIRED")
+  /** Ignored: a ticket type sells within the event's sale window. Kept for older clients. */
   private Instant saleEndAt;
 
   /** Missing or blank variants are reported by {@code LocalizedTextRequest}. */

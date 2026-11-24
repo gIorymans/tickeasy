@@ -28,13 +28,16 @@ export function sessionLocalValue(value: string | null): string {
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
-/** Interpret user input as venue time, never as the device's local time. */
-export function sessionUtcValue(value: string): string | null {
+const TIME_STEP_MS = 15 * 60_000;
+
+/** Interpret user input as venue time, never as the device's local time. `snap` rounds minutes to the nearest 15, as the picker seeds "now". */
+export function sessionUtcValue(value: string, snap = false): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   const parsed = new Date(`${value}:00+07:00`);
   if (!Number.isFinite(parsed.getTime())) return null;
   const utc = parsed.toISOString();
-  return sessionLocalValue(utc) === value ? utc : null;
+  if (sessionLocalValue(utc) !== value) return null;
+  return snap ? new Date(Math.round(parsed.getTime() / TIME_STEP_MS) * TIME_STEP_MS).toISOString() : utc;
 }
 
 /**

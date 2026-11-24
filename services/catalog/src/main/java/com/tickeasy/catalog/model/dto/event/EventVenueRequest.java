@@ -24,7 +24,10 @@ public class EventVenueRequest {
   @Valid
   private GeoPointRequest location;
 
-  @NotNull(message = "CATALOG_VENUE_CAPACITY_REQUIRED")
+  /**
+   * Optional licensed capacity of the venue. When set, the tickets issued per session must stay
+   * within it; when empty, the zones' own capacity is the only ceiling.
+   */
   @Min(value = 1, message = "CATALOG_VENUE_CAPACITY_INVALID")
   private Integer maxCapacity;
 }

@@ -79,6 +79,42 @@
   --animate-overlay-in: overlay-fade-in 200ms ease-out;
   --animate-overlay-out: overlay-fade-in 160ms ease-in reverse;
 
+  /* Automatic translation (event creator): shimmer while a field is being filled, a soft glow when it arrives. */
+  --animate-translate-shimmer: translate-shimmer 1.5s ease-in-out infinite;
+  --animate-translate-progress: translate-progress 1.3s ease-in-out infinite;
+  --animate-translate-reveal: translate-reveal 1100ms ease-out;
+
+  @keyframes translate-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes translate-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+
+  @keyframes translate-reveal {
+    from {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 16%, transparent);
+      transform: translateY(4px);
+      opacity: 0.4;
+    }
+    to {
+      box-shadow: 0 0 0 6px transparent;
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
   @keyframes sheet-slide-in {
     from {
       transform: translateY(100%);
@@ -193,5 +229,22 @@
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
     }
+  }
+}
+
+/* Legal pages: printing or saving as PDF leaves only the A4 sheet. */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  [data-buyer-shell] > :not(main) {
+    display: none !important;
+  }
+  [data-legal-chrome] {
+    display: none !important;
+  }
+  [data-legal-page] {
+    background: #ffffff;
   }
 }

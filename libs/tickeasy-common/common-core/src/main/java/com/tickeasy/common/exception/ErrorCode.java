@@ -431,13 +431,13 @@ public enum ErrorCode {
   CATALOG_EVENT_STATUS_INVALID(
       "CATALOG_EVENT_STATUS_INVALID", 400, "Event status is not a known status"),
   CATALOG_EVENT_NAME_REQUIRED("CATALOG_EVENT_NAME_REQUIRED", 400, "Event name is required"),
+  CATALOG_EVENT_CONTENT_LOCALE_INVALID(
+      "CATALOG_EVENT_CONTENT_LOCALE_INVALID", 400, "Content language must be vi or en"),
   CATALOG_EVENT_CATEGORY_REQUIRED(
       "CATALOG_EVENT_CATEGORY_REQUIRED", 400, "Event category is required"),
   CATALOG_EVENT_VENUE_REQUIRED("CATALOG_EVENT_VENUE_REQUIRED", 400, "Event venue is required"),
-  CATALOG_LOCALIZED_VI_REQUIRED(
-      "CATALOG_LOCALIZED_VI_REQUIRED", 400, "Vietnamese text must not be blank"),
-  CATALOG_LOCALIZED_EN_REQUIRED(
-      "CATALOG_LOCALIZED_EN_REQUIRED", 400, "English text must not be blank"),
+  CATALOG_LOCALIZED_TEXT_REQUIRED(
+      "CATALOG_LOCALIZED_TEXT_REQUIRED", 400, "Text must be given in at least one language"),
   CATALOG_VENUE_NAME_REQUIRED("CATALOG_VENUE_NAME_REQUIRED", 400, "Venue name is required"),
   CATALOG_VENUE_ADDRESS_REQUIRED(
       "CATALOG_VENUE_ADDRESS_REQUIRED", 400, "Venue address is required"),

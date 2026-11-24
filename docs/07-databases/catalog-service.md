@@ -106,7 +106,7 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `venue.location` | `Object` | Có | Tọa độ GeoJSON |
 | `venue.location.type` | `String` | Có | `Point` |
 | `venue.location.coordinates` | `Array<Number>` | Có | Tọa độ `[kinh độ, vĩ độ]` |
-| `venue.maxCapacity` | `Number` | Có | Sức chứa tối đa của địa điểm |
+| `venue.maxCapacity` | `Number?` | Không | Sức chứa theo giấy phép của địa điểm. Có giá trị thì tổng vé phát hành mỗi suất không được vượt; để trống thì chỉ giới hạn theo sức chứa các phân khu |
 | `description` | `Object` | Có | Mô tả chi tiết đa ngôn ngữ (`vi`, `en`), dạng HTML |
 | `bannerUrl` | `String` | Có | URL ảnh banner |
 | `saleStartAt` | `Date` | Có | Thời điểm bắt đầu mở bán |
@@ -141,9 +141,9 @@ Lưu nội dung, chính sách, phí nền tảng đã khóa, quy trình duyệt 
 | `ticketClasses[].totalQuantity` | `Number` | Có | Tổng số vé phát hành |
 | `ticketClasses[].seatType` | `String` | Có | `NUMBERED`, `GA` |
 | `ticketClasses[].zones` | `Array<String>` | Có | Danh sách mã phân khu áp dụng (`seat_maps.zones[].id`) |
-| `ticketClasses[].maxPerOrder` | `Number` | Có | Số vé tối đa mỗi đơn hàng |
-| `ticketClasses[].saleStartAt` | `Date` | Có | Thời điểm bắt đầu bán hạng vé |
-| `ticketClasses[].saleEndAt` | `Date` | Có | Thời điểm kết thúc bán hạng vé |
+| `ticketClasses[].maxPerOrder` | `Number` | Có | Không do BTC nhập. Bằng `salesPolicy.maxTicketsPerAccount` nếu có, không vượt `totalQuantity`; giới hạn mua duy nhất là hạn mức vé mỗi tài khoản, dùng để kiểm tra số lượng tối thiểu của ưu đãi nhóm |
+| `ticketClasses[].saleStartAt` | `Date?` | Không | Bản sao `saleStartAt` của sự kiện; mọi hạng vé mở bán cùng lúc, BTC không cấu hình riêng. Null khi nháp chưa có thời gian bán |
+| `ticketClasses[].saleEndAt` | `Date?` | Không | Bản sao `saleEndAt` của sự kiện; mọi hạng vé dừng bán cùng lúc. Null khi nháp chưa có thời gian bán |
 | `approval` | `Object?` | Không | Thông tin duyệt lần đầu |
 | `approval.submittedAt` | `Date` | Có | Thời điểm gửi duyệt |
 | `approval.submittedBy` | `ObjectId` | Có | Người gửi duyệt |

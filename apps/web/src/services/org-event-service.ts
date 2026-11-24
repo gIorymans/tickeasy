@@ -8,6 +8,7 @@ import { fetchCategories, fetchCities } from "@/services/catalog-service";
 import { fetchEventPolicyValues } from "@/services/event-policy-service";
 import { fetchOrgEventTicketing, type CustomZoneDto } from "@/services/org-event-ticketing-service";
 import type { CityDto, LocalizedTextDto } from "@/types/catalog";
+import { toEditableText, toTextBody, type ContentLocale } from "@/lib/i18n/localized-text";
 import type { OrgEventDto, OrgEventListItemDto, OrgEventStatusDto, OrgSessionStatus } from "@/types/organization";
 
 /** True while organization events are simulated, with no request to the gateway. */
@@ -23,6 +24,7 @@ interface EventDto {
   categoryId: string | null;
   slug: string;
   name: LocalizedTextDto;
+  contentLocale: ContentLocale | null;
   venue: { name: LocalizedTextDto; city: CityDto; address: LocalizedTextDto; location: { coordinates: number[] } | null; maxCapacity: number | null };
   description: LocalizedTextDto | null;
   bannerUrl: string | null;
@@ -126,8 +128,8 @@ export async function fetchOrgEventLedger(locale: AppLocale, signal?: AbortSigna
 }
 
 function splitRules(rules: LocalizedTextDto | null): EventDraftValues["rules"] {
-  const vi = rules?.vi.split("\n") ?? [];
-  const en = rules?.en.split("\n") ?? [];
+  const vi = rules?.vi?.split("\n") ?? [];
+  const en = rules?.en?.split("\n") ?? [];
   return Array.from({ length: Math.max(vi.length, en.length) }, (_, index) => ({ id: crypto.randomUUID(), text: { vi: vi[index] ?? "", en: en[index] ?? "" } }));
 }
 
@@ -143,12 +145,13 @@ export async function loadOrgEventEditor(eventId: string): Promise<{ event: OrgE
     event: toEventDto(event, sessions),
     values: {
       ...emptyEventDraft(),
-      name: event.name, categoryId: event.categoryId ?? "",
+      contentLocale: event.contentLocale ?? "vi",
+      name: toEditableText(event.name), categoryId: event.categoryId ?? "",
       bannerUrl: event.bannerUrl ?? "", bannerName: event.bannerUrl ? (event.bannerUrl.split("/").at(-1) ?? "") : "",
-      description: event.description ?? { vi: "", en: "" }, rules: splitRules(event.rules),
-      faqs: event.faqs.map((faq) => ({ id: crypto.randomUUID(), question: faq.question, answer: faq.answer })),
+      description: toEditableText(event.description), rules: splitRules(event.rules),
+      faqs: event.faqs.map((faq) => ({ id: crypto.randomUUID(), question: toEditableText(faq.question), answer: toEditableText(faq.answer) })),
       ticketing, ...policies,
-      venue: { name: event.venue.name, cityCode: event.venue.city.code, cityName: event.venue.city.name, address: event.venue.address, latitude: latitude ?? null, longitude: longitude ?? null, maxCapacity: event.venue.maxCapacity },
+      venue: { name: toEditableText(event.venue.name), cityCode: event.venue.city.code, cityName: toEditableText(event.venue.city.name), address: toEditableText(event.venue.address), latitude: latitude ?? null, longitude: longitude ?? null, maxCapacity: event.venue.maxCapacity },
       sessions: sessions.map((session) => ({ id: session.id, startsAt: session.startsAt, endsAt: session.endsAt, checkinOpensAt: session.checkinOpensAt, checkinClosesAt: session.checkinClosesAt })),
     },
   };
@@ -163,17 +166,25 @@ async function resolveCityName(values: EventDraftValues): Promise<LocalizedTextD
   return { vi: cityName.vi || name(vi) || cityCode, en: cityName.en || name(en) || cityCode };
 }
 
+/** Venue as the catalog takes it, in both language variants, with the coordinates of the picked place. */
+export async function toVenueBody(values: EventDraftValues) {
+  return {
+    name: toTextBody(values.venue.name), address: toTextBody(values.venue.address), maxCapacity: values.venue.maxCapacity,
+    city: { code: values.venue.cityCode, name: await resolveCityName(values) },
+    location: { type: "Point", coordinates: [values.venue.longitude, values.venue.latitude] },
+  };
+}
+
 async function toEventBody(values: EventDraftValues): Promise<string> {
+  // An untranslated rule keeps an empty line, so the translated rules keep their numbering.
+  const rules = (lang: ContentLocale) => values.rules.some((rule) => rule.text[lang].trim()) ? values.rules.map((rule) => rule.text[lang].trim()).join("\n") : "";
   return JSON.stringify({
-    name: values.name, categoryId: values.categoryId, description: values.description,
+    contentLocale: values.contentLocale,
+    name: toTextBody(values.name), categoryId: values.categoryId, description: toTextBody(values.description),
     // The form edits rules one by one; the catalog stores one text per language.
-    rules: { vi: values.rules.map((rule) => rule.text.vi.trim()).join("\n"), en: values.rules.map((rule) => rule.text.en.trim()).join("\n") },
-    faqs: values.faqs.map((faq) => ({ question: faq.question, answer: faq.answer })),
-    venue: {
-      name: values.venue.name, address: values.venue.address, maxCapacity: values.venue.maxCapacity,
-      city: { code: values.venue.cityCode, name: await resolveCityName(values) },
-      location: { type: "Point", coordinates: [values.venue.longitude, values.venue.latitude] },
-    },
+    rules: toTextBody({ vi: rules("vi"), en: rules("en") }),
+    faqs: values.faqs.map((faq) => ({ question: toTextBody(faq.question), answer: toTextBody(faq.answer) })),
+    venue: await toVenueBody(values),
   });
 }
 

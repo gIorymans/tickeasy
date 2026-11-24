@@ -20,6 +20,10 @@ export const buttonVariants = cva(
           "h-tap-min px-sm text-label-md text-ink underline underline-offset-4 disabled:text-ink-muted",
         // Only for paying with MoMo on booking step 3, in MoMo's brand colour (DESIGN.md Colors).
         momo: "rounded-sm bg-momo px-[20px] text-label-lg text-on-momo disabled:bg-border disabled:text-ink-muted",
+        // Only for paying with ZaloPay on booking step 3: its logo blue with a green slash on the right.
+        // The label is padded away from the slash, so white text stays on the blue.
+        zalopay:
+          "relative overflow-hidden rounded-sm bg-zalopay-blue pl-[16px] pr-[22%] text-label-lg text-on-zalopay before:pointer-events-none before:absolute before:inset-y-0 before:right-0 before:w-[20%] before:bg-zalopay-green before:[clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)] hover:brightness-110 active:brightness-95 disabled:bg-border disabled:text-ink-muted disabled:before:hidden",
         // Only inside a destructive confirmation dialog.
         danger:
           "rounded-sm bg-danger px-[20px] text-label-lg text-on-ink hover:bg-danger-hover disabled:bg-border disabled:text-ink-muted",
@@ -30,8 +34,8 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      { variant: ["primary", "secondary", "danger", "momo"], size: "regular", className: "h-3xl" },
-      { variant: ["primary", "secondary", "danger", "momo"], size: "compact", className: "h-tap-min" },
+      { variant: ["primary", "secondary", "danger", "momo", "zalopay"], size: "regular", className: "h-3xl" },
+      { variant: ["primary", "secondary", "danger", "momo", "zalopay"], size: "compact", className: "h-tap-min" },
     ],
     defaultVariants: { variant: "primary", size: "regular" },
   },

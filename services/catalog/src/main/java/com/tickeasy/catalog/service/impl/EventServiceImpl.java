@@ -87,7 +87,7 @@ public class EventServiceImpl implements EventService {
             id,
             organizationId,
             actorId,
-            slugs.generate(request.getName().getVi(), id),
+            slugs.generate(slugSource(request), id),
             categoryId,
             request);
     // Register first: an ambiguous RPC outcome cannot expose an inaccessible Catalog draft.
@@ -105,5 +105,14 @@ public class EventServiceImpl implements EventService {
             .orElseThrow(() -> new EventException(ErrorCode.CATALOG_EVENT_NOT_FOUND));
     guard.requireEventAccess(access, event.getId(), false);
     return mapper.toResponse(event);
+  }
+
+  /** The slug follows the language the organizer writes in, falling back to the other one. */
+  private static String slugSource(CreateEventRequest request) {
+    String vi = request.getName().getVi();
+    String en = request.getName().getEn();
+    boolean english = "en".equals(request.getContentLocale());
+    String primary = english ? en : vi;
+    return primary != null && !primary.isBlank() ? primary : english ? vi : en;
   }
 }

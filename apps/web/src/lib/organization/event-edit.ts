@@ -1,6 +1,6 @@
+import { localized } from "@/lib/i18n/localized-text";
 import type { EventDraftValues } from "./event-draft";
 import { getSessionOrderIssues } from "./event-sessions";
-import { getPolicyIssues } from "./event-policy";
 import { getTicketingIssues } from "./event-ticketing";
 import type { EventEditChange, EventEditSection, OrgEventEditData } from "@/types/org-event-edit";
 
@@ -15,7 +15,6 @@ export function eventEditChanges(current: EventDraftValues, next: EventDraftValu
       add("name", language, current.name[language], next.name[language]);
       add("venue", language, `${current.venue.name[language]} · ${current.venue.address[language]}`, `${next.venue.name[language]} · ${next.venue.address[language]}`);
     }
-    if (changed(current.refundPolicy, next.refundPolicy)) result.push({ field: "refundPolicy", label: "", before: JSON.stringify(current.refundPolicy), after: JSON.stringify(next.refundPolicy) });
   }
   if (section === "sessions") next.sessions.forEach((session, index) => {
     const previous = current.sessions.find((item) => item.id === session.id);
@@ -24,10 +23,10 @@ export function eventEditChanges(current: EventDraftValues, next: EventDraftValu
   });
   if (section === "ticketClasses") next.ticketing.ticketClasses.forEach((ticket) => {
     const previous = current.ticketing.ticketClasses.find((item) => item.id === ticket.id);
-    if (!previous) result.push({ field: "newClass", label: ticket.name[lang], before: null, after: ticket.name[lang] });
+    if (!previous) result.push({ field: "newClass", label: localized(ticket.name, lang), before: null, after: localized(ticket.name, lang) });
     else {
-      if ((ticket.price ?? 0) > (previous.price ?? 0)) add("price", ticket.name[lang], previous.price, ticket.price);
-      if ((ticket.totalQuantity ?? 0) < (previous.totalQuantity ?? 0)) add("totalQuantity", ticket.name[lang], previous.totalQuantity, ticket.totalQuantity);
+      if ((ticket.price ?? 0) > (previous.price ?? 0)) add("price", localized(ticket.name, lang), previous.price, ticket.price);
+      if ((ticket.totalQuantity ?? 0) < (previous.totalQuantity ?? 0)) add("totalQuantity", localized(ticket.name, lang), previous.totalQuantity, ticket.totalQuantity);
     }
   });
   return result;
@@ -55,14 +54,13 @@ export function affectedEditTickets(data: OrgEventEditData, next: EventDraftValu
 }
 
 /** Validate the active section, including sold lower bounds and shared zone capacities. */
-export function eventEditIssues(data: OrgEventEditData, values: EventDraftValues, section: EventEditSection): { field: string; key: "required" | "session" | "sold" | "capacity" | "ticket" | "policy" }[] {
+export function eventEditIssues(data: OrgEventEditData, values: EventDraftValues, section: EventEditSection): { field: string; key: "required" | "session" | "sold" | "capacity" | "ticket" }[] {
   const issues: ReturnType<typeof eventEditIssues> = [];
   if (section === "info") {
-    for (const lang of ["vi", "en"] as const) {
-      for (const [field, value] of [[`name.${lang}`, values.name[lang]], [`venue.name.${lang}`, values.venue.name[lang]], [`venue.address.${lang}`, values.venue.address[lang]]] as const) if (!value.trim()) issues.push({ field, key: "required" });
-      values.faqs.forEach((faq, index) => { for (const key of ["question", "answer"] as const) if (!faq[key][lang].trim()) issues.push({ field: `faqs.${index}.${key}.${lang}`, key: "required" }); });
-    }
-    getPolicyIssues(values, data.maxRefundRateBp).filter((issue) => issue.field.startsWith("refundPolicy")).forEach((issue) => issues.push({ field: issue.field, key: "policy" }));
+    // Only the content language is required; the translation stays optional.
+    const lang = values.contentLocale;
+    for (const [field, value] of [[`name.${lang}`, values.name[lang]], [`venue.name.${lang}`, values.venue.name[lang]], [`venue.address.${lang}`, values.venue.address[lang]]] as const) if (!value.trim()) issues.push({ field, key: "required" });
+    values.faqs.forEach((faq, index) => { for (const key of ["question", "answer"] as const) if (!faq[key][lang].trim()) issues.push({ field: `faqs.${index}.${key}.${lang}`, key: "required" }); });
   }
   if (section === "sessions") values.sessions.forEach((session, index) => getSessionOrderIssues(session).forEach((issue) => issues.push({ field: `sessions.${index}.${issue.field}`, key: "session" })));
   if (section === "ticketClasses") {

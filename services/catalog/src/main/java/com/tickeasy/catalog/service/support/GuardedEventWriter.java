@@ -62,12 +62,21 @@ public class GuardedEventWriter {
     commit(event, () -> events.updateTicketClassesIfUnchanged(event, ticketClasses, min, max));
   }
 
-  /** Replaces the buyer-facing sales controls and the event sale window. */
+  /**
+   * Replaces the buyer-facing sales controls and the event sale window, together with the ticket
+   * types that carry that window (null leaves them untouched).
+   */
   public void updateSalesPolicy(
-      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt) {
+      Event event,
+      Event.SalesPolicy salesPolicy,
+      Instant saleStartAt,
+      Instant saleEndAt,
+      List<Event.TicketClass> ticketClasses) {
     commit(
         event,
-        () -> events.updateSalesPolicyIfUnchanged(event, salesPolicy, saleStartAt, saleEndAt));
+        () ->
+            events.updateSalesPolicyIfUnchanged(
+                event, salesPolicy, saleStartAt, saleEndAt, ticketClasses));
   }
 
   /** Replaces the buyer cancellation policy. */

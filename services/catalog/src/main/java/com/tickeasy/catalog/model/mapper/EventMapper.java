@@ -28,6 +28,9 @@ public class EventMapper {
     if (patch.getName() != null) {
       event.setName(texts.toEntity(patch.getName()));
     }
+    if (patch.getContentLocale() != null) {
+      event.setContentLocale(patch.getContentLocale());
+    }
     if (categoryId != null) {
       event.setCategoryId(categoryId);
     }
@@ -62,6 +65,7 @@ public class EventMapper {
         .status(EventStatus.DRAFT)
         .revision(0L)
         .name(texts.toEntity(request.getName()))
+        .contentLocale(request.getContentLocale() == null ? "vi" : request.getContentLocale())
         .venue(toVenue(request.getVenue()))
         .description(texts.toEntity(request.getDescription()))
         .rules(texts.toEntity(request.getRules()))
@@ -101,6 +105,7 @@ public class EventMapper {
         event.getCategoryId() == null ? null : event.getCategoryId().toHexString(),
         event.getSlug(),
         texts.toResponse(event.getName()),
+        event.getContentLocale() == null ? "vi" : event.getContentLocale(),
         toVenueResponse(event.getVenue()),
         texts.toResponse(event.getDescription()),
         event.getBannerUrl(),

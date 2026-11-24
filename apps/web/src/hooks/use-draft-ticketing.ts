@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
-import { emptyTicketing, newTicketClass, type DraftTicketClass, type DraftTicketing } from "@/lib/organization/event-ticketing";
+import { emptyTicketing, newTicketClass, withDerivedQuantities, type DraftTicketClass, type DraftTicketing } from "@/lib/organization/event-ticketing";
 import { loadOrgSeatTemplates } from "@/services/org-seat-template-service";
 import { useOrgWorkspace } from "@/components/organization/org-workspace-context";
 
@@ -17,7 +17,8 @@ export function useDraftTicketing() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
   const templates = useQuery({ queryKey: ["org-seat-templates", membership.organization.id], queryFn: () => loadOrgSeatTemplates(membership.organization.id), retry: false });
-  const write = (next: DraftTicketing) => setValue("ticketing", next, { shouldDirty: true });
+  // Classes with zones of their own always issue exactly those zones' capacity.
+  const write = (next: DraftTicketing) => setValue("ticketing", withDerivedQuantities(next), { shouldDirty: true });
   const updateClass = (index: number, patch: Partial<DraftTicketClass>) => { const current = getValues("ticketing"); write({ ...current, ticketClasses: current.ticketClasses.map((item, i) => i === index ? { ...item, ...patch } : item) }); };
   const applyTemplate = (id: string) => {
     const current = getValues("ticketing");

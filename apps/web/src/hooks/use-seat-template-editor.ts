@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createSeatRows, getTemplateLayout, recountSeats, validateSeatTemplate, ZONE_COLORS, type SeatNumbering, type SeatTemplateDocument, type TemplateSeat } from "@/lib/organization/seat-template";
+import { createSeatRows, getTemplateLayout, recountSeats, validateSeatTemplate, ZONE_COLORS, type SeatNumbering, type ZoneOrigins, type SeatTemplateDocument, type TemplateSeat } from "@/lib/organization/seat-template";
 import type { DraftZone } from "@/lib/organization/event-ticketing";
 
 /** Document history and mutations are separate from canvas rendering and form controls. */
@@ -11,6 +11,8 @@ export function useSeatTemplateEditor(initial: SeatTemplateDocument, canEdit: bo
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiSelect, setMultiSelect] = useState(false);
   const [buyerView, setBuyerView] = useState(false);
+  const [origins, setOrigins] = useState<ZoneOrigins>({});
+  const [removeZoneId, setRemoveZoneId] = useState<string | null>(null);
   const [savedDocument, setSavedDocument] = useState(initial);
   const document = history.present;
   const editable = canEdit && !document.isLocked && !buyerView;
@@ -47,15 +49,30 @@ export function useSeatTemplateEditor(initial: SeatTemplateDocument, canEdit: bo
     if (!zoneId) return;
     change((current) => {
       const existing = current.seats.filter((seat) => seat.zoneId === zoneId);
-      const zone = getTemplateLayout(current).zones.find((entry) => entry.id === zoneId);
+      const layout = getTemplateLayout(current, origins);
+      const zone = layout.zones.find((entry) => entry.id === zoneId);
       const yOffset = existing.length ? Math.max(...existing.map((seat) => seat.y)) + 36 : (zone?.y ?? 88) + 40;
+      const xOffset = existing.length ? Math.min(...existing.map((seat) => seat.x)) : (zone?.x ?? 32) + 16;
       const rowOffset = Math.max(0, ...existing.map((seat) => [...seat.row].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0)));
-      const followingZones = new Set(getTemplateLayout(current).zones.filter((entry) => entry.id !== zoneId && entry.y > (zone?.y ?? 0)).map((entry) => entry.id));
+      const followingZones = new Set(getTemplateLayout(current).zones.filter((entry) => entry.id !== zoneId && entry.y > (zone?.y ?? 0) && zone !== undefined && entry.x < zone.x + zone.width && entry.x + entry.width > zone.x).map((entry) => entry.id));
       const shifted = current.seats.map((seat) => followingZones.has(seat.zoneId) ? { ...seat, y: seat.y + rows * 36 } : seat);
-      return { ...current, seats: [...shifted, ...createSeatRows(zoneId, rows, columns, numbering, rowOffset, yOffset).map((seat) => ({ ...seat, id: crypto.randomUUID() }))] };
+      return { ...current, seats: [...shifted, ...createSeatRows(zoneId, rows, columns, numbering, rowOffset, yOffset, xOffset).map((seat) => ({ ...seat, id: crypto.randomUUID() }))] };
     });
   };
-  const removeZone = () => { change((current) => ({ ...current, zones: current.zones.filter((zone) => zone.id !== zoneId), seats: current.seats.filter((seat) => seat.zoneId !== zoneId) })); setZoneId(null); setSelectedIds([]); };
+  const removeZone = (id = zoneId) => { change((current) => ({ ...current, zones: current.zones.filter((zone) => zone.id !== id), seats: current.seats.filter((seat) => seat.zoneId !== id) })); if (id === zoneId) setZoneId(null); setSelectedIds([]); };
+  const clearSeats = () => { if (!zoneId) return; change((current) => ({ ...current, seats: current.seats.filter((seat) => seat.zoneId !== zoneId) })); setSelectedIds([]); };
+  /** Moves a whole zone; callers commit once per drag so undo restores the previous position in one step. */
+  const moveZone = (id: string, dx: number, dy: number) => {
+    const own = document.seats.filter((seat) => seat.zoneId === id);
+    if (!own.length) {
+      const base = getTemplateLayout(document, origins).zones.find((zone) => zone.id === id);
+      if (base && editable) setOrigins((previous) => ({ ...previous, [id]: { x: Math.max(8, base.x + dx), y: Math.max(88, base.y + dy) } }));
+      return;
+    }
+    const mx = Math.max(dx, 24 - Math.min(...own.map((seat) => seat.x)));
+    const my = Math.max(dy, 128 - Math.min(...own.map((seat) => seat.y)));
+    change((current) => ({ ...current, seats: current.seats.map((seat) => seat.zoneId === id ? { ...seat, x: seat.x + mx, y: seat.y + my } : seat) }));
+  };
   const dirty = JSON.stringify(savedDocument) !== JSON.stringify(document);
   useEffect(() => {
     if (!editable) return;
@@ -73,6 +90,6 @@ export function useSeatTemplateEditor(initial: SeatTemplateDocument, canEdit: bo
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
-  return { document, editable, dirty, valid: validateSeatTemplate(document), zoneId, selectedIds, multiSelect, setMultiSelect, buyerView, setBuyerView, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, change, chooseZone, chooseSeat, updateZone, updateSeat, removeSeats, moveSeats, addZone, addRows, removeZone, markSaved: () => setSavedDocument(document) };
+  return { document, editable, dirty, valid: validateSeatTemplate(document), zoneId, selectedIds, multiSelect, setMultiSelect, buyerView, setBuyerView, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, change, chooseZone, chooseSeat, updateZone, updateSeat, removeSeats, moveSeats, addZone, addRows, removeZone, clearSeats, moveZone, removeZoneId, setRemoveZoneId, origins, markSaved: () => setSavedDocument(document) };
 }
 export type SeatTemplateEditor = ReturnType<typeof useSeatTemplateEditor>;
