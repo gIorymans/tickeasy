@@ -1,5 +1,20 @@
 ### We are writing one, wait for it!
 
+## Tài khoản test (môi trường dev)
+
+Mật khẩu chung: `P@ssw0rd`.
+
+| Email | Vai trò |
+|---|---|
+| `admin@tickeasy.test` | Quản lý nền tảng (`PLATFORM_ADMIN`) |
+| `rep@tickeasy.test` | Quản lý tổ chức (`ORG_MANAGER`) |
+| `manager@tickeasy.test` | Quản lý tổ chức (`ORG_MANAGER`) |
+| `event-manager@tickeasy.test` | Nhân viên quản lý sự kiện (`EVENT_MANAGER`) |
+| `checker@tickeasy.test` | Nhân viên soát vé (`CHECKIN_STAFF`) |
+| `other-org-owner@tickeasy.test` | Quản lý của một tổ chức khác (`ORG_MANAGER`), dùng test phân quyền chéo tổ chức |
+| `user@tickeasy.test`, `test@tickeasy.test`, `other-user@tickeasy.test` | Người mua vé |
+| `org@tickeasy.test`, `other-org@tickeasy.test`, `invitee@tickeasy.test` | Chưa thuộc tổ chức nào (`invitee` dùng test lời mời) |
+
 ## Kiểm thử thanh toán ZaloPay (sandbox)
 
 Thanh toán thật đi qua ZaloPay sandbox; tiền và thẻ đều là dữ liệu test. Code nằm ở `services/payment` (`provider/zalopay`).
