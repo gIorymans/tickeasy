@@ -73,6 +73,7 @@
     "en": "English"
   },
   "Footer": {
+    "newTab": "(mở trong thẻ mới)",
     "policiesHeading": "Chính sách",
     "termsOfUse": "Điều khoản sử dụng",
     "privacyPolicy": "Chính sách dữ liệu cá nhân",
@@ -112,6 +113,19 @@
     "expired": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.",
     "revoked": "Bạn đã bị đăng xuất vì mật khẩu tài khoản vừa được thay đổi. Đăng nhập lại bằng mật khẩu mới.",
     "locked": "Tài khoản của bạn đã bị khóa. Liên hệ bộ phận hỗ trợ để được trợ giúp. Vé đã mua vẫn có hiệu lực."
+  },
+  "Legal": {
+    "documentsNav": "Tài liệu pháp lý",
+    "print": "In hoặc lưu PDF",
+    "tocHeading": "Mục lục",
+    "version": "Phiên bản",
+    "updated": "Cập nhật",
+    "reference": "Mã tài liệu",
+    "contactHeading": "Liên hệ hỗ trợ",
+    "contactEmail": "Email",
+    "contactPhone": "Hotline",
+    "contactAddress": "Văn phòng",
+    "footerNote": "Tài liệu này có hiệu lực theo phiên bản ghi ở đầu trang."
   },
   "Pending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được.",
@@ -375,7 +389,8 @@
     "goToSessions": "Chọn suất diễn",
     "refundSeeHere": "Xem tại đây",
     "refundSeeHereContext": "chính sách hoàn vé",
-    "refundNewTab": "(mở trong thẻ mới)"
+    "refundNewTab": "(mở trong thẻ mới)",
+    "contentAsWritten": "Ban tổ chức cung cấp nội dung bằng {language, select, vi {tiếng Việt} other {tiếng Anh}}."
   },
   "OrgPages": {
     "events": "Sự kiện",
@@ -1409,7 +1424,6 @@
       "seatsPicked": "{count, plural, other {Đã chọn # ghế}}",
       "limit": {
         "REMAINING": "{count, plural, other {Chỉ còn # vé}}",
-        "MAX_PER_ORDER": "{count, plural, other {Tối đa # vé hạng này cho mỗi đơn hàng}}",
         "ACCOUNT": "{count, plural, other {Tối đa # vé cho mỗi tài khoản}}",
         "ACCOUNT_PURCHASED": "Tối đa {max} vé cho mỗi tài khoản, bạn đã mua {purchased} vé"
       }
@@ -1424,7 +1438,6 @@
       "modeLabel": "Cách chọn ghế",
       "modeMap": "Sơ đồ",
       "modeList": "Danh sách",
-      "listHint": "Chế độ Danh sách dùng được với bàn phím và trình đọc màn hình.",
       "legendLabel": "Chú giải trạng thái ghế",
       "legend": {
         "available": "Còn trống",
@@ -1445,10 +1458,8 @@
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
       "resetZoom": "Vừa khung",
-      "panHint": "Kéo để di chuyển sơ đồ. Chụm hai ngón, hoặc giữ Ctrl và cuộn chuột, để phóng to.",
       "loading": "Đang tải sơ đồ ghế",
       "loadError": "Chưa tải được ghế của phân khu này. Kiểm tra kết nối mạng rồi thử lại.",
-      "autoRefresh": "Tình trạng ghế tự cập nhật mỗi {seconds} giây.",
       "tableCaption": "Ghế phân khu {zone}",
       "column": {
         "seat": "Ghế",
@@ -1470,7 +1481,6 @@
       "seat": "Ghế {label}",
       "quantity": "{quantity} × {price}",
       "subtotal": "Tạm tính",
-      "totalNote": "Ưu đãi nhóm, mã giảm giá và tổng thanh toán được xác nhận ở bước Thông tin.",
       "ticketCount": "{count, plural, other {# vé}}",
       "open": "Xem tóm tắt đơn hàng",
       "close": "Đóng tóm tắt đơn hàng",
@@ -1549,17 +1559,13 @@
     },
     "recipient": {
       "heading": "Thông tin người nhận vé",
-      "intro": "Điền sẵn từ hồ sơ của bạn. Sửa nếu người dùng vé là người khác.",
       "fullName": "Họ và tên",
       "optional": "(không bắt buộc)",
       "email": "Email",
       "emailHelper": "Vé và xác nhận đơn hàng được gửi đến email này.",
       "phone": "Số điện thoại",
-      "phoneHelper": "Dùng để tìm vé của bạn tại cổng khi cần.",
       "idCard": "Số CCCD",
-      "idCardHelper": "Ban tổ chức kiểm tra danh tính khi vào cổng. Nhập số CCCD của người dùng vé.",
       "updateProfile": "Cập nhật vào hồ sơ của tôi",
-      "updateProfileHelper": "Lưu họ tên và số điện thoại này cho lần đặt vé sau. Email đăng nhập không đổi.",
       "errors": {
         "fullNameTooLong": "Họ và tên tối đa {max} ký tự. Rút gọn lại.",
         "emailRequired": "Nhập email để nhận vé.",
@@ -1573,8 +1579,8 @@
     },
     "voucher": {
       "label": "Mã giảm giá",
-      "helper": "Mỗi đơn hàng dùng một mã.",
-      "replaceHelper": "Mỗi đơn hàng dùng một mã. Áp mã khác sẽ thay mã đang dùng.",
+      "helper": "Mỗi đơn hàng chỉ dùng một mã.",
+      "replaceHelper": "Mỗi đơn hàng chỉ dùng một mã. Áp mã khác sẽ thay mã đang dùng.",
       "apply": "Áp dụng",
       "applying": "Đang áp dụng...",
       "applied": "Đã áp dụng mã",
@@ -1633,7 +1639,6 @@
       "methodsEmpty": "Hiện chưa có phương thức thanh toán nào khả dụng. Vé của bạn vẫn đang được giữ, thử lại sau ít phút.",
       "noMethod": "Chưa có phương thức thanh toán để chọn",
       "terms": "Tôi đồng ý với <terms>điều khoản mua vé</terms> và <refund>chính sách hoàn vé của sự kiện</refund>.",
-      "termsRequired": "Đánh dấu đồng ý điều khoản mua vé và chính sách hoàn vé để thanh toán.",
       "pay": "Thanh toán bằng {method}",
       "payGeneric": "Thanh toán",
       "paying": "Đang tạo thanh toán...",
@@ -1643,7 +1648,7 @@
         "freeOrderUnsupported": "Tickeasy chưa hỗ trợ đơn có tổng thanh toán 0 ₫ nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền. Quay lại bước Thông tin để đổi mã giảm giá hoặc chọn lại vé.",
         "recipientMissing": "Nhập thông tin người nhận vé ở bước Thông tin trước khi thanh toán.",
         "network": "Không kết nối được hệ thống nên chưa tạo được thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Kiểm tra mạng rồi bấm Thanh toán bằng {method} để thử lại.",
-        "unknown": "Hệ thống chưa tạo được giao dịch thanh toán. Bạn chưa bị trừ tiền và vé vẫn đang được giữ. Bấm Thanh toán bằng {method} để thử lại."
+        "unknown": "Hệ thống đang bị gián đoạn."
       },
       "holdEnded": {
         "title": "Thời gian giữ chỗ vừa hết",
@@ -1663,7 +1668,6 @@
   },
   "Orders": {
     "code": {
-      "copy": "Sao chép",
       "copyLabel": "Sao chép mã đơn hàng",
       "copied": "Đã sao chép mã đơn hàng.",
       "copyFailed": "Chưa sao chép được. Chọn mã rồi sao chép thủ công."
@@ -1789,15 +1793,12 @@
     },
     "paid": {
       "title": "Thanh toán thành công",
-      "body": "Thanh toán đã được {provider} xác nhận. Vé điện tử có trong Vé của tôi và được gửi tới email nhận vé.",
-      "bodyNoEmail": "Thanh toán đã được {provider} xác nhận. Vé điện tử có trong Vé của tôi.",
-      "qrOpensAt": "Mã QR vào cổng mở từ {time}, 24 giờ trước giờ diễn.",
-      "qrOpen": "Mã QR vào cổng đã mở trong Vé của tôi.",
+      "body": "Vé điện tử đã được gửi tới email nhận vé và có trong Vé của tôi.",
+      "bodyNoEmail": "Vé điện tử có trong Vé của tôi.",
       "myTickets": "Xem vé của tôi"
     },
     "calendar": {
       "heading": "Thêm vào lịch",
-      "ics": "Tải tệp lịch (.ics)",
       "google": "Google Calendar",
       "newTab": "(mở trong tab mới)",
       "description": "Mã đơn hàng Tickeasy: {code}"
@@ -1810,7 +1811,7 @@
       "cancelledKept": "Giao dịch trên {provider} đã được hủy nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
       "expiredKept": "Giao dịch trên {provider} đã hết hạn nên bạn chưa bị trừ tiền. Vé vẫn được giữ cho bạn đến {time}, thanh toán lại trước thời điểm đó để không mất vé.",
       "expiredReleased": "Giao dịch trên {provider} đã hết hạn nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
-      "failedReleased": "Giao dịch trên {provider} không thành công nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
+      "failedReleased": "Giao dịch không thành công. Bạn chưa bị trừ tiền và vé đã được nhả, vui lòng chọn lại vé.",
       "cancelledReleased": "Giao dịch trên {provider} đã được hủy nên bạn chưa bị trừ tiền. Ghế và vé bạn chọn đã được nhả cho người mua khác. Chọn lại vé để đặt tiếp.",
       "payAgain": "Thanh toán lại",
       "chooseAgain": "Chọn lại vé"

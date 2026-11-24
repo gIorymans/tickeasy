@@ -6,14 +6,15 @@ import { DetailSection } from "./detail-section";
  * Organizer description. The HTML is reduced to plain text until an HTML sanitizer is
  * added to the tech stack; injecting organizer markup unsanitized would allow XSS.
  */
-export function EventDescription({ html }: { html: string }) {
+export function EventDescription({ html, untranslatedLang = null }: { html: string; untranslatedLang?: "vi" | "en" | null }) {
   const t = useTranslations("EventDetail");
   const text = htmlToPlainText(html);
   if (!text) return null;
 
   return (
     <DetailSection id="event-description" title={t("descriptionHeading")}>
-      <p className="max-w-reading-max text-body-lg break-words whitespace-pre-line text-ink">{text}</p>
+      {untranslatedLang && <p className="text-body-sm text-ink-subtle">{t("contentAsWritten", { language: untranslatedLang })}</p>}
+      <p lang={untranslatedLang ?? undefined} className="max-w-reading-max text-body-lg break-words whitespace-pre-line text-ink">{text}</p>
     </DetailSection>
   );
 }

@@ -14,7 +14,7 @@ export function RefundPolicyBrief() {
         {t("refundHeading")}
       </h2>
       <div className="-mx-margin-mobile flex flex-col bg-surface p-lg md:mx-0">
-        <RefundPolicyLink opensInNewTab />
+        <RefundPolicyLink />
       </div>
     </section>
   );

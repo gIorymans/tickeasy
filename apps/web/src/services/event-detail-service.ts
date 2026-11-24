@@ -1,3 +1,4 @@
+import { pickLocalized } from "@/lib/i18n/localized-text";
 import { API_PATHS, isMockApiDomain } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { isApiError } from "@/lib/api/api-error";
@@ -123,6 +124,7 @@ function toEarlyBird(tiers: PublicEventDetailDto["ticketTypes"][number]["priceTi
 /** Session availability stays unknown: the catalog does not own inventory, booking decides. */
 function toPublicEventDetail(dto: PublicEventDetailDto, locale: AppLocale, now: number): EventDetail {
   const text = (value: PublicEventDetailDto["name"] | null) => toLocalizedText(value, locale);
+  const shown = pickLocalized(dto.description ?? dto.name, locale);
   const [longitude, latitude] = dto.venue.location.coordinates;
   return {
     id: dto.id,
@@ -131,6 +133,7 @@ function toPublicEventDetail(dto: PublicEventDetailDto, locale: AppLocale, now: 
     categoryName: text(dto.category?.name ?? null),
     venue: { name: text(dto.venue.name), cityName: text(dto.venue.city.name), address: text(dto.venue.address), latitude, longitude },
     descriptionHtml: text(dto.description),
+    untranslatedLang: shown.isFallback ? shown.lang : null,
     bannerUrl: dto.bannerUrl ?? "",
     // An empty bound parses to NaN, so it never closes the sale.
     saleStartAt: dto.saleStartAt ?? "",

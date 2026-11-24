@@ -7,6 +7,9 @@ import { cn } from "@/lib/cn";
 import type { PaymentMethod } from "@/types/payment";
 import { PaymentMethodIcon } from "./payment-method-list";
 
+/** Providers that pay with their own brand colours; every other one uses the primary button. */
+const PAY_BUTTON_VARIANT: Record<string, "momo" | "zalopay"> = { MOMO: "momo", ZALOPAY: "zalopay" };
+
 export interface PayActionState {
   /** Picked method; null while the list loads, failed or is empty. */
   method: PaymentMethod | null;
@@ -17,8 +20,8 @@ export interface PayActionState {
 }
 
 /**
- * "Thanh toán bằng MoMo" (`button-momo`, MoMo logo on the left) or, for another provider, the
- * primary button. While the order is created the label reads "Đang tạo thanh toán..." and the
+ * "Thanh toán bằng MoMo" (`button-momo`, MoMo logo on the left), "Thanh toán bằng ZaloPay" in
+ * ZaloPay's colours or, for another provider, the primary button. While the order is created the label reads "Đang tạo thanh toán..." and the
  * button is locked against repeated presses.
  */
 export function PayButton({ action, className }: { action: PayActionState; className?: string }) {
@@ -29,7 +32,7 @@ export function PayButton({ action, className }: { action: PayActionState; class
 
   return (
     <Button
-      variant={method?.provider === "MOMO" ? "momo" : "primary"}
+      variant={PAY_BUTTON_VARIANT[method?.provider ?? ""] ?? "primary"}
       disabled={isDisabled}
       onClick={action.onPay}
       className={className}

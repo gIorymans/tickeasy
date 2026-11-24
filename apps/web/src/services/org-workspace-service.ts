@@ -57,13 +57,22 @@ function toIdentityMembership(
   };
 }
 
+/**
+ * Event content is written in one language and the translation is optional, so a missing (or
+ * draft-empty) text falls back to the other language instead of reaching the screens as null.
+ */
+function localized(value: Partial<Record<AppLocale, string | null>> | null | undefined, locale: AppLocale): string {
+  const other: AppLocale = locale === "vi" ? "en" : "vi";
+  return value?.[locale] || value?.[other] || "";
+}
+
 function toOrgEvent(dto: OrgEventDto, locale: AppLocale): OrgEvent {
   return {
     id: dto.id,
     slug: dto.slug,
-    name: dto.name[locale],
-    venueName: dto.venue.name[locale],
-    cityName: dto.venue.city.name[locale],
+    name: localized(dto.name, locale),
+    venueName: localized(dto.venue?.name, locale),
+    cityName: localized(dto.venue?.city?.name, locale),
     state: toOrgEventState(dto.status, dto.is_sale_paused),
     pausedByName: dto.paused_by_name,
     pausedAt: dto.paused_at,
@@ -135,7 +144,7 @@ export async function fetchOrgEventList(locale: AppLocale, signal?: AbortSignal)
   return response.data.map((dto) => ({
     ...toOrgEvent(dto, locale),
     bannerUrl: dto.banner_url,
-    categoryName: dto.category_name[locale],
+    categoryName: localized(dto.category_name, locale),
     ticketsSold: dto.tickets_sold,
     ticketsIssued: dto.tickets_issued,
     grossAmount: dto.gross_amount,

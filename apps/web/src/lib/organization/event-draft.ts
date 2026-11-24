@@ -24,6 +24,8 @@ export const eventDraftSchema = z.object({
   salesPolicy: salesPolicySchema.default({ maxTicketsPerAccount: null, waitingRoomEnabled: false, recipientIdentityRequired: false }),
   refundPolicy: refundPolicySchema.default({ type: "NON_REFUNDABLE", tiers: [] }),
   sessions: z.array(draftSessionSchema).default([]),
+  /** Language the organizer writes in; the other language is an optional translation. */
+  contentLocale: z.enum(["vi", "en"]).default("vi"),
   name: bilingual,
   categoryId: z.string(),
   bannerUrl: z.string(),
@@ -51,7 +53,7 @@ export function emptyEventDraft(): EventDraftValues {
     ticketing: emptyTicketing(), saleStartAt: null, saleEndAt: null,
     salesPolicy: { maxTicketsPerAccount: null, waitingRoomEnabled: false, recipientIdentityRequired: false },
     refundPolicy: { type: "NON_REFUNDABLE", tiers: [] },
-    sessions: [],
+    sessions: [], contentLocale: "vi",
     name: { vi: "", en: "" }, categoryId: "", bannerUrl: "", bannerName: "",
     description: { vi: "", en: "" }, rules: [], faqs: [],
     venue: { name: { vi: "", en: "" }, cityCode: "", cityName: { vi: "", en: "" }, address: { vi: "", en: "" }, latitude: null, longitude: null, maxCapacity: null },
@@ -64,18 +66,17 @@ export function getEventDraftIssues(values: EventDraftValues): DraftIssue[] {
   const requireText = (field: string, value: string, label: string) => {
     if (!value.trim()) issues.push({ field, key: "required", label });
   };
-  for (const lang of ["vi", "en"] as const) {
-    for (const key of ["name", "description"] as const) {
-      requireText(`${key}.${lang}`, key === "description" ? htmlToPlainText(values[key][lang]) : values[key][lang], `${key}.${lang}`);
-    }
-    requireText(`venue.name.${lang}`, values.venue.name[lang], `venueName.${lang}`);
-    requireText(`venue.address.${lang}`, values.venue.address[lang], `address.${lang}`);
-    values.rules.forEach((item, index) => requireText(`rules.${index}.text.${lang}`, item.text[lang], `rules.${lang}`));
-    values.faqs.forEach((faq, index) => {
-      for (const key of ["question", "answer"] as const) requireText(`faqs.${index}.${key}.${lang}`, faq[key][lang], `faq.${lang}`);
-    });
+  // Only the language the organizer writes in is required; the translation is optional.
+  const lang = values.contentLocale;
+  for (const key of ["name", "description"] as const) {
+    requireText(`${key}.${lang}`, key === "description" ? htmlToPlainText(values[key][lang]) : values[key][lang], key);
   }
-  if (values.rules.length === 0) requireText("rules", "", "rules");
+  requireText(`venue.name.${lang}`, values.venue.name[lang], "venueName");
+  requireText(`venue.address.${lang}`, values.venue.address[lang], "address");
+  values.rules.forEach((item, index) => requireText(`rules.${index}.text.${lang}`, item.text[lang], "rules"));
+  values.faqs.forEach((faq, index) => {
+    for (const key of ["question", "answer"] as const) requireText(`faqs.${index}.${key}.${lang}`, faq[key][lang], "faq");
+  });
   requireText("categoryId", values.categoryId, "category");
   requireText("bannerUrl", values.bannerUrl, "banner");
   requireText("venue.cityCode", values.venue.cityCode, "city");
@@ -83,7 +84,8 @@ export function getEventDraftIssues(values: EventDraftValues): DraftIssue[] {
   if (latitude === null || longitude === null || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
     issues.push({ field: "venue.latitude", key: "coordinatesInvalid", label: "coordinates" });
   }
-  if (maxCapacity === null || !Number.isSafeInteger(maxCapacity) || maxCapacity <= 0) issues.push({ field: "venue.maxCapacity", key: "capacityInvalid", label: "capacity" });
+  // Optional licensed capacity: empty means the zones are the only ceiling.
+  if (maxCapacity !== null && (!Number.isSafeInteger(maxCapacity) || maxCapacity <= 0)) issues.push({ field: "venue.maxCapacity", key: "capacityInvalid", label: "capacity" });
   return issues;
 }
 

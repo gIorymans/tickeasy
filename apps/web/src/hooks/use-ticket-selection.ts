@@ -9,7 +9,7 @@ import { useZoneSeats } from "./use-zone-seats";
 
 /**
  * Selection state of booking step 1: GA quantities and picked seats (kept in the booking store so
- * a reload keeps them), the open zone, live seat data, the orphan seat check and the summary.
+ * a reload keeps them), live seat data of every seated zone, the orphan seat check and the summary.
  * @param booking context of the session
  * @param now reference instant for sale windows and early-bird prices (gateway clock)
  * @param isPolling false while seats must not refresh (a hold exists, or the page is busy)
@@ -18,15 +18,15 @@ export function useTicketSelection(booking: SessionBooking, now: number, isPolli
   const sessionId = booking.session.id;
   const selection = useBookingStore(selectDraft(sessionId));
   const takenSeatLabels = useBookingStore((state) => state.takenSeatLabels);
-  const [openZoneId, setOpenZoneId] = useState<string | null>(null);
   /** Class whose limit the last seat tap ran into. */
   const [limitClassId, setLimitClassId] = useState<string | null>(null);
 
+  // Every seated zone is shown at once, so every one of them is loaded and kept fresh.
   const zoneIds = useMemo(() => {
     const ids = new Set(selection.seats.map((seat) => seat.zoneId));
-    if (openZoneId) ids.add(openZoneId);
+    for (const zone of booking.seatMap?.zones ?? []) if (zone.type === "SEATED") ids.add(zone.id);
     return [...ids].sort();
-  }, [selection.seats, openZoneId]);
+  }, [selection.seats, booking.seatMap]);
   const zoneSeats = useZoneSeats(sessionId, zoneIds, isPolling);
 
   const selectedIds = useMemo(() => new Set(selection.seats.map((seat) => seat.id)), [selection.seats]);
@@ -60,17 +60,8 @@ export function useTicketSelection(booking: SessionBooking, now: number, isPolli
     selectedIds,
     takenSeatLabels,
     limitOption: summary.options.find((option) => option.offer.ticketClass.id === limitClassId) ?? null,
-    openZoneId,
-    openZoneSeats: zoneSeats.find((zone) => zone.zoneId === openZoneId) ?? null,
+    zoneSeats,
     optionOfZone,
-    openZone: (zoneId: string) => {
-      clearNotices();
-      setOpenZoneId(zoneId);
-    },
-    closeZone: () => {
-      clearNotices();
-      setOpenZoneId(null);
-    },
     setQuantity: (ticketClassId: string, quantity: number) => {
       clearNotices();
       store().setQuantity(sessionId, ticketClassId, Math.max(0, quantity));

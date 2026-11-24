@@ -82,8 +82,16 @@ public class SessionBookingCache {
     if (event == null) {
       return Optional.empty();
     }
+    // The one purchase limit is the account limit of the event (ticket-reservation-flow 2.3): every
+    // ticket type takes it as its per-order cap, so an older per-type cap cannot be lower.
+    int accountLimit =
+        event.getMaxTicketsPerAccount() != null
+            ? event.getMaxTicketsPerAccount()
+            : properties.getDefaultMaxTicketsPerAccount();
     List<SessionBookingSnapshot.TicketType> ticketTypes = new ArrayList<>();
     for (CatalogTicketType ticketType : ticketTypeRepository.findByEventId(event.getId())) {
+      // Sales open and close for the whole event at once: every ticket type takes the event's
+      // sale window, so an older per-type window stored before that rule cannot drift from it.
       ticketTypes.add(
           new SessionBookingSnapshot.TicketType(
               ticketType.getId().toString(),
@@ -91,9 +99,9 @@ public class SessionBookingCache {
               ticketType.getNameEn(),
               ticketType.getSeatType(),
               ticketType.getPrice(),
-              ticketType.getMaxPerOrder(),
-              ticketType.getSaleStartAt(),
-              ticketType.getSaleEndAt(),
+              accountLimit,
+              event.getSaleStartAt(),
+              event.getSaleEndAt(),
               new ArrayList<>(ticketType.getZoneIds()),
               new ArrayList<>(ticketType.getPriceTiers()),
               new ArrayList<>(ticketType.getGroupDiscounts())));

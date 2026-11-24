@@ -43,7 +43,9 @@ export type ApiDomain =
   /** Platform admin: organizations list, detail and actions (Identity). */
   | "admin-organizations"
   /** Platform admin: accounts list, detail, lock and unlock (Identity). */
-  | "admin-accounts";
+  | "admin-accounts"
+  /** Platform admin: event approval queue, detail and decisions (Catalog). */
+  | "admin-event-reviews";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
@@ -161,6 +163,8 @@ export const API_PATHS = {
   /** Identity review of legal and payout change requests of active organizations. */
   adminLegalChanges: "/api/v1/admin/organization-change-requests",
   adminEventReviews: "/api/v1/admin/event-reviews",
+  /** Catalog approval queue: `GET` lists, `${adminEventSubmissions}/{eventId}` reads; `POST .../claim|release|approve|reject` decide. */
+  adminEventSubmissions: "/api/v1/admin/event-submissions",
   adminAuditLogs: "/api/v1/admin/audit-logs",
   /**
    * Approved organizations (Identity). `GET ?status=&q=&orgType=&sort=&page=&size=` pages the list,

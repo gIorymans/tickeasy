@@ -63,6 +63,12 @@ tickeasy:
       batch-size: ${CATALOG_SEARCH_BATCH_SIZE:200}
       initial-delay: ${CATALOG_SEARCH_INITIAL_DELAY:10s}
       sync-delay: ${CATALOG_SEARCH_SYNC_DELAY:30s}
+    # Moves approved events to PUBLISHED once their sale start time has passed.
+    sale-opening:
+      enabled: ${CATALOG_SALE_OPENING_ENABLED:true}
+      initial-delay: ${CATALOG_SALE_OPENING_INITIAL_DELAY:10s}
+      delay: ${CATALOG_SALE_OPENING_DELAY:15s}
+      batch-size: ${CATALOG_SALE_OPENING_BATCH_SIZE:200}
     read-cache:
       enabled: ${CATALOG_READ_CACHE_ENABLED:true}
       event-detail-ttl: ${CATALOG_CACHE_EVENT_DETAIL_TTL:5m}

@@ -1,5 +1,6 @@
 "use client";
 
+import { localized } from "@/lib/i18n/localized-text";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { DetailSection, DetailTable } from "@/components/admin/ui/admin-detail-section";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
@@ -27,7 +28,7 @@ export function TopEventsSection({ events, totalGmv }: { events: DashboardTopEve
             cell: (event) => (
               <span className="flex min-w-0 items-baseline gap-admin-sm">
                 <span className="w-5 shrink-0 text-right text-admin-number-md text-admin-ink-muted">{event.rank}</span>
-                <span className="block max-w-[40ch] whitespace-normal break-words">{locale === "en" ? event.name.en : event.name.vi}</span>
+                <span className="block max-w-[40ch] whitespace-normal break-words">{localized(event.name, locale)}</span>
               </span>
             ),
           },

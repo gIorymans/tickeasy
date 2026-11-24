@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -106,7 +107,8 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
             </MobileSummaryAnchor>
           )}
           <RefundPolicyBrief />
-          <ButtonLink href={bookingTicketsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
+          <ButtonLink href={bookingTicketsPath(checkout.sessionId)} variant="secondary" className="gap-sm self-start">
+            <ArrowLeft size={18} aria-hidden />
             {t("back")}
           </ButtonLink>
         </div>

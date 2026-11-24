@@ -24,7 +24,7 @@ import { OrderSummary, SubtotalStub } from "./order-summary";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { SEAT_SECTION_ID, SeatSelection } from "./seat-selection";
 import { TicketClassPicker } from "./ticket-class-picker";
-import type { ZoneEntry } from "./zone-overview";
+import { zoneSectionId, type ZoneEntry } from "./zone-section";
 
 /** Why the session cannot be booked at all, most final first. */
 type BookingBlocker = "CANCELLED" | "ENDED" | "SALE_PAUSED" | "SALE_PAUSED_NOW" | "SOLD_OUT" | "LIMIT_REACHED";
@@ -99,17 +99,16 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
       zone,
       option,
       closedText,
-      canOpen: zone.type === "SEATED" && !isLocked && closedText === null && zone.availableCount > 0,
+      showSeats: zone.type === "SEATED" && closedText === null && zone.availableCount > 0,
     };
   });
-  const openZone = seatMap?.zones.find((zone) => zone.id === selection.openZoneId) ?? null;
   const limitMessage = selection.limitOption ? messages.limitText(selection.limitOption) : null;
   const seatNotice =
     selection.takenSeatLabels.length > 0 ? messages.takenText(selection.takenSeatLabels) : limitMessage;
 
+  // Seats of every zone are already on the page, so choosing seats only scrolls to the zone.
   const chooseSeats = (zoneId: string) => {
-    selection.openZone(zoneId);
-    document.getElementById(SEAT_SECTION_ID)?.scrollIntoView({ block: "start" });
+    document.getElementById(zoneSectionId(SEAT_SECTION_ID, zoneId))?.scrollIntoView({ block: "start" });
   };
 
   const changeQuantity = (ticketClassId: string, quantity: number) => {
@@ -154,18 +153,13 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
           />
           {seatMap && (
             <SeatSelection
-              seatMap={seatMap}
               zoneEntries={zoneEntries}
-              openZone={openZone}
-              openZoneSeats={selection.openZoneSeats}
-              openZonePrice={openZone ? (selection.optionOfZone(openZone.id)?.offer.currentPrice ?? 0) : 0}
+              zoneSeats={selection.zoneSeats}
               selectedIds={selection.selectedIds}
               orphanIds={selection.orphanIds}
               orphanMessage={selection.orphans.length > 0 ? messages.orphanText(selection.orphans.map((seat) => seat.label)) : null}
               notice={seatNotice}
               seatLines={summary.lines.filter((line) => line.seatLabel !== null)}
-              onOpenZone={chooseSeats}
-              onCloseZone={selection.closeZone}
               onToggleSeat={(seat) => {
                 hold.dismissFailure();
                 selection.toggleSeat(seat);

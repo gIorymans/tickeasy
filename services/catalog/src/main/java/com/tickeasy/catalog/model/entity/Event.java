@@ -53,6 +53,13 @@ public class Event {
   @Field("name")
   private Category.LocalizedString name;
 
+  /**
+   * Language the organizer writes the content in ({@code vi} or {@code en}); the other language is
+   * an optional translation. {@code null} on events created before this field means {@code vi}.
+   */
+  @Field("contentLocale")
+  private String contentLocale;
+
   @Field("venue")
   private Venue venue;
 

@@ -6,6 +6,8 @@ import com.tickeasy.catalog.model.entity.SeatMap;
 import com.tickeasy.catalog.repository.SeatMapRepository;
 import com.tickeasy.common.enums.SeatType;
 import com.tickeasy.common.exception.ErrorCode;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,76 @@ public class TicketTypeRules {
   private final SeatMapRepository seatMaps;
 
   /**
+   * Sales open and close for the whole event: a ticket type has no window of its own and always
+   * carries the event's, which stays null on a draft until the sales policy sets it.
+   */
+  public static void inheritSaleWindow(Event.TicketClass ticket, Event event) {
+    ticket.setSaleStartAt(event.getSaleStartAt());
+    ticket.setSaleEndAt(event.getSaleEndAt());
+  }
+
+  /**
+   * The only purchase limit is the event's per-account limit (ticket-reservation-flow 2.3), so a
+   * ticket type has no per-order cap of its own. The stored cap is what one order can reach at
+   * most: the account limit when the organizer set one, never more than the type's quantity. Group
+   * discounts are checked against it.
+   */
+  public static void derivePerOrderCap(Event.TicketClass ticket, Integer accountLimit) {
+    Integer quantity = ticket.getTotalQuantity();
+    ticket.setMaxPerOrder(
+        accountLimit == null || quantity == null ? quantity : Math.min(quantity, accountLimit));
+  }
+
+  /** The organizer's per-account limit of the event, or null for the platform default. */
+  public static Integer accountLimit(Event event) {
+    return event.getSalesPolicy() == null ? null : event.getSalesPolicy().getMaxTicketsPerAccount();
+  }
+
+  /**
+   * The loaded ticket types, set to the given sale window, for a change of the event window. The
+   * classes belong to an event read for this request, so they are updated in place.
+   *
+   * @throws EventException {@code CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW} if a time-based
+   *     price tier would fall outside the new window
+   */
+  public static List<Event.TicketClass> withSaleWindow(
+      List<Event.TicketClass> classes, Instant saleStartAt, Instant saleEndAt) {
+    if (classes == null) {
+      return null;
+    }
+    List<Event.TicketClass> updated = new ArrayList<>(classes.size());
+    for (Event.TicketClass ticket : classes) {
+      ticket.setSaleStartAt(saleStartAt);
+      ticket.setSaleEndAt(saleEndAt);
+      requireTiersInsideWindow(ticket);
+      updated.add(ticket);
+    }
+    return updated;
+  }
+
+  /**
+   * Requires every time-based price tier to sit inside the ticket type's (the event's) window; a
+   * draft without a window yet is not checked.
+   */
+  public static void requireTiersInsideWindow(Event.TicketClass ticket) {
+    if (ticket.getSaleStartAt() == null
+        || ticket.getSaleEndAt() == null
+        || ticket.getPriceTiers() == null) {
+      return;
+    }
+    for (Event.PriceTier tier : ticket.getPriceTiers()) {
+      boolean outside =
+          tier.getStartsAt() != null
+              && tier.getEndsAt() != null
+              && (tier.getStartsAt().isBefore(ticket.getSaleStartAt())
+                  || tier.getEndsAt().isAfter(ticket.getSaleEndAt()));
+      if (outside) {
+        throw new EventException(ErrorCode.CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW);
+      }
+    }
+  }
+
+  /**
    * Validates a complete ticket type against its event.
    *
    * @throws EventException with the code of the first rule the ticket type breaks
@@ -29,19 +101,6 @@ public class TicketTypeRules {
     List<String> zones = ticket.getZones();
     if (new HashSet<>(zones).size() != zones.size()) {
       throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_ZONES_DUPLICATED);
-    }
-    if (ticket.getMaxPerOrder() > ticket.getTotalQuantity()) {
-      throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_MAX_PER_ORDER_EXCEEDS_QUANTITY);
-    }
-    if (!ticket.getSaleEndAt().isAfter(ticket.getSaleStartAt())) {
-      throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_SALE_WINDOW_INVALID);
-    }
-    boolean startsBeforeEvent =
-        event.getSaleStartAt() != null && ticket.getSaleStartAt().isBefore(event.getSaleStartAt());
-    boolean endsAfterEvent =
-        event.getSaleEndAt() != null && ticket.getSaleEndAt().isAfter(event.getSaleEndAt());
-    if (startsBeforeEvent || endsAfterEvent) {
-      throw new EventException(ErrorCode.CATALOG_TICKET_TYPE_SALE_OUTSIDE_EVENT_WINDOW);
     }
     boolean hasCustomZones = event.getCustomZones() != null && !event.getCustomZones().isEmpty();
     if (event.getSeatMapTemplateId() != null || hasCustomZones) {

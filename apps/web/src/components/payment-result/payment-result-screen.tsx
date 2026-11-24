@@ -64,7 +64,7 @@ function useCalendarEntry(order: PaymentOrder): CalendarEntry {
 
 function PaidContent({ order }: { order: PaymentOrder }) {
   const entry = useCalendarEntry(order);
-  return <PaidPanel order={order} calendar={<AddToCalendar entry={entry} fileName={`tickeasy-${order.id}.ics`} />} />;
+  return <PaidPanel order={order} calendar={<AddToCalendar entry={entry} />} />;
 }
 
 function ResultPanel({ view }: { view: Exclude<PaymentResultView, { kind: "loading" }> }) {

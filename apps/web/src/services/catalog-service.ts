@@ -1,3 +1,4 @@
+import { localized } from "@/lib/i18n/localized-text";
 import { API_PATHS, CATEGORY_PREVIEW_LIMIT, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
 import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
 import type { AppLocale } from "@/i18n/routing";
@@ -48,10 +49,10 @@ function toEventSummary(dto: EventSummaryDto, locale: AppLocale): EventSummary {
   return {
     id: dto.id,
     slug: dto.slug,
-    name: dto.name[locale],
-    categoryName: dto.category.name[locale],
-    venueName: dto.venue.name[locale],
-    cityName: dto.venue.city.name[locale],
+    name: localized(dto.name, locale),
+    categoryName: localized(dto.category.name, locale),
+    venueName: localized(dto.venue.name, locale),
+    cityName: localized(dto.venue.city.name, locale),
     bannerUrl: dto.banner_url,
     minPrice: dto.min_price,
     saleState: toSaleState(dto),
@@ -65,7 +66,7 @@ const IS_PUBLIC_EVENTS_MOCKED = isMockApiDomain("public-events");
 
 /** The current language, or the other one when the organizer left it empty. */
 export function toLocalizedText(text: PublicLocalizedTextDto | null | undefined, locale: AppLocale): string {
-  return text?.[locale] ?? text?.vi ?? text?.en ?? "";
+  return localized(text, locale);
 }
 
 /** Sold out is not reported: the catalog does not own ticket inventory. */
@@ -298,5 +299,5 @@ export async function fetchKeywordSuggestions(params: {
     return response.data.map((dto) => ({ id: dto.id, text: toLocalizedText(dto.name, locale) }));
   }
   const response = await withMockLatency(() => mockGetEventSuggestions(keyword, SUGGESTION_LIMIT), signal);
-  return response.data.map((dto: EventSuggestionDto) => ({ id: dto.id, text: dto.name[locale] }));
+  return response.data.map((dto: EventSuggestionDto) => ({ id: dto.id, text: localized(dto.name, locale) }));
 }

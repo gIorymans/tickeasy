@@ -33,7 +33,8 @@ export interface AdminDecisionPanelProps {
   /** Admin handling the record; null while nobody has claimed it. */
   assignee: { name: string; isMe: boolean } | null;
   criteria: DecisionCriterion[];
-  supplementGroups: SupplementGroup[];
+  /** Fields the admin may ask to correct; unused when the record has no supplement step. */
+  supplementGroups?: SupplementGroup[];
   rejection: {
     /** "Từ chối hồ sơ Công ty TNHH Sân Khấu Việt?" */
     title: string;
@@ -42,7 +43,12 @@ export interface AdminDecisionPanelProps {
   };
   onClaim: () => Promise<void>;
   onApprove: () => Promise<void>;
-  onRequestInfo: (input: { fieldIds: string[]; note: string }) => Promise<void>;
+  /**
+   * Sends a supplement request. Omitted for records whose business flow has no supplement step
+   * (event reviews: the admin rejects with a note and the organizer edits and resubmits), which
+   * hides "Yêu cầu bổ sung".
+   */
+  onRequestInfo?: (input: { fieldIds: string[]; note: string }) => Promise<void>;
   onReject: (input: { reasonId: string; note: string }) => Promise<void>;
   onRelease: () => Promise<void>;
 }
@@ -313,16 +319,20 @@ function DecisionBody({ props, state }: { props: AdminDecisionPanelProps; state:
                 {t("approveDisabled", { remaining: state.remaining, total: props.criteria.length })}
               </p>
             )}
-            <button
-              type="button"
-              disabled={isBusy}
-              aria-expanded={state.isSupplementOpen}
-              onClick={() => state.setIsSupplementOpen(!state.isSupplementOpen)}
-              className={adminButtonVariants({ variant: "secondary" })}
-            >
-              {t("requestInfo")}
-            </button>
-            {state.isSupplementOpen && <SupplementForm props={props} state={state} />}
+            {props.onRequestInfo && (
+              <>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  aria-expanded={state.isSupplementOpen}
+                  onClick={() => state.setIsSupplementOpen(!state.isSupplementOpen)}
+                  className={adminButtonVariants({ variant: "secondary" })}
+                >
+                  {t("requestInfo")}
+                </button>
+                {state.isSupplementOpen && <SupplementForm props={props} state={state} />}
+              </>
+            )}
             <button
               type="button"
               disabled={isBusy}
@@ -361,9 +371,11 @@ function SupplementForm({ props, state }: { props: AdminDecisionPanelProps; stat
       state.setShowSupplementErrors(true);
       return;
     }
+    const { onRequestInfo } = props;
+    if (!onRequestInfo) return;
     const fieldIds = [...state.supplementFields];
     const note = state.supplementNote.trim();
-    void state.run("requestInfo", () => props.onRequestInfo({ fieldIds, note }));
+    void state.run("requestInfo", () => onRequestInfo({ fieldIds, note }));
   };
 
   return (
@@ -372,7 +384,7 @@ function SupplementForm({ props, state }: { props: AdminDecisionPanelProps; stat
         <p className="text-admin-label-md text-admin-ink">{t("supplementTitle")}</p>
         <p className="text-admin-body-sm text-admin-ink-muted">{t("supplementDeadline")}</p>
       </div>
-      {props.supplementGroups.map((group) => (
+      {(props.supplementGroups ?? []).map((group) => (
         <fieldset key={group.id} className="flex flex-col">
           <legend className="text-admin-label-sm text-admin-ink-subtle">{group.label}</legend>
           {group.fields.map((field) => (

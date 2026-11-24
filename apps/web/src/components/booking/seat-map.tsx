@@ -156,7 +156,6 @@ export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isL
           </button>
         </div>
       </div>
-      <p className="text-body-sm text-ink-subtle">{t("panHint")}</p>
     </div>
   );
 }
