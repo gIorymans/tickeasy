@@ -93,7 +93,9 @@ public class PublicEventMapper {
     List<PublicEventDetailResponse.TicketType> ticketTypes =
         event.getTicketClasses() == null
             ? List.of()
-            : event.getTicketClasses().stream().map(ticket -> ticketType(ticket, zones)).toList();
+            : event.getTicketClasses().stream()
+                .map(ticket -> ticketType(ticket, zones, event))
+                .toList();
     List<PublicEventDetailResponse.Session> sessionResponses =
         sessions.stream().map(this::session).toList();
     return new PublicEventDetailResponse(
@@ -168,7 +170,7 @@ public class PublicEventMapper {
   }
 
   private PublicEventDetailResponse.TicketType ticketType(
-      Event.TicketClass ticket, Map<String, SeatMap.Zone> zones) {
+      Event.TicketClass ticket, Map<String, SeatMap.Zone> zones, Event event) {
     List<PublicEventDetailResponse.Zone> ticketZones = new ArrayList<>();
     if (ticket.getZones() != null) {
       for (String id : ticket.getZones()) {
@@ -198,8 +200,9 @@ public class PublicEventMapper {
         ticket.getSeatType(),
         List.copyOf(ticketZones),
         ticket.getMaxPerOrder(),
-        ticket.getSaleStartAt(),
-        ticket.getSaleEndAt(),
+        // Sales open for the whole event at once; older per-type windows are not shown.
+        event.getSaleStartAt(),
+        event.getSaleEndAt(),
         priceTiers,
         discount == null
             ? null

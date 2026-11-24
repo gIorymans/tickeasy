@@ -1,8 +1,10 @@
 package com.tickeasy.catalog.search;
 
+import com.tickeasy.catalog.model.dto.event.LocalizedText;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.catalog.model.mapper.LocalizedTextMapper;
 import com.tickeasy.common.enums.EventSessionStatus;
 import com.tickeasy.common.enums.EventStatus;
 import java.time.Instant;
@@ -148,8 +150,10 @@ public class EventSearchSynchronizer {
   private EventSearchDocument project(
       Event event, List<EventSession> sessions, Category category, Instant now) {
     Event.City city = event.getVenue() == null ? null : event.getVenue().getCity();
-    Category.LocalizedString venueName =
-        event.getVenue() == null ? null : event.getVenue().getName();
+    LocalizedText venue =
+        LocalizedTextMapper.withFallback(
+            event.getVenue() == null ? null : event.getVenue().getName());
+    LocalizedText eventName = LocalizedTextMapper.withFallback(event.getName());
     List<Instant> starts =
         sessions.stream().map(EventSession::getStartsAt).filter(Objects::nonNull).sorted().toList();
     Instant nextSessionStartsAt =
@@ -167,10 +171,11 @@ public class EventSearchSynchronizer {
         .cityCode(city == null ? null : city.getCode())
         .cityNameVi(city == null || city.getName() == null ? null : city.getName().getVi())
         .cityNameEn(city == null || city.getName() == null ? null : city.getName().getEn())
-        .nameVi(event.getName() == null ? null : event.getName().getVi())
-        .nameEn(event.getName() == null ? null : event.getName().getEn())
-        .venueNameVi(venueName == null ? null : venueName.getVi())
-        .venueNameEn(venueName == null ? null : venueName.getEn())
+        // A missing translation indexes the original, so searching in either UI language finds it.
+        .nameVi(eventName == null ? null : eventName.vi())
+        .nameEn(eventName == null ? null : eventName.en())
+        .venueNameVi(venue == null ? null : venue.vi())
+        .venueNameEn(venue == null ? null : venue.en())
         .bannerUrl(event.getBannerUrl())
         .minPrice(event.getMinPrice())
         .maxPrice(event.getMaxPrice())

@@ -5,6 +5,7 @@ import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.catalog.model.mapper.LocalizedTextMapper;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.common.exception.ErrorCode;
@@ -109,10 +110,13 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
     response.setVenueLocation(point);
   }
 
+  /** Consumers render either language, so a missing translation carries the original text. */
   private LocalizedText toText(Category.LocalizedString text) {
+    com.tickeasy.catalog.model.dto.event.LocalizedText filled =
+        LocalizedTextMapper.withFallback(text);
     return LocalizedText.newBuilder()
-        .setVi(nullToEmpty(text.getVi()))
-        .setEn(nullToEmpty(text.getEn()))
+        .setVi(nullToEmpty(filled == null ? null : filled.vi()))
+        .setEn(nullToEmpty(filled == null ? null : filled.en()))
         .build();
   }
 

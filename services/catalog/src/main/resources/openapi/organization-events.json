@@ -332,7 +332,7 @@
             }
           },
           "400": {
-            "description": "CATALOG_EVENT_NAME_REQUIRED, CATALOG_EVENT_CATEGORY_REQUIRED, CATALOG_EVENT_VENUE_REQUIRED, CATALOG_LOCALIZED_VI_REQUIRED, CATALOG_LOCALIZED_EN_REQUIRED, CATALOG_VENUE_NAME_REQUIRED, CATALOG_VENUE_ADDRESS_REQUIRED, CATALOG_VENUE_CITY_REQUIRED, CATALOG_VENUE_CITY_CODE_REQUIRED, CATALOG_VENUE_CITY_NAME_REQUIRED, CATALOG_VENUE_LOCATION_REQUIRED, CATALOG_VENUE_LOCATION_TYPE_INVALID, CATALOG_VENUE_COORDINATES_INVALID, CATALOG_VENUE_CAPACITY_REQUIRED, CATALOG_VENUE_CAPACITY_INVALID, CATALOG_FAQ_REQUIRED, CATALOG_FAQ_QUESTION_REQUIRED, CATALOG_FAQ_ANSWER_REQUIRED, CATALOG_CATEGORY_INVALID, ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD",
+            "description": "CATALOG_EVENT_NAME_REQUIRED, CATALOG_EVENT_CATEGORY_REQUIRED, CATALOG_EVENT_VENUE_REQUIRED, CATALOG_LOCALIZED_TEXT_REQUIRED, CATALOG_VENUE_NAME_REQUIRED, CATALOG_VENUE_ADDRESS_REQUIRED, CATALOG_VENUE_CITY_REQUIRED, CATALOG_VENUE_CITY_CODE_REQUIRED, CATALOG_VENUE_CITY_NAME_REQUIRED, CATALOG_VENUE_LOCATION_REQUIRED, CATALOG_VENUE_LOCATION_TYPE_INVALID, CATALOG_VENUE_COORDINATES_INVALID, CATALOG_VENUE_CAPACITY_REQUIRED, CATALOG_VENUE_CAPACITY_INVALID, CATALOG_FAQ_REQUIRED, CATALOG_FAQ_QUESTION_REQUIRED, CATALOG_FAQ_ANSWER_REQUIRED, CATALOG_CATEGORY_INVALID, ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD",
             "content": {
               "application/json": {
                 "schema": {
@@ -366,21 +366,12 @@
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   },
-                  "CATALOG_LOCALIZED_VI_REQUIRED": {
+                  "CATALOG_LOCALIZED_TEXT_REQUIRED": {
                     "value": {
                       "success": false,
                       "status": 400,
-                      "code": "CATALOG_LOCALIZED_VI_REQUIRED",
-                      "message": "Vietnamese text must not be blank",
-                      "timestamp": "2026-09-24T10:00:00Z"
-                    }
-                  },
-                  "CATALOG_LOCALIZED_EN_REQUIRED": {
-                    "value": {
-                      "success": false,
-                      "status": 400,
-                      "code": "CATALOG_LOCALIZED_EN_REQUIRED",
-                      "message": "English text must not be blank",
+                      "code": "CATALOG_LOCALIZED_TEXT_REQUIRED",
+                      "message": "Text must be given in at least one language",
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   },
@@ -992,7 +983,7 @@
             }
           },
           "400": {
-            "description": "CATALOG_EVENT_ID_INVALID, CATALOG_EVENT_PATCH_EMPTY, CATALOG_LOCALIZED_VI_REQUIRED, CATALOG_LOCALIZED_EN_REQUIRED, CATALOG_VENUE_NAME_REQUIRED, CATALOG_VENUE_ADDRESS_REQUIRED, CATALOG_VENUE_CITY_REQUIRED, CATALOG_VENUE_CITY_CODE_REQUIRED, CATALOG_VENUE_CITY_NAME_REQUIRED, CATALOG_VENUE_LOCATION_REQUIRED, CATALOG_VENUE_LOCATION_TYPE_INVALID, CATALOG_VENUE_COORDINATES_INVALID, CATALOG_VENUE_CAPACITY_REQUIRED, CATALOG_VENUE_CAPACITY_INVALID, CATALOG_FAQ_REQUIRED, CATALOG_FAQ_QUESTION_REQUIRED, CATALOG_FAQ_ANSWER_REQUIRED, CATALOG_CATEGORY_INVALID, ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD",
+            "description": "CATALOG_EVENT_ID_INVALID, CATALOG_EVENT_PATCH_EMPTY, CATALOG_LOCALIZED_TEXT_REQUIRED, CATALOG_VENUE_NAME_REQUIRED, CATALOG_VENUE_ADDRESS_REQUIRED, CATALOG_VENUE_CITY_REQUIRED, CATALOG_VENUE_CITY_CODE_REQUIRED, CATALOG_VENUE_CITY_NAME_REQUIRED, CATALOG_VENUE_LOCATION_REQUIRED, CATALOG_VENUE_LOCATION_TYPE_INVALID, CATALOG_VENUE_COORDINATES_INVALID, CATALOG_VENUE_CAPACITY_REQUIRED, CATALOG_VENUE_CAPACITY_INVALID, CATALOG_FAQ_REQUIRED, CATALOG_FAQ_QUESTION_REQUIRED, CATALOG_FAQ_ANSWER_REQUIRED, CATALOG_CATEGORY_INVALID, ERR_REQUEST_BODY_INVALID, ERR_REQUEST_BODY_UNKNOWN_FIELD",
             "content": {
               "application/json": {
                 "schema": {
@@ -1017,21 +1008,12 @@
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   },
-                  "CATALOG_LOCALIZED_VI_REQUIRED": {
+                  "CATALOG_LOCALIZED_TEXT_REQUIRED": {
                     "value": {
                       "success": false,
                       "status": 400,
-                      "code": "CATALOG_LOCALIZED_VI_REQUIRED",
-                      "message": "Vietnamese text must not be blank",
-                      "timestamp": "2026-09-24T10:00:00Z"
-                    }
-                  },
-                  "CATALOG_LOCALIZED_EN_REQUIRED": {
-                    "value": {
-                      "success": false,
-                      "status": 400,
-                      "code": "CATALOG_LOCALIZED_EN_REQUIRED",
-                      "message": "English text must not be blank",
+                      "code": "CATALOG_LOCALIZED_TEXT_REQUIRED",
+                      "message": "Text must be given in at least one language",
                       "timestamp": "2026-09-24T10:00:00Z"
                     }
                   },
@@ -3558,27 +3540,22 @@
       },
       "LocalizedText": {
         "type": "object",
-        "required": [
-          "vi",
-          "en"
-        ],
         "additionalProperties": false,
         "properties": {
           "vi": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "\\S"
+            "nullable": true
           },
           "en": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "\\S"
+            "nullable": true
           }
         },
         "example": {
           "vi": "Nhạc hội",
           "en": "Music festival"
-        }
+        },
+        "description": "Organizer-written text. At least one of vi/en is non-blank; the other is an optional translation and may be null. Readers fall back to the variant that exists."
       },
       "Venue": {
         "type": "object",
@@ -3752,7 +3729,8 @@
             "en": "Rules"
           },
           "faqs": []
-        }
+        },
+        "properties": {}
       },
       "PatchEvent": {
         "allOf": [
@@ -3767,7 +3745,8 @@
             "en": "Updated description"
           },
           "faqs": []
-        }
+        },
+        "properties": {}
       },
       "EventSummary": {
         "type": "object",
@@ -3825,6 +3804,14 @@
           },
           "name": {
             "$ref": "#/components/schemas/LocalizedText"
+          },
+          "contentLocale": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en"
+            ],
+            "description": "Language the organizer writes in; the other language is an optional translation. Defaults to vi."
           },
           "venue": {
             "$ref": "#/components/schemas/Venue"

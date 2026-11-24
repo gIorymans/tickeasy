@@ -1,5 +1,6 @@
 "use client";
 
+import { localized } from "@/lib/i18n/localized-text";
 import { useLocale, useTranslations } from "next-intl";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
@@ -19,7 +20,7 @@ export function usePromotionText() {
 
   const scope = (promotion: PromotionDto) => {
     if (promotion.scope_type === "ALL") return t("scopeAll");
-    const names = promotion.scope_targets.map((target) => (locale === "en" ? target.name.en : target.name.vi)).join(", ");
+    const names = promotion.scope_targets.map((target) => (localized(target.name, locale))).join(", ");
     const values = { count: promotion.scope_targets.length, names };
     return promotion.scope_type === "CATEGORY" ? t("scopeCategory", values) : t("scopeEvent", values);
   };

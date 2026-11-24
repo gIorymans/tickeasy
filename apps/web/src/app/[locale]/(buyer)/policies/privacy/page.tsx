@@ -1,9 +1,11 @@
+import { LegalDocument } from "@/components/legal/legal-document";
+import { buildPageMetadata } from "@/components/feedback/pending-page";
+import { PRIVACY_POLICY } from "@/content/legal/privacy";
 import { resolvePageLocale } from "@/i18n/page-locale";
-import { buildPageMetadata, PendingPage } from "@/components/feedback/pending-page";
 
 export const generateMetadata = buildPageMetadata("privacyPolicy");
 
 export default async function PrivacyPolicyPage() {
-  await resolvePageLocale();
-  return <PendingPage titleKey="privacyPolicy" />;
+  const locale = await resolvePageLocale();
+  return <LegalDocument doc={PRIVACY_POLICY[locale]} current="privacy" />;
 }

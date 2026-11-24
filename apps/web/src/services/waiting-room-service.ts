@@ -1,10 +1,16 @@
-import { API_PATHS, IS_MOCK_API, WAITING_ROOM_UPDATE_MS } from "@/config/api";
+import { API_PATHS, isMockApiDomain, WAITING_ROOM_UPDATE_MS } from "@/config/api";
 import { apiEventStream, apiRequest } from "@/lib/api/client";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetWaitingRoomEntry, mockJoinWaitingRoom } from "@/mocks/waiting-room.mock";
 import type { WaitingRoomEntry, WaitingRoomEntryDto } from "@/types/waiting-room";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/**
+ * The queue is the entrance of booking step 1: the real booking context only accepts a real queue
+ * pass, so the queue follows the "booking" domain switch instead of the global mock flag.
+ */
+const isQueueMocked = () => isMockApiDomain("booking");
 
 function entryPath(entryId: string): string {
   return `${API_PATHS.waitingRoomEntries}/${encodeURIComponent(entryId)}`;
@@ -36,7 +42,7 @@ function toEntry(dto: WaitingRoomEntryDto): WaitingRoomEntry {
  */
 export async function joinWaitingRoom(params: { sessionId: string; signal?: AbortSignal }): Promise<WaitingRoomEntry> {
   const { sessionId, signal } = params;
-  const response = IS_MOCK_API
+  const response = isQueueMocked()
     ? await withMockLatency(() => mockJoinWaitingRoom(sessionId), signal)
     : await apiRequest<WaitingRoomEntryDto>(API_PATHS.waitingRoomEntries, {
         method: "POST",
@@ -55,7 +61,7 @@ export async function joinWaitingRoom(params: { sessionId: string; signal?: Abor
  */
 export async function fetchWaitingRoomEntry(params: { entryId: string; signal?: AbortSignal }): Promise<WaitingRoomEntry> {
   const { entryId, signal } = params;
-  const response = IS_MOCK_API
+  const response = isQueueMocked()
     ? await withMockLatency(() => mockGetWaitingRoomEntry(entryId), signal)
     : await apiRequest<WaitingRoomEntryDto>(entryPath(entryId), { signal });
   return toEntry(response.data);
@@ -77,7 +83,7 @@ export async function followWaitingRoomEntry(params: {
   signal: AbortSignal;
 }): Promise<void> {
   const { entryId, onEntry, signal } = params;
-  if (!IS_MOCK_API) {
+  if (!isQueueMocked()) {
     await apiEventStream<WaitingRoomEntryDto>(`${entryPath(entryId)}/events`, (dto) => onEntry(toEntry(dto)), signal);
     return;
   }

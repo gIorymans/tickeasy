@@ -143,6 +143,24 @@ public record EventSearchCriteria(
     return page * pageSize;
   }
 
+  /** The same filters and order on another page. */
+  public EventSearchCriteria withPage(int newPage, int newPageSize) {
+    return new EventSearchCriteria(
+        keyword,
+        city,
+        category,
+        featured,
+        upcoming,
+        startsFrom,
+        startsTo,
+        priceMin,
+        priceMax,
+        sortField,
+        descending,
+        newPage,
+        newPageSize);
+  }
+
   /**
    * Canonical form of the criteria used as a cache key. Case-insensitive values are lowercased so
    * equivalent requests share an entry.

@@ -64,7 +64,8 @@ public class RefundPolicyServiceImpl implements RefundPolicyService {
                 request.description() == null
                     ? null
                     : new com.tickeasy.catalog.model.entity.Category.LocalizedString(
-                        request.description().vi().trim(), request.description().en().trim()))
+                        blankToNull(request.description().vi()),
+                        blankToNull(request.description().en())))
             .tiers(tiers)
             .build();
     writer.updateRefundPolicy(event, policy);
@@ -106,5 +107,9 @@ public class RefundPolicyServiceImpl implements RefundPolicyService {
       }
     }
     return result;
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
   }
 }

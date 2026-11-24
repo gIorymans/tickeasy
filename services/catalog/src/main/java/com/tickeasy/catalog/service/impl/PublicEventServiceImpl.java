@@ -11,14 +11,17 @@ import com.tickeasy.catalog.model.dto.event.PublicEventSummaryResponse;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.catalog.model.entity.FeaturedEvent;
 import com.tickeasy.catalog.model.entity.SeatMap;
 import com.tickeasy.catalog.model.mapper.PublicEventMapper;
 import com.tickeasy.catalog.repository.CategoryRepository;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.FeaturedEventRepository;
 import com.tickeasy.catalog.repository.SeatMapRepository;
 import com.tickeasy.catalog.search.EventSearchClient;
 import com.tickeasy.catalog.search.EventSearchCriteria;
+import com.tickeasy.catalog.search.EventSearchDocument;
 import com.tickeasy.catalog.service.PublicEventService;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
@@ -26,7 +29,11 @@ import com.tickeasy.common.exception.ErrorCode;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -68,6 +75,7 @@ public class PublicEventServiceImpl implements PublicEventService {
   private final CategoryRepository categories;
   private final SeatMapRepository seatMaps;
   private final ObservationRegistry observations;
+  private final FeaturedEventRepository featuredEvents;
 
   @Override
   public PageResponse<PublicEventSummaryResponse> list(PublicEventQuery query) {
@@ -121,13 +129,53 @@ public class PublicEventServiceImpl implements PublicEventService {
       return cached;
     }
     Instant now = Instant.now();
-    EventSearchClient.Result result = search.search(criteria, now);
+    EventSearchClient.Result result =
+        isFeaturedListing(criteria)
+            ? searchInPinOrder(criteria, now)
+            : search.search(criteria, now);
     List<PublicEventSummaryResponse> data =
         result.items().stream().map(doc -> mapper.toSummary(doc, now)).toList();
     PageResponse<PublicEventSummaryResponse> page =
         PageResponse.of(data, criteria.page(), criteria.pageSize(), result.total());
     cache.storeList(key, page);
     return page;
+  }
+
+  /** The home page strip: featured events without a keyword, which follow the admin's order. */
+  private static boolean isFeaturedListing(EventSearchCriteria criteria) {
+    return Boolean.TRUE.equals(criteria.featured())
+        && (criteria.keyword() == null || criteria.keyword().isBlank());
+  }
+
+  /**
+   * Featured events in the display order the admin set (catalog-service.md 2.8). Elasticsearch
+   * still decides which pinned events are public; the pinned set is small, so every match is read
+   * and ordered here before the requested page is cut. Events missing from {@code featured_events}
+   * keep their search order after the ordered ones.
+   */
+  private EventSearchClient.Result searchInPinOrder(EventSearchCriteria criteria, Instant now) {
+    Map<String, Integer> rank = new HashMap<>();
+    List<FeaturedEvent> pins = featuredEvents.findAllByOrderByDisplayOrderAsc();
+    for (int i = 0; i < pins.size(); i++) {
+      rank.putIfAbsent(pins.get(i).getEventId().toString(), i);
+    }
+    List<EventSearchDocument> matches = new ArrayList<>();
+    long total = 0;
+    int batch = EventSearchCriteria.MAX_PAGE_SIZE;
+    for (int page = 0; (page + 1) * batch <= EventSearchCriteria.MAX_RESULT_WINDOW; page++) {
+      EventSearchClient.Result chunk = search.search(criteria.withPage(page, batch), now);
+      total = chunk.total();
+      matches.addAll(chunk.items());
+      if (chunk.items().isEmpty() || matches.size() >= total) {
+        break;
+      }
+    }
+    // A stable sort keeps the search order among events that share a rank.
+    matches.sort(
+        Comparator.comparingInt(doc -> rank.getOrDefault(doc.getEventId(), Integer.MAX_VALUE)));
+    int from = Math.min(criteria.offset(), matches.size());
+    int to = Math.min(from + criteria.pageSize(), matches.size());
+    return new EventSearchClient.Result(List.copyOf(matches.subList(from, to)), total);
   }
 
   private PublicEventDetailResponse loadDetail(String slug, String key) {

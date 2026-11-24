@@ -25,7 +25,6 @@ import {
   AdminDecisionPanel,
   AdminReviewLayout,
   type DecisionCriterion,
-  type SupplementGroup,
 } from "@/components/admin/ui/admin-decision-panel";
 import {
   AdminConfirmDialog,
@@ -41,9 +40,9 @@ import {
   useRemoveEventBanner,
   useRemoveEventDescription,
 } from "@/hooks/use-admin-review";
+import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
 import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import { MOCK_CURRENT_ADMIN } from "@/mocks/admin-review.mock";
 import type { EventReviewDetailDto } from "@/types/admin";
 import { EventChangeDiff } from "./event-change-diff";
 
@@ -149,6 +148,7 @@ function EventReviewWorkspaceContent({
   const tImportant = useTranslations("AdminEventReviewDetail.importantChange");
   const tRisk = useTranslations("AdminEventReviewDetail.riskControl");
   const { formatMoney } = useAdminFormatters();
+  const currentAdminId = useCurrentPlatformStaff()?.accountId ?? null;
 
   const decideMutation = useDecideEventReview();
   const removeBannerMutation = useRemoveEventBanner();
@@ -169,7 +169,7 @@ function EventReviewWorkspaceContent({
   const maxRefundPercent = DEFAULT_MAX_REFUND_PERCENT;
   const isImportantChange = event.review_type === "IMPORTANT_CHANGE";
   const isApproved = event.status === "APPROVED";
-  const isMine = event.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id;
+  const isMine = currentAdminId !== null && event.assignee?.account_id === currentAdminId;
   const isUnassigned = event.assignee === null;
   const isOthers = Boolean(event.assignee && !isMine);
 
@@ -180,45 +180,6 @@ function EventReviewWorkspaceContent({
     { id: "refund", label: t("criteria.refund", { maxRefundPercent }) },
     { id: "organizer", label: t("criteria.organizer") },
   ];
-
-  // Supplement request groups for new event review
-  const supplementGroups: SupplementGroup[] = [
-    {
-      id: "content",
-      label: t("supplement.groups.content"),
-      fields: [
-        { id: "banner", label: t("supplement.fields.banner") },
-        { id: "description", label: t("supplement.fields.description") },
-        { id: "rules", label: t("supplement.fields.rules") },
-        { id: "venue", label: t("supplement.fields.venue") },
-      ],
-    },
-    {
-      id: "schedule",
-      label: t("supplement.groups.schedule"),
-      fields: [
-        { id: "sessionTime", label: t("supplement.fields.sessionTime") },
-        { id: "checkInTime", label: t("supplement.fields.checkInTime") },
-      ],
-    },
-    {
-      id: "ticket",
-      label: t("supplement.groups.ticket"),
-      fields: [
-        { id: "ticketPrice", label: t("supplement.fields.ticketPrice") },
-        { id: "ticketQuota", label: t("supplement.fields.ticketQuota") },
-      ],
-    },
-    {
-      id: "refund",
-      label: t("supplement.groups.refund"),
-      fields: [{ id: "refundTiers", label: t("supplement.fields.refundTiers") }],
-    },
-  ];
-
-  const fieldLabelMap = new Map(
-    supplementGroups.flatMap((group) => group.fields).map((field) => [field.id, field.label]),
-  );
 
   const handleClaim = async () => {
     await decideMutation.mutateAsync({
@@ -284,18 +245,6 @@ function EventReviewWorkspaceContent({
     });
     setIsRejectChangeOpen(false);
     setNotice({ tone: "warning", message: t("successRejectedChange") });
-  };
-
-  const handleRequestInfo = async ({ fieldIds, note }: { fieldIds: string[]; note: string }) => {
-    await decideMutation.mutateAsync({
-      id: event.id,
-      decision: {
-        kind: "requestInfo",
-        fields: fieldIds.map((fid) => fieldLabelMap.get(fid) ?? fid),
-        note,
-      },
-    });
-    setNotice({ tone: "info", message: t("successRequestedInfo") });
   };
 
   const handleReject = async ({ reasonId, note }: { reasonId: string; note: string }) => {
@@ -1075,7 +1024,6 @@ function EventReviewWorkspaceContent({
                 event.assignee ? { name: event.assignee.name, isMe: isMine } : null
               }
               criteria={criteria}
-              supplementGroups={supplementGroups}
               rejection={{
                 title: t("rejection.title", { name: event.event_name }),
                 consequences: [
@@ -1087,7 +1035,6 @@ function EventReviewWorkspaceContent({
               onClaim={handleClaim}
               onRelease={handleRelease}
               onApprove={handleApprove}
-              onRequestInfo={handleRequestInfo}
               onReject={handleReject}
             />
           )

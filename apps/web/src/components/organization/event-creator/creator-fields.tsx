@@ -1,49 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormContext, useWatch, type FieldPath } from "react-hook-form";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { cn } from "@/lib/cn";
 import { useCreatorCopy } from "./creator-copy";
-import { Button } from "@/components/ui/button";
-import { Languages } from "lucide-react";
+import { otherLocale, type ContentLocale } from "@/lib/i18n/localized-text";
 
 export const CREATOR_INPUT = "min-h-tap-min w-full rounded-sm border border-border-strong bg-surface px-md py-sm text-body-md text-ink disabled:bg-neutral";
 
-/** Adjacent language fields keep short translations visible together. */
-export function BilingualTextField({ path, label, multiline = false, reviewFlag }: {
-  path: "name" | "venue.name" | "venue.address" | `rules.${number}.text` | `faqs.${number}.question` | `faqs.${number}.answer` | `ticketing.ticketClasses.${number}.name`;
-  label: string; multiline?: boolean; reviewFlag?: string;
+type LocalizedPath = "name" | "venue.name" | "venue.address" | `rules.${number}.text` | `faqs.${number}.question` | `faqs.${number}.answer` | `ticketing.ticketClasses.${number}.name`;
+
+/** Language the organizer writes this event in; the other language is an optional translation. */
+export function useContentLocale(): ContentLocale {
+  const { control } = useFormContext<EventDraftValues>();
+  return useWatch({ control, name: "contentLocale" }) ?? "vi";
+}
+
+/**
+ * One field in the event's content language. With `withTranslation`, the optional translation sits in a
+ * collapsed disclosure below it (screens without a review step); the creator collects translations at review.
+ */
+export function LocalizedTextField({ path, label, multiline = false, reviewFlag, withTranslation = false, actions }: {
+  path: LocalizedPath; label: string; multiline?: boolean; reviewFlag?: string; withTranslation?: boolean; actions?: ReactNode;
 }) {
-  const t = useCreatorCopy();
+  const lang = useContentLocale();
   return <div className="flex min-w-0 flex-col gap-sm">
-    <div className="grid min-w-0 gap-lg sm:grid-cols-2">{(["vi", "en"] as const).map((lang) => <CreatorTextField key={lang} path={`${path}.${lang}`} label={`${label} · ${t[lang]}`} lang={lang} multiline={multiline} reviewFlag={reviewFlag} />)}</div>
-    <TranslationPlaceholder label={label} />
+    <CreatorTextField path={`${path}.${lang}`} label={label} lang={lang} multiline={multiline} reviewFlag={reviewFlag} actions={actions} />
+    {withTranslation && <TranslationDisclosure path={path} label={label} multiline={multiline} />}
   </div>;
 }
 
-/** Translation is deliberately unavailable until the translation service exists. */
-export function TranslationPlaceholder({ label }: { label: string }) {
+function TranslationDisclosure({ path, label, multiline }: { path: LocalizedPath; label: string; multiline: boolean }) {
   const t = useCreatorCopy();
-  return <div className="flex flex-wrap items-center gap-sm"><Button variant="tertiary" size="compact" disabled aria-label={`${t.translate}: ${label}`}><Languages className="size-5" strokeWidth={1.75} aria-hidden="true" />{t.translate}</Button><span className="text-body-sm text-ink-subtle">{t.translateSoon}</span></div>;
+  const other = otherLocale(useContentLocale());
+  const { getValues } = useFormContext<EventDraftValues>();
+  // Open when a translation already exists, so it is never hidden from the person editing it.
+  const [initiallyOpen] = useState(() => !!String(getValues(`${path}.${other}`) ?? "").trim());
+  return <details open={initiallyOpen} className="group min-w-0">
+    <summary className="inline-flex min-h-tap-min cursor-pointer items-center text-label-md text-ink-muted underline underline-offset-4">{other === "en" ? t.translationEn : t.translationVi} {t.optional}</summary>
+    <div className="pt-sm"><CreatorTextField path={`${path}.${other}`} label={`${label} · ${t[other]}`} lang={other} multiline={multiline} optional /></div>
+  </details>;
 }
 
-/** Persistent label and semantic control, shared by bilingual event and FAQ fields. */
-export function CreatorTextField({ path, label, multiline = false, hint, lang, maxLength, reviewFlag }: {
-  path: FieldPath<EventDraftValues>; label: string; multiline?: boolean; hint?: string; lang?: string; maxLength?: number; reviewFlag?: string;
+/** Persistent label and semantic control, shared by event content, FAQ and translation fields. */
+export function CreatorTextField({ path, label, multiline = false, hint, lang, maxLength, reviewFlag, optional = false, actions }: {
+  path: FieldPath<EventDraftValues>; label: string; multiline?: boolean; hint?: string; lang?: string; maxLength?: number; reviewFlag?: string; optional?: boolean;
+  /** Item controls (move, delete) shown on the label row, so a list item needs no separate header. */
+  actions?: ReactNode;
 }) {
   const { register, control } = useFormContext<EventDraftValues>();
   const t = useCreatorCopy();
   const [touched, setTouched] = useState(false);
   const value = useWatch({ control, name: path });
-  const invalid = touched && typeof value === "string" && !value.trim();
+  const invalid = !optional && touched && typeof value === "string" && !value.trim();
   const id = `draft-${path}`;
   const registration = register(path);
   const props = { id, ...registration, onBlur: (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => { void registration.onBlur(event); setTouched(true); }, lang, maxLength,
     "aria-invalid": invalid || undefined, "aria-describedby": [hint ? `${id}-hint` : "", invalid ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined,
     className: cn(CREATOR_INPUT, multiline && "min-h-[128px] resize-y", invalid && "border-danger") };
   return <div className="flex min-w-0 flex-col gap-sm">
-    <label htmlFor={id} className="flex flex-wrap items-center gap-sm text-label-md text-ink">{label}{reviewFlag && <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{reviewFlag}</span>}</label>
+    <div className="flex items-end justify-between gap-sm"><label htmlFor={id} className="flex flex-wrap items-center gap-sm text-label-md text-ink">{label}{reviewFlag && <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{reviewFlag}</span>}</label>{actions && <div className="-mb-sm flex">{actions}</div>}</div>
     {multiline ? <textarea {...props} rows={4} /> : <input {...props} type="text" />}
     {hint && <p id={`${id}-hint`} className="text-body-sm text-ink-subtle">{hint}</p>}
     {invalid && <p id={`${id}-error`} className="text-body-sm text-danger">{t.required} {label.toLocaleLowerCase()}.</p>}

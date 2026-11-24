@@ -9,6 +9,7 @@ import com.tickeasy.catalog.model.dto.event.ApproveSubmissionRequest;
 import com.tickeasy.catalog.model.dto.event.EventResponse;
 import com.tickeasy.catalog.model.dto.event.EventSessionResponse;
 import com.tickeasy.catalog.model.dto.event.EventSubmissionResponse;
+import com.tickeasy.catalog.model.dto.event.LocalizedText;
 import com.tickeasy.catalog.model.dto.event.RefundPolicyResponse;
 import com.tickeasy.catalog.model.dto.event.RejectSubmissionRequest;
 import com.tickeasy.catalog.model.dto.event.SalesPolicyResponse;
@@ -508,12 +509,16 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
                 salesPolicy.isWaitingRoomEnabled(),
                 salesPolicy.isRecipientIdentityRequired()),
         toRefundPolicy(event.getRefundPolicy()),
-        toTicketTypes(event.getTicketClasses()),
+        toTicketTypes(event),
         toSessions(event, sessions));
   }
 
+  /**
+   * Booking and Ticketing render either language, so a missing translation carries the original.
+   */
   private static EventApprovedPayload.LocalizedText toText(Category.LocalizedString text) {
-    return text == null ? null : new EventApprovedPayload.LocalizedText(text.getVi(), text.getEn());
+    LocalizedText filled = LocalizedTextMapper.withFallback(text);
+    return filled == null ? null : new EventApprovedPayload.LocalizedText(filled.vi(), filled.en());
   }
 
   /** GeoJSON stores [lng, lat]. */
@@ -545,15 +550,16 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         policy.getType(), policy.getVersion(), policy.getConfigVersion(), tiers);
   }
 
-  private static List<EventApprovedPayload.TicketType> toTicketTypes(
-      List<Event.TicketClass> ticketClasses) {
-    if (ticketClasses == null) {
+  /** Ticket types sell within the event window, so each one is sent with the event's. */
+  private static List<EventApprovedPayload.TicketType> toTicketTypes(Event event) {
+    if (event.getTicketClasses() == null) {
       return List.of();
     }
-    return ticketClasses.stream().map(AdminEventSubmissionServiceImpl::toTicketType).toList();
+    return event.getTicketClasses().stream().map(ticket -> toTicketType(ticket, event)).toList();
   }
 
-  private static EventApprovedPayload.TicketType toTicketType(Event.TicketClass ticket) {
+  private static EventApprovedPayload.TicketType toTicketType(
+      Event.TicketClass ticket, Event event) {
     List<EventApprovedPayload.PriceTier> priceTiers =
         ticket.getPriceTiers() == null
             ? List.of()
@@ -590,8 +596,8 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         ticket.getPrice(),
         ticket.getTotalQuantity(),
         ticket.getMaxPerOrder(),
-        ticket.getSaleStartAt(),
-        ticket.getSaleEndAt(),
+        event.getSaleStartAt(),
+        event.getSaleEndAt(),
         ticket.getZones() != null ? ticket.getZones() : List.of(),
         priceTiers,
         groupDiscounts);

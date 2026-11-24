@@ -1,5 +1,6 @@
 "use client";
 
+import { localized } from "@/lib/i18n/localized-text";
 import { Calendar, Check, Info, MapPin, Search, Tag, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
@@ -59,12 +60,12 @@ export function PromotionScopeField({
   const [activeFilter, setActiveFilter] = useState<"all" | "selected">("all");
   const eventSearchId = useId();
 
-  const nameOf = (target: PromotionScopeTargetDto) => (locale === "en" ? target.name.en : target.name.vi);
+  const nameOf = (target: PromotionScopeTargetDto) => (localized(target.name, locale));
   const categoryOf = (target: PromotionScopeTargetDto) =>
-    target.category_name ? (locale === "en" ? target.category_name.en : target.category_name.vi) : null;
+    target.category_name ? (localized(target.category_name, locale)) : null;
   const locationOf = (target: PromotionScopeTargetDto) => {
-    const city = target.city_name ? (locale === "en" ? target.city_name.en : target.city_name.vi) : "";
-    const venue = target.venue_name ? (locale === "en" ? target.venue_name.en : target.venue_name.vi) : "";
+    const city = target.city_name ? (localized(target.city_name, locale)) : "";
+    const venue = target.venue_name ? (localized(target.venue_name, locale)) : "";
     if (city && venue) return `${venue}, ${city}`;
     return city || venue || null;
   };

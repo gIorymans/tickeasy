@@ -30,7 +30,7 @@ export function useBookingMessages(booking: SessionBooking) {
       case "REMAINING":
         return t("classes.limit.REMAINING", { count: option.remaining });
       case "MAX_PER_ORDER":
-        return t("classes.limit.MAX_PER_ORDER", { count: option.offer.ticketClass.maxPerOrder });
+        return null;
       case "ACCOUNT":
         return purchased > 0
           ? t("classes.limit.ACCOUNT_PURCHASED", { max, purchased })

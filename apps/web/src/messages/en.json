@@ -73,6 +73,7 @@
     "en": "English"
   },
   "Footer": {
+    "newTab": "(opens in a new tab)",
     "policiesHeading": "Policies",
     "termsOfUse": "Terms of use",
     "privacyPolicy": "Personal data policy",
@@ -112,6 +113,19 @@
     "expired": "Your session has expired. Sign in again to continue.",
     "revoked": "You were signed out because your account password was changed. Sign in with the new password.",
     "locked": "Your account has been locked. Contact support for help. Tickets you bought remain valid."
+  },
+  "Legal": {
+    "documentsNav": "Legal documents",
+    "print": "Print or save as PDF",
+    "tocHeading": "Contents",
+    "version": "Version",
+    "updated": "Updated",
+    "reference": "Reference",
+    "contactHeading": "Contact support",
+    "contactEmail": "Email",
+    "contactPhone": "Hotline",
+    "contactAddress": "Office",
+    "footerNote": "This document applies in the version shown at the top of the page."
   },
   "Pending": {
     "body": "This screen is under construction and cannot be used yet.",
@@ -375,7 +389,8 @@
     "goToSessions": "Pick a session",
     "refundSeeHere": "See here",
     "refundSeeHereContext": "refund policy",
-    "refundNewTab": "(opens in a new tab)"
+    "refundNewTab": "(opens in a new tab)",
+    "contentAsWritten": "The organizer provided this content in {language, select, vi {Vietnamese} other {English}}."
   },
   "OrgPages": {
     "events": "Events",
@@ -1409,7 +1424,6 @@
       "seatsPicked": "{count, plural, one {# seat chosen} other {# seats chosen}}",
       "limit": {
         "REMAINING": "{count, plural, one {Only # ticket left} other {Only # tickets left}}",
-        "MAX_PER_ORDER": "{count, plural, one {Up to # ticket of this class per order} other {Up to # tickets of this class per order}}",
         "ACCOUNT": "{count, plural, one {Up to # ticket per account} other {Up to # tickets per account}}",
         "ACCOUNT_PURCHASED": "Up to {max} tickets per account, you have bought {purchased}"
       }
@@ -1424,7 +1438,6 @@
       "modeLabel": "How to choose seats",
       "modeMap": "Map",
       "modeList": "List",
-      "listHint": "List mode works with a keyboard and screen readers.",
       "legendLabel": "Seat status legend",
       "legend": {
         "available": "Available",
@@ -1445,10 +1458,8 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "resetZoom": "Fit to frame",
-      "panHint": "Drag to move the map. Pinch, or hold Ctrl and scroll, to zoom.",
       "loading": "Loading the seat map",
       "loadError": "Seats of this zone could not be loaded. Check your connection and try again.",
-      "autoRefresh": "Seat status refreshes every {seconds} seconds.",
       "tableCaption": "Seats in zone {zone}",
       "column": {
         "seat": "Seat",
@@ -1470,7 +1481,6 @@
       "seat": "Seat {label}",
       "quantity": "{quantity} × {price}",
       "subtotal": "Subtotal",
-      "totalNote": "Group discounts, vouchers and the total are confirmed in the Details step.",
       "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
       "open": "Show order summary",
       "close": "Close order summary",
@@ -1549,17 +1559,13 @@
     },
     "recipient": {
       "heading": "Ticket recipient",
-      "intro": "Filled in from your profile. Change them if someone else will use the tickets.",
       "fullName": "Full name",
       "optional": "(optional)",
       "email": "Email",
       "emailHelper": "Tickets and the order confirmation are sent to this email.",
       "phone": "Phone number",
-      "phoneHelper": "Used to find your tickets at the gate if needed.",
       "idCard": "Citizen ID number",
-      "idCardHelper": "The organizer checks identity at the gate. Enter the citizen ID number of the ticket holder.",
       "updateProfile": "Update my profile",
-      "updateProfileHelper": "Save this name and phone number for your next booking. Your sign-in email stays the same.",
       "errors": {
         "fullNameTooLong": "Full name can be at most {max} characters. Shorten it.",
         "emailRequired": "Enter an email to receive the tickets.",
@@ -1573,8 +1579,8 @@
     },
     "voucher": {
       "label": "Voucher code",
-      "helper": "One code per order.",
-      "replaceHelper": "One code per order. Applying another code replaces the current one.",
+      "helper": "Only one code per order.",
+      "replaceHelper": "Only one code per order. Applying another code replaces the current one.",
       "apply": "Apply",
       "applying": "Applying...",
       "applied": "Code applied",
@@ -1633,7 +1639,6 @@
       "methodsEmpty": "No payment method is available right now. Your tickets are still held; try again in a few minutes.",
       "noMethod": "No payment method to choose yet",
       "terms": "I agree to the <terms>ticket purchase terms</terms> and the <refund>event's refund policy</refund>.",
-      "termsRequired": "Tick to agree to the ticket purchase terms and the refund policy before paying.",
       "pay": "Pay with {method}",
       "payGeneric": "Pay",
       "paying": "Creating payment...",
@@ -1643,7 +1648,7 @@
         "freeOrderUnsupported": "Tickeasy does not support orders with a 0 ₫ total, so no payment was created. You have not been charged. Go back to the Information step to change the voucher or choose other tickets.",
         "recipientMissing": "Enter the ticket recipient in the Details step before paying.",
         "network": "The payment could not be created because the system is unreachable. You have not been charged and your tickets are still held. Check your connection, then press Pay with {method} to try again.",
-        "unknown": "The system could not create the payment. You have not been charged and your tickets are still held. Press Pay with {method} to try again."
+        "unknown": "The system is temporarily disrupted."
       },
       "holdEnded": {
         "title": "Your hold just ran out",
@@ -1663,7 +1668,6 @@
   },
   "Orders": {
     "code": {
-      "copy": "Copy",
       "copyLabel": "Copy order code",
       "copied": "Order code copied.",
       "copyFailed": "Could not copy. Select the code and copy it manually."
@@ -1789,15 +1793,12 @@
     },
     "paid": {
       "title": "Payment successful",
-      "body": "Your payment was confirmed by {provider}. Your e-tickets are in My tickets and are sent to the ticket email.",
-      "bodyNoEmail": "Your payment was confirmed by {provider}. Your e-tickets are in My tickets.",
-      "qrOpensAt": "The entry QR code opens from {time}, 24 hours before the show.",
-      "qrOpen": "The entry QR code is open in My tickets.",
+      "body": "Your e-tickets were sent to the ticket email and are in My tickets.",
+      "bodyNoEmail": "Your e-tickets are in My tickets.",
       "myTickets": "View my tickets"
     },
     "calendar": {
       "heading": "Add to calendar",
-      "ics": "Download calendar file (.ics)",
       "google": "Google Calendar",
       "newTab": "(opens in a new tab)",
       "description": "Tickeasy order code: {code}"
@@ -1810,7 +1811,7 @@
       "cancelledKept": "The transaction on {provider} was cancelled, so you were not charged. Your tickets are held until {time}, pay again before then to keep them.",
       "expiredKept": "The transaction on {provider} expired, so you were not charged. Your tickets are still held until {time}; pay again before then to keep them.",
       "expiredReleased": "The transaction on {provider} expired, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
-      "failedReleased": "The transaction on {provider} was unsuccessful, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
+      "failedReleased": "The transaction was unsuccessful. You were not charged and the tickets were released, please choose your tickets again.",
       "cancelledReleased": "The transaction on {provider} was cancelled, so you were not charged. The seats and tickets you chose were released to other buyers. Choose your tickets again to continue.",
       "payAgain": "Pay again",
       "chooseAgain": "Choose tickets again"

@@ -25,7 +25,7 @@ export function useDraftSessions() {
     requestAnimationFrame(() => document.getElementById(`session-${id}-startsAt`)?.focus());
   };
   const change = (index: number, field: SessionTimeField, local: string) => {
-    const value = sessionUtcValue(local);
+    const value = sessionUtcValue(local, true);
     const session = structuredClone(getValues(`sessions.${index}`));
     setValue(`sessions.${index}.${field}`, value, { shouldDirty: true });
     if (field === "startsAt" && value) {

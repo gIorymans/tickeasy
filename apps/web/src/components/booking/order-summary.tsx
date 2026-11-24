@@ -73,12 +73,9 @@ export function SubtotalStub({ subtotal, footer }: { subtotal: number; footer?: 
 
   return (
     <>
-      <div className="flex flex-col gap-xs">
-        <div className="flex items-baseline justify-between gap-md">
-          <p className="text-label-lg text-ink">{t("subtotal")}</p>
-          <p className="text-price-lg text-ink">{formatPrice(subtotal)}</p>
-        </div>
-        <p className="text-body-sm text-ink-subtle">{t("totalNote")}</p>
+      <div className="flex items-baseline justify-between gap-md">
+        <p className="text-label-lg text-ink">{t("subtotal")}</p>
+        <p className="text-price-lg text-ink">{formatPrice(subtotal)}</p>
       </div>
       {footer}
     </>

@@ -22,6 +22,7 @@ import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.service.EventChangeRequestService;
 import com.tickeasy.catalog.service.support.AfterCommitExecutor;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
+import com.tickeasy.catalog.service.support.TicketTypeRules;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
@@ -73,7 +74,8 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
   @Override
   public EventChangeRequestResponse create(
       UUID organizationId, UUID actorId, UUID eventId, CreateEventChangeRequest request) {
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    // Event managers may request changes to the events assigned to them.
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     if (event.getStatus() != EventStatus.APPROVED && event.getStatus() != EventStatus.PUBLISHED) {
       throw new EventException(ErrorCode.CATALOG_EVENT_STATUS_NOT_EDITABLE);
@@ -260,7 +262,7 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
   @Override
   public EventChangeRequestResponse cancel(
       UUID organizationId, UUID actorId, UUID eventId, String requestId) {
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
     ObjectId objectId = parseObjectId(requestId);
     EventChangeRequest cr =
         eventChangeRequestRepository
@@ -434,6 +436,24 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
         Instant newEnd = toInstant(diff.getNewValue());
         eventUpdate.set("saleEndAt", newEnd);
         changedFields.add("saleEndAt");
+      }
+
+      // Ticket types carry the event window and follow every approved change of it.
+      if (requestedChanges.containsKey("saleStartAt")
+          || requestedChanges.containsKey("saleEndAt")) {
+        Instant start =
+            requestedChanges.containsKey("saleStartAt")
+                ? toInstant(requestedChanges.get("saleStartAt").getNewValue())
+                : event.getSaleStartAt();
+        Instant end =
+            requestedChanges.containsKey("saleEndAt")
+                ? toInstant(requestedChanges.get("saleEndAt").getNewValue())
+                : event.getSaleEndAt();
+        List<Event.TicketClass> classes =
+            TicketTypeRules.withSaleWindow(event.getTicketClasses(), start, end);
+        if (classes != null) {
+          eventUpdate.set("ticketClasses", classes);
+        }
       }
 
       if (requestedChanges.containsKey("sessions")) {

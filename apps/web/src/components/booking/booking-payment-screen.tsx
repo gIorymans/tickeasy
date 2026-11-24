@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -119,7 +120,7 @@ function PaymentReady({ checkout }: { checkout: Checkout }) {
         setTermsAccepted(selected);
         if (selected) setTermsMissing(false);
       }}
-      errorMessage={isTermsMissing ? t("termsRequired") : null}
+      isInvalid={isTermsMissing}
       isDisabled={payment.isCreating}
       inputRef={termsRef}
     />
@@ -178,7 +179,8 @@ function PaymentReady({ checkout }: { checkout: Checkout }) {
               )}
             </div>
           )}
-          <ButtonLink href={bookingDetailsPath(checkout.sessionId)} variant="tertiary" className="-ml-sm self-start">
+          <ButtonLink href={bookingDetailsPath(checkout.sessionId)} variant="secondary" className="gap-sm self-start">
+            <ArrowLeft size={18} aria-hidden />
             {t("back")}
           </ButtonLink>
         </div>
