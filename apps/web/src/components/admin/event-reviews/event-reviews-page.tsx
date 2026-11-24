@@ -26,6 +26,7 @@ import { ADMIN_ROUTES, adminEventReviewPath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useAdminQueueCounts } from "@/hooks/use-admin-queue-counts";
+import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
 import {
   useDecideEventReview,
   useEventReviews,
@@ -33,7 +34,7 @@ import {
 import { downloadCsv } from "@/lib/admin/csv";
 import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import { MOCK_CURRENT_ADMIN, type AssigneeFilter } from "@/mocks/admin-review.mock";
+import type { AssigneeFilter } from "@/mocks/admin-review.mock";
 import type {
   EventReviewRowDto,
   EventReviewSortKey,
@@ -114,6 +115,9 @@ export function EventReviewsPage() {
 
   const queueCounts = useAdminQueueCounts();
   const decideMutation = useDecideEventReview();
+  const currentAdmin = useCurrentPlatformStaff();
+  const isMine = (row: Pick<EventReviewRowDto, "assignee">) =>
+    currentAdmin !== undefined && row.assignee?.account_id === currentAdmin.accountId;
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exportedCount, setExportedCount] = useState<number | null>(null);
@@ -183,7 +187,11 @@ export function EventReviewsPage() {
       await decideMutation.mutateAsync({ id: row.id, decision: { kind: "claim" } });
       setNotice({ tone: "info", message: t("claimSuccess", { name: row.event_name }) });
       if (preview?.id === row.id) {
-        setPreview((prev) => (prev ? { ...prev, assignee: MOCK_CURRENT_ADMIN } : null));
+        setPreview((prev) =>
+          prev && currentAdmin
+            ? { ...prev, assignee: { account_id: currentAdmin.accountId, name: currentAdmin.name } }
+            : prev,
+        );
       }
     } catch {
       setNotice({ tone: "danger", message: t("claimFailed") });
@@ -301,7 +309,7 @@ export function EventReviewsPage() {
         <span>
           {row.assignee === null ? (
             <AdminEmptyValue />
-          ) : row.assignee.account_id === MOCK_CURRENT_ADMIN.account_id ? (
+          ) : isMine(row) ? (
             <span className="font-medium text-admin-ink">{tTable("mine")}</span>
           ) : (
             row.assignee.name
@@ -584,7 +592,7 @@ export function EventReviewsPage() {
           setIsPreviewOpen(true);
         }}
         activeRowKey={isPreviewOpen ? (preview?.id ?? null) : null}
-        isMine={(row) => row.assignee?.account_id === MOCK_CURRENT_ADMIN.account_id}
+        isMine={isMine}
         sort={{ key: list.sort, direction: list.direction }}
         onSort={(key) => {
           const next = SORTS.find((item) => item === key);
@@ -693,7 +701,7 @@ export function EventReviewsPage() {
               <dt className="text-admin-ink-muted">{t("drawer.assignee")}</dt>
               <dd>
                 {preview.assignee ? (
-                  preview.assignee.account_id === MOCK_CURRENT_ADMIN.account_id ? (
+                  isMine(preview) ? (
                     <span className="font-medium text-admin-ink">{tTable("mine")}</span>
                   ) : (
                     preview.assignee.name

@@ -30,9 +30,9 @@ export function useApprovedEventEdit(eventId: string, section: EventEditSection,
     mutationFn: (submissionReason: string | null) => saveApprovedEventEdit(eventId, form.getValues(), section, submissionReason),
     onSuccess: async (response, submissionReason) => {
       client.setQueryData(queryKey, response);
-      setBaseline(response.data);
+      setBaseline(response);
       setSaved(submissionReason === null ? "immediate" : "review");
-      if (submissionReason !== null) { form.reset(response.data.values); setReviewOpen(false); setReason(""); setReasonTouched(false); }
+      if (submissionReason !== null) { form.reset(response.values); setReviewOpen(false); setReason(""); setReasonTouched(false); }
       await Promise.all([client.invalidateQueries({ queryKey: ["org", "events", eventId] }), client.invalidateQueries({ queryKey: ["org", "event-list"] }), client.invalidateQueries({ queryKey: ["org", "promotions", eventId] })]);
     },
   });

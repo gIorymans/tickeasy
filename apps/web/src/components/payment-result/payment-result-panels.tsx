@@ -6,7 +6,6 @@ import { OutcomeMessage } from "@/components/feedback/outcome-message";
 import { OrderCode } from "@/components/orders/order-code";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
-import { QR_OPEN_LEAD_MS } from "@/config/api";
 import { bookingPaymentPath, bookingTicketsPath, ROUTES } from "@/config/routes";
 import { toLocalDeadline, useIsPast } from "@/hooks/use-deadline";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
@@ -108,27 +107,16 @@ export function ProcessingPanel({ order, isReconnecting }: { order: PaymentOrder
   );
 }
 
-/** When the check-in QR opens: 24 hours before the session (or already open). */
-function QrOpenNote({ sessionStartsAt }: { sessionStartsAt: string }) {
-  const t = useTranslations("PaymentResult.paid");
-  const { formatDateTime } = useEventFormatters();
-  const opensAt = Date.parse(sessionStartsAt) - QR_OPEN_LEAD_MS;
-  const isOpen = useIsPast(opensAt);
-  return (
-    <Note>{isOpen ? t("qrOpen") : t("qrOpensAt", { time: formatDateTime(new Date(opensAt).toISOString()) })}</Note>
-  );
-}
-
 export function PaidPanel({ order, calendar }: { order: PaymentOrder; calendar: ReactNode }) {
   const t = useTranslations("PaymentResult.paid");
-  const provider = useProviderName(order);
   return (
     <OutcomeMessage
       headingLevel={1}
       tone="success"
+      icon="success"
       title={t("title")}
       footer={calendar}
-      body={order.contactEmail ? t("body", { provider }) : t("bodyNoEmail", { provider })}
+      body={order.contactEmail ? t("body") : t("bodyNoEmail")}
       actions={
         <ButtonLink href={ROUTES.myTickets} className={FULL_WIDTH_ON_PHONE}>
           {t("myTickets")}
@@ -136,7 +124,6 @@ export function PaidPanel({ order, calendar }: { order: PaymentOrder; calendar: 
       }
     >
       <OrderFacts orderId={order.id} email={order.contactEmail} />
-      <QrOpenNote sessionStartsAt={order.sessionStartsAt} />
     </OutcomeMessage>
   );
 }
@@ -163,6 +150,7 @@ export function FailedPanel({ order, result }: { order: PaymentOrder; result: Fa
     return (
       <OutcomeMessage
         headingLevel={1}
+        icon="failure"
         title={title}
         body={t(`${result.reason}Kept`, { time: formatTime(keptHold.expiresAt), provider })}
         actions={
@@ -176,6 +164,7 @@ export function FailedPanel({ order, result }: { order: PaymentOrder; result: Fa
   return (
     <OutcomeMessage
       headingLevel={1}
+      icon="failure"
       title={title}
       body={t(`${result.reason}Released`, { provider })}
       actions={

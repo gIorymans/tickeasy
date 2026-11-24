@@ -18,12 +18,15 @@ import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.PublicEventQuery;
 import com.tickeasy.catalog.model.dto.event.PublicEventSummaryResponse;
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.catalog.model.entity.FeaturedEvent;
 import com.tickeasy.catalog.model.mapper.PublicEventMapper;
 import com.tickeasy.catalog.repository.CategoryRepository;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.FeaturedEventRepository;
 import com.tickeasy.catalog.repository.SeatMapRepository;
 import com.tickeasy.catalog.search.EventSearchClient;
+import com.tickeasy.catalog.search.EventSearchDocument;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
@@ -74,7 +77,8 @@ class PublicEventServiceTest {
             sessions,
             mock(CategoryRepository.class),
             mock(SeatMapRepository.class),
-            ObservationRegistry.NOOP);
+            ObservationRegistry.NOOP,
+            mock(FeaturedEventRepository.class));
   }
 
   @Test
@@ -131,6 +135,51 @@ class PublicEventServiceTest {
     assertThat(service.get("concert").slug()).isEqualTo("concert");
     verify(redis).get(anyString());
     assertThat(entries).isEmpty();
+  }
+
+  @Test
+  void featuredListingFollowsTheAdminPinOrder() {
+    FeaturedEventRepository pins = mock(FeaturedEventRepository.class);
+    service =
+        new PublicEventServiceImpl(
+            search,
+            cache,
+            new PublicEventMapper(),
+            events,
+            sessions,
+            mock(CategoryRepository.class),
+            mock(SeatMapRepository.class),
+            ObservationRegistry.NOOP,
+            pins);
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    UUID unpinned = UUID.randomUUID();
+    // The search order (nearest session first) differs from the order the admin set.
+    when(search.search(any(), any()))
+        .thenReturn(
+            new EventSearchClient.Result(
+                List.of(indexed(second), indexed(unpinned), indexed(first)), 3));
+    when(pins.findAllByOrderByDisplayOrderAsc())
+        .thenReturn(
+            List.of(
+                FeaturedEvent.builder().eventId(first).displayOrder(1).build(),
+                FeaturedEvent.builder().eventId(second).displayOrder(2).build()));
+    PublicEventQuery query = new PublicEventQuery();
+    query.setFeatured(true);
+
+    var page = service.list(query);
+
+    assertThat(page.getContent())
+        .extracting(PublicEventSummaryResponse::id)
+        .containsExactly(first.toString(), second.toString(), unpinned.toString());
+    assertThat(page.getTotalElements()).isEqualTo(3);
+  }
+
+  private static EventSearchDocument indexed(UUID eventId) {
+    return EventSearchDocument.builder()
+        .eventId(eventId.toString())
+        .slug(eventId.toString())
+        .build();
   }
 
   @Test

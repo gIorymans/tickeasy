@@ -12,6 +12,7 @@ public record EventResponse(
     String categoryId,
     String slug,
     LocalizedText name,
+    String contentLocale,
     Venue venue,
     LocalizedText description,
     String bannerUrl,

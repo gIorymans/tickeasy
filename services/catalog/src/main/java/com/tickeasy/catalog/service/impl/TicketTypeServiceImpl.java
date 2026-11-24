@@ -49,6 +49,8 @@ public class TicketTypeServiceImpl implements TicketTypeService {
     Event event = loader.load(organizationId, actorId, eventId, true);
     policy.requireNeverApproved(event);
     Event.TicketClass ticket = mapper.toNewTicketClass(request);
+    TicketTypeRules.inheritSaleWindow(ticket, event);
+    TicketTypeRules.derivePerOrderCap(ticket, TicketTypeRules.accountLimit(event));
     rules.validate(ticket, event);
     List<Event.TicketClass> classes = classes(event);
     classes.add(ticket);
@@ -72,7 +74,7 @@ public class TicketTypeServiceImpl implements TicketTypeService {
     for (Event.PriceTier tier : tiers(ticket)) {
       validateTier(tier, ticket);
     }
-    // A price or per-order limit change must not leave an unreachable or oversized group discount.
+    // A price or quantity change must not leave an unreachable or oversized group discount.
     if (ticket.getGroupDiscounts() != null) {
       for (Event.GroupDiscount discount : ticket.getGroupDiscounts()) {
         if (!GroupDiscountServiceImpl.fits(ticket, discount)) {
@@ -199,21 +201,15 @@ public class TicketTypeServiceImpl implements TicketTypeService {
     if (fields.contains("totalQuantity")) {
       ticket.setTotalQuantity(request.getTotalQuantity());
     }
-    if (fields.contains("maxPerOrder")) {
-      ticket.setMaxPerOrder(request.getMaxPerOrder());
-    }
     if (fields.contains("seatType")) {
       ticket.setSeatType(SeatType.valueOf(request.getSeatType()));
     }
     if (fields.contains("zones")) {
       ticket.setZones(List.copyOf(request.getZones()));
     }
-    if (fields.contains("saleStartAt")) {
-      ticket.setSaleStartAt(request.getSaleStartAt());
-    }
-    if (fields.contains("saleEndAt")) {
-      ticket.setSaleEndAt(request.getSaleEndAt());
-    }
+    // A supplied per-type window or per-order cap is ignored: see TicketTypeRules.
+    TicketTypeRules.inheritSaleWindow(ticket, event);
+    TicketTypeRules.derivePerOrderCap(ticket, TicketTypeRules.accountLimit(event));
     rules.validate(ticket, event);
   }
 
@@ -261,8 +257,11 @@ public class TicketTypeServiceImpl implements TicketTypeService {
           || !tier.getEndsAt().isAfter(tier.getStartsAt())) {
         throw new EventException(ErrorCode.CATALOG_PRICE_TIER_TIME_WINDOW_INVALID);
       }
-      if (tier.getStartsAt().isBefore(ticket.getSaleStartAt())
-          || tier.getEndsAt().isAfter(ticket.getSaleEndAt())) {
+      // A draft gets its sale window at the policy step, which rechecks the tiers then.
+      boolean hasWindow = ticket.getSaleStartAt() != null && ticket.getSaleEndAt() != null;
+      if (hasWindow
+          && (tier.getStartsAt().isBefore(ticket.getSaleStartAt())
+              || tier.getEndsAt().isAfter(ticket.getSaleEndAt()))) {
         throw new EventException(ErrorCode.CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW);
       }
       if (tier.getQuantity() != null) {

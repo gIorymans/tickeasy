@@ -7,7 +7,7 @@ import type { CheckoutItemDto, CheckoutLine, CheckoutPricing, CheckoutPricingDto
 // payment-service (`payment_methods`, `payment_transactions`) and booking-service (`orders`).
 
 /** Values of payment-service `payment_methods.provider`. */
-export type PaymentProvider = "MOMO" | "VNPAY" | "FAKE_PROVIDER";
+export type PaymentProvider = "MOMO" | "VNPAY" | "ZALOPAY" | "FAKE_PROVIDER";
 
 /** `GET /api/v1/payment-methods` (payment 01): one row of `payment_methods`, camelCase. */
 export interface PaymentMethodDto {

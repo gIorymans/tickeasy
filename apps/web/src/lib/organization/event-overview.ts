@@ -1,3 +1,4 @@
+import { localized } from "@/lib/i18n/localized-text";
 import type { AppLocale } from "@/i18n/routing";
 import type { OrgEventOverviewDto, OverviewDay, OverviewTicketRow } from "@/types/org-event-overview";
 
@@ -7,7 +8,7 @@ export function overviewTicketRows(report: OrgEventOverviewDto, sessionId: strin
     const rows = report.inventory.filter((row) => row.ticket_class_id === ticket.id && (sessionId === "all" || row.session_id === sessionId));
     return {
       id: ticket.id,
-      name: ticket.name[locale],
+      name: localized(ticket.name, locale),
       price: ticket.price,
       total: rows.reduce((sum, row) => sum + row.total_quantity, 0),
       sold: rows.reduce((sum, row) => sum + row.tickets_sold, 0),
@@ -22,14 +23,14 @@ export function overviewChart(report: OrgEventOverviewDto, locale: AppLocale, ot
   const tickets = [...report.ticket_classes].sort((a, b) => b.price - a.price);
   const groups = tickets.length > 4
     ? [...tickets.slice(0, 3).map((ticket) => ({
-      label: ticket.name[locale],
+      label: localized(ticket.name, locale),
       ids: [ticket.id]
     })), {
       label: otherLabel,
       ids: tickets.slice(3).map((ticket) => ticket.id)
     }]
     : tickets.map((ticket) => ({
-      label: ticket.name[locale],
+      label: localized(ticket.name, locale),
       ids: [ticket.id]
     }));
   const days: OverviewDay[] = [];

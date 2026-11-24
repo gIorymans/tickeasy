@@ -22,6 +22,10 @@
   --color-info-surface: #e8eefc;
   --color-momo: #a50064;
   --color-on-momo: #ffffff;
+  /* ZaloPay logo colours: the pay button is blue with a green slash, white text sits on the blue. */
+  --color-zalopay-blue: #0033c8;
+  --color-zalopay-green: #00cf6a;
+  --color-on-zalopay: #ffffff;
   --color-qr-step-1: #16181d;
   --color-qr-step-2: #1e4fc2;
   --color-qr-step-3: #157347;

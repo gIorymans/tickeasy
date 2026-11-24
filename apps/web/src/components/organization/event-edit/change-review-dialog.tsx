@@ -5,23 +5,18 @@ import { Button } from "@/components/ui/button";
 import { CREATOR_INPUT } from "../event-creator/creator-fields";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import type { EventEditChange } from "@/types/org-event-edit";
-import type { DraftRefundPolicy } from "@/lib/organization/event-policy";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { useEditCopy } from "./edit-copy";
 
 /** Approval confirmation keeps focus inside and presents before/after as actual text. */
 export function ChangeReviewDialog({ isOpen, onOpenChange, changes, values, reason, onReasonChange, reasonTouched, onReasonBlur, pending, error, affected, hasImmediate, onSubmit }: { isOpen: boolean; onOpenChange: (value: boolean) => void; changes: EventEditChange[]; values: EventDraftValues; reason: string; onReasonChange: (value: string) => void; reasonTouched: boolean; onReasonBlur: () => void; pending: boolean; error: boolean; affected: number; hasImmediate: boolean; onSubmit: () => void }) {
-  const t = useEditCopy(); const { formatMoney, formatCount, formatTableDateTime, formatRateBp } = useOrgFormatters();
+  const t = useEditCopy(); const { formatMoney, formatCount, formatTableDateTime } = useOrgFormatters();
   const showValue = (change: EventEditChange, side: "before" | "after") => {
     const value = change[side];
     if (value === null) return t.noValue;
     if (change.field === "price") return formatMoney(Number(value));
     if (change.field === "totalQuantity") return formatCount(Number(value));
     if (change.field === "startsAt" || change.field === "endsAt") return formatTableDateTime(String(value));
-    if (change.field === "refundPolicy") {
-      const policy = JSON.parse(String(value)) as DraftRefundPolicy;
-      return policy.type === "NON_REFUNDABLE" ? t.none : policy.tiers.map((tier) => `${(tier.minHoursBeforeSession ?? 0) / 24} ${t.tier}: ${formatRateBp(tier.refundRateBp ?? 0)}`).join("; ");
-    }
     if (change.field === "newClass") { const ticket = values.ticketing.ticketClasses.find((item) => item.name.vi === change.label || item.name.en === change.label); return ticket ? `${String(value)} · ${formatMoney(ticket.price ?? 0)} · ${formatCount(ticket.totalQuantity ?? 0)}` : String(value); }
     return String(value);
   };

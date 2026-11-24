@@ -40,9 +40,18 @@ public interface EventRepositoryCustom {
   boolean updateTicketClassesIfUnchanged(
       Event event, List<Event.TicketClass> ticketClasses, long minPrice, long maxPrice);
 
-  /** Replaces the sales policy; false if the event changed concurrently. */
+  /**
+   * Replaces the sales policy and the sale window, which every ticket type carries too; false if
+   * the event changed concurrently.
+   *
+   * @param ticketClasses the ticket types with the new window, or null to leave them untouched
+   */
   boolean updateSalesPolicyIfUnchanged(
-      Event event, Event.SalesPolicy salesPolicy, Instant saleStartAt, Instant saleEndAt);
+      Event event,
+      Event.SalesPolicy salesPolicy,
+      Instant saleStartAt,
+      Instant saleEndAt,
+      List<Event.TicketClass> ticketClasses);
 
   /** Replaces the refund policy; false if the event changed concurrently. */
   boolean updateRefundPolicyIfUnchanged(Event event, Event.RefundPolicy refundPolicy);

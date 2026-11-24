@@ -18,6 +18,10 @@ public class CreateEventRequest {
   @Valid
   private LocalizedTextRequest name;
 
+  /** Language the organizer writes in; the other language is an optional translation. */
+  @Pattern(regexp = "vi|en", message = "CATALOG_EVENT_CONTENT_LOCALE_INVALID")
+  private String contentLocale;
+
   @NotBlank(message = "CATALOG_EVENT_CATEGORY_REQUIRED")
   @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_CATEGORY_INVALID")
   private String categoryId;

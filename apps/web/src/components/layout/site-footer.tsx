@@ -90,18 +90,18 @@ export function SiteFooter() {
           </h2>
           <ul className="mt-xs">
             <li>
-              <Link href={ROUTES.termsOfUse} className={LINK_CLASS}>
-                {t("termsOfUse")}
+              <Link href={ROUTES.termsOfUse} target="_blank" rel="noopener" className={LINK_CLASS}>
+                {t("termsOfUse")}<span className="sr-only"> {t("newTab")}</span>
               </Link>
             </li>
             <li>
-              <Link href={ROUTES.privacyPolicy} className={LINK_CLASS}>
-                {t("privacyPolicy")}
+              <Link href={ROUTES.privacyPolicy} target="_blank" rel="noopener" className={LINK_CLASS}>
+                {t("privacyPolicy")}<span className="sr-only"> {t("newTab")}</span>
               </Link>
             </li>
             <li>
-              <Link href={ROUTES.refundPolicy} className={LINK_CLASS}>
-                {t("refundPolicy")}
+              <Link href={ROUTES.refundPolicy} target="_blank" rel="noopener" className={LINK_CLASS}>
+                {t("refundPolicy")}<span className="sr-only"> {t("newTab")}</span>
               </Link>
             </li>
           </ul>

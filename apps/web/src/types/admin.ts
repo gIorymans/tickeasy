@@ -51,8 +51,8 @@ export interface QueueCount {
 }
 
 /**
- * Counts per sidebar queue. Event reviews belong to Catalog, which has no count endpoint yet, so
- * that queue carries no count.
+ * Counts per sidebar queue. Event reviews belong to Catalog, which has no count endpoint, so their
+ * count comes from its submission queue totals and carries no overdue figure.
  */
 export type QueueCounts = Partial<Record<AdminQueueKey, QueueCount>>;
 

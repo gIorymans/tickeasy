@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/api/client";
 import type { DraftOffer, DraftTicketClass, DraftTicketing, DraftZone } from "@/lib/organization/event-ticketing";
 import { loadOrgSeatTemplate } from "@/services/org-seat-template-service";
 import type { LocalizedTextDto } from "@/types/catalog";
+import { toEditableText, toTextBody } from "@/lib/i18n/localized-text";
 import type { OrgGroupOfferDto, GroupOfferValues } from "@/types/org-promotions";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -24,8 +25,9 @@ interface TicketTypeDto {
   seatType: DraftTicketClass["seatType"];
   zones: string[];
   maxPerOrder: number;
-  saleStartAt: string;
-  saleEndAt: string;
+  /** The event's sale window, copied by the catalog; null on a draft before step 4. */
+  saleStartAt: string | null;
+  saleEndAt: string | null;
   priceTiers: PriceTierDto[];
 }
 
@@ -49,7 +51,7 @@ function toOffer(tier: PriceTierDto): DraftOffer {
 }
 
 function toTicketClass(type: TicketTypeDto): DraftTicketClass {
-  return { id: type.id, name: type.name, seatType: type.seatType, zones: type.zones, price: type.price, currency: type.currency, totalQuantity: type.totalQuantity, maxPerOrder: type.maxPerOrder, saleStartAt: type.saleStartAt, saleEndAt: type.saleEndAt, offers: type.priceTiers.map(toOffer) };
+  return { id: type.id, name: toEditableText(type.name), seatType: type.seatType, zones: type.zones, price: type.price, currency: type.currency, totalQuantity: type.totalQuantity, maxPerOrder: type.maxPerOrder, saleStartAt: type.saleStartAt, saleEndAt: type.saleEndAt, offers: type.priceTiers.map(toOffer) };
 }
 
 /**
@@ -94,18 +96,19 @@ function isSameTier(offer: DraftOffer, tier: PriceTierDto): boolean {
 }
 
 function isSameType(item: DraftTicketClass, type: TicketTypeDto): boolean {
-  return item.name.vi.trim() === type.name.vi && item.name.en.trim() === type.name.en && item.price === type.price && item.totalQuantity === type.totalQuantity && item.seatType === type.seatType && item.maxPerOrder === type.maxPerOrder
-    && item.zones.length === type.zones.length && item.zones.every((zone) => type.zones.includes(zone))
-    && sameInstant(item.saleStartAt, type.saleStartAt) && sameInstant(item.saleEndAt, type.saleEndAt);
+  return item.name.vi.trim() === (type.name.vi ?? "") && item.name.en.trim() === (type.name.en ?? "") && item.price === type.price && item.totalQuantity === type.totalQuantity && item.seatType === type.seatType
+    && item.zones.length === type.zones.length && item.zones.every((zone) => type.zones.includes(zone));
 }
 
-const typeBody = (item: DraftTicketClass) => JSON.stringify({ name: item.name, price: item.price, totalQuantity: item.totalQuantity, seatType: item.seatType, zones: item.zones, maxPerOrder: item.maxPerOrder, saleStartAt: item.saleStartAt, saleEndAt: item.saleEndAt });
+const typeBody = (item: DraftTicketClass) => JSON.stringify({ name: toTextBody(item.name), price: item.price, totalQuantity: item.totalQuantity, seatType: item.seatType, zones: item.zones });
 
 /** Mirrors the catalog check of a price tier against the ticket type that owns it. */
 function tierFits(tier: Pick<DraftOffer, "type" | "price" | "startsAt" | "endsAt" | "quantity">, ticket: { price: number | null; totalQuantity: number | null; saleStartAt: string | null; saleEndAt: string | null }): boolean {
   if (tier.price === null || ticket.price === null || tier.price >= ticket.price) return false;
   if (tier.type === "QUANTITY") return tier.quantity !== null && ticket.totalQuantity !== null && tier.quantity <= ticket.totalQuantity;
-  if (!tier.startsAt || !tier.endsAt || !ticket.saleStartAt || !ticket.saleEndAt) return false;
+  if (!tier.startsAt || !tier.endsAt || Date.parse(tier.endsAt) <= Date.parse(tier.startsAt)) return false;
+  // The ticket type carries the event window, which a draft only gets at step 4.
+  if (!ticket.saleStartAt || !ticket.saleEndAt) return true;
   return Date.parse(tier.startsAt) >= Date.parse(ticket.saleStartAt) && Date.parse(tier.endsAt) <= Date.parse(ticket.saleEndAt);
 }
 

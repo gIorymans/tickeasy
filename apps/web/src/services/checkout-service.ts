@@ -1,4 +1,4 @@
-import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
+import { API_PATHS, isMockApiDomain } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
@@ -10,7 +10,6 @@ import {
   mockUpdateProfileContact,
 } from "@/mocks/checkout.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
-import type { AccountDto } from "@/types/account";
 import type {
   Checkout,
   CheckoutDto,
@@ -25,7 +24,10 @@ import type {
   RecipientDto,
 } from "@/types/checkout";
 import { toLocalizedText } from "./catalog-service";
-import { toAccount } from "./session-service";
+import { IS_IDENTITY_MOCK, IDENTITY_API_PATHS } from "@/config/identity";
+import { identityDataRequest } from "@/lib/identity/client";
+import type { IdentityAccountDto } from "@/types/account";
+import { toAccount, toIdentityAccount } from "./session-service";
 
 /**
  * Booking step 2 calls the real gateway unless the app runs in mock mode and the "checkout" domain
@@ -269,13 +271,14 @@ export async function saveRecipient(reservationId: string, recipient: Recipient)
  * @throws ApiError any gateway failure
  */
 export async function updateProfileContact(contact: { fullName: string | null; phone: string }) {
-  const body: Pick<AccountDto, "full_name" | "phone"> = { full_name: contact.fullName, phone: contact.phone };
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockUpdateProfileContact(body))
-    : await apiRequest<AccountDto>(API_PATHS.currentAccount, {
-        method: "PATCH",
-        headers: JSON_HEADERS,
-        body: JSON.stringify(body),
-      });
-  return toAccount(response.data);
+  if (IS_IDENTITY_MOCK) {
+    const response = await withMockLatency(() => mockUpdateProfileContact({ full_name: contact.fullName, phone: contact.phone }));
+    return toAccount(response.data);
+  }
+  // The Identity service takes camelCase through the session BFF (same call as the profile page), not the dev gateway.
+  const account = await identityDataRequest<IdentityAccountDto>(IDENTITY_API_PATHS.currentAccount, {
+    method: "PATCH",
+    body: JSON.stringify({ ...(contact.fullName ? { fullName: contact.fullName } : {}), phone: contact.phone }),
+  });
+  return toIdentityAccount(account);
 }

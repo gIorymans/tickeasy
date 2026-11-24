@@ -1,5 +1,6 @@
 "use client";
 
+import { localized } from "@/lib/i18n/localized-text";
 import { useLocale, useTranslations } from "next-intl";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import type { AdminStatusTone } from "@/lib/admin/status";
@@ -21,7 +22,7 @@ export function isProblemState(state: FeaturedEventState): state is Exclude<Feat
 /** Event name in the current UI language. */
 export function useEventName() {
   const locale = useLocale();
-  return (event: FeaturedEventDto) => (locale === "en" ? event.name.en : event.name.vi);
+  return (event: FeaturedEventDto) => (localized(event.name, locale));
 }
 
 export function FeaturedEventStateTag({ state }: { state: FeaturedEventState }) {

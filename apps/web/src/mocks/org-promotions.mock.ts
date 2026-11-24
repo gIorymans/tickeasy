@@ -2,7 +2,8 @@ import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import { groupOfferIssues, voucherIssues, voucherStatus } from "@/lib/organization/promotions";
 import type { ApiResponse } from "@/lib/api/types";
 import type { GroupOfferValues, OrgPromotionsDto, OrgVoucherDto, VoucherValues } from "@/types/org-promotions";
-import { mockGetEventEdit } from "./org-event-edit.mock";
+import type { DraftTicketClass } from "@/lib/organization/event-ticketing";
+import { mockGetOrgEventOverview } from "./org-event-overview.mock";
 import { readMockCookie } from "./mock-utils";
 import { mockGetOrgEvent } from "./org-workspace.mock";
 
@@ -30,13 +31,23 @@ function seed(eventId: string): Stored {
 /** Vouchers saved in this browser, for events that exist only on the real catalog. */
 export function mockListVouchers(eventId: string): OrgVoucherDto[] { return records()[eventId]?.vouchers ?? []; }
 
+/** Ticket classes of the overview fixture, in the shape the promotion forms read. */
+function mockTicketClasses(eventId: string): DraftTicketClass[] {
+  const overview = mockGetOrgEventOverview(eventId).data;
+  return overview.ticket_classes.map((ticket) => ({
+    id: ticket.id, name: ticket.name, seatType: ticket.id === "class-standing" ? "GA" : "NUMBERED", zones: [ticket.id === "class-standing" ? "approved-ga" : "approved-seated"],
+    price: ticket.price, currency: "VND", totalQuantity: overview.inventory.find((row) => row.ticket_class_id === ticket.id)?.total_quantity ?? 0, maxPerOrder: 4,
+    saleStartAt: overview.sales_open_at, saleEndAt: null, offers: [],
+  }));
+}
+
 /** Authorized response joins approved ticket classes, including their persisted automatic prices. */
 export function mockGetPromotions(eventId: string): ApiResponse<OrgPromotionsDto> {
   const event = mockGetOrgEvent(eventId).data;
   const scenario = readMockCookie(MOCK_PROMOTIONS_COOKIE);
   if (scenario === "error") throw new ApiError("BOOKING_PROMOTIONS_UNAVAILABLE", "Cannot load promotions", 503);
   const stored = records()[eventId] ?? (scenario === "empty" || event.status === "DRAFT" ? { vouchers: [], group_offers: [] } : seed(eventId));
-  return { data: { ...stored, ticket_classes: mockGetEventEdit(eventId).values.ticketing.ticketClasses, fee_rate_bp: event.fee_rate_bp }, meta: {} };
+  return { data: { ...stored, ticket_classes: mockTicketClasses(eventId), fee_rate_bp: event.fee_rate_bp }, meta: {} };
 }
 
 function writable(eventId: string) {

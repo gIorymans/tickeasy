@@ -61,7 +61,8 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
       UUID eventId,
       SalesPauseRequest request) {
     String reason = validateReason(request != null ? request.getReason() : null);
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    // Event managers may pause the events assigned to them, not only the organization manager.
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     validatePausableStatus(event);
     if (event.isSalePaused()) {
@@ -76,7 +77,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
   @Transactional
   public SalesPauseStateResponse resumeByOrganization(
       UUID organizationId, UUID actorId, UserRole actorRole, UUID eventId) {
-    Event event = eventAccessLoader.loadForManager(organizationId, actorId, eventId);
+    Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     if (!event.isSalePaused()) {
       throw new EventException(ErrorCode.CATALOG_EVENT_CANNOT_RESUME_SALE);

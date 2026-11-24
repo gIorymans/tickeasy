@@ -67,6 +67,16 @@ async function listStatus(status: ApprovalStatus, size: number, assignedToMe: bo
   return (await apiRequest<SubmissionPageDto>(`${BASE}?${params}`, { signal })).data;
 }
 
+/**
+ * Events waiting for a decision, claimed or not, for the sidebar badge. Catalog has no count
+ * endpoint, so this reads the queue totals of one-row pages.
+ * @throws ApiError when the call failed
+ */
+export async function fetchEventSubmissionPendingCount(signal?: AbortSignal): Promise<number> {
+  const [pending, inReview] = await Promise.all([listStatus("PENDING", 1, false, signal), listStatus("IN_REVIEW", 1, false, signal)]);
+  return pending.totalElements + inReview.totalElements;
+}
+
 async function fetchDetail(eventId: string, signal?: AbortSignal): Promise<SubmissionDetailDto> {
   return (await apiRequest<SubmissionDetailDto>(`${BASE}/${encodeURIComponent(eventId)}`, { signal })).data;
 }

@@ -64,7 +64,7 @@ export function EventDetailScreen({
             </div>
             <SessionList />
             <TicketClassList offers={offers} maxTicketsPerAccount={event.maxTicketsPerAccount} />
-            <EventDescription html={event.descriptionHtml} />
+            <EventDescription html={event.descriptionHtml} untranslatedLang={event.untranslatedLang} />
             <EventRules rules={event.rules} />
             <RefundPolicySection />
             <EventFaqs faqs={event.faqs} />

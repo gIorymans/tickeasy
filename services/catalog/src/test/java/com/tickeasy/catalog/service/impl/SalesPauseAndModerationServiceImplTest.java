@@ -68,7 +68,7 @@ public class SalesPauseAndModerationServiceImplTest {
     fakeAccessLoader =
         new EventAccessLoader(null, null) {
           @Override
-          public Event loadForManager(UUID organizationId, UUID actorId, UUID eventId) {
+          public Event load(UUID organizationId, UUID actorId, UUID eventId, boolean write) {
             if (currentEvent == null
                 || !currentEvent.getId().equals(eventId)
                 || !currentEvent.getOrgId().equals(organizationId)) {

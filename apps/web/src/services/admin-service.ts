@@ -5,8 +5,9 @@ import {
   adminOrganizerApplicationPath,
   adminUserPath,
 } from "@/config/admin-routes";
-import { API_PATHS } from "@/config/api";
+import { API_PATHS, isMockApiDomain } from "@/config/api";
 import { identityDataRequest } from "@/lib/identity/client";
+import { fetchEventSubmissionPendingCount } from "@/services/admin-event-submission-service";
 import type {
   AdminSearchDto,
   AdminSearchGroup,
@@ -104,8 +105,16 @@ export async function fetchCurrentPlatformStaff(signal?: AbortSignal): Promise<P
  * @throws ApiError when the call failed
  */
 export async function fetchAdminQueueCounts(signal?: AbortSignal): Promise<QueueCounts> {
-  const dto = await identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal });
-  return toQueueCounts(dto);
+  // A Catalog failure only hides the event review badge; the Identity queues still show.
+  const eventReviews = isMockApiDomain("admin-event-reviews")
+    ? Promise.resolve(null)
+    : fetchEventSubmissionPendingCount(signal).catch(() => null);
+  const [dto, eventPending] = await Promise.all([
+    identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal }),
+    eventReviews,
+  ]);
+  const counts = toQueueCounts(dto);
+  return eventPending === null ? counts : { ...counts, eventReviews: { pending: eventPending, overdue: 0 } };
 }
 
 /**

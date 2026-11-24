@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/button-link";
 import { bookingDetailsPath } from "@/config/routes";
@@ -36,8 +37,14 @@ export function RecipientReview({ recipient, sessionId }: RecipientReviewProps) 
           {t("recipientHeading")}
         </h2>
         {recipient && (
-          <ButtonLink href={editHref} variant="tertiary" className="-mr-sm shrink-0" aria-label={t("editRecipient")}>
-            {t("edit")}
+          <ButtonLink
+            href={editHref}
+            variant="tertiary"
+            className="-mr-sm shrink-0 no-underline hover:bg-border"
+            aria-label={t("editRecipient")}
+            title={t("edit")}
+          >
+            <Pencil size={16} aria-hidden />
           </ButtonLink>
         )}
       </div>

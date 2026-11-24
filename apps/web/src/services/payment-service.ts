@@ -64,7 +64,7 @@ export async function fetchPaymentMethods(signal?: AbortSignal): Promise<Payment
     .map((method) => ({
       code: method.code,
       provider: method.provider,
-      displayName: method.displayName,
+      displayName: methodDisplayName(method.provider, method.displayName),
       iconUrl: method.iconUrl,
     }));
 }
@@ -222,8 +222,12 @@ export async function createOrder(
 const MOCK_PROVIDER_NAMES: Record<PaymentProvider, string> = {
   MOMO: "Ví MoMo",
   VNPAY: "VNPay",
-  FAKE_PROVIDER: "Fake wallet (dev)",
+  ZALOPAY: "ZaloPay",
+  FAKE_PROVIDER: "E-Wallet",
 };
+
+/** The development wallet is stored as "Fake wallet (dev)"; buyers see it as a plain e-wallet. */
+const methodDisplayName = (provider: PaymentProvider, stored: string) => (provider === "FAKE_PROVIDER" ? MOCK_PROVIDER_NAMES.FAKE_PROVIDER : stored);
 
 function toPaymentOrder(dto: OrderDto, meta: ServerTimeMeta, locale: AppLocale): PaymentOrder {
   return {
