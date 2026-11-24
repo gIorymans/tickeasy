@@ -23,11 +23,22 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# No inbound rules at all: access goes through Tailscale, which only needs outbound.
+# Access goes through Tailscale. The only inbound rule is Tailscale's WireGuard UDP port:
+# without it, peers behind hard NAT (4G, most home routers) fall back to the DERP relay,
+# which adds latency and stalls. WireGuard drops every packet not from an authorised node.
 resource "aws_security_group" "dev" {
   name_prefix = "${var.hostname}-"
+  # Changing the description forces a new group, so it keeps its original text.
   description = "Tickeasy dev server: no inbound, all outbound"
   vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    description = "Tailscale direct connections (WireGuard)"
+    from_port   = 41641
+    to_port     = 41641
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
   egress {
     from_port   = 0
