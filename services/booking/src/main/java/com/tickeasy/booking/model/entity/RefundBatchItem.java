@@ -1,9 +1,25 @@
 package com.tickeasy.booking.model.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(
@@ -26,9 +42,10 @@ public class RefundBatchItem {
     PENDING,
     WAITING_EXISTING_REFUND,
     PROCESSING,
+    WAITING_PROVIDER_CONFIRMATION,
     RETRY_SCHEDULED,
-    SUCCEEDED,
-    FAILED
+    ACTION_REQUIRED,
+    SUCCEEDED
   }
 
   @Id
@@ -47,6 +64,9 @@ public class RefundBatchItem {
 
   @Column(name = "session_id", nullable = false)
   private UUID sessionId;
+
+  @Column(name = "reason_type", length = 50)
+  private String reasonType;
 
   @Column(name = "target_refund_amount", nullable = false)
   private long targetRefundAmount;
@@ -94,6 +114,9 @@ public class RefundBatchItem {
 
   @Column(name = "last_error_message", length = 500)
   private String lastErrorMessage;
+
+  @Column(name = "action_required_reason", length = 500)
+  private String actionRequiredReason;
 
   @Version
   @Column(nullable = false)

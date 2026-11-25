@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/organizer-order-refund-completed.v1.schema.json",
+  "title": "ORGANIZER_ORDER_REFUND_COMPLETED v1 payload",
+  "description": "Emitted by Booking when an order covered by an organizer refund batch reaches cumulative refunded amount equal to payableAmount. Topic order-events, key orderId.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "orgId",
+    "sessionId",
+    "orderStatus",
+    "refundStatus",
+    "refundIds",
+    "refundRequestId",
+    "refundBatchId",
+    "reasonType",
+    "sourceType",
+    "targetRefundAmount",
+    "previousRefundedAmount",
+    "additionalRefundedAmount",
+    "totalRefundedAmount",
+    "gatewayPaymentFeeAmount",
+    "gatewayRefundFeeTotalAmount",
+    "feeConfigVersion",
+    "currency",
+    "completedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "orderStatus": { "type": "string", "enum": ["PAID", "CANCELLED"] },
+    "refundStatus": { "type": "string", "const": "FULLY_REFUNDED" },
+    "orderCancellationId": { "type": ["string", "null"], "format": "uuid" },
+    "refundIds": {
+      "type": "array",
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "refundRequestId": { "type": "string", "format": "uuid" },
+    "refundBatchId": { "type": "string", "format": "uuid" },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "sourceType": { "type": "string", "const": "ORGANIZER_REFUND" },
+    "targetRefundAmount": { "type": "integer", "minimum": 0 },
+    "previousRefundedAmount": { "type": "integer", "minimum": 0 },
+    "additionalRefundedAmount": { "type": "integer", "minimum": 0 },
+    "totalRefundedAmount": { "type": "integer", "minimum": 0 },
+    "gatewayPaymentFeeAmount": { "type": "integer", "minimum": 0 },
+    "gatewayRefundFeeTotalAmount": { "type": "integer", "minimum": 0 },
+    "feeConfigVersion": { "type": "string", "maxLength": 50 },
+    "currency": { "type": "string", "const": "VND" },
+    "completedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "orderStatus": "CANCELLED",
+      "refundStatus": "FULLY_REFUNDED",
+      "orderCancellationId": null,
+      "refundIds": ["5e6f7a8b-4444-4d8e-af60-000000000002"],
+      "refundRequestId": "9f8e7d6c-7777-4b1c-8293-000000000001",
+      "refundBatchId": "1a2b3c4d-8888-4c2d-93a4-000000000001",
+      "reasonType": "SESSION_CANCELLED",
+      "sourceType": "ORGANIZER_REFUND",
+      "targetRefundAmount": 1000000,
+      "previousRefundedAmount": 0,
+      "additionalRefundedAmount": 1000000,
+      "totalRefundedAmount": 1000000,
+      "gatewayPaymentFeeAmount": 20000,
+      "gatewayRefundFeeTotalAmount": 10000,
+      "feeConfigVersion": "finance-v1",
+      "currency": "VND",
+      "completedAt": "2026-11-16T10:15:00Z"
+    }
+  ]
+}

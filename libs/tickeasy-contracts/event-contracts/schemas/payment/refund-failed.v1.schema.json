@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/payment/refund-failed.v1.schema.json",
+  "title": "REFUND_FAILED v1 payload",
+  "description": "Emitted by Payment when a refund cannot be completed automatically after retries and requires manual intervention or organizer superseding. Topic payment-events, key orderId.",
+  "type": "object",
+  "required": [
+    "refundId",
+    "paymentTransactionId",
+    "orderId",
+    "sourceType",
+    "reasonType",
+    "attemptCount",
+    "errorCode",
+    "errorMessage",
+    "failedAt"
+  ],
+  "properties": {
+    "refundId": { "type": "string", "format": "uuid" },
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "orderId": { "type": "string", "format": "uuid" },
+    "orderCancellationId": { "type": ["string", "null"], "format": "uuid" },
+    "refundRequestId": { "type": ["string", "null"], "format": "uuid" },
+    "refundBatchId": { "type": ["string", "null"], "format": "uuid" },
+    "sourceType": { "type": "string", "enum": ["BUYER_CANCELLATION", "ORGANIZER_REFUND"] },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "BUYER_CANCELLED",
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "attemptCount": { "type": "integer", "minimum": 1 },
+    "errorCode": { "type": "string", "maxLength": 100 },
+    "errorMessage": { "type": "string", "maxLength": 500 },
+    "failedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "refundId": "5e6f7a8b-4444-4d8e-af60-000000000003",
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000001",
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "orderCancellationId": null,
+      "refundRequestId": "9f8e7d6c-7777-4b1c-8293-000000000001",
+      "refundBatchId": "1a2b3c4d-8888-4c2d-93a4-000000000001",
+      "sourceType": "ORGANIZER_REFUND",
+      "reasonType": "SESSION_CANCELLED",
+      "attemptCount": 5,
+      "errorCode": "PROVIDER_REJECTED",
+      "errorMessage": "Provider declined refund after maximum retry attempts",
+      "failedAt": "2026-11-16T10:12:00Z"
+    }
+  ]
+}
