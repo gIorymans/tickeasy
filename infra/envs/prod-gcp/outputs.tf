@@ -46,3 +46,8 @@ output "vm_signoz_ip" {
   description = "Fixed private IP of VM signoz: OTLP gRPC 4317, OTLP HTTP 4318, UI 8080 (UI over Tailscale)."
   value       = module.vm_signoz.private_ip
 }
+
+output "atlas_srv_host" {
+  description = "MongoDB Atlas SRV host; full connection strings are in Secret Manager mongodb-<db>-uri."
+  value       = module.atlas.srv_host
+}
