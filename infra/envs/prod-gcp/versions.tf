@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.6"
     }
+    tailscale = {
+      source  = "tailscale/tailscale"
+      version = "~> 0.29"
+    }
   }
 
   # Bucket created by infra/envs/bootstrap-gcp.
@@ -33,4 +37,13 @@ provider "google" {
     env        = "prod"
     managed_by = "opentofu"
   }
+}
+
+# Production OAuth client of the tailnet: auth_keys scope with var.tailscale_tag only, so it
+# cannot mint keys for dev. Values come from secrets.auto.tfvars (local, gitignored) or
+# TF_VAR_tailscale_oauth_client_id / TF_VAR_tailscale_oauth_client_secret (CI).
+provider "tailscale" {
+  oauth_client_id     = var.tailscale_oauth_client_id
+  oauth_client_secret = var.tailscale_oauth_client_secret
+  tailnet             = "-"
 }

@@ -15,3 +15,21 @@ variable "zone" {
   type        = string
   default     = "asia-southeast1-a"
 }
+
+variable "tailscale_tag" {
+  description = "Tag of production VMs in the tailnet; must be in tagOwners and allowed for the OAuth client."
+  type        = string
+  default     = "tag:prod-server"
+}
+
+variable "tailscale_oauth_client_id" {
+  description = "Production Tailscale OAuth client id."
+  type        = string
+  sensitive   = true
+}
+
+variable "tailscale_oauth_client_secret" {
+  description = "Production Tailscale OAuth client secret."
+  type        = string
+  sensitive   = true
+}
