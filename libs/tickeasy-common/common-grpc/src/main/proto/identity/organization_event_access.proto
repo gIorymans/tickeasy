@@ -13,6 +13,14 @@ service OrganizationEventAccess {
   // Catalog calls this within its creation flow for an event belonging to the given organization.
   // Requires ORG_MANAGER or EVENT_MANAGER. Assignment is an idempotent upsert.
   rpc RegisterCreatedEvent(RegisterCreatedEventRequest) returns (RegisterCreatedEventResponse);
+  // Lists all active organization/event check-in scopes for an ACTIVE account across ACTIVE
+  // organizations and ACTIVE memberships. Returns an empty list if none apply.
+  rpc ListAccountCheckinAccess(ListAccountCheckinAccessRequest)
+      returns (ListAccountCheckinAccessResponse);
+  // Checks whether an ACTIVE account currently has check-in permission for a specific event.
+  // Pass organization_id when known so ORG_MANAGER organization-wide access can be verified.
+  rpc CheckEventCheckinPermission(CheckEventCheckinPermissionRequest)
+      returns (CheckEventCheckinPermissionResponse);
 }
 
 message ResolveAccessRequest {
@@ -34,3 +42,34 @@ message RegisterCreatedEventRequest {
 }
 
 message RegisterCreatedEventResponse {}
+
+message ListAccountCheckinAccessRequest {
+  string account_id = 1;
+}
+
+message AccountCheckinOrganizationAccess {
+  string organization_id = 1;
+  // ORG_MANAGER, EVENT_MANAGER or CHECKIN_STAFF.
+  string role = 2;
+  // True when role is ORG_MANAGER (organization-wide access across all events).
+  bool org_wide = 3;
+  // Assigned event IDs when org_wide is false; empty for ORG_MANAGER.
+  repeated string assigned_event_ids = 4;
+}
+
+message ListAccountCheckinAccessResponse {
+  repeated AccountCheckinOrganizationAccess accesses = 1;
+}
+
+message CheckEventCheckinPermissionRequest {
+  string account_id = 1;
+  string event_id = 2;
+  // Optional canonical UUID; when present, enables ORG_MANAGER organization-wide verification.
+  string organization_id = 3;
+}
+
+message CheckEventCheckinPermissionResponse {
+  bool allowed = 1;
+  // ORG_MANAGER, EVENT_MANAGER or CHECKIN_STAFF; empty when allowed is false.
+  string role = 2;
+}

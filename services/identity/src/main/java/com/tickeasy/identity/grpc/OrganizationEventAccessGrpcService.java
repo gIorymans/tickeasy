@@ -1,5 +1,10 @@
 package com.tickeasy.identity.grpc;
 
+import com.tickeasy.common.grpc.identity.AccountCheckinOrganizationAccess;
+import com.tickeasy.common.grpc.identity.CheckEventCheckinPermissionRequest;
+import com.tickeasy.common.grpc.identity.CheckEventCheckinPermissionResponse;
+import com.tickeasy.common.grpc.identity.ListAccountCheckinAccessRequest;
+import com.tickeasy.common.grpc.identity.ListAccountCheckinAccessResponse;
 import com.tickeasy.common.grpc.identity.OrganizationEventAccessGrpc;
 import com.tickeasy.common.grpc.identity.RegisterCreatedEventRequest;
 import com.tickeasy.common.grpc.identity.RegisterCreatedEventResponse;
@@ -9,6 +14,7 @@ import com.tickeasy.identity.service.OrganizationEventAccessService;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -68,7 +74,63 @@ public class OrganizationEventAccessGrpcService
         });
   }
 
+  /** Lists all active organization/event check-in scopes for an account. */
+  @Override
+  public void listAccountCheckinAccess(
+      ListAccountCheckinAccessRequest request,
+      StreamObserver<ListAccountCheckinAccessResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID accountId = parseUuid(request.getAccountId());
+          List<OrganizationEventAccessService.CheckinAccess> accesses =
+              service.listAccountCheckinAccess(accountId);
+          ListAccountCheckinAccessResponse.Builder response =
+              ListAccountCheckinAccessResponse.newBuilder();
+          for (OrganizationEventAccessService.CheckinAccess access : accesses) {
+            response.addAccesses(
+                AccountCheckinOrganizationAccess.newBuilder()
+                    .setOrganizationId(access.organizationId().toString())
+                    .setRole(access.role())
+                    .setOrgWide(access.orgWide())
+                    .addAllAssignedEventIds(
+                        access.assignedEventIds().stream().map(UUID::toString).toList())
+                    .build());
+          }
+          return response.build();
+        });
+  }
+
+  /** Checks whether an account currently holds check-in permission for a specific event. */
+  @Override
+  public void checkEventCheckinPermission(
+      CheckEventCheckinPermissionRequest request,
+      StreamObserver<CheckEventCheckinPermissionResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID accountId = parseUuid(request.getAccountId());
+          UUID eventId = parseUuid(request.getEventId());
+          String rawOrganizationId = request.getOrganizationId();
+          UUID organizationId =
+              rawOrganizationId == null || rawOrganizationId.isEmpty()
+                  ? null
+                  : parseUuid(rawOrganizationId);
+          OrganizationEventAccessService.CheckinPermission permission =
+              service.checkEventCheckinPermission(accountId, eventId, organizationId);
+          return CheckEventCheckinPermissionResponse.newBuilder()
+              .setAllowed(permission.allowed())
+              .setRole(permission.role())
+              .build();
+        });
+  }
+
   private UUID parseUuid(String value) {
+    if (value == null) {
+      throw Status.INVALID_ARGUMENT
+          .withDescription("Identifiers must use UUID format")
+          .asRuntimeException();
+    }
     try {
       UUID uuid = UUID.fromString(value);
       if (!uuid.toString().equalsIgnoreCase(value)) {
