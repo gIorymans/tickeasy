@@ -15,6 +15,12 @@ option java_multiple_files = true;
 service EventSession {
   // Returns the schedule of one session, whatever its status. NOT_FOUND if it does not exist.
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  // Returns deduplicated undeleted events matching the given organization_ids and/or event_ids
+  // for check-in staff listings. Returns an empty list when both inputs are empty.
+  rpc ListCheckinEvents(ListCheckinEventsRequest) returns (ListCheckinEventsResponse);
+  // Returns undeleted sessions of an event ordered by starts_at ASC, session_no ASC.
+  // Returns NOT_FOUND if the event does not exist or is soft-deleted.
+  rpc ListSessionsByEvent(ListSessionsByEventRequest) returns (ListSessionsByEventResponse);
 }
 
 message GetSessionRequest {
@@ -40,6 +46,8 @@ message GetSessionResponse {
   LocalizedText venue_address = 13;
   GeoPoint venue_location = 14;
   LocalizedText city_name = 15;
+  // Empty when the parent event has no organization id.
+  string organization_id = 16;
 }
 
 message LocalizedText {
@@ -51,4 +59,46 @@ message LocalizedText {
 message GeoPoint {
   double lat = 1;
   double lng = 2;
+}
+
+message ListCheckinEventsRequest {
+  repeated string organization_ids = 1;
+  repeated string event_ids = 2;
+}
+
+message CheckinEventSummary {
+  string event_id = 1;
+  string organization_id = 2;
+  string slug = 3;
+  string status = 4;
+  LocalizedText name = 5;
+  LocalizedText venue_name = 6;
+  LocalizedText venue_address = 7;
+  LocalizedText city_name = 8;
+  string banner_url = 9;
+}
+
+message ListCheckinEventsResponse {
+  repeated CheckinEventSummary events = 1;
+}
+
+message ListSessionsByEventRequest {
+  string event_id = 1;
+}
+
+message EventSessionSummary {
+  string session_id = 1;
+  int32 session_no = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  google.protobuf.Timestamp ends_at = 4;
+  google.protobuf.Timestamp checkin_opens_at = 5;
+  google.protobuf.Timestamp checkin_closes_at = 6;
+  // SCHEDULED, CANCELLED or COMPLETED.
+  string status = 7;
+}
+
+message ListSessionsByEventResponse {
+  string event_id = 1;
+  string organization_id = 2;
+  repeated EventSessionSummary sessions = 3;
 }
