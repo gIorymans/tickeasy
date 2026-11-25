@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/settlement/settlement-approved.v1.schema.json",
+  "title": "SETTLEMENT_APPROVED v1 payload",
+  "description": "Emitted by Analytics when an admin approves a calculated event settlement for payout. Topic settlement-events, key settlementId.",
+  "type": "object",
+  "required": [
+    "settlementId",
+    "catalogEventId",
+    "orgId",
+    "payoutAmount",
+    "debtAmount",
+    "currency",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "settlementId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "payoutAmount": { "type": "integer", "minimum": 0 },
+    "debtAmount": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string", "const": "VND" },
+    "approvedBy": { "type": "string", "format": "uuid" },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "settlementId": "2b3c4d5e-9999-4d3e-a4b5-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "payoutAmount": 93000000,
+      "debtAmount": 0,
+      "currency": "VND",
+      "approvedBy": "00000000-0000-4000-8000-000000000901",
+      "approvedAt": "2026-11-28T08:00:00Z"
+    }
+  ]
+}

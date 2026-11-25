@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/refund-batch-completed.v1.schema.json",
+  "title": "REFUND_BATCH_COMPLETED v1 payload",
+  "description": "Emitted by Booking when all items in an organizer refund batch reach SUCCEEDED. Topic order-events, key refundRequestId.",
+  "type": "object",
+  "required": [
+    "refundBatchId",
+    "refundRequestId",
+    "catalogEventId",
+    "orgId",
+    "sessionIds",
+    "reasonType",
+    "totalItems",
+    "succeededItems",
+    "totalTargetRefundAmount",
+    "totalAdditionalRefundAmount",
+    "currency",
+    "completedAt"
+  ],
+  "properties": {
+    "refundBatchId": { "type": "string", "format": "uuid" },
+    "refundRequestId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "totalItems": { "type": "integer", "minimum": 0 },
+    "succeededItems": { "type": "integer", "minimum": 0 },
+    "totalTargetRefundAmount": { "type": "integer", "minimum": 0 },
+    "totalAdditionalRefundAmount": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string", "const": "VND" },
+    "completedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "refundBatchId": "1a2b3c4d-8888-4c2d-93a4-000000000001",
+      "refundRequestId": "9f8e7d6c-7777-4b1c-8293-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionIds": ["00000000-0000-4000-8000-000000000401"],
+      "reasonType": "SESSION_CANCELLED",
+      "totalItems": 120,
+      "succeededItems": 120,
+      "totalTargetRefundAmount": 120000000,
+      "totalAdditionalRefundAmount": 115000000,
+      "currency": "VND",
+      "completedAt": "2026-11-16T10:30:00Z"
+    }
+  ]
+}

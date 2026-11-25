@@ -40,6 +40,10 @@ tickeasy:
   inbox:
     enabled: true
   ticketing:
+    identity:
+      grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
+      grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
     booking:
       grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
       grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
