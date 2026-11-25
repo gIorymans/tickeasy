@@ -9,6 +9,9 @@ Tới giai đoạn 5, stack chạy tay từ máy cá nhân. Sau đó chạy qua 
 | Module | Tạo ra |
 |---|---|
 | [`network`](../../modules/gcp/network) | VPC `tickeasy`, subnet private, Cloud NAT có IP tĩnh, dải IP private cho Cloud SQL và Memorystore, firewall cho load balancer |
+| [`cluster`](../../modules/gcp/cluster) | GKE Standard zonal `tickeasy`, node pool `base` (`e2-standard-2` × 2), node pool `burst` (Spot `e2-standard-4`, mặc định 0 node, taint `tickeasy.io/burst`), service account `tickeasy-gke-nodes` |
+
+Cụm GKE không có endpoint IP public. `kubectl` từ máy cá nhân hay từ CI đi qua DNS endpoint, và chỉ cần quyền IAM, không cần allowlist IP. Node không có IP public, ra Internet qua Cloud NAT và mang tag `tickeasy-lb-backend` để nhận traffic từ load balancer.
 
 Dải địa chỉ:
 
@@ -44,6 +47,17 @@ gcloud compute instances delete nat-check --zone=asia-southeast1-a --quiet
 ```
 
 Kết quả đạt khi hai IP trùng nhau. Nhớ xóa VM sau khi thử.
+
+## Kết nối cụm
+
+Cần cài plugin xác thực một lần: `gcloud components install gke-gcloud-auth-plugin`. Sau đó:
+
+```powershell
+gcloud container clusters get-credentials tickeasy --location asia-southeast1-a --project tickeasy-prod-515715 --dns-endpoint
+kubectl get nodes
+```
+
+Kết quả đúng: hai node của pool `base` ở trạng thái `Ready`.
 
 ## Cập nhật dải IP Cloudflare
 
