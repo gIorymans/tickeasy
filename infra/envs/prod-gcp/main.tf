@@ -72,7 +72,7 @@ module "vm_data" {
   machine_type = "e2-standard-2"
   disk_size_gb = 50
 
-  compose_yaml = file("${path.module}/vm/data-compose.yaml")
+  files = { "compose.yaml" = file("${path.module}/vm/data-compose.yaml") }
   compose_env = {
     KAFKA_HEAP      = "1g"
     KAFKA_MEM_LIMIT = "2g"
@@ -85,5 +85,31 @@ module "vm_data" {
 
   tailscale_auth_key = module.tailscale.auth_key
   tailscale_hostname = "tickeasy-prod-data"
+  tailscale_tag      = module.tailscale.tag
+}
+
+module "vm_signoz" {
+  source = "../../modules/gcp/vm"
+
+  name         = "signoz"
+  project_id   = var.project_id
+  zone         = var.zone
+  subnet_id    = module.network.subnet_id
+  machine_type = "e2-highmem-2"
+  disk_size_gb = 100
+
+  # infra/signoz as on dev: the generated deployment plus the ClickHouse logging fragment,
+  # with the production override in place of the dev one.
+  files = merge(
+    { for f in fileset("${path.module}/../../signoz", "pours/deployment/**") : f => file("${path.module}/../../signoz/${f}") },
+    {
+      "clickhouse/dev-logging.xml" = file("${path.module}/../../signoz/clickhouse/dev-logging.xml")
+      "compose.override.yaml"      = file("${path.module}/vm/signoz-override.yaml")
+    },
+  )
+  compose_files = ["pours/deployment/compose.yaml", "compose.override.yaml"]
+
+  tailscale_auth_key = module.tailscale.auth_key
+  tailscale_hostname = "tickeasy-prod-signoz"
   tailscale_tag      = module.tailscale.tag
 }

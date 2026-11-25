@@ -29,9 +29,15 @@ variable "disk_size_gb" {
   default     = 50
 }
 
-variable "compose_yaml" {
-  description = "Docker Compose file the VM runs."
-  type        = string
+variable "files" {
+  description = "Files of the compose project by path relative to /opt/tickeasy (compose files, mounted configs). Sent as JSON in instance metadata, so the total stays well under 256 KB."
+  type        = map(string)
+}
+
+variable "compose_files" {
+  description = "Compose files passed with -f, in order; relative paths inside them resolve from the first file's directory."
+  type        = list(string)
+  default     = ["compose.yaml"]
 }
 
 variable "compose_env" {

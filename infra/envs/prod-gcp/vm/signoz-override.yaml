@@ -1,0 +1,11 @@
+# Production overrides on top of the Foundry-generated infra/signoz/pours/deployment/compose.yaml
+# (same role as infra/signoz/compose.override.yaml on dev). Paths resolve from the directory
+# of the first compose file, pours/deployment/.
+services:
+  signoz-telemetrystore-clickhouse-0-0:
+    # e2-highmem-2 has 16 GB; the rest goes to SigNoz, the collector and the metastore.
+    mem_limit: 10g
+    volumes:
+      # Drops ClickHouse's own metric_log, asynchronous_metric_log and trace_log
+      # (see infra/signoz/clickhouse/dev-logging.md); application telemetry is unaffected.
+      - ../../clickhouse/dev-logging.xml:/etc/clickhouse-server/config-0-0.d/dev-logging.xml:ro
