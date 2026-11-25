@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/event-lifecycle/organizer-refund-approved.v1.schema.json",
+  "title": "ORGANIZER_REFUND_APPROVED v1 payload",
+  "description": "Emitted by Catalog when an admin approves an organizer refund or compensation request. Topic event-lifecycle-events, key catalogEventId.",
+  "type": "object",
+  "required": [
+    "refundRequestId",
+    "catalogEventId",
+    "orgId",
+    "sessionIds",
+    "reasonType",
+    "feeConfigVersion",
+    "approvedBy",
+    "approvedAt"
+  ],
+  "properties": {
+    "refundRequestId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "feeConfigVersion": { "type": "string", "maxLength": 50 },
+    "approvedBy": { "type": "string", "format": "uuid" },
+    "approvedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "refundRequestId": "9f8e7d6c-7777-4b1c-8293-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionIds": ["00000000-0000-4000-8000-000000000401"],
+      "reasonType": "SESSION_CANCELLED",
+      "feeConfigVersion": "finance-v1",
+      "approvedBy": "00000000-0000-4000-8000-000000000901",
+      "approvedAt": "2026-11-16T09:55:00Z"
+    }
+  ]
+}

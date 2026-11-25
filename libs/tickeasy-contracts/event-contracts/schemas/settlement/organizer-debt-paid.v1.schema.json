@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/settlement/organizer-debt-paid.v1.schema.json",
+  "title": "ORGANIZER_DEBT_PAID v1 payload",
+  "description": "Emitted by Analytics when an accountant verifies full bank transfer payment for an organizer debt. Topic settlement-events, key debtId.",
+  "type": "object",
+  "required": [
+    "debtId",
+    "settlementId",
+    "paymentId",
+    "orgId",
+    "catalogEventId",
+    "amount",
+    "currency",
+    "bankTransRef",
+    "verifiedBy",
+    "verifiedAt"
+  ],
+  "properties": {
+    "debtId": { "type": "string", "format": "uuid" },
+    "settlementId": { "type": "string", "format": "uuid" },
+    "paymentId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "amount": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "const": "VND" },
+    "bankTransRef": { "type": "string", "maxLength": 100 },
+    "verifiedBy": { "type": "string", "format": "uuid" },
+    "verifiedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "debtId": "6e7f8a9b-aaaa-4e4f-b5c6-000000000001",
+      "settlementId": "2b3c4d5e-9999-4d3e-a4b5-000000000001",
+      "paymentId": "7f8a9b0c-bbbb-4f5a-86d7-000000000001",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "amount": 3600000,
+      "currency": "VND",
+      "bankTransRef": "FT263320009911",
+      "verifiedBy": "00000000-0000-4000-8000-000000000901",
+      "verifiedAt": "2026-11-30T03:45:00Z"
+    }
+  ]
+}

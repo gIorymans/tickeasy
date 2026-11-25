@@ -6,9 +6,20 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Internal gRPC connections of Ticketing: Booking for ticket owners, Catalog for sessions. */
+/**
+ * Internal gRPC connections of Ticketing: Identity for check-in permissions, Booking for ticket
+ * owners, and Catalog for sessions.
+ */
 @Configuration
 public class GrpcClientConfig {
+
+  /** Lazy channel to Identity, closed when Ticketing stops. */
+  @Bean(name = "identityChannel", destroyMethod = "shutdown")
+  public ManagedChannel identityChannel(
+      @Value("${tickeasy.ticketing.identity.grpc-target}") String target,
+      @Value("${tickeasy.ticketing.identity.grpc-tls-enabled}") boolean tlsEnabled) {
+    return buildChannel(target, tlsEnabled);
+  }
 
   /** Lazy channel to Booking, closed when Ticketing stops. */
   @Bean(name = "bookingChannel", destroyMethod = "shutdown")

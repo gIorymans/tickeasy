@@ -12,6 +12,17 @@ service TicketOrder {
   // Returns the tickets issued for an order. Tickets are issued asynchronously after ORDER_PAID, so
   // the list is empty until then; an unknown order is also an empty list, never NOT_FOUND.
   rpc ListTicketsByOrder(ListTicketsByOrderRequest) returns (ListTicketsByOrderResponse);
+
+  // Atomically locks all VALID tickets of an order into CANCELLATION_PENDING for a buyer
+  // cancellation. Idempotent for the same cancellation_id. Returns accepted = false with
+  // blocked_reason (e.g. TICKET_ALREADY_CHECKED_IN) if any ticket cannot be cancelled.
+  rpc PrepareOrderCancellation(PrepareOrderCancellationRequest)
+      returns (PrepareOrderCancellationResponse);
+
+  // Reverts tickets locked in CANCELLATION_PENDING back to VALID when a cancellation cannot
+  // proceed. Idempotent if tickets are already VALID or no longer CANCELLATION_PENDING.
+  rpc RevertOrderCancellation(RevertOrderCancellationRequest)
+      returns (RevertOrderCancellationResponse);
 }
 
 message ListTicketsByOrderRequest {
@@ -28,4 +39,26 @@ message OrderTicket {
   string order_item_id = 2;
   // VALID, CANCELLATION_PENDING, CHECKED_IN or VOIDED.
   string status = 3;
+}
+
+message PrepareOrderCancellationRequest {
+  string order_id = 1;
+  string cancellation_id = 2;
+}
+
+message PrepareOrderCancellationResponse {
+  bool accepted = 1;
+  // Empty when accepted is true; e.g. TICKET_ALREADY_CHECKED_IN, TICKET_NOT_FOUND,
+  // TICKET_NOT_CANCELLABLE when accepted is false.
+  string blocked_reason = 2;
+  int32 locked_ticket_count = 3;
+}
+
+message RevertOrderCancellationRequest {
+  string order_id = 1;
+  string cancellation_id = 2;
+}
+
+message RevertOrderCancellationResponse {
+  int32 reverted_ticket_count = 1;
 }

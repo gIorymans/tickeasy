@@ -17,6 +17,11 @@ service BookingOrder {
   // no such order.
   rpc ListBuyerOrderIds(ListBuyerOrderIdsRequest) returns (ListBuyerOrderIdsResponse);
 
+  // Checks whether an event still has unresolved buyer cancellations or organizer refund batches
+  // before Analytics approves its settlement.
+  rpc CheckEventSettlementEligibility(CheckEventSettlementEligibilityRequest)
+      returns (CheckEventSettlementEligibilityResponse);
+
   // Sales figures of paid orders per session, called by Catalog to estimate an organizer refund
   // (organizer-refund-request-flow.md). Read only. Sessions without paid orders are absent.
   rpc GetSessionRefundImpact(GetSessionRefundImpactRequest)
@@ -43,6 +48,18 @@ message ListBuyerOrderIdsRequest {
 
 message ListBuyerOrderIdsResponse {
   repeated string order_ids = 1;
+}
+
+message CheckEventSettlementEligibilityRequest {
+  string event_id = 1;
+}
+
+message CheckEventSettlementEligibilityResponse {
+  bool eligible = 1;
+  bool has_pending_cancellations = 2;
+  bool has_pending_refund_batches = 3;
+  int32 pending_cancellation_count = 4;
+  int32 pending_refund_batch_count = 5;
 }
 
 message GetSessionRefundImpactRequest {

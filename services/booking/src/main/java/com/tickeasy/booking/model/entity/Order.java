@@ -1,10 +1,22 @@
 package com.tickeasy.booking.model.entity;
 
 import com.tickeasy.booking.model.value.RefundPolicySnapshot;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -22,6 +34,13 @@ public class Order {
     PAID,
     CANCELLATION_PENDING,
     CANCELLED
+  }
+
+  public enum RefundStatus {
+    NONE,
+    PENDING,
+    PARTIALLY_REFUNDED,
+    FULLY_REFUNDED
   }
 
   @Id
@@ -47,6 +66,11 @@ public class Order {
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 50)
   private Status status;
+
+  @Builder.Default
+  @Enumerated(EnumType.STRING)
+  @Column(name = "refund_status", nullable = false, length = 30)
+  private RefundStatus refundStatus = RefundStatus.NONE;
 
   @Column(name = "contact_name", length = 255)
   private String contactName;
@@ -100,5 +124,6 @@ public class Order {
   @PrePersist
   void onCreate() {
     if (createdAt == null) createdAt = Instant.now();
+    if (refundStatus == null) refundStatus = RefundStatus.NONE;
   }
 }

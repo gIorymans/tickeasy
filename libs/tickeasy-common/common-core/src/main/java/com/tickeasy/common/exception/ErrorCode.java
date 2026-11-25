@@ -1329,7 +1329,82 @@ public enum ErrorCode {
   NOTIFICATION_BROADCAST_ALREADY_STARTED(
       "NOTIFICATION_BROADCAST_ALREADY_STARTED",
       409,
-      "Broadcast already started or finished and can no longer be cancelled");
+      "Broadcast already started or finished and can no longer be cancelled"),
+
+  // Ticketing: check-in and attendee exports
+  CHECKIN_ACCESS_DENIED(
+      "CHECKIN_ACCESS_DENIED", 403, "Account has no check-in permission for this event"),
+  CHECKIN_SESSION_UNAVAILABLE(
+      "CHECKIN_SESSION_UNAVAILABLE", 409, "Session is not open for check-in"),
+  CHECKIN_SCAN_ID_INVALID("CHECKIN_SCAN_ID_INVALID", 400, "scanId must be a canonical UUID"),
+  CHECKIN_BATCH_TOO_LARGE(
+      "CHECKIN_BATCH_TOO_LARGE", 400, "Scan batch must contain between 1 and 200 scans"),
+  CHECKIN_TICKET_ID_REQUIRED(
+      "CHECKIN_TICKET_ID_REQUIRED", 400, "ticketId is required for manual check-in"),
+  TICKET_IDENTITY_UNAVAILABLE(
+      "TICKET_IDENTITY_UNAVAILABLE", 503, "Check-in permission cannot be verified right now"),
+  TICKET_EXPORT_NOT_FOUND("TICKET_EXPORT_NOT_FOUND", 404, "Attendee export job not found"),
+  TICKET_EXPORT_STORAGE_UNAVAILABLE(
+      "TICKET_EXPORT_STORAGE_UNAVAILABLE", 503, "Export file storage is unavailable"),
+
+  // Booking: buyer cancellations and refund batches
+  BOOKING_CANCELLATION_NOT_FOUND(
+      "BOOKING_CANCELLATION_NOT_FOUND", 404, "Order does not have a cancellation"),
+  BOOKING_CANCELLATION_REJECTED(
+      "BOOKING_CANCELLATION_REJECTED",
+      422,
+      "Order cannot be cancelled under its policy or ticket state"),
+  BOOKING_CANCELLATION_EXISTS(
+      "BOOKING_CANCELLATION_EXISTS",
+      409,
+      "Order cancellation already exists with another idempotency key"),
+  BOOKING_TICKETING_UNAVAILABLE(
+      "BOOKING_TICKETING_UNAVAILABLE", 503, "Ticketing cannot verify or lock tickets right now"),
+  BOOKING_REFUND_BATCH_NOT_FOUND("BOOKING_REFUND_BATCH_NOT_FOUND", 404, "Refund batch not found"),
+  BOOKING_REFUND_BATCH_ITEM_NOT_FOUND(
+      "BOOKING_REFUND_BATCH_ITEM_NOT_FOUND", 404, "Refund batch item not found"),
+  BOOKING_REFUND_ITEM_NOT_RETRYABLE(
+      "BOOKING_REFUND_ITEM_NOT_RETRYABLE", 409, "Only ACTION_REQUIRED refund items can be retried"),
+
+  // Analytics: admin settlements and debts
+  ANALYTICS_SETTLEMENT_NOT_APPROVABLE(
+      "ANALYTICS_SETTLEMENT_NOT_APPROVABLE",
+      409,
+      "Settlement cannot be approved in its current state or has active holds"),
+  ANALYTICS_SETTLEMENT_HAS_PENDING_REFUNDS(
+      "ANALYTICS_SETTLEMENT_HAS_PENDING_REFUNDS",
+      409,
+      "Settlement has pending cancellations or refunds"),
+  ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED(
+      "ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED",
+      409,
+      "Settlement is not approved or still has active holds"),
+  ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE(
+      "ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE",
+      409,
+      "Total payout amount cannot exceed remaining payout amount"),
+  ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN(
+      "ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN",
+      409,
+      "This bank transaction reference was already recorded"),
+  ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND(
+      "ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND", 404, "Settlement hold not found"),
+  ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED(
+      "ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED", 409, "Settlement hold was already released"),
+  ANALYTICS_SETTLEMENT_EXPORT_UNAVAILABLE(
+      "ANALYTICS_SETTLEMENT_EXPORT_UNAVAILABLE", 503, "Settlement export storage is unavailable"),
+  ANALYTICS_DEBT_PAYMENT_NOT_FOUND(
+      "ANALYTICS_DEBT_PAYMENT_NOT_FOUND", 404, "Debt payment not found"),
+  ANALYTICS_DEBT_PAYMENT_NOT_PENDING(
+      "ANALYTICS_DEBT_PAYMENT_NOT_PENDING",
+      409,
+      "Only PENDING_VERIFICATION payments can be verified or rejected"),
+  ANALYTICS_DEBT_PAYMENT_REJECT_REASON_REQUIRED(
+      "ANALYTICS_DEBT_PAYMENT_REJECT_REASON_REQUIRED", 400, "Rejection reason is required"),
+  ANALYTICS_BOOKING_UNAVAILABLE(
+      "ANALYTICS_BOOKING_UNAVAILABLE", 503, "Booking refund status cannot be verified right now"),
+  ANALYTICS_CATALOG_UNAVAILABLE(
+      "ANALYTICS_CATALOG_UNAVAILABLE", 503, "Catalog refund status cannot be verified right now");
 
   private final String code;
   private final int status;

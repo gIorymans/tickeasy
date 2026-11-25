@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/ticket/ticket-checked-in.v1.schema.json",
+  "title": "TICKET_CHECKED_IN v1 payload",
+  "description": "Emitted by Ticketing after committing a successful check-in transition (VALID -> CHECKED_IN) in online scan or offline batch sync. Topic ticket-events, key orderId.",
+  "type": "object",
+  "required": [
+    "scanId",
+    "ticketId",
+    "orderId",
+    "catalogEventId",
+    "sessionId",
+    "staffAccountId",
+    "method",
+    "scannedAt",
+    "syncedFromOffline"
+  ],
+  "properties": {
+    "scanId": { "type": "string", "format": "uuid" },
+    "ticketId": { "type": "string", "format": "uuid" },
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "staffAccountId": { "type": "string", "format": "uuid" },
+    "method": { "type": "string", "enum": ["QR_SCAN", "MANUAL"] },
+    "scannedAt": { "type": "string", "format": "date-time" },
+    "syncedFromOffline": { "type": "boolean" },
+    "syncBatchId": { "type": ["string", "null"], "maxLength": 100 }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "scanId": "8f1c2d3e-4444-4a5b-9c3d-000000000001",
+      "ticketId": "c1d2e3f4-5555-4e9f-b071-000000000001",
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "staffAccountId": "00000000-0000-4000-8000-000000000501",
+      "method": "QR_SCAN",
+      "scannedAt": "2026-12-24T11:30:00Z",
+      "syncedFromOffline": false,
+      "syncBatchId": null
+    }
+  ]
+}

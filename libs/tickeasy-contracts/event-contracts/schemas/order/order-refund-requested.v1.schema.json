@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/order/order-refund-requested.v1.schema.json",
+  "title": "ORDER_REFUND_REQUESTED v1 payload",
+  "description": "Emitted by Booking to instruct Payment to execute an idempotent refund for a buyer cancellation or an organizer refund batch item. Topic order-events, key orderId.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "catalogEventId",
+    "orgId",
+    "sessionId",
+    "buyerAccountId",
+    "sourceType",
+    "reasonType",
+    "refundAmount",
+    "currency",
+    "idempotencyKey",
+    "feeConfigVersion",
+    "requestedAt"
+  ],
+  "properties": {
+    "orderId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "buyerAccountId": { "type": "string", "format": "uuid" },
+    "paymentTransactionId": { "type": ["string", "null"], "format": "uuid" },
+    "orderCancellationId": { "type": ["string", "null"], "format": "uuid" },
+    "refundRequestId": { "type": ["string", "null"], "format": "uuid" },
+    "refundBatchId": { "type": ["string", "null"], "format": "uuid" },
+    "sourceType": { "type": "string", "enum": ["BUYER_CANCELLATION", "ORGANIZER_REFUND"] },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "BUYER_CANCELLED",
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "refundAmount": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "const": "VND" },
+    "idempotencyKey": { "type": "string", "maxLength": 255 },
+    "feeConfigVersion": { "type": "string", "maxLength": 50 },
+    "requestedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "buyerAccountId": "00000000-0000-4000-8000-000000000301",
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000001",
+      "orderCancellationId": "3c4d5e6f-6666-4f0a-b182-000000000001",
+      "refundRequestId": null,
+      "refundBatchId": null,
+      "sourceType": "BUYER_CANCELLATION",
+      "reasonType": "BUYER_CANCELLED",
+      "refundAmount": 700000,
+      "currency": "VND",
+      "idempotencyKey": "buyer-cancel:3c4d5e6f-6666-4f0a-b182-000000000001",
+      "feeConfigVersion": "finance-v1",
+      "requestedAt": "2026-11-15T09:00:00Z"
+    }
+  ]
+}

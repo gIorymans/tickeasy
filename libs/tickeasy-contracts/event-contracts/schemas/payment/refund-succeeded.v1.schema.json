@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/payment/refund-succeeded.v1.schema.json",
+  "title": "REFUND_SUCCEEDED v1 payload",
+  "description": "Emitted by Payment when a buyer cancellation refund or organizer batch refund succeeds at the payment provider. Topic payment-events, key orderId.",
+  "type": "object",
+  "required": [
+    "refundId",
+    "paymentTransactionId",
+    "orderId",
+    "orgId",
+    "sessionId",
+    "sourceType",
+    "reasonType",
+    "provider",
+    "refundAmount",
+    "gatewayFeeAmount",
+    "feeConfigVersion",
+    "currency",
+    "completedAt"
+  ],
+  "properties": {
+    "refundId": { "type": "string", "format": "uuid" },
+    "paymentTransactionId": { "type": "string", "format": "uuid" },
+    "orderId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "sessionId": { "type": "string", "format": "uuid" },
+    "orderCancellationId": { "type": ["string", "null"], "format": "uuid" },
+    "refundRequestId": { "type": ["string", "null"], "format": "uuid" },
+    "refundBatchId": { "type": ["string", "null"], "format": "uuid" },
+    "sourceType": { "type": "string", "enum": ["BUYER_CANCELLATION", "ORGANIZER_REFUND"] },
+    "reasonType": {
+      "type": "string",
+      "enum": [
+        "BUYER_CANCELLED",
+        "SESSION_CANCELLED",
+        "EVENT_CANCELLED",
+        "EVENT_INTERRUPTED",
+        "ORGANIZER_COMPENSATION"
+      ]
+    },
+    "provider": { "type": "string", "enum": ["MOMO", "VNPAY", "FAKE_PROVIDER"] },
+    "providerRefundId": { "type": ["string", "null"] },
+    "refundAmount": { "type": "integer", "minimum": 1 },
+    "gatewayFeeAmount": { "type": "integer", "minimum": 0 },
+    "feeConfigVersion": { "type": "string", "maxLength": 50 },
+    "currency": { "type": "string", "const": "VND" },
+    "completedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "refundId": "5e6f7a8b-4444-4d8e-af60-000000000002",
+      "paymentTransactionId": "7d1e2f3a-2222-4b6c-8d4e-000000000001",
+      "orderId": "4b9c1d2e-1111-4a5b-9c3d-000000000001",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "sessionId": "00000000-0000-4000-8000-000000000401",
+      "orderCancellationId": "3c4d5e6f-6666-4f0a-b182-000000000001",
+      "refundRequestId": null,
+      "refundBatchId": null,
+      "sourceType": "BUYER_CANCELLATION",
+      "reasonType": "BUYER_CANCELLED",
+      "provider": "MOMO",
+      "providerRefundId": "2560000002",
+      "refundAmount": 700000,
+      "gatewayFeeAmount": 7000,
+      "feeConfigVersion": "finance-v1",
+      "currency": "VND",
+      "completedAt": "2026-11-15T09:00:05Z"
+    }
+  ]
+}
