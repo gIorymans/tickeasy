@@ -36,3 +36,8 @@ output "storage_buckets" {
     backups         = module.storage.backups_bucket
   }
 }
+
+output "vm_data_ip" {
+  description = "Fixed private IP of VM data: Kafka on 9094, Elasticsearch on 9200."
+  value       = module.vm_data.private_ip
+}

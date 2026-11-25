@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Runs on every boot (GCE startup-script). Idempotent: installs Docker and Tailscale once,
+# then rewrites the compose project from instance metadata and Secret Manager and starts it.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+dir=/opt/tickeasy
+log() { echo "tickeasy-startup: $*"; }
+
+meta() {
+  curl -fsS -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/$1"
+}
+
+# Reads the latest version of a Secret Manager secret with the VM's service account.
+# Retries because IAM bindings can take a minute to reach a freshly created VM.
+secret() {
+  local token
+  for _ in $(seq 1 30); do
+    token=$(meta instance/service-accounts/default/token | python3 -c 'import sys, json; print(json.load(sys.stdin)["access_token"])')
+    if curl -fsS -H "Authorization: Bearer $token" \
+      "https://secretmanager.googleapis.com/v1/projects/${project_id}/secrets/$1/versions/latest:access" \
+      | python3 -c 'import sys, json, base64; print(base64.b64decode(json.load(sys.stdin)["payload"]["data"]).decode().strip())'; then
+      return 0
+    fi
+    sleep 10
+  done
+  log "cannot read secret $1"
+  return 1
+}
+
+# Elasticsearch needs a higher mmap limit than the Ubuntu default. Docker needs IP forwarding
+# for published ports; the GCE image turns it off in 60-gce-network-security.conf, and
+# `sysctl --system` on a later boot would apply that after Docker has switched it on.
+cat > /etc/sysctl.d/99-tickeasy.conf <<'SYSCTL'
+vm.max_map_count=262144
+net.ipv4.ip_forward=1
+SYSCTL
+sysctl --system >/dev/null
+
+if ! command -v docker >/dev/null; then
+  log "installing Docker"
+  curl -fsSL https://get.docker.com | sh
+fi
+
+if ! command -v tailscale >/dev/null; then
+  log "installing Tailscale"
+  curl -fsSL https://tailscale.com/install.sh | sh
+fi
+
+# Leave the tailnet when the VM stops or is deleted, so a recreated VM gets the same hostname
+# instead of `<name>-1`. Ordered after tailscaled, so on shutdown its ExecStop runs while
+# tailscaled is still up (a GCE shutdown-script runs too late for that).
+cat > /etc/systemd/system/tailscale-logout.service <<'UNIT'
+[Unit]
+Description=Leave the tailnet on shutdown (ephemeral node)
+After=tailscaled.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/bin/tailscale logout
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now tailscale-logout.service
+
+# Ephemeral nodes are removed from the tailnet after a while offline; rejoin when needed.
+if ! tailscale status >/dev/null 2>&1; then
+  log "joining the tailnet"
+  tailscale up --auth-key="$(secret ${tailscale_secret})" --hostname="${tailscale_hostname}" \
+    --advertise-tags="${tailscale_tag}" --ssh
+fi
+
+mkdir -p "$dir"
+meta instance/attributes/compose-yaml > "$dir/compose.yaml"
+meta instance/attributes/compose-env > "$dir/.env.tmp"
+# Metadata values carry no trailing newline; without this the first secret joins the last line.
+echo >> "$dir/.env.tmp"
+%{ for var, secret_id in secret_vars ~}
+echo "${var}=$(secret ${secret_id})" >> "$dir/.env.tmp"
+%{ endfor ~}
+chmod 600 "$dir/.env.tmp"
+mv "$dir/.env.tmp" "$dir/.env"
+
+log "starting compose project"
+docker compose --project-directory "$dir" --project-name tickeasy up -d --remove-orphans
+log "done"
