@@ -47,3 +47,43 @@ module "storage" {
   project_id = var.project_id
   region     = var.region
 }
+
+# --- VMs (operator access over Tailscale) ---------------------------------------------
+
+module "tailscale" {
+  source = "../../modules/common/tailscale"
+
+  description = "tickeasy prod VMs"
+  tag         = var.tailscale_tag
+}
+
+resource "random_password" "elasticsearch" {
+  length  = 32
+  special = false
+}
+
+module "vm_data" {
+  source = "../../modules/gcp/vm"
+
+  name         = "data"
+  project_id   = var.project_id
+  zone         = var.zone
+  subnet_id    = module.network.subnet_id
+  machine_type = "e2-standard-2"
+  disk_size_gb = 50
+
+  compose_yaml = file("${path.module}/vm/data-compose.yaml")
+  compose_env = {
+    KAFKA_HEAP      = "1g"
+    KAFKA_MEM_LIMIT = "2g"
+    ES_HEAP         = "2g"
+    ES_MEM_LIMIT    = "4g"
+  }
+  compose_secrets = {
+    ELASTIC_PASSWORD = random_password.elasticsearch.result
+  }
+
+  tailscale_auth_key = module.tailscale.auth_key
+  tailscale_hostname = "tickeasy-prod-data"
+  tailscale_tag      = module.tailscale.tag
+}
