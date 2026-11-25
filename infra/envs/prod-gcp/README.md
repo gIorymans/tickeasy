@@ -4,7 +4,9 @@ Stack production trên GCP. Thiết kế: [ADR-0004](../../../docs/06-adr/0004-p
 
 Tới giai đoạn 5, stack chạy tay từ máy cá nhân. Sau đó chạy qua workflow `infra.yml`.
 
-Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Keys (write), **chỉ** gắn tag `tag:prod-server` (Tailscale bắt key mang đúng bộ tag của client, nên không dùng chung client với dev). Tag phải có trong `tagOwners` của tailnet. Chạy từ máy cá nhân thì chép `secrets.auto.tfvars.example` thành `secrets.auto.tfvars` (đã gitignore) rồi điền; trên CI đặt `TF_VAR_tailscale_oauth_client_id` và `TF_VAR_tailscale_oauth_client_secret`.
+Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Keys (write), **chỉ** gắn tag `tag:prod-server` (Tailscale bắt key mang đúng bộ tag của client, nên không dùng chung client với dev). Tag phải có trong `tagOwners` của tailnet. Chạy từ máy cá nhân thì chép `secrets.auto.tfvars.example` thành `secrets.auto.tfvars` (đã gitignore) rồi điền; trên CI đặt các biến `TF_VAR_*` cùng tên.
+
+Provider Atlas dùng một service account của organization Atlas, role **Organization Project Creator** (`atlas_client_id`, `atlas_client_secret`). Org phải có phương thức thanh toán thì mới tạo được cụm M10.
 
 ## Thành phần
 
@@ -17,6 +19,7 @@ Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Ke
 | [`storage`](../../modules/gcp/storage) | Bucket `tickeasy-prod-515715-catalog-assets` (ảnh banner, đọc công khai), bucket `tickeasy-prod-515715-backups` (tự xóa sau 30 ngày), service account `tickeasy-storage` có HMAC key cho S3 API (Secret Manager `storage-hmac-access-key`, `storage-hmac-secret-key`) |
 | [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 50 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). Join Tailscale với tên `tickeasy-prod-data` |
 | [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 100 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
+| [`common/atlas`](../../modules/common/atlas) | Project Atlas `tickeasy-prod`, cụm `tickeasy` M10 (replica set 3 node, MongoDB 8.0) trên GCP Singapore, bật cloud backup, chỉ cho IP NAT kết nối. User `catalog` (readWrite trên database `catalog`); chuỗi kết nối đầy đủ ở Secret Manager `mongodb-catalog-uri`, dùng làm `SPRING_DATA_MONGODB_URI` của Catalog |
 | [`common/tailscale`](../../modules/common/tailscale) | Auth key reusable, ephemeral, tag `tag:prod-server`, tự tạo lại khi hết hạn (90 ngày) |
 
 Cụm GKE không có endpoint IP public. `kubectl` từ máy cá nhân hay từ CI đi qua DNS endpoint, và chỉ cần quyền IAM, không cần allowlist IP. Node không có IP public, ra Internet qua Cloud NAT và mang tag `tickeasy-lb-backend` để nhận traffic từ load balancer.
@@ -143,6 +146,17 @@ kubectl run otlp-check --rm -i --restart=Never --image=curlimages/curl -- curl -
 ```
 
 Kết quả đúng: `200`.
+
+## Kiểm tra MongoDB Atlas
+
+Từ một pod trong cụm (đi ra qua IP NAT nằm trong allowlist):
+
+```powershell
+$mongoUri = gcloud secrets versions access latest --secret=mongodb-catalog-uri --project=tickeasy-prod-515715
+kubectl run mongo-check --rm -i --restart=Never --image=mongo:8.0 --env="URI=$mongoUri" -- bash -c 'mongosh "$URI" --quiet --eval "db.probe.insertOne({ok: 1}); printjson(db.probe.countDocuments()); db.probe.drop()"'
+```
+
+Kết quả đúng: in ra số `1`. Từ máy cá nhân (IP ngoài allowlist) thì kết nối bị từ chối.
 
 ## Cập nhật dải IP Cloudflare
 

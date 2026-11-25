@@ -113,3 +113,33 @@ module "vm_signoz" {
   tailscale_hostname = "tickeasy-prod-signoz"
   tailscale_tag      = module.tailscale.tag
 }
+
+# --- MongoDB Atlas ------------------------------------------------------------------------
+
+module "atlas" {
+  source = "../../modules/common/atlas"
+
+  org_id        = var.atlas_org_id
+  provider_name = "GCP"
+  region_name   = "SOUTHEASTERN_ASIA_PACIFIC" # Atlas name of GCP asia-southeast1 (Singapore)
+  allowed_cidrs = ["${module.network.nat_ip}/32"]
+  databases     = ["catalog"]
+}
+
+# Catalog reads it as SPRING_DATA_MONGODB_URI (wired in phase 3).
+resource "google_secret_manager_secret" "mongodb_uri" {
+  for_each = toset(["catalog"])
+
+  secret_id = "mongodb-${each.value}-uri"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "mongodb_uri" {
+  for_each = toset(["catalog"])
+
+  secret      = google_secret_manager_secret.mongodb_uri[each.value].id
+  secret_data = module.atlas.uris[each.value]
+}
