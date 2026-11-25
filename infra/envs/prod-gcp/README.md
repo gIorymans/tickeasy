@@ -11,6 +11,8 @@ Tới giai đoạn 5, stack chạy tay từ máy cá nhân. Sau đó chạy qua 
 | [`network`](../../modules/gcp/network) | VPC `tickeasy`, subnet private, Cloud NAT có IP tĩnh, dải IP private cho Cloud SQL và Memorystore, firewall cho load balancer |
 | [`cluster`](../../modules/gcp/cluster) | GKE Standard zonal `tickeasy`, node pool `base` (`e2-standard-2` × 2), node pool `burst` (Spot `e2-standard-4`, mặc định 0 node, taint `tickeasy.io/burst`), service account `tickeasy-gke-nodes` |
 | [`postgres`](../../modules/gcp/postgres) | Cloud SQL PostgreSQL 17 `tickeasy-pg-<hex>` (2 vCPU / 4 GB, `max_connections` 200), chỉ IP private, bắt buộc TLS, backup hằng ngày + PITR 7 ngày, bản backup cuối giữ 30 ngày khi xóa instance. Mỗi service một database và một user cùng tên; mật khẩu ở Secret Manager `postgres-<service>-password` |
+| [`redis`](../../modules/gcp/redis) | Memorystore Redis 7.2 `tickeasy-redis`, Standard 1 GB (primary + replica), chỉ IP private, bật AUTH (Secret Manager `redis-auth`), không mã hóa trên đường truyền vì service chưa có cấu hình TLS cho Redis |
+| [`storage`](../../modules/gcp/storage) | Bucket `tickeasy-prod-515715-catalog-assets` (ảnh banner, đọc công khai), bucket `tickeasy-prod-515715-backups` (tự xóa sau 30 ngày), service account `tickeasy-storage` có HMAC key cho S3 API (Secret Manager `storage-hmac-access-key`, `storage-hmac-secret-key`) |
 
 Cụm GKE không có endpoint IP public. `kubectl` từ máy cá nhân hay từ CI đi qua DNS endpoint, và chỉ cần quyền IAM, không cần allowlist IP. Node không có IP public, ra Internet qua Cloud NAT và mang tag `tickeasy-lb-backend` để nhận traffic từ load balancer.
 
@@ -72,6 +74,34 @@ Remove-Item Env:PGPASSWORD
 ```
 
 Kết quả đúng: in ra dòng `PostgreSQL 17...`, sau đó pod tự xóa.
+
+## Kiểm tra Redis
+
+```powershell
+$redisAuth = gcloud secrets versions access latest --secret=redis-auth --project=tickeasy-prod-515715
+$redisHost = tofu output -raw redis_host
+kubectl run redis-check --rm -i --restart=Never --image=redis:7-alpine --env="REDISCLI_AUTH=$redisAuth" -- redis-cli -h $redisHost ping
+```
+
+Kết quả đúng: `PONG`.
+
+## Kiểm tra object storage
+
+Dùng AWS CLI với HMAC key, endpoint `https://storage.googleapis.com`. AWS CLI v2 bản mới mặc định gửi checksum kiểu `aws-chunked`, GCS không nhận kiểu này và báo `SignatureDoesNotMatch`. Hai biến `*_CHECKSUM_*` bên dưới tắt checksum mặc định.
+
+```powershell
+$env:AWS_REQUEST_CHECKSUM_CALCULATION = "when_required"
+$env:AWS_RESPONSE_CHECKSUM_VALIDATION = "when_required"
+$env:AWS_ACCESS_KEY_ID = gcloud secrets versions access latest --secret=storage-hmac-access-key --project=tickeasy-prod-515715
+$env:AWS_SECRET_ACCESS_KEY = gcloud secrets versions access latest --secret=storage-hmac-secret-key --project=tickeasy-prod-515715
+"hello" | Out-File probe.txt
+aws s3 cp probe.txt s3://tickeasy-prod-515715-catalog-assets/probe.txt --endpoint-url https://storage.googleapis.com --region auto
+curl https://storage.googleapis.com/tickeasy-prod-515715-catalog-assets/probe.txt
+aws s3 rm s3://tickeasy-prod-515715-catalog-assets/probe.txt --endpoint-url https://storage.googleapis.com --region auto
+Remove-Item probe.txt, Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_REQUEST_CHECKSUM_CALCULATION, Env:AWS_RESPONSE_CHECKSUM_VALIDATION
+```
+
+Kết quả đúng: upload thành công và `curl` đọc được file mà không cần đăng nhập. Với bucket `backups`, `curl` phải bị từ chối (`AccessDenied`).
 
 ## Cập nhật dải IP Cloudflare
 

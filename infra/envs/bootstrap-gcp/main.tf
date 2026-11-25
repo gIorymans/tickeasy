@@ -10,6 +10,7 @@ locals {
     "iamcredentials.googleapis.com",
     "logging.googleapis.com",
     "monitoring.googleapis.com",
+    "orgpolicy.googleapis.com",
     "redis.googleapis.com",
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
@@ -169,4 +170,22 @@ resource "google_storage_bucket_iam_member" "deployer_state" {
   bucket = google_storage_bucket.state.name
   role   = "roles/storage.objectAdmin"
   member = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+# --- Organization policy exceptions -------------------------------------------------
+# New organizations forbid service account keys. Production needs exactly one: the HMAC key
+# that Catalog uses to reach GCS through the S3 API (ADR-0004). The exception covers this
+# project only; the key itself is limited to two buckets and kept in Secret Manager.
+
+resource "google_org_policy_policy" "allow_sa_keys" {
+  name   = "projects/${var.project_id}/policies/iam.disableServiceAccountKeyCreation"
+  parent = "projects/${var.project_id}"
+
+  spec {
+    rules {
+      enforce = "FALSE"
+    }
+  }
+
+  depends_on = [google_project_service.this]
 }
