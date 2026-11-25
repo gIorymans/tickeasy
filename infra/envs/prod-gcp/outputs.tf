@@ -41,3 +41,8 @@ output "vm_data_ip" {
   description = "Fixed private IP of VM data: Kafka on 9094, Elasticsearch on 9200."
   value       = module.vm_data.private_ip
 }
+
+output "vm_signoz_ip" {
+  description = "Fixed private IP of VM signoz: OTLP gRPC 4317, OTLP HTTP 4318, UI 8080 (UI over Tailscale)."
+  value       = module.vm_signoz.private_ip
+}

@@ -11,6 +11,20 @@ locals {
   # The fixed private IP is always available to the compose file (Kafka advertised listener).
   compose_env = merge(var.compose_env, { VM_PRIVATE_IP = google_compute_address.this.address })
 
+  # Line endings are normalised to LF: a Windows checkout (core.autocrlf) would otherwise put
+  # CR characters into shell commands and make metadata differ from a Linux (CI) checkout.
+  files = { for path, content in var.files : path => replace(content, "\r\n", "\n") }
+
+  startup_script = replace(templatefile("${path.module}/startup.sh.tftpl", {
+    project_id         = var.project_id
+    project_name       = "tickeasy" # one project per VM; renaming it would orphan running containers
+    compose_args       = join(" ", [for f in var.compose_files : "-f ${f}"])
+    secret_vars        = local.secret_ids
+    tailscale_secret   = google_secret_manager_secret.tailscale.secret_id
+    tailscale_hostname = var.tailscale_hostname
+    tailscale_tag      = var.tailscale_tag
+  }), "\r\n", "\n")
+
   vm_roles = [
     "roles/logging.logWriter",
     "roles/monitoring.metricWriter",
@@ -114,15 +128,9 @@ resource "google_compute_instance" "this" {
   }
 
   metadata = {
-    compose-yaml = var.compose_yaml
-    compose-env  = join("\n", [for k, v in local.compose_env : "${k}=${v}"])
-    startup-script = templatefile("${path.module}/startup.sh.tftpl", {
-      project_id         = var.project_id
-      secret_vars        = local.secret_ids
-      tailscale_secret   = google_secret_manager_secret.tailscale.secret_id
-      tailscale_hostname = var.tailscale_hostname
-      tailscale_tag      = var.tailscale_tag
-    })
+    compose-files  = jsonencode(local.files)
+    compose-env    = join("\n", [for k, v in local.compose_env : "${k}=${v}"])
+    startup-script = local.startup_script
     # Access goes through Tailscale SSH; no OS Login or project SSH keys.
     block-project-ssh-keys = "true"
   }
