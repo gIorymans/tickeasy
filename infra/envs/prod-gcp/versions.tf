@@ -18,6 +18,14 @@ terraform {
       source  = "mongodb/mongodbatlas"
       version = "~> 2.0"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
 
   # Bucket created by infra/envs/bootstrap-gcp.
@@ -57,4 +65,9 @@ provider "tailscale" {
 provider "mongodbatlas" {
   client_id     = var.atlas_client_id
   client_secret = var.atlas_client_secret
+}
+
+# Zone-scoped API token: DNS Edit, Zone Settings Edit, Zone WAF Edit, SSL and Certificates Edit.
+provider "cloudflare" {
+  api_token = var.cloudflare_api_token
 }

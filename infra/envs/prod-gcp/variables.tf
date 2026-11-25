@@ -51,3 +51,31 @@ variable "atlas_client_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "domain" {
+  description = "Production domain (Cloudflare zone)."
+  type        = string
+  default     = "tickeasy.io.vn"
+}
+
+variable "cloudflare_zone_id" {
+  description = "Cloudflare zone id of var.domain."
+  type        = string
+  default     = "be616d95b29492672cbc80265ed2c5a2"
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token scoped to the zone: DNS Edit, Zone Settings Edit, Zone WAF Edit, SSL and Certificates Edit."
+  type        = string
+  sensitive   = true
+}
+
+variable "profile" {
+  description = "Operating profile of ADR-0004: off, small or peak. No default on purpose: every plan and apply names it (CI passes PROD_PROFILE)."
+  type        = string
+
+  validation {
+    condition     = contains(["off", "small", "peak"], var.profile)
+    error_message = "profile must be off, small or peak."
+  }
+}

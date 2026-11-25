@@ -6,6 +6,8 @@ Tới giai đoạn 5, stack chạy tay từ máy cá nhân. Sau đó chạy qua 
 
 Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Keys (write), **chỉ** gắn tag `tag:prod-server` (Tailscale bắt key mang đúng bộ tag của client, nên không dùng chung client với dev). Tag phải có trong `tagOwners` của tailnet. Chạy từ máy cá nhân thì chép `secrets.auto.tfvars.example` thành `secrets.auto.tfvars` (đã gitignore) rồi điền; trên CI đặt các biến `TF_VAR_*` cùng tên.
 
+Provider Cloudflare dùng một API token giới hạn trong zone `tickeasy.io.vn`, quyền: DNS Edit, Zone Settings Edit, Zone WAF Edit, SSL and Certificates Edit (`cloudflare_api_token`).
+
 Provider Atlas dùng một service account của organization Atlas, role **Organization Project Creator** (`atlas_client_id`, `atlas_client_secret`). Org phải có phương thức thanh toán thì mới tạo được cụm M10.
 
 ## Thành phần
@@ -20,6 +22,7 @@ Provider Atlas dùng một service account của organization Atlas, role **Orga
 | [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 50 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). Join Tailscale với tên `tickeasy-prod-data` |
 | [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 100 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
 | [`common/atlas`](../../modules/common/atlas) | Project Atlas `tickeasy-prod`, cụm `tickeasy` M10 (replica set 3 node, MongoDB 8.0) trên GCP Singapore, bật cloud backup, chỉ cho IP NAT kết nối. User `catalog` (readWrite trên database `catalog`); chuỗi kết nối đầy đủ ở Secret Manager `mongodb-catalog-uri`, dùng làm `SPRING_DATA_MONGODB_URI` của Catalog |
+| [`common/cloudflare`](../../modules/common/cloudflare) | Bản ghi A có proxy cho `tickeasy.io.vn` và `api.tickeasy.io.vn` trỏ vào IP tĩnh của load balancer; TLS Full (strict), luôn HTTPS, TLS tối thiểu 1.2; chứng chỉ Cloudflare Origin CA cho origin (Secret Manager `origin-tls-crt`, `origin-tls-key`, Traefik dùng ở giai đoạn 3); rule WAF chặn mọi `/api/v1/internal/*` trên `api.<domain>`, trừ `/api/v1/internal/waiting-room/*` đến từ IP NAT |
 | [`common/tailscale`](../../modules/common/tailscale) | Auth key reusable, ephemeral, tag `tag:prod-server`, tự tạo lại khi hết hạn (90 ngày) |
 
 Cụm GKE không có endpoint IP public. `kubectl` từ máy cá nhân hay từ CI đi qua DNS endpoint, và chỉ cần quyền IAM, không cần allowlist IP. Node không có IP public, ra Internet qua Cloud NAT và mang tag `tickeasy-lb-backend` để nhận traffic từ load balancer.
@@ -42,9 +45,34 @@ Yêu cầu: giống [bootstrap-gcp](../bootstrap-gcp/README.md) (`gcloud` đăng
 ```powershell
 cd infra/envs/prod-gcp
 tofu init
-tofu plan -out=prod.tfplan
+tofu plan -var profile=small -out=prod.tfplan
 tofu apply prod.tfplan
 ```
+
+Biến `profile` bắt buộc khai báo ở mọi lệnh `plan` và `apply`, không có giá trị mặc định.
+
+## Profile
+
+Biến `profile` quyết định kích thước mọi thành phần, theo bảng ở ADR-0004 mục 4. Các giá trị nằm trong `locals.profiles` ở [main.tf](main.tf).
+
+| | `off` | `small` | `peak` |
+|---|---|---|---|
+| Network, NAT, IP load balancer | Không có | Có | Có |
+| GKE | Không có | `base` × 2 | `base` × 2 + `burst` Spot 0–4 |
+| Cloud SQL | Không có (bản backup cuối giữ 30 ngày) | `db-custom-2-4096`, `max_connections` 200 | `db-custom-4-16384`, `max_connections` 400 |
+| Redis | Không có | Standard 1 GB | Standard 5 GB |
+| VM `data` | Không có | `e2-standard-2`, Kafka 1g / ES 2g heap | `e2-standard-4`, Kafka 2g / ES 4g heap |
+| VM `signoz` | Không có | `e2-highmem-2` | `e2-highmem-2` |
+| Atlas | Pause | M10 | M20 |
+| Cloudflare | Giữ cấu hình, bỏ bản ghi DNS | Đủ | Đủ |
+| Bucket, secret Atlas và chứng chỉ origin | Giữ | Giữ | Giữ |
+
+Lưu ý khi đổi profile:
+- Trước khi chuyển sang `off` phải `pg_dump` (runbook ở giai đoạn 6): Cloud SQL, Redis, Kafka, Elasticsearch và SigNoz đều mất dữ liệu.
+- Đi từ `peak` về `off` thì qua `small` trước: Atlas không cho vừa đổi tier vừa pause trong một lần.
+- Atlas chỉ pause được cụm đã chạy ít nhất 60 phút, và tự resume một cụm đã pause quá 30 ngày (khi đó `plan` sẽ báo lệch).
+- Sau khi bật lại từ `off`, VM `signoz` là máy mới: phải đăng ký lại tài khoản admin SigNoz thì collector mới nhận dữ liệu.
+- IP NAT và IP load balancer đổi sau mỗi lần bật lại; allowlist Atlas, rule WAF và DNS Cloudflare tự cập nhật theo.
 
 ## Kiểm tra network
 
@@ -157,6 +185,18 @@ kubectl run mongo-check --rm -i --restart=Never --image=mongo:8.0 --env="URI=$mo
 ```
 
 Kết quả đúng: in ra số `1`. Từ máy cá nhân (IP ngoài allowlist) thì kết nối bị từ chối.
+
+## Kiểm tra Cloudflare
+
+Trước giai đoạn 3 chưa có load balancer, nên origin chưa trả lời:
+
+```powershell
+Resolve-DnsName api.tickeasy.io.vn            # IP của Cloudflare, không phải IP load balancer
+curl.exe -s -o NUL -w "%{http_code}" https://api.tickeasy.io.vn/                                   # 521/522: Cloudflare không tới được origin
+curl.exe -s -o NUL -w "%{http_code}" https://api.tickeasy.io.vn/api/v1/internal/dev/event-approvals  # 403: rule WAF chặn
+```
+
+Sau giai đoạn 3, `curl https://api.tickeasy.io.vn/actuator/health` phải tới được Gateway.
 
 ## Cập nhật dải IP Cloudflare
 
