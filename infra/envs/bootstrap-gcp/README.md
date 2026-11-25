@@ -9,10 +9,11 @@ Stack chạy tay **một lần** từ máy cá nhân, tạo nền cho các stack
 | Artifact Registry `tickeasy` | Chứa image, giữ 20 bản gần nhất mỗi image |
 | Service account `github-deployer` | Danh tính của pipeline |
 | Workload Identity Federation | GitHub Actions của repo `gIorymans/tickeasy` đăng nhập GCP không cần file key |
+| Miễn org policy `iam.disableServiceAccountKeyCreation` cho project này | Cho phép tạo đúng một HMAC key để Catalog gọi GCS qua S3 API (module `storage` của `prod-gcp`) |
 
 ## Cách chạy
 
-Yêu cầu: đã làm giai đoạn 0 (`gcloud` đăng nhập, ADC hợp lệ), cài OpenTofu ≥ 1.8. Chạy trong PowerShell.
+Yêu cầu: đã làm giai đoạn 0 (`gcloud` đăng nhập, ADC hợp lệ), cài OpenTofu ≥ 1.8. Chạy trong PowerShell. Tài khoản chạy cần role **Organization Policy Administrator** (`roles/orgpolicy.policyAdmin`) ở cấp tổ chức để tạo policy miễn trừ; Org Administrator mặc định không có role này.
 
 **1. Tạo bucket state** (chỉ lần đầu; OpenTofu cần bucket có sẵn để lưu state của chính nó, sau đó bước 3 nhận quản lý bucket này):
 
