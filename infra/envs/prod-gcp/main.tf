@@ -29,3 +29,21 @@ module "postgres" {
   # The private IP comes from the Private Service Access peering made by the network module.
   depends_on = [module.network]
 }
+
+module "redis" {
+  source = "../../modules/gcp/redis"
+
+  region            = var.region
+  zone              = var.zone
+  network_id        = module.network.network_id
+  reserved_ip_range = module.network.private_services_range_name
+
+  depends_on = [module.network]
+}
+
+module "storage" {
+  source = "../../modules/gcp/storage"
+
+  project_id = var.project_id
+  region     = var.region
+}
