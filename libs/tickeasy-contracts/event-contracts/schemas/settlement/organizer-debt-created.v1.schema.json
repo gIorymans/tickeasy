@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tickeasy.vn/contracts/events/settlement/organizer-debt-created.v1.schema.json",
+  "title": "ORGANIZER_DEBT_CREATED v1 payload",
+  "description": "Emitted by Analytics when an event settlement closes with a negative balance resulting in an organizer debt. Topic settlement-events, key debtId.",
+  "type": "object",
+  "required": [
+    "debtId",
+    "settlementId",
+    "orgId",
+    "catalogEventId",
+    "amount",
+    "currency",
+    "reason",
+    "createdAt"
+  ],
+  "properties": {
+    "debtId": { "type": "string", "format": "uuid" },
+    "settlementId": { "type": "string", "format": "uuid" },
+    "orgId": { "type": "string", "format": "uuid" },
+    "catalogEventId": { "type": "string", "format": "uuid" },
+    "amount": { "type": "integer", "minimum": 1 },
+    "currency": { "type": "string", "const": "VND" },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",
+        "BUYER_CANCELLATION_FEE_SHORTFALL"
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "debtId": "6e7f8a9b-aaaa-4e4f-b5c6-000000000001",
+      "settlementId": "2b3c4d5e-9999-4d3e-a4b5-000000000001",
+      "orgId": "00000000-0000-4000-8000-000000000101",
+      "catalogEventId": "00000000-0000-4000-8000-000000000201",
+      "amount": 3600000,
+      "currency": "VND",
+      "reason": "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",
+      "createdAt": "2026-11-28T07:00:00Z"
+    }
+  ]
+}

@@ -39,6 +39,8 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  outbox:
+    enabled: true
   inbox:
     enabled: true
   analytics:
@@ -46,6 +48,14 @@ tickeasy:
       grpc-target: ${IDENTITY_GRPC_TARGET:localhost:9091}
       grpc-tls-enabled: ${IDENTITY_GRPC_TLS_ENABLED:false}
       grpc-deadline-ms: ${IDENTITY_GRPC_DEADLINE_MS:3000}
+    booking:
+      grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
+      grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${BOOKING_GRPC_DEADLINE_MS:3000}
+    catalog:
+      grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
+      grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${CATALOG_GRPC_DEADLINE_MS:3000}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}
