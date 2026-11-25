@@ -16,6 +16,7 @@ Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Ke
 | [`redis`](../../modules/gcp/redis) | Memorystore Redis 7.2 `tickeasy-redis`, Standard 1 GB (primary + replica), chỉ IP private, bật AUTH (Secret Manager `redis-auth`), không mã hóa trên đường truyền vì service chưa có cấu hình TLS cho Redis |
 | [`storage`](../../modules/gcp/storage) | Bucket `tickeasy-prod-515715-catalog-assets` (ảnh banner, đọc công khai), bucket `tickeasy-prod-515715-backups` (tự xóa sau 30 ngày), service account `tickeasy-storage` có HMAC key cho S3 API (Secret Manager `storage-hmac-access-key`, `storage-hmac-secret-key`) |
 | [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 50 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). Join Tailscale với tên `tickeasy-prod-data` |
+| [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 100 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
 | [`common/tailscale`](../../modules/common/tailscale) | Auth key reusable, ephemeral, tag `tag:prod-server`, tự tạo lại khi hết hạn (90 ngày) |
 
 Cụm GKE không có endpoint IP public. `kubectl` từ máy cá nhân hay từ CI đi qua DNS endpoint, và chỉ cần quyền IAM, không cần allowlist IP. Node không có IP public, ra Internet qua Cloud NAT và mang tag `tickeasy-lb-backend` để nhận traffic từ load balancer.
@@ -109,14 +110,14 @@ Kết quả đúng: upload thành công và `curl` đọc được file mà khô
 
 ## VM
 
-Mỗi VM chạy một Docker Compose project tại `/opt/tickeasy`. Startup script ([startup.sh.tftpl](../../modules/gcp/vm/startup.sh.tftpl)) chạy mỗi lần boot:
+Mỗi VM chạy một Docker Compose project tên `tickeasy` tại `/opt/tickeasy`. Các file của project (biến `files` của module: file compose, cấu hình mount vào container) được gửi dưới dạng JSON trong metadata, tổng dung lượng phải nhỏ hơn 256 KB. Ký tự xuống dòng được chuẩn hóa về LF, nên checkout trên Windows hay Linux đều cho cùng một metadata. Startup script ([startup.sh.tftpl](../../modules/gcp/vm/startup.sh.tftpl)) chạy mỗi lần boot:
 1. Cài Docker và Tailscale nếu chưa có, rồi join tailnet nếu chưa join.
-2. Ghi `compose.yaml` từ metadata, ghi `.env` từ metadata cộng với secret đọc từ Secret Manager.
+2. Ghi các file của project từ metadata, ghi `.env` từ metadata cộng với secret đọc từ Secret Manager.
 3. Chạy `docker compose up -d`.
 
 Sửa file compose hoặc biến môi trường thì `tofu apply` cập nhật metadata, nhưng VM không tự chạy lại script. Áp dụng bằng cách SSH vào VM rồi chạy `sudo google_metadata_script_runner startup`, hoặc khởi động lại VM.
 
-Truy cập: `tailscale ssh ubuntu@tickeasy-prod-data`. Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
+Truy cập: `tailscale ssh ubuntu@tickeasy-prod-data` hoặc `tailscale ssh ubuntu@tickeasy-prod-signoz`. Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
 
 ## Kiểm tra VM data
 
@@ -130,6 +131,18 @@ kubectl run es-check --rm -i --restart=Never --image=curlimages/curl -- curl -s 
 ```
 
 Kết quả đúng: tạo được topic `probe` (xóa lại bằng `--delete --topic probe`), và Elasticsearch trả `"status":"green"` hoặc `"yellow"`.
+
+## Kiểm tra SigNoz
+
+1. Mở `http://tickeasy-prod-signoz:8080` (cần bật Tailscale), tạo tài khoản admin ở lần đầu.
+2. Gửi thử một trace từ pod:
+
+```powershell
+$signozIp = tofu output -raw vm_signoz_ip
+kubectl run otlp-check --rm -i --restart=Never --image=curlimages/curl -- curl -s -o /dev/null -w "%{http_code}" -X POST "http://${signozIp}:4318/v1/traces" -H "Content-Type: application/json" -d '{"resourceSpans":[]}'
+```
+
+Kết quả đúng: `200`.
 
 ## Cập nhật dải IP Cloudflare
 

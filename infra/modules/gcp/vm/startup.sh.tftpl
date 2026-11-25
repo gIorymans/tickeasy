@@ -77,7 +77,16 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 
 mkdir -p "$dir"
-meta instance/attributes/compose-yaml > "$dir/compose.yaml"
+# Project files arrive as one JSON object {relative path: content}.
+meta instance/attributes/compose-files | python3 -c '
+import json, os, sys
+root = sys.argv[1]
+for path, content in json.load(sys.stdin).items():
+    target = os.path.join(root, path)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w") as f:
+        f.write(content)
+' "$dir"
 meta instance/attributes/compose-env > "$dir/.env.tmp"
 # Metadata values carry no trailing newline; without this the first secret joins the last line.
 echo >> "$dir/.env.tmp"
@@ -88,5 +97,6 @@ chmod 600 "$dir/.env.tmp"
 mv "$dir/.env.tmp" "$dir/.env"
 
 log "starting compose project"
-docker compose --project-directory "$dir" --project-name tickeasy up -d --remove-orphans
+cd "$dir"
+docker compose --project-name ${project_name} --env-file "$dir/.env" ${compose_args} up -d --remove-orphans
 log "done"
