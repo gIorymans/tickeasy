@@ -17,3 +17,15 @@ module "cluster" {
   services_range_name = module.network.services_range_name
   lb_target_tag       = module.network.lb_target_tag
 }
+
+module "postgres" {
+  source = "../../modules/gcp/postgres"
+
+  region     = var.region
+  zone       = var.zone
+  network_id = module.network.network_id
+  databases  = ["identity", "catalog", "booking", "payment", "ticketing", "analytics", "notification"]
+
+  # The private IP comes from the Private Service Access peering made by the network module.
+  depends_on = [module.network]
+}
