@@ -262,6 +262,19 @@
                     </java>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>byte-buddy-agent-property</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
         <pluginManagement>
             <plugins>
@@ -335,7 +348,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
-                        <argLine>-Duser.timezone=UTC</argLine>
+                        <argLine>-Duser.timezone=UTC "-javaagent:${net.bytebuddy:byte-buddy-agent:jar}"</argLine>
                     </configuration>
                 </plugin>
             </plugins>
