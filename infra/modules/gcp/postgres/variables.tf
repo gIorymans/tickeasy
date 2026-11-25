@@ -1,0 +1,49 @@
+variable "name" {
+  description = "Prefix of the instance name; a random suffix is added because Cloud SQL blocks a deleted name for a week."
+  type        = string
+  default     = "tickeasy-pg"
+}
+
+variable "region" {
+  description = "Region of the instance."
+  type        = string
+}
+
+variable "zone" {
+  description = "Zone of the instance, next to the cluster."
+  type        = string
+}
+
+variable "network_id" {
+  description = "VPC id; the instance gets a private IP from its Private Service Access range."
+  type        = string
+}
+
+variable "databases" {
+  description = "One database and one user of the same name per service."
+  type        = list(string)
+}
+
+variable "tier" {
+  description = "Machine tier (db-custom-<vCPU>-<MB>)."
+  type        = string
+  default     = "db-custom-2-4096"
+}
+
+variable "max_connections" {
+  description = "PostgreSQL max_connections; sized with the service pools in ADR-0004."
+  type        = number
+  default     = 200
+}
+
+variable "disk_size_gb" {
+  description = "Initial SSD size; grows automatically."
+  type        = number
+  default     = 20
+}
+
+variable "backup_retention_days" {
+  description = "Daily backups kept, and days of point-in-time recovery."
+  type        = number
+  default     = 7
+}
