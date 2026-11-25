@@ -42,3 +42,8 @@ output "private_services_connection" {
   description = "Peering that Cloud SQL and Memorystore depend on."
   value       = google_service_networking_connection.private_services.id
 }
+
+output "private_services_range_name" {
+  description = "Reserved range that Memorystore takes its IP from."
+  value       = google_compute_global_address.private_services.name
+}

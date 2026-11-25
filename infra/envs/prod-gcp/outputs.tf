@@ -22,3 +22,17 @@ output "postgres_instance" {
   description = "Cloud SQL instance name."
   value       = module.postgres.instance_name
 }
+
+output "redis_host" {
+  description = "Private IP of Memorystore."
+  value       = module.redis.host
+}
+
+output "storage_buckets" {
+  description = "Catalog assets bucket, its public base URL, and the backups bucket."
+  value = {
+    assets          = module.storage.assets_bucket
+    assets_base_url = module.storage.assets_base_url
+    backups         = module.storage.backups_bucket
+  }
+}
