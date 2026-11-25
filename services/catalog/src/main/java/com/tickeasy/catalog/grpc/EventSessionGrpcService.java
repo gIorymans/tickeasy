@@ -10,10 +10,16 @@ import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.grpc.ErrorMappingInterceptor;
+import com.tickeasy.common.grpc.catalog.CheckinEventSummary;
 import com.tickeasy.common.grpc.catalog.EventSessionGrpc;
+import com.tickeasy.common.grpc.catalog.EventSessionSummary;
 import com.tickeasy.common.grpc.catalog.GeoPoint;
 import com.tickeasy.common.grpc.catalog.GetSessionRequest;
 import com.tickeasy.common.grpc.catalog.GetSessionResponse;
+import com.tickeasy.common.grpc.catalog.ListCheckinEventsRequest;
+import com.tickeasy.common.grpc.catalog.ListCheckinEventsResponse;
+import com.tickeasy.common.grpc.catalog.ListSessionsByEventRequest;
+import com.tickeasy.common.grpc.catalog.ListSessionsByEventResponse;
 import com.tickeasy.common.grpc.catalog.LocalizedText;
 import com.tickeasy.common.validation.Patterns;
 import io.grpc.Metadata;
@@ -21,9 +27,14 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +57,20 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
   @Override
   public void getSession(GetSessionRequest request, StreamObserver<GetSessionResponse> observer) {
     respond(observer, () -> buildResponse(request.getSessionId()));
+  }
+
+  /** Returns deduplicated undeleted events matching the given organizations and/or event IDs. */
+  @Override
+  public void listCheckinEvents(
+      ListCheckinEventsRequest request, StreamObserver<ListCheckinEventsResponse> observer) {
+    respond(observer, () -> buildCheckinEventsResponse(request));
+  }
+
+  /** Returns undeleted sessions of an event ordered by start time and session number. */
+  @Override
+  public void listSessionsByEvent(
+      ListSessionsByEventRequest request, StreamObserver<ListSessionsByEventResponse> observer) {
+    respond(observer, () -> buildSessionsByEventResponse(request.getEventId()));
   }
 
   private GetSessionResponse buildResponse(String sessionId) {
@@ -73,6 +98,9 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
   }
 
   private void addEvent(GetSessionResponse.Builder response, Event event) {
+    if (event.getOrgId() != null) {
+      response.setOrganizationId(event.getOrgId().toString());
+    }
     response.setEventSlug(nullToEmpty(event.getSlug()));
     if (event.getStatus() != null) {
       response.setEventStatus(event.getStatus().name());
@@ -120,6 +148,105 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
         .build();
   }
 
+  private ListCheckinEventsResponse buildCheckinEventsResponse(ListCheckinEventsRequest request) {
+    Set<UUID> orgIds = new LinkedHashSet<>();
+    for (String orgId : request.getOrganizationIdsList()) {
+      orgIds.add(parseUuid(orgId, ErrorCode.CATALOG_ORGANIZATION_ID_INVALID));
+    }
+    Set<UUID> eventIds = new LinkedHashSet<>();
+    for (String eventId : request.getEventIdsList()) {
+      eventIds.add(parseUuid(eventId, ErrorCode.CATALOG_EVENT_ID_INVALID));
+    }
+    if (orgIds.isEmpty() && eventIds.isEmpty()) {
+      return ListCheckinEventsResponse.getDefaultInstance();
+    }
+
+    Map<UUID, Event> deduplicated = new LinkedHashMap<>();
+    if (!orgIds.isEmpty()) {
+      for (Event event : events.findByOrgIdInAndDeletedAtIsNull(orgIds)) {
+        if (event.getId() != null) {
+          deduplicated.putIfAbsent(event.getId(), event);
+        }
+      }
+    }
+    if (!eventIds.isEmpty()) {
+      for (Event event : events.findByIdInAndDeletedAtIsNull(eventIds)) {
+        if (event.getId() != null) {
+          deduplicated.putIfAbsent(event.getId(), event);
+        }
+      }
+    }
+
+    ListCheckinEventsResponse.Builder response = ListCheckinEventsResponse.newBuilder();
+    for (Event event : deduplicated.values()) {
+      response.addEvents(toCheckinEventSummary(event));
+    }
+    return response.build();
+  }
+
+  private ListSessionsByEventResponse buildSessionsByEventResponse(String rawEventId) {
+    UUID eventId = parseUuid(rawEventId, ErrorCode.CATALOG_EVENT_ID_INVALID);
+    Event event =
+        events
+            .findByIdAndDeletedAtIsNull(eventId)
+            .orElseThrow(() -> new EventException(ErrorCode.CATALOG_EVENT_NOT_FOUND));
+
+    List<EventSession> foundSessions =
+        sessions.findByEventIdAndDeletedAtIsNullOrderByStartsAtAscSessionNoAsc(eventId);
+
+    ListSessionsByEventResponse.Builder response =
+        ListSessionsByEventResponse.newBuilder().setEventId(event.getId().toString());
+    if (event.getOrgId() != null) {
+      response.setOrganizationId(event.getOrgId().toString());
+    }
+    for (EventSession session : foundSessions) {
+      response.addSessions(toEventSessionSummary(session));
+    }
+    return response.build();
+  }
+
+  private CheckinEventSummary toCheckinEventSummary(Event event) {
+    CheckinEventSummary.Builder builder =
+        CheckinEventSummary.newBuilder()
+            .setEventId(event.getId().toString())
+            .setOrganizationId(event.getOrgId() != null ? event.getOrgId().toString() : "")
+            .setSlug(nullToEmpty(event.getSlug()))
+            .setStatus(event.getStatus() != null ? event.getStatus().name() : "")
+            .setBannerUrl(nullToEmpty(event.getBannerUrl()));
+    if (event.getName() != null) {
+      builder.setName(toText(event.getName()));
+    }
+    Event.Venue venue = event.getVenue();
+    if (venue != null) {
+      if (venue.getName() != null) {
+        builder.setVenueName(toText(venue.getName()));
+      }
+      if (venue.getAddress() != null) {
+        builder.setVenueAddress(toText(venue.getAddress()));
+      }
+      if (venue.getCity() != null && venue.getCity().getName() != null) {
+        builder.setCityName(toText(venue.getCity().getName()));
+      }
+    }
+    return builder.build();
+  }
+
+  private EventSessionSummary toEventSessionSummary(EventSession session) {
+    EventSessionSummary.Builder builder =
+        EventSessionSummary.newBuilder().setSessionId(nullToEmpty(session.getId()));
+    if (session.getSessionNo() != null) {
+      builder.setSessionNo(session.getSessionNo());
+    }
+    if (session.getStatus() != null) {
+      builder.setStatus(session.getStatus().name());
+    }
+    setTimestamp(session.getStartsAt(), builder::setStartsAt);
+    setTimestamp(session.getEndsAt(), builder::setEndsAt);
+    setTimestamp(session.getCheckinOpensAt(), builder::setCheckinOpensAt);
+    setTimestamp(session.getCheckinClosesAt(), builder::setCheckinClosesAt);
+    return builder.build();
+  }
+
   /** Session ids are canonical UUID strings; the stored form is lowercase. */
   private String parseSessionId(String value) {
     boolean valid = value != null && value.matches(Patterns.UUID);
@@ -127,6 +254,14 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
       throw new EventException(ErrorCode.CATALOG_SESSION_ID_INVALID);
     }
     return value.toLowerCase(Locale.ROOT);
+  }
+
+  private UUID parseUuid(String value, ErrorCode errorCode) {
+    boolean valid = value != null && value.matches(Patterns.UUID);
+    if (!valid) {
+      throw new EventException(errorCode);
+    }
+    return UUID.fromString(value);
   }
 
   private void setTimestamp(Instant instant, Consumer<Timestamp> setter) {
@@ -164,7 +299,8 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
   private StatusRuntimeException toStatusException(EventException ex) {
     ErrorCode errorCode = ex.getErrorCode();
     Status status =
-        errorCode == ErrorCode.CATALOG_SESSION_NOT_FOUND
+        (errorCode == ErrorCode.CATALOG_SESSION_NOT_FOUND
+                || errorCode == ErrorCode.CATALOG_EVENT_NOT_FOUND)
             ? Status.NOT_FOUND
             : Status.INVALID_ARGUMENT;
     Metadata trailers = new Metadata();
