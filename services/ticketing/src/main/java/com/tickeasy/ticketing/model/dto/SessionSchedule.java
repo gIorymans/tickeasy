@@ -10,6 +10,7 @@ import java.util.UUID;
  * @param status {@code SCHEDULED}, {@code CANCELLED} or {@code COMPLETED}
  * @param eventName event display data below is null when Catalog has no value
  * @param eventStatus event status, for example {@code APPROVED} or {@code PUBLISHED}
+ * @param organizationId organization owning the parent event, or null when Catalog has no value
  */
 public record SessionSchedule(
     UUID sessionId,
@@ -25,4 +26,39 @@ public record SessionSchedule(
     LocalizedText venueName,
     LocalizedText venueAddress,
     GeoPoint venueLocation,
-    LocalizedText cityName) {}
+    LocalizedText cityName,
+    UUID organizationId) {
+
+  public SessionSchedule(
+      UUID sessionId,
+      UUID eventId,
+      Instant startsAt,
+      Instant endsAt,
+      Instant checkinOpensAt,
+      Instant checkinClosesAt,
+      String status,
+      LocalizedText eventName,
+      String eventSlug,
+      String eventStatus,
+      LocalizedText venueName,
+      LocalizedText venueAddress,
+      GeoPoint venueLocation,
+      LocalizedText cityName) {
+    this(
+        sessionId,
+        eventId,
+        startsAt,
+        endsAt,
+        checkinOpensAt,
+        checkinClosesAt,
+        status,
+        eventName,
+        eventSlug,
+        eventStatus,
+        venueName,
+        venueAddress,
+        venueLocation,
+        cityName,
+        null);
+  }
+}
