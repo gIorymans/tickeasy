@@ -71,6 +71,16 @@ resource "google_compute_router_nat" "this" {
   }
 }
 
+# --- Inbound: static IP of the load balancer -------------------------------------------
+# Cloudflare DNS points here; Traefik's LoadBalancer Service claims it (phase 3).
+
+resource "google_compute_address" "lb" {
+  name         = "${var.name}-lb"
+  region       = var.region
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+}
+
 # --- Private IP for Cloud SQL and Memorystore ------------------------------------
 
 resource "google_compute_global_address" "private_services" {

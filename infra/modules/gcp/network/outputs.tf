@@ -47,3 +47,8 @@ output "private_services_range_name" {
   description = "Reserved range that Memorystore takes its IP from."
   value       = google_compute_global_address.private_services.name
 }
+
+output "lb_ip" {
+  description = "Static external IP for the load balancer (Traefik Service loadBalancerIP)."
+  value       = google_compute_address.lb.address
+}
