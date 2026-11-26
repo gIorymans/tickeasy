@@ -9,6 +9,15 @@ WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# NEXT_PUBLIC_* values are inlined at build time, so each environment builds its own image.
+# Declared without defaults: an argument that is not passed stays unset, as in local builds.
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_API_MOCK
+ARG NEXT_PUBLIC_API_REAL_DOMAINS
+ARG NEXT_PUBLIC_IDENTITY_MOCK
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_GOONG_API_KEY
+ARG NEXT_PUBLIC_GOONG_MAPTILES_KEY
 RUN --mount=type=cache,target=/root/.npm npm run build
 
 FROM node:22-alpine AS runner
