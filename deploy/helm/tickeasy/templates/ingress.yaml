@@ -1,0 +1,47 @@
+{{- $domain := required "infra.domain is required (infra-values.yaml)" .Values.infra.domain }}
+# <domain> is the Web App, api.<domain> the API Gateway (ADR-0004 section 2). Only /api and the
+# health check reach the Gateway, so actuator endpoints such as /actuator/prometheus stay private.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tickeasy
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - {{ $domain }}
+        - api.{{ $domain }}
+      secretName: origin-tls
+  rules:
+    {{- if ne .Values.components.web.enabled false }}
+    - host: {{ $domain }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http
+    {{- end }}
+    - host: api.{{ $domain }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  name: http
+          - path: /actuator/health
+            pathType: Exact
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  name: http

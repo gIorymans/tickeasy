@@ -1,0 +1,23 @@
+# Profile peak (ADR-0004 section 4): Gateway, Catalog, Booking 3-6, Payment 2-4, the rest 2 replicas.
+
+tracingSampling: "0.1"
+
+components:
+  web:
+    replicas: 2
+  api-gateway:
+    hpa: { min: 3, max: 6 }
+  catalog:
+    hpa: { min: 3, max: 6 }
+  booking:
+    hpa: { min: 3, max: 6 }
+  payment:
+    hpa: { min: 2, max: 4 }
+  identity:
+    replicas: 2
+  ticketing:
+    replicas: 2
+  analytics:
+    replicas: 2
+  notification:
+    replicas: 2

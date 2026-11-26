@@ -1,0 +1,47 @@
+# Traefik (chart traefik/traefik), the only entry into the cluster. The cloud load balancer is a
+# passthrough NLB on the static IP of infra/envs/prod-<cloud>; deploy.sh adds that IP and the
+# Cloudflare ranges whose X-Forwarded-* headers Traefik trusts.
+
+deployment:
+  replicas: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+  name: traefik
+
+providers:
+  kubernetesCRD:
+    enabled: false
+  kubernetesIngress:
+    enabled: true
+
+ingressRoute:
+  dashboard:
+    enabled: false
+
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+
+service:
+  spec:
+    type: LoadBalancer
+    # Keeps the client address (a Cloudflare edge) instead of a node IP.
+    externalTrafficPolicy: Local
+
+accessLog:
+  enabled: true
+  format: json

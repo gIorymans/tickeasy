@@ -1,0 +1,14 @@
+# Files `gcloud builds submit` leaves out of the uploaded source (deploy/cloudbuild.yaml).
+# Builds need only pom.xml, libs, services and apps/web.
+#!include:.gitignore
+.git/
+.github/
+docs/
+infra/
+deploy/
+apps/mobile/
+apps/web/node_modules/
+apps/web/.next/
+**/.env
+**/.env.*
+/*.md

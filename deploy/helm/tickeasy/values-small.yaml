@@ -1,0 +1,24 @@
+# Profile small (ADR-0004 section 4): one replica each; Gateway, Catalog, Booking, Payment scale to 2.
+
+tracingSampling: "1.0"
+
+java:
+  resources:
+    requests:
+      # Below the ADR's 500m: two e2-standard-2 nodes leave about 3 allocatable vCPU after the
+      # GKE system pods, and eight JVMs at 500m would not schedule. No CPU limit, so start-up and
+      # bursts still use the idle cores.
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      memory: 1Gi
+
+components:
+  api-gateway:
+    hpa: { min: 1, max: 2 }
+  catalog:
+    hpa: { min: 1, max: 2 }
+  booking:
+    hpa: { min: 1, max: 2 }
+  payment:
+    hpa: { min: 1, max: 2 }
