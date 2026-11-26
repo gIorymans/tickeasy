@@ -14,7 +14,7 @@
 | 3 | Đóng gói ứng dụng | Helm chart, image migration, cấu hình service chạy được trên GKE | Agent |
 | 4 | Triển khai lần đầu | Hệ thống chạy ở profile `small`, truy cập được qua tên miền | Nhóm và agent |
 | 5 | CD chạy tay | Bấm chạy workflow là đưa một commit của `main` lên production | Agent viết, nhóm cấu hình GitHub |
-| 6 | Vận hành | Sao lưu, bật/tắt profile, runbook | Agent viết, nhóm diễn tập |
+| 6 | Vận hành | Bật/tắt profile, runbook | Agent viết, nhóm diễn tập |
 | 7 | Đo tải | Kết quả NFR01–NFR04 ở profile `peak` | Nhóm và agent |
 
 ---
@@ -75,7 +75,7 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 |---|---|---|---|
 | 2.1 | `network` | VPC, subnet private, Cloud NAT có IP tĩnh, firewall chỉ cho dải IP Cloudflare và IP NAT vào load balancer | Máy trong subnet ra Internet qua đúng IP NAT |
 | 2.2 | `cluster` | GKE Standard zonal, node pool `base` (`e2-standard-2` × 2), node pool `burst` (`e2-standard-4` Spot, 0 node, có taint) | `kubectl get nodes` thấy 2 node |
-| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, backup + PITR 7 ngày, `max_connections` theo profile | Kết nối được từ một pod thử |
+| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, backup tự động hằng ngày giữ 7 ngày (không bật PITR), `max_connections` theo profile | Kết nối được từ một pod thử |
 | 2.4 | `redis` | Memorystore for Redis Standard 1 GB, IP private | `redis-cli ping` từ pod thử |
 | 2.5 | `storage` | Bucket ảnh banner, bucket sao lưu (giữ 30 ngày), HMAC key cho S3 API | Upload thử bằng S3 client |
 | 2.6 | `vm` (`data`) | VM `e2-standard-2`, Docker Compose chạy Kafka và Elasticsearch, join Tailscale | Từ pod: tạo topic, ping Elasticsearch |
@@ -84,17 +84,16 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 | 2.9 | `common/cloudflare` | DNS `<domain>`, `api.<domain>`, TLS Full (strict), rule WAF cho đường dẫn webhook phòng chờ | `curl https://api.<domain>` tới được load balancer |
 | 2.10 | `profile` | Biến `profile` (`off`, `small`, `peak`) điều khiển kích thước các module trên | `tofu plan` với từng profile cho kết quả đúng bảng trong ADR |
 
-**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn bucket, registry, Atlas (paused).
+**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn VPC, Cloud SQL (đang dừng), bucket, registry, Atlas (paused).
 
 ---
 
 ## Giai đoạn 3. Đóng gói ứng dụng
 
-1. **Rà cấu hình service.** Mọi địa chỉ, mật khẩu đọc từ biến môi trường; không còn giá trị dev viết cứng. Kiểm tra riêng phần upload banner của Catalog chạy được với GCS qua S3 API (hiện đọc `MINIO_ENDPOINT`).
+1. **Rà cấu hình service.** Mọi địa chỉ, mật khẩu đọc từ biến môi trường; không còn giá trị dev viết cứng. Kiểm tra riêng phần upload banner của Catalog chạy được với GCS qua S3 API (hiện đọc `MINIO_ENDPOINT`). Migration không cần image hay Job riêng: mỗi service tự chạy Flyway khi khởi động (`spring.flyway.enabled: true`).
 2. **Helm chart `deploy/helm/tickeasy`.** Một template dùng chung cho 9 thành phần: Deployment, Service, HPA, PodDisruptionBudget, probe, tài nguyên theo ADR mục 5. File `values-gcp.yaml`, `values-small.yaml`, `values-peak.yaml`.
 3. **Add-on trong cụm.** Traefik (luật định tuyến `<domain>` → Web App, `api.<domain>` → Gateway), External Secrets Operator đọc Secret Manager.
-4. **Image `tickeasy-migrations`.** Flyway kèm thư mục `db/migration` của các service, chạy bằng Kubernetes Job.
-5. **OpenTelemetry.** Biến môi trường trỏ OTLP về IP private của VM `signoz`, tỷ lệ lấy mẫu theo profile.
+4. **OpenTelemetry.** Biến môi trường trỏ OTLP về IP private của VM `signoz`, tỷ lệ lấy mẫu theo profile.
 
 **Xong khi:** chạy được `helm template` không lỗi, và cài thử lên cụm thì mọi pod qua readiness.
 
@@ -103,42 +102,34 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 ## Giai đoạn 4. Triển khai lần đầu
 
 1. Nhập bí mật vào Secret Manager (mật khẩu database, key cổng thanh toán, Mail/SMS, JWT, secret webhook phòng chờ).
-2. Chạy Job migration cho 7 database.
-3. Tạo topic Kafka từ `infra/compose/kafka-topics.txt`.
-4. `helm install` ở profile `small`.
-5. Rebuild index Elasticsearch theo ADR-0003.
-6. Cấu hình SigNoz: dashboard, alert phòng chờ (`infra/signoz/alerts`), webhook tới `api.<domain>`.
-7. Đăng ký URL callback mới với cổng thanh toán sandbox.
-8. Chạy luồng mua vé đầu cuối: đăng ký, tạo sự kiện, duyệt, giữ chỗ, thanh toán sandbox, nhận vé, quét vé bằng Scanner App.
+2. Tạo topic Kafka từ `infra/compose/kafka-topics.txt`.
+3. `helm install` ở profile `small`; các service tự migrate 7 database khi khởi động.
+4. Rebuild index Elasticsearch theo ADR-0003.
+5. Cấu hình SigNoz: dashboard, alert phòng chờ (`infra/signoz/alerts`), webhook tới `api.<domain>`.
+6. Đăng ký URL callback mới với cổng thanh toán sandbox.
+7. Chạy luồng mua vé đầu cuối: đăng ký, tạo sự kiện, duyệt, giữ chỗ, thanh toán sandbox, nhận vé, quét vé bằng Scanner App.
 
-**Xong khi:** luồng ở bước 8 chạy trọn vẹn trên tên miền thật, trace hiện trong SigNoz.
+**Xong khi:** luồng ở bước 7 chạy trọn vẹn trên tên miền thật, trace hiện trong SigNoz.
 
 ---
 
 ## Giai đoạn 5. CD chạy tay
 
-1. GitHub Environment `production` (đã tạo ở giai đoạn 0): giới hạn **Deployment branches** chỉ nhánh `main`; biến `PROD_CLOUD=gcp`, `PROD_PROFILE`, `PROD_DEPLOYED_SHA`.
-2. Workflow `infra.yml`: PR sửa `infra/` thì tự đăng `tofu plan`; muốn áp dụng thì vào tab **Actions**, chọn workflow, bấm **Run workflow** với profile mong muốn.
-3. Workflow `cd.yml` (viết lại từ `cd.yml.disabled`, đổi registry sang Artifact Registry): vào tab **Actions**, bấm **Run workflow**, chọn commit (mặc định mới nhất của `main`) → build image còn thiếu → Job migration → `helm upgrade --atomic` → smoke test → tự rollback khi lỗi.
-4. Thử một lần cố ý làm hỏng health check để xác nhận rollback hoạt động.
+1. GitHub Environment `production` (đã tạo ở giai đoạn 0): giới hạn **Deployment branches** chỉ nhánh `main`; biến `PROD_CLOUD=gcp`, `PROD_PROFILE`.
+2. Branch protection cho `main`: PR phải qua CI mới được merge, nên mọi commit trên `main` đều đã qua CI và `cd.yml` không cần kiểm tra lại.
+3. Workflow `infra.yml`: PR sửa `infra/` thì tự đăng `tofu plan`; muốn áp dụng thì vào tab **Actions**, chọn workflow, bấm **Run workflow** với profile mong muốn.
+4. Workflow `cd.yml` (viết lại từ `cd.yml.disabled`, đổi registry sang Artifact Registry): vào tab **Actions**, bấm **Run workflow**, chọn commit (mặc định mới nhất của `main`) → build cả 9 image song song, tag bằng commit SHA → `helm upgrade --install --atomic --wait` (pod mới không qua readiness thì Helm tự quay về bản trước) → smoke test `GET https://api.<domain>/actuator/health`. Muốn quay về bản cũ thì chạy lại `cd.yml` với commit cũ.
 
-**Xong khi:** bấm **Run workflow** một lần là commit mới nhất của `main` lên production, và lần thử lỗi tự quay về bản cũ.
+**Xong khi:** bấm **Run workflow** một lần là commit mới nhất của `main` lên production.
 
 ---
 
 ## Giai đoạn 6. Vận hành
 
-1. CronJob `pg_dump` hằng ngày vào bucket sao lưu; job khôi phục.
-2. Script/ workflow bật và tắt profile theo trình tự trong ADR mục 8.
-3. Diễn tập: tắt về `off`, bật lại `small`, khôi phục dữ liệu, ghi lại thời gian.
-4. Công cụ republish outbox.
-5. Runbook trong `docs/05-deployment/runbooks/`:
-   - `profile-switch.md`: bật, tắt, đổi profile.
-   - `before-sale.md`: quy trình trước giờ mở bán.
-   - `restore.md`: khôi phục dữ liệu.
-   - `incident.md`: xử lý khi VM `data`, VM `signoz` hoặc một service hỏng.
+1. Script/ workflow bật và tắt profile theo trình tự trong ADR mục 8.
+2. Runbook `docs/05-deployment/runbooks/profile-switch.md`: bật, tắt, đổi profile.
 
-**Xong khi:** một thành viên khác (không phải người viết) làm theo runbook tắt và bật lại hệ thống thành công.
+**Xong khi:** làm theo runbook tắt về `off` rồi bật lại `small` thành công.
 
 ---
 

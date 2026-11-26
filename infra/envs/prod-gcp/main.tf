@@ -43,14 +43,15 @@ locals {
   running = local.p.running ? 1 : 0
 }
 
-# --- Network and compute (gone in profile off) -----------------------------------------
+# --- Network (kept in every profile: the stopped Cloud SQL instance needs its VPC) --------
 
 module "network" {
   source = "../../modules/gcp/network"
-  count  = local.running
 
   region = var.region
 }
+
+# --- Compute (gone in profile off) --------------------------------------------------------
 
 module "cluster" {
   source = "../../modules/gcp/cluster"
@@ -58,23 +59,22 @@ module "cluster" {
 
   project_id          = var.project_id
   zone                = var.zone
-  network_id          = module.network[0].network_id
-  subnet_id           = module.network[0].subnet_id
-  pods_range_name     = module.network[0].pods_range_name
-  services_range_name = module.network[0].services_range_name
-  lb_target_tag       = module.network[0].lb_target_tag
+  network_id          = module.network.network_id
+  subnet_id           = module.network.subnet_id
+  pods_range_name     = module.network.pods_range_name
+  services_range_name = module.network.services_range_name
+  lb_target_tag       = module.network.lb_target_tag
   burst_max_nodes     = local.p.burst_max_nodes
 }
 
-# Profile off drops the instance; take a pg_dump first (runbook). Cloud SQL keeps a final
-# backup for 30 days.
+# Profile off stops the instance (only its disk and backups are billed); data stays.
 module "postgres" {
   source = "../../modules/gcp/postgres"
-  count  = local.running
 
+  running         = local.p.running
   region          = var.region
   zone            = var.zone
-  network_id      = module.network[0].network_id
+  network_id      = module.network.network_id
   databases       = ["identity", "catalog", "booking", "payment", "ticketing", "analytics", "notification"]
   tier            = local.p.pg_tier
   max_connections = local.p.pg_max_conn
@@ -89,8 +89,8 @@ module "redis" {
 
   region            = var.region
   zone              = var.zone
-  network_id        = module.network[0].network_id
-  reserved_ip_range = module.network[0].private_services_range_name
+  network_id        = module.network.network_id
+  reserved_ip_range = module.network.private_services_range_name
   memory_size_gb    = local.p.redis_gb
 
   depends_on = [module.network]
@@ -101,8 +101,9 @@ module "redis" {
 module "storage" {
   source = "../../modules/gcp/storage"
 
-  project_id = var.project_id
-  region     = var.region
+  project_id      = var.project_id
+  region          = var.region
+  private_buckets = ["identity-private", "analytics-private"]
 }
 
 # --- VMs (operator access over Tailscale) ---------------------------------------------
@@ -126,7 +127,7 @@ module "vm_data" {
   name         = "data"
   project_id   = var.project_id
   zone         = var.zone
-  subnet_id    = module.network[0].subnet_id
+  subnet_id    = module.network.subnet_id
   machine_type = local.p.data_machine
   disk_size_gb = 50
 
@@ -148,7 +149,7 @@ module "vm_signoz" {
   name         = "signoz"
   project_id   = var.project_id
   zone         = var.zone
-  subnet_id    = module.network[0].subnet_id
+  subnet_id    = module.network.subnet_id
   machine_type = "e2-highmem-2"
   disk_size_gb = 100
 
@@ -178,7 +179,7 @@ module "atlas" {
   region_name   = "SOUTHEASTERN_ASIA_PACIFIC" # Atlas name of GCP asia-southeast1 (Singapore)
   instance_size = local.p.atlas_size
   paused        = local.p.atlas_paused
-  allowed_cidrs = local.p.running ? { nat = "${module.network[0].nat_ip}/32" } : {}
+  allowed_cidrs = local.p.running ? { nat = "${module.network.nat_ip}/32" } : {}
   databases     = ["catalog"]
 }
 
@@ -208,8 +209,8 @@ module "cloudflare" {
   zone_id     = var.cloudflare_zone_id
   domain      = var.domain
   dns_enabled = local.p.running
-  lb_ip       = local.p.running ? module.network[0].lb_ip : null
-  nat_ip      = local.p.running ? module.network[0].nat_ip : null
+  lb_ip       = local.p.running ? module.network.lb_ip : null
+  nat_ip      = local.p.running ? module.network.nat_ip : null
 }
 
 # Origin certificate for Traefik, synced into the cluster by External Secrets (phase 3).
@@ -230,11 +231,11 @@ resource "google_secret_manager_secret_version" "origin_tls" {
   secret_data = each.value == "crt" ? module.cloudflare.origin_certificate : module.cloudflare.origin_private_key
 }
 
-# --- State moves from before profiles existed ----------------------------------------------
+# --- State moves (profiles added count; network and postgres later dropped it again) ----------------------------------------------
 
 moved {
-  from = module.network
-  to   = module.network[0]
+  from = module.network[0]
+  to   = module.network
 }
 
 moved {
@@ -243,8 +244,8 @@ moved {
 }
 
 moved {
-  from = module.postgres
-  to   = module.postgres[0]
+  from = module.postgres[0]
+  to   = module.postgres
 }
 
 moved {
