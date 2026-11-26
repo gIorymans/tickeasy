@@ -68,6 +68,11 @@ java:
     # Keep (max replicas x pool size) under 80% of the profile's max_connections.
     SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "8"
 
+# Start the new pod before stopping the old one (no gap) when the nodes have room for it.
+rollingUpdate:
+  maxUnavailable: 0
+  maxSurge: 1
+
 probes:
   readinessPath: /actuator/health/readiness
   livenessPath: /actuator/health/liveness
