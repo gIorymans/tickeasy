@@ -24,6 +24,12 @@ variable "databases" {
   type        = list(string)
 }
 
+variable "running" {
+  description = "false stops the instance (profile off): no compute billed, disk and backups kept."
+  type        = bool
+  default     = true
+}
+
 variable "tier" {
   description = "Machine tier (db-custom-<vCPU>-<MB>)."
   type        = string
@@ -43,7 +49,7 @@ variable "disk_size_gb" {
 }
 
 variable "backup_retention_days" {
-  description = "Daily backups kept, and days of point-in-time recovery."
+  description = "Daily backups kept."
   type        = number
   default     = 7
 }

@@ -3,6 +3,7 @@ locals {
 
   services = [
     "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
     "container.googleapis.com",
@@ -111,6 +112,51 @@ resource "google_artifact_registry_repository" "images" {
   }
 
   depends_on = [google_project_service.this]
+}
+
+# --- Manual image builds (Cloud Build) ----------------------------------------------
+# `gcloud builds submit --config deploy/cloudbuild.yaml` builds every image from a local checkout
+# when GitHub Actions is not the way (first install, a branch not on main yet). The build runs as
+# this account, which can only push images and write its logs.
+
+resource "google_service_account" "builder" {
+  account_id   = "tickeasy-builder"
+  display_name = "Cloud Build image builder"
+
+  depends_on = [google_project_service.this]
+}
+
+resource "google_project_iam_member" "builder" {
+  for_each = toset(["roles/artifactregistry.writer", "roles/logging.logWriter"])
+
+  project = var.project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.builder.email}"
+}
+
+# Source archives uploaded by `gcloud builds submit`, removed after a week.
+resource "google_storage_bucket" "build_source" {
+  name     = "${var.project_id}-build-source"
+  location = var.region
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = true
+
+  lifecycle_rule {
+    condition {
+      age = 7
+    }
+    action {
+      type = "Delete"
+    }
+  }
+}
+
+resource "google_storage_bucket_iam_member" "builder_source" {
+  bucket = google_storage_bucket.build_source.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.builder.email}"
 }
 
 # --- GitHub Actions identity ------------------------------------------------------
