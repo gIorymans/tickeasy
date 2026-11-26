@@ -178,7 +178,7 @@ module "atlas" {
   region_name   = "SOUTHEASTERN_ASIA_PACIFIC" # Atlas name of GCP asia-southeast1 (Singapore)
   instance_size = local.p.atlas_size
   paused        = local.p.atlas_paused
-  allowed_cidrs = local.p.running ? ["${module.network[0].nat_ip}/32"] : []
+  allowed_cidrs = local.p.running ? { nat = "${module.network[0].nat_ip}/32" } : {}
   databases     = ["catalog"]
 }
 
