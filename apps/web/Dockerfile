@@ -26,6 +26,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY --from=builder /app/package.json /app/package-lock.json ./
+# `next start` reads next.config.ts again. Without it the server runs on the default config:
+# no `cacheComponents`, so the partially prerendered pages (home, search) fail with DYNAMIC_SERVER_USAGE.
+COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
