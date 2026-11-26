@@ -7,12 +7,12 @@ output "profile" {
 
 output "nat_ip" {
   description = "Static outbound IP of the VPC."
-  value       = try(module.network[0].nat_ip, null)
+  value       = module.network.nat_ip
 }
 
 output "lb_ip" {
   description = "Static IP of the load balancer; Cloudflare DNS points here."
-  value       = try(module.network[0].lb_ip, null)
+  value       = module.network.lb_ip
 }
 
 output "cluster_name" {
@@ -27,12 +27,12 @@ output "cluster_credentials_command" {
 
 output "postgres_host" {
   description = "Private IP of Cloud SQL."
-  value       = try(module.postgres[0].host, null)
+  value       = module.postgres.host
 }
 
 output "postgres_instance" {
   description = "Cloud SQL instance name."
-  value       = try(module.postgres[0].instance_name, null)
+  value       = module.postgres.instance_name
 }
 
 output "redis_host" {
@@ -62,4 +62,14 @@ output "vm_signoz_ip" {
 output "atlas_srv_host" {
   description = "MongoDB Atlas SRV host; full connection strings are in Secret Manager mongodb-<db>-uri."
   value       = module.atlas.srv_host
+}
+
+output "cloudflare_ipv4_cidrs" {
+  description = "Cloudflare edge ranges; Traefik trusts their X-Forwarded-* headers."
+  value       = module.network.cloudflare_ipv4_cidrs
+}
+
+output "external_secrets_gsa" {
+  description = "Service account the External Secrets controller impersonates through Workload Identity."
+  value       = google_service_account.external_secrets.email
 }

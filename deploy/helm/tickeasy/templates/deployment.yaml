@@ -1,0 +1,117 @@
+{{- range $name, $c := .Values.components }}
+{{- if ne $c.enabled false }}
+{{- $ctx := dict "root" $ "name" $name }}
+{{- $isJava := include "tickeasy.isJava" $c }}
+{{- $env := include "tickeasy.env" (dict "root" $ "component" $c) | fromYaml }}
+{{- $secrets := include "tickeasy.secrets" (dict "root" $ "component" $c) | fromYaml }}
+{{- $resources := $c.resources | default $.Values.java.resources }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tickeasy.labels" $ctx | nindent 4 }}
+spec:
+  {{- if not $c.hpa }}
+  replicas: {{ $c.replicas | default 1 }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "tickeasy.selectorLabels" $ctx | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      {{- toYaml $.Values.rollingUpdate | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tickeasy.labels" $ctx | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: 45
+      {{- if $c.burst }}
+      # May land on the Spot pool, but fills the on-demand pool first.
+      tolerations:
+        - key: {{ $.Values.burstTaint.key }}
+          operator: Equal
+          value: {{ $.Values.burstTaint.value | quote }}
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: tickeasy.io/pool
+                    operator: In
+                    values: [base]
+      {{- end }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "tickeasy.selectorLabels" $ctx | nindent 14 }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.registry }}/{{ $name }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $c.httpPort }}
+            {{- if $c.grpcPort }}
+            - name: grpc
+              containerPort: {{ $c.grpcPort }}
+            {{- end }}
+          env:
+            {{- range $k, $v := $env }}
+            - name: {{ $k }}
+              value: {{ tpl (toString $v) $ | quote }}
+            {{- end }}
+          {{- if $secrets }}
+          envFrom:
+            - secretRef:
+                name: {{ $name }}-secrets
+          {{- end }}
+          resources:
+            {{- toYaml $resources | nindent 12 }}
+          {{- if $isJava }}
+          startupProbe:
+            httpGet:
+              path: {{ $.Values.probes.livenessPath }}
+              port: http
+            periodSeconds: 10
+            failureThreshold: {{ $.Values.probes.startupFailureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ $.Values.probes.readinessPath }}
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: {{ $.Values.probes.livenessPath }}
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            # Lets the Service drop the endpoint before Spring stops accepting requests.
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          {{- else }}
+          # The pages call the Gateway, so an HTTP probe would fail with it; a socket check is enough.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          {{- end }}
+{{- end }}
+{{- end }}

@@ -11,3 +11,11 @@ output "github_variables" {
     TF_STATE_BUCKET                = google_storage_bucket.state.name
   }
 }
+
+output "cloud_build" {
+  description = "Service account and source bucket for `gcloud builds submit` (deploy/README.md)."
+  value = {
+    service_account = google_service_account.builder.id
+    source_bucket   = google_storage_bucket.build_source.name
+  }
+}

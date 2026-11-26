@@ -7,7 +7,7 @@
 | **Profile `small`** (demo, vận hành thường ngày) | | |
 | GKE: node pool `base` | `e2-standard-2` × 2, ổ `pd-balanced` 40 GB mỗi node | ~0,18/giờ (~130/tháng) |
 | GKE: phí quản lý cụm | 1 cụm zonal, free tier của GKE chi trả | 0 |
-| Cloud SQL PostgreSQL 17 | Enterprise, zonal, 2 vCPU / 4 GB, SSD 20 GB, backup + PITR 7 ngày | ~0,14/giờ (~105/tháng) |
+| Cloud SQL PostgreSQL 17 | Enterprise, zonal, 2 vCPU / 4 GB, SSD 20 GB, backup hằng ngày giữ 7 ngày | ~0,14/giờ (~105/tháng) |
 | Memorystore for Redis | Standard HA 1 GB | ~0,08/giờ (~60/tháng) |
 | VM `data` | `e2-standard-2`, ổ 50 GB | ~0,09/giờ (~65/tháng) |
 | VM `signoz` | `e2-highmem-2`, ổ 100 GB | ~0,13/giờ (~95/tháng) |
@@ -24,11 +24,13 @@
 | MongoDB Atlas | Nâng lên M20 | +~0,10/giờ |
 | **Tổng profile `peak`** | Burst chạy đủ 4 node | **~1,75/giờ** |
 | **Profile `off`** (ngoài các đợt demo, đo tải): chỉ còn phí lưu trữ | | |
+| Cloud SQL (đang dừng) | Chỉ tính ổ SSD 20 GB và bản backup | ~5/tháng |
+| IP tĩnh | IP load balancer và IP Cloud NAT giữ lại cùng VPC, không gắn vào máy nào | ~15/tháng |
 | Cloud Storage | Bucket ảnh, bucket sao lưu (giữ 30 ngày), bucket state OpenTofu | < 1/tháng |
 | Artifact Registry | Giữ 20 image mỗi thành phần, 0,5 GB đầu miễn phí | ~1–4/tháng |
 | Secret Manager | 6 secret version đầu miễn phí, sau đó 0,06 mỗi version mỗi tháng | ~1/tháng |
 | MongoDB Atlas (đang pause) | Chỉ tính phí lưu trữ; Atlas tự resume sau 30 ngày pause, khi đó lại tính giá M10 | vài USD/tháng |
-| **Tổng profile `off`** | | **< 10/tháng** |
+| **Tổng profile `off`** | | **~25–30/tháng** |
 | **Khoản phát sinh theo mức dùng** | | |
 | Dữ liệu ra Internet | Phần Cloudflare không cache được, khoảng 0,1/GB | Theo lưu lượng |
 | Cloud Logging | 50 GB đầu mỗi tháng miễn phí | Thường 0 |

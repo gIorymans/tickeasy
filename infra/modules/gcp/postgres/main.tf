@@ -1,4 +1,4 @@
-# Cloud SQL for PostgreSQL of ADR-0004: private IP only, daily backups and PITR.
+# Cloud SQL for PostgreSQL of ADR-0004: private IP only, daily backups, stopped in profile off.
 # Each service gets its own database and user; passwords live in Secret Manager.
 
 resource "random_id" "suffix" {
@@ -10,12 +10,13 @@ resource "google_sql_database_instance" "this" {
   database_version = "POSTGRES_17"
   region           = var.region
 
-  # Profile `off` removes the instance after a pg_dump; the final backup below is the safety net.
-  deletion_protection = false
+  # Profile `off` stops the instance instead of deleting it, so the data must never go with a plan.
+  deletion_protection = true
 
   settings {
     edition           = "ENTERPRISE"
     tier              = var.tier
+    activation_policy = var.running ? "ALWAYS" : "NEVER"
     availability_type = "ZONAL"
 
     disk_type       = "PD_SSD"
@@ -35,8 +36,7 @@ resource "google_sql_database_instance" "this" {
     backup_configuration {
       enabled                        = true
       start_time                     = "19:00" # UTC, 02:00 in Vietnam
-      point_in_time_recovery_enabled = true
-      transaction_log_retention_days = var.backup_retention_days
+      point_in_time_recovery_enabled = false
 
       backup_retention_settings {
         retained_backups = var.backup_retention_days
