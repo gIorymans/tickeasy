@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_ERROR_PARAM, AUTH_ERRORS, ROUTES } from "@/config/routes";
 import { exchangeGoogleCode } from "@/lib/auth/google-oauth.server";
 import { sanitizeReturnUrl } from "@/lib/auth/return-url";
+import { publicUrl } from "@/lib/public-url";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
@@ -15,7 +16,7 @@ const IDENTITY_ERRORS = { cancelled: "cancelled", locked: "locked" } as const;
 
 /** Back to the login screen; a cancelled attempt shows no error, since the user chose it. */
 function loginUrl(request: NextRequest, error: string | null): URL {
-  const url = new URL(ROUTES.login, request.url);
+  const url = publicUrl(ROUTES.login, request);
   if (error) url.searchParams.set(AUTH_ERROR_PARAM, error);
   return url;
 }
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   try {
     const result = await exchangeGoogleCode(code);
     const returnUrl = sanitizeReturnUrl(result.returnUrl) ?? "/";
-    const response = NextResponse.redirect(new URL(returnUrl, request.url));
+    const response = NextResponse.redirect(publicUrl(returnUrl, request));
 
     response.cookies.set(
       SESSION_COOKIE_NAME,
