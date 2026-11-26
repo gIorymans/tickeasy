@@ -34,9 +34,10 @@ locals {
   api_host = "api.${var.domain}"
 
   # Everything under /api/v1/internal/ is blocked at the edge (dev-only endpoints included),
-  # except the waiting room trigger when it comes from the NAT IP.
-  trigger_allowed = var.nat_ip == null ? "false" : "(starts_with(lower(http.request.uri.path), \"/api/v1/internal/waiting-room/\") and ip.src eq ${var.nat_ip})"
-  internal_block  = "(http.host eq \"${local.api_host}\" and starts_with(lower(http.request.uri.path), \"/api/v1/internal/\") and not ${local.trigger_allowed})"
+  # except the waiting room trigger when it comes from the NAT IP. Without a NAT IP (profile
+  # off) there is no exception; the rule language has no `false` literal to stand in for it.
+  internal_paths = "(http.host eq \"${local.api_host}\" and starts_with(lower(http.request.uri.path), \"/api/v1/internal/\"))"
+  internal_block = var.nat_ip == null ? local.internal_paths : "(${local.internal_paths} and not (starts_with(lower(http.request.uri.path), \"/api/v1/internal/waiting-room/\") and ip.src eq ${var.nat_ip}))"
 }
 
 # --- DNS --------------------------------------------------------------------------------
