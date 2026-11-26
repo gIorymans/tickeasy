@@ -13,6 +13,12 @@ java:
     limits:
       memory: 1Gi
 
+# The two nodes have no room for a surge pod, so a rollout replaces each pod in place (a
+# short gap per component during deploys).
+rollingUpdate:
+  maxUnavailable: 1
+  maxSurge: 0
+
 components:
   api-gateway:
     hpa: { min: 1, max: 2 }
