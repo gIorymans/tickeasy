@@ -41,8 +41,8 @@ variable "paused" {
 }
 
 variable "allowed_cidrs" {
-  description = "CIDRs allowed to connect (the NAT IP)."
-  type        = list(string)
+  description = "CIDRs allowed to connect, keyed by a static name (the NAT IP). Keys stay known at plan time while the IPs may not be."
+  type        = map(string)
 }
 
 variable "databases" {
@@ -77,7 +77,7 @@ resource "mongodbatlas_advanced_cluster" "this" {
 }
 
 resource "mongodbatlas_project_ip_access_list" "this" {
-  for_each = toset(var.allowed_cidrs)
+  for_each = var.allowed_cidrs
 
   project_id = mongodbatlas_project.this.id
   cidr_block = each.value
