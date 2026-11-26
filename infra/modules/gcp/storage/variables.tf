@@ -13,3 +13,9 @@ variable "backup_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "private_buckets" {
+  description = "Names of private service buckets, created as <project_id>-<name>."
+  type        = list(string)
+  default     = []
+}

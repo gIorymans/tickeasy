@@ -52,3 +52,8 @@ output "lb_ip" {
   description = "Static external IP for the load balancer (Traefik Service loadBalancerIP)."
   value       = google_compute_address.lb.address
 }
+
+output "cloudflare_ipv4_cidrs" {
+  description = "Cloudflare edge ranges allowed to the load balancer; the ingress trusts their forwarded headers."
+  value       = var.cloudflare_ipv4_cidrs
+}

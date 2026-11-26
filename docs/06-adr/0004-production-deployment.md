@@ -93,7 +93,7 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 |---|---|---|---|
 | Khi dùng | Ngoài các đợt demo, đo tải | Demo, vận hành thường ngày | Đo tải, đợt mở bán lớn |
 | Node | Không có | `base` × 2 | `base` × 2 + `burst` 0–4 |
-| PostgreSQL | Không có (dữ liệu ở bản dump) | 2 vCPU / 4 GB, `max_connections` 200 | 4 vCPU / 16 GB, `max_connections` 400 |
+| PostgreSQL | Dừng (chỉ tính phí ổ đĩa, dữ liệu giữ nguyên) | 2 vCPU / 4 GB, `max_connections` 200 | 4 vCPU / 16 GB, `max_connections` 400 |
 | Redis | Không có | 1 GB (`cache.t4g.small` / Standard 1 GB) | `cache.m7g.large` / Standard 5 GB |
 | MongoDB Atlas | Paused | M10 | M20 |
 | VM `data` | Không có | 2 vCPU / 8 GB | 4 vCPU / 16 GB |
@@ -104,7 +104,7 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 | Các thành phần còn lại | Không có | 1 bản sao | 2 bản sao |
 | Lấy mẫu trace | Không có | 100% | 10% |
 
-Ở profile `off` vẫn giữ lại: bucket state, bucket ảnh, bucket sao lưu, registry, cụm Atlas (đang pause), cấu hình Cloudflare.
+Ở profile `off` vẫn giữ lại: VPC (instance PostgreSQL đang dừng cần nó), instance PostgreSQL (đang dừng), bucket state, bucket ảnh, bucket sao lưu, registry, cụm Atlas (đang pause), cấu hình Cloudflare.
 
 ### 5. Cấu hình ứng dụng trên Kubernetes
 
@@ -138,29 +138,24 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 ### 8. Sao lưu và khôi phục
 
 - **PostgreSQL:**
-  - Bật backup tự động của dịch vụ managed, khôi phục theo thời điểm (PITR) trong 7 ngày.
-  - Mỗi ngày một Kubernetes CronJob chạy `pg_dump` cho 7 database, ghi vào bucket sao lưu theo đường dẫn `postgres/<yyyy-mm-dd>/<database>.dump`, giữ 30 ngày.
-  - Bản dump là dạng sao lưu dùng được trên cả hai cloud.
+  - Bật backup tự động hằng ngày của dịch vụ managed, giữ 7 ngày. Không bật khôi phục theo thời điểm (PITR).
 - **MongoDB:** bật cloud backup của Atlas.
 - **Redis:** không sao lưu. Dữ liệu trong đó là tạm (phòng chờ, giữ ghế, rate limit, cache).
 - **Elasticsearch:** không sao lưu. Index dựng lại từ MongoDB theo ADR-0003.
-- **Kafka:** không sao lưu. Outbox giữ sự kiện đã phát trong 7 ngày, và việc phát lại dùng công cụ republish (xem "Việc cần làm để hiện thực").
-- **Diễn tập:** mỗi đợt demo hoặc đo tải có ít nhất một lần khôi phục thử từ bản dump vào database tạm, ghi lại thời gian khôi phục.
+- **Kafka:** không sao lưu. Outbox giữ sự kiện đã phát trong 7 ngày; khi cần phát lại thì đặt lại trạng thái chờ gửi của các bản ghi đó bằng SQL.
 
 **Chuyển sang `off`:**
 1. Dừng nhận traffic.
 2. Chờ outbox không còn bản ghi chờ gửi và consumer lag bằng 0.
-3. Chạy job dump.
-4. Pause cụm Atlas.
-5. Apply profile `off`.
+3. Pause cụm Atlas.
+4. Apply profile `off`: PostgreSQL dừng, không bị xóa.
 
 **Bật lại từ `off`:**
-1. Apply profile `small`.
+1. Apply profile `small`: PostgreSQL chạy lại với dữ liệu cũ.
 2. Resume cụm Atlas.
-3. Job khôi phục nạp bộ dump mới nhất.
-4. Tạo topic Kafka từ `kafka-topics.txt`.
-5. Rebuild index Elasticsearch.
-6. CD triển khai image mới nhất.
+3. Tạo topic Kafka từ `kafka-topics.txt`.
+4. Rebuild index Elasticsearch.
+5. CD triển khai image mới nhất.
 
 ### 9. Tổ chức IaC
 
@@ -187,7 +182,7 @@ deploy/helm/tickeasy/   # chart chung cho 9 thành phần
 
 ### 10. Triển khai liên tục
 
-Có hai workflow GitHub Actions. Cả hai xác thực với cloud bằng OIDC. **Mọi thay đổi lên production đều do người chạy tay** (`workflow_dispatch`): không workflow nào tự áp dụng lên production khi merge. Job áp dụng chạy trong GitHub Environment `production`, chỉ cho phép từ nhánh `main`. Biến `PROD_CLOUD` (`aws` hoặc `gcp`) chọn thư mục `envs/prod-<cloud>` và file `values-<cloud>.yaml`. Biến `PROD_PROFILE` lưu profile đang chạy, `PROD_DEPLOYED_SHA` lưu commit đang chạy trên production.
+Có hai workflow GitHub Actions. Cả hai xác thực với cloud bằng OIDC. **Mọi thay đổi lên production đều do người chạy tay** (`workflow_dispatch`): không workflow nào tự áp dụng lên production khi merge. Job áp dụng chạy trong GitHub Environment `production`, chỉ cho phép từ nhánh `main`. Biến `PROD_CLOUD` (`aws` hoặc `gcp`) chọn thư mục `envs/prod-<cloud>` và file `values-<cloud>.yaml`. Biến `PROD_PROFILE` lưu profile đang chạy. Branch protection của `main` bắt PR qua CI mới được merge, nên mọi commit trên `main` đều đã qua CI.
 
 **Workflow hạ tầng (`infra.yml`):**
 - PR sửa `infra/`: tự chạy `tofu fmt -check`, `tofu validate`, `tofu plan` với `PROD_PROFILE` hiện tại, và đăng phần thay đổi vào PR. Không apply.
@@ -199,13 +194,9 @@ Có hai workflow GitHub Actions. Cả hai xác thực với cloud bằng OIDC. *
 - Người chạy xem phần thay đổi trong PR trước khi merge; workflow chạy tay chỉ dùng mã trên `main`.
 
 **Workflow ứng dụng (`cd.yml`), chạy tay với tham số `ref` (mặc định là commit mới nhất của `main`):**
-1. **Kiểm tra điều kiện:** CI của commit đó đã thành công; `PROD_PROFILE` khác `off`.
-2. **Phát hiện thành phần thay đổi** giữa `PROD_DEPLOYED_SHA` và commit được chọn bằng `.github/scripts/detect-affected.py`. Lần triển khai đầu tiên coi mọi thành phần là thay đổi.
-3. **Build image:** mỗi thành phần thay đổi build một image `linux/amd64`, tag bằng commit SHA, đẩy lên registry; bỏ qua nếu image tag đó đã có. Image `tickeasy-migrations` chứa Flyway cùng thư mục `db/migration` của các service. Thành phần không thay đổi giữ nguyên tag đang chạy.
-4. **Migration:** chạy Kubernetes Job dùng image `tickeasy-migrations`, `flyway migrate` từng database bị ảnh hưởng, từ bên trong cụm. Job lỗi thì workflow dừng, ứng dụng giữ nguyên bản cũ.
-5. **Triển khai:** `helm upgrade --install --atomic --wait --timeout 10m` với tag image mới. Pod mới không qua readiness thì Helm tự quay về bản trước.
-6. **Smoke test:** gọi `GET https://api.<domain>/actuator/health` và `GET https://api.<domain>/api/v1/events`. Thất bại thì chạy `helm rollback` về revision trước.
-7. **Ghi nhận:** thành công thì cập nhật `PROD_DEPLOYED_SHA`.
+1. **Build image:** build cả 9 thành phần song song, mỗi thành phần một image `linux/amd64` tag bằng commit SHA, đẩy lên registry.
+2. **Triển khai:** `helm upgrade --install --atomic --wait --timeout 10m` với tag image mới. Mỗi service tự chạy Flyway cho database của mình khi khởi động; migration lỗi thì pod không qua readiness và Helm tự quay về bản trước.
+3. **Smoke test:** gọi `GET https://api.<domain>/actuator/health` và `GET https://api.<domain>/api/v1/events`. Thất bại thì workflow báo lỗi để người chạy quyết định quay về bản cũ.
 
 Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit cũ; quy tắc migration bên dưới bảo đảm bản cũ chạy được trên schema mới.
 
@@ -227,7 +218,7 @@ Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit c
 **Tích cực**
 
 - Một bộ Helm chart và một quy trình CD dùng cho cả AWS lẫn GCP. Khi chuyển cloud, chỉ viết lại các module tầng nền có cùng giao diện.
-- Chịu được NFR01–NFR04 nhờ ba lớp: phòng chờ chặn lượng vào, tăng máy trước giờ mở bán, HPA làm lưới an toàn. Dữ liệu tiền và đơn nằm trên dịch vụ managed có PITR.
+- Chịu được NFR01–NFR04 nhờ ba lớp: phòng chờ chặn lượng vào, tăng máy trước giờ mở bán, HPA làm lưới an toàn. Dữ liệu tiền và đơn nằm trên dịch vụ managed có backup hằng ngày.
 - Chi phí theo giờ dùng thật. Theo ước tính từ bảng giá công khai (cần kiểm lại bằng Pricing Calculator), trên AWS:
   - Profile `small` khoảng 0,8 USD/giờ.
   - Profile `peak` khoảng 2 USD/giờ.
@@ -239,7 +230,7 @@ Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit c
 
 - **Một zone:** sự cố cả zone làm hệ thống ngừng tới khi zone phục hồi.
 - **Kafka một broker:** VM `data` hỏng làm các luồng bất đồng bộ (phát vé sau thanh toán, thông báo, ghi sổ) dừng tới khi dựng lại VM và phát lại outbox. Đơn hàng và thanh toán không mất vì đã nằm trong PostgreSQL.
-- **Profile `off`** làm mất lịch sử giám sát. Mỗi lần bật lại mất khoảng 20–30 phút dựng hạ tầng cộng thời gian khôi phục dữ liệu.
+- **Profile `off`** làm mất lịch sử giám sát. Mỗi lần bật lại mất khoảng 20–30 phút dựng hạ tầng.
 - **Phải duy trì hai bộ module tầng nền,** mỗi cloud một bộ.
 - **Phòng chờ tự động phụ thuộc VM `signoz`.** Bật thủ công trước giờ mở bán là cách chính.
 
@@ -247,9 +238,7 @@ Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit c
 
 1. Stack `bootstrap`, các module tầng nền và `envs/prod-<cloud>`. Chuyển hạ tầng dev vào `infra/envs/dev`, state chuyển lên bucket.
 2. Helm chart `deploy/helm/tickeasy` cùng các file values theo cloud và profile.
-3. Image `tickeasy-migrations` và Kubernetes Job chạy migration.
-4. CronJob `pg_dump`, job khôi phục, quy trình bật/tắt profile.
-5. Công cụ republish outbox: đặt lại trạng thái chờ gửi cho các bản ghi trong một khoảng thời gian.
-6. Cấu hình rate limit và CAPTCHA cho tài khoản k6 ở profile `peak`.
-7. Workflow `infra.yml` và `cd.yml` theo mục 10.
-8. Runbook trong `docs/05-deployment/runbooks`: trước giờ mở bán, bật/tắt profile, khôi phục dữ liệu.
+3. Quy trình bật/tắt profile.
+4. Cấu hình rate limit và CAPTCHA cho tài khoản k6 ở profile `peak`.
+5. Workflow `infra.yml` và `cd.yml` theo mục 10.
+6. Runbook `docs/05-deployment/runbooks/profile-switch.md`: bật, tắt, đổi profile.

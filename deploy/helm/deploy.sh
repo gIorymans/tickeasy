@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Installs or upgrades the cluster add-ons and the Tickeasy chart (ADR-0004 sections 2 and 10).
+#
+#   deploy/helm/deploy.sh <cloud> <image-tag> [helm args...]   e.g. deploy/helm/deploy.sh gcp 2639f10
+#
+# Extra arguments go to the Tickeasy release, e.g. --set components.web.enabled=false on a first
+# install, before the Web App image exists (its build needs the live API, see cloudbuild-web.yaml).
+#
+# Needs helm, kubectl pointing at the production cluster, and tofu able to read the state of
+# infra/envs/prod-<cloud>: every endpoint and the profile come from its outputs.
+set -euo pipefail
+
+cloud="${1:?usage: deploy.sh <cloud> <image-tag>}"
+tag="${2:?usage: deploy.sh <cloud> <image-tag>}"
+helm="${HELM:-helm}"
+
+here="$(cd "$(dirname "$0")" && pwd)"
+stack="$here/../../infra/envs/prod-$cloud"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+out() { tofu -chdir="$stack" output "$@"; }
+
+profile="$(out -raw profile)"
+if [ "$profile" = off ]; then
+  echo "Profile is off: there is no cluster to deploy to." >&2
+  exit 1
+fi
+out -raw helm_values > "$work/infra-values.yaml"
+
+case "$cloud" in
+  gcp) eso_identity=(--set "serviceAccount.annotations.iam\.gke\.io/gcp-service-account=$(out -raw external_secrets_gsa)") ;;
+  *) echo "Unsupported cloud: $cloud" >&2; exit 1 ;;
+esac
+
+"$helm" repo add traefik https://traefik.github.io/charts --force-update >/dev/null
+"$helm" repo add external-secrets https://charts.external-secrets.io --force-update >/dev/null
+"$helm" repo update traefik external-secrets >/dev/null
+
+echo "==> External Secrets Operator"
+"$helm" upgrade --install external-secrets external-secrets/external-secrets \
+  --version 2.15.0 --namespace external-secrets --create-namespace \
+  -f "$here/addons/external-secrets.yaml" "${eso_identity[@]}" \
+  --wait --timeout 5m
+
+echo "==> Traefik"
+"$helm" upgrade --install traefik traefik/traefik \
+  --version 43.0.0 --namespace traefik --create-namespace \
+  -f "$here/addons/traefik.yaml" \
+  --set "service.spec.loadBalancerIP=$(out -raw lb_ip)" \
+  --set-json "ports.websecure.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
+  --set-json "ports.web.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
+  --wait --timeout 5m
+
+echo "==> Tickeasy ($profile, image $tag)"
+"$helm" upgrade --install tickeasy "$here/tickeasy" \
+  --namespace tickeasy --create-namespace \
+  -f "$here/tickeasy/values-$cloud.yaml" \
+  -f "$here/tickeasy/values-$profile.yaml" \
+  -f "$work/infra-values.yaml" \
+  --set "image.tag=$tag" \
+  --atomic --wait --timeout 15m \
+  "${@:3}"

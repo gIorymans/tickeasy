@@ -22,3 +22,8 @@ output "secret_ref" {
   description = "Secret Manager secret ids of the HMAC key."
   value       = { for k, s in google_secret_manager_secret.hmac : k => s.secret_id }
 }
+
+output "private_buckets" {
+  description = "Private service buckets by name (MINIO_<SERVICE>_BUCKET)."
+  value       = { for k, b in google_storage_bucket.private : k => b.name }
+}

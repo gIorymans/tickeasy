@@ -1,0 +1,10 @@
+# GCP: Artifact Registry of the bootstrap-gcp stack and Secret Manager of the production project.
+
+image:
+  registry: asia-southeast1-docker.pkg.dev/tickeasy-prod-515715/tickeasy
+
+secretStore:
+  # The External Secrets controller authenticates through Workload Identity (infra/envs/prod-gcp/app.tf).
+  provider:
+    gcpsm:
+      projectID: tickeasy-prod-515715

@@ -1,0 +1,53 @@
+# Builds and pushes the Web App image (deploy/README.md):
+#
+#   gcloud builds submit --config deploy/cloudbuild-web.yaml --substitutions _TAG=$(git rev-parse --short HEAD) #     --gcs-source-staging-dir gs://tickeasy-prod-515715-build-source/source --region asia-southeast1 .
+#
+# `next build` prerenders the home page with categories, cities and featured events read from
+# https://api.<domain>, so the API Gateway and Catalog must already answer there.
+
+substitutions:
+  # Default values are not expanded, so the project id is written out.
+  _REGISTRY: asia-southeast1-docker.pkg.dev/tickeasy-prod-515715/tickeasy
+  _TAG: ""
+  _DOMAIN: tickeasy.io.vn
+  _GOONG_API_KEY: ""
+  _GOONG_MAPTILES_KEY: ""
+
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/tickeasy-builder@${PROJECT_ID}.iam.gserviceaccount.com
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+  env:
+    - DOCKER_BUILDKIT=1
+
+timeout: 1800s
+
+steps:
+  - id: check-tag
+    name: bash
+    args: ["-c", "test -n '${_TAG}' || { echo 'Pass --substitutions _TAG=<commit>'; exit 1; }"]
+
+  - id: web
+    name: gcr.io/cloud-builders/docker
+    waitFor: [check-tag]
+    args:
+      - build
+      - -t
+      - "${_REGISTRY}/web:${_TAG}"
+      - --build-arg
+      - NEXT_PUBLIC_API_BASE_URL=https://api.${_DOMAIN}
+      - --build-arg
+      - NEXT_PUBLIC_API_MOCK=false
+      - --build-arg
+      - NEXT_PUBLIC_IDENTITY_MOCK=false
+      - --build-arg
+      - NEXT_PUBLIC_SITE_URL=https://${_DOMAIN}
+      - --build-arg
+      - NEXT_PUBLIC_GOONG_API_KEY=${_GOONG_API_KEY}
+      - --build-arg
+      - NEXT_PUBLIC_GOONG_MAPTILES_KEY=${_GOONG_MAPTILES_KEY}
+      - apps/web
+
+images:
+  - ${_REGISTRY}/web:${_TAG}

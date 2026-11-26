@@ -1,0 +1,75 @@
+# Builds and pushes the eight Spring Boot images from a local checkout (deploy/README.md):
+#
+#   gcloud builds submit --config deploy/cloudbuild.yaml --substitutions _TAG=$(git rev-parse --short HEAD) \
+#     --gcs-source-staging-dir gs://tickeasy-prod-515715-build-source/source --region asia-southeast1 .
+#
+# Three images per wave keep the parallel Maven builds inside the 8 GB of an e2-highcpu-8.
+# The Web App has its own file, cloudbuild-web.yaml, because its build needs the live API.
+
+substitutions:
+  # Default values are not expanded, so the project id is written out.
+  _REGISTRY: asia-southeast1-docker.pkg.dev/tickeasy-prod-515715/tickeasy
+  _TAG: ""
+
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/tickeasy-builder@${PROJECT_ID}.iam.gserviceaccount.com
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+  env:
+    - DOCKER_BUILDKIT=1
+
+timeout: 3600s
+
+steps:
+  - id: check-tag
+    name: bash
+    args: ["-c", "test -n '${_TAG}' || { echo 'Pass --substitutions _TAG=<commit>'; exit 1; }"]
+
+  # --- Wave 1 ---
+  - id: identity
+    name: gcr.io/cloud-builders/docker
+    waitFor: [check-tag]
+    args: [build, -t, "${_REGISTRY}/identity:${_TAG}", -f, services/identity/Dockerfile, .]
+  - id: catalog
+    name: gcr.io/cloud-builders/docker
+    waitFor: [check-tag]
+    args: [build, -t, "${_REGISTRY}/catalog:${_TAG}", -f, services/catalog/Dockerfile, .]
+  - id: booking
+    name: gcr.io/cloud-builders/docker
+    waitFor: [check-tag]
+    args: [build, -t, "${_REGISTRY}/booking:${_TAG}", -f, services/booking/Dockerfile, .]
+
+  # --- Wave 2 ---
+  - id: api-gateway
+    name: gcr.io/cloud-builders/docker
+    waitFor: [identity, catalog, booking]
+    args: [build, -t, "${_REGISTRY}/api-gateway:${_TAG}", -f, services/api-gateway/Dockerfile, .]
+  - id: payment
+    name: gcr.io/cloud-builders/docker
+    waitFor: [identity, catalog, booking]
+    args: [build, -t, "${_REGISTRY}/payment:${_TAG}", -f, services/payment/Dockerfile, .]
+  - id: ticketing
+    name: gcr.io/cloud-builders/docker
+    waitFor: [identity, catalog, booking]
+    args: [build, -t, "${_REGISTRY}/ticketing:${_TAG}", -f, services/ticketing/Dockerfile, .]
+
+  # --- Wave 3 ---
+  - id: analytics
+    name: gcr.io/cloud-builders/docker
+    waitFor: [api-gateway, payment, ticketing]
+    args: [build, -t, "${_REGISTRY}/analytics:${_TAG}", -f, services/analytics/Dockerfile, .]
+  - id: notification
+    name: gcr.io/cloud-builders/docker
+    waitFor: [api-gateway, payment, ticketing]
+    args: [build, -t, "${_REGISTRY}/notification:${_TAG}", -f, services/notification/Dockerfile, .]
+
+images:
+  - ${_REGISTRY}/api-gateway:${_TAG}
+  - ${_REGISTRY}/identity:${_TAG}
+  - ${_REGISTRY}/catalog:${_TAG}
+  - ${_REGISTRY}/booking:${_TAG}
+  - ${_REGISTRY}/payment:${_TAG}
+  - ${_REGISTRY}/ticketing:${_TAG}
+  - ${_REGISTRY}/analytics:${_TAG}
+  - ${_REGISTRY}/notification:${_TAG}
