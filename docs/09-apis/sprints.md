@@ -56,7 +56,7 @@
 - [ ] POST api/v1/accounts/me/verifications/{verificationId}/confirmation
 - [ ] GET api/v1/accounts/me/deletion-eligibility
 - [ ] GET api/v1/cities
-- [ ] GET api/v1/banks
+- [x] GET api/v1/banks
 - [ ] GET api/v1/organizer-contracts/current
 - [ ] POST api/v1/organizer-applications
 - [ ] GET api/v1/organizer-applications/current
