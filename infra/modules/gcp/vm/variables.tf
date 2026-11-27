@@ -66,17 +66,26 @@ variable "compose_secrets" {
 }
 
 variable "tailscale_auth_key" {
-  description = "Auth key the VM joins the tailnet with."
+  description = "Auth key the VM joins the tailnet with; needed when tailscale_hostname is set."
   type        = string
   sensitive   = true
+  default     = null
 }
 
 variable "tailscale_hostname" {
-  description = "Hostname of the VM in the tailnet."
+  description = "Hostname of the VM in the tailnet; null keeps the VM off Tailscale."
   type        = string
+  default     = null
 }
 
 variable "tailscale_tag" {
   description = "Tag advertised when joining; must match the auth key."
   type        = string
+  default     = null
+}
+
+variable "iap_ssh" {
+  description = "Allow SSH through IAP with OS Login (`gcloud compute ssh --tunnel-through-iap`)."
+  type        = bool
+  default     = false
 }

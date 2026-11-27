@@ -30,7 +30,7 @@ Những thứ nhóm cần chuẩn bị và cung cấp cho agent. Bí mật (mậ
 | Tên miền | Web App và API | Tên miền |
 | Tài khoản Cloudflare, tên miền đã trỏ nameserver về Cloudflare | DNS, HTTPS, WAF | Zone ID; API token đặt vào GitHub Secret |
 | ~~Tài khoản MongoDB Atlas~~ | Bỏ từ 2026-11-27: MongoDB tự chạy trên VM `mongo` (bước 2.8) | Không cần |
-| Tailscale (đang dùng cho dev) | Truy cập VM vận hành | API key / OAuth client đặt vào GitHub Secret |
+| Tailscale (đang dùng cho dev) | Truy cập giao diện SigNoz (các VM khác vào bằng SSH qua IAP) | API key / OAuth client đặt vào GitHub Secret |
 | Quyền admin repo GitHub | Tạo Environment `production`, biến, secret | Không cần |
 | Thông tin cổng thanh toán sandbox, Mail/SMS | Service Payment, Notification | Tên biến; giá trị nhóm tự nhập |
 
@@ -75,12 +75,12 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 |---|---|---|---|
 | 2.1 | `network` | VPC, subnet private, Cloud NAT có IP tĩnh, firewall chỉ cho dải IP Cloudflare và IP NAT vào load balancer | Máy trong subnet ra Internet qua đúng IP NAT |
 | 2.2 | `cluster` | GKE Standard zonal, node pool `base` (`e2-standard-2` × 2), node pool `burst` (`e2-standard-4` Spot, 0 node, có taint) | `kubectl get nodes` thấy 2 node |
-| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, backup tự động hằng ngày giữ 7 ngày (không bật PITR), `max_connections` theo profile | Kết nối được từ một pod thử |
+| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, ổ 10 GB tự tăng, không backup hằng ngày và không PITR (chỉ backup cuối khi xóa instance), `max_connections` theo profile | Kết nối được từ một pod thử |
 | 2.4 | `redis` | Memorystore for Redis Standard 1 GB, IP private | `redis-cli ping` từ pod thử |
 | 2.5 | `storage` | Bucket ảnh banner, bucket sao lưu (giữ 30 ngày), HMAC key cho S3 API | Upload thử bằng S3 client |
-| 2.6 | `vm` (`data`) | VM `e2-standard-2`, Docker Compose chạy Kafka và Elasticsearch, join Tailscale | Từ pod: tạo topic, ping Elasticsearch |
-| 2.7 | `vm` (`signoz`) | VM `e2-highmem-2`, ổ 100 GB, SigNoz theo `infra/signoz`, join Tailscale | Mở UI qua Tailscale, tạo tài khoản admin |
-| 2.8 | `vm` (`mongo`) | VM `e2-medium` riêng, MongoDB 8.0 replica set `rs0` một node, dữ liệu trên persistent disk 20 GB giữ ở mọi profile, snapshot hằng ngày giữ 7 ngày, join Tailscale. Thay cụm Atlas M10 từ 2026-11-27 (lý do ở ADR-0004 mục 2) | Kết nối được từ pod thử bằng `mongodb-catalog-uri` |
+| 2.6 | `vm` (`data`) | VM `e2-standard-2`, ổ 20 GB, Docker Compose chạy Kafka và Elasticsearch, SSH qua IAP | Từ pod: tạo topic, ping Elasticsearch |
+| 2.7 | `vm` (`signoz`) | VM `e2-highmem-2`, ổ 30 GB, SigNoz theo `infra/signoz`, join Tailscale | Mở UI qua Tailscale, tạo tài khoản admin |
+| 2.8 | `vm` (`mongo`) | VM `e2-medium` riêng, MongoDB 8.0 replica set `rs0` một node, dữ liệu trên persistent disk 10 GB giữ ở mọi profile, không snapshot định kỳ, SSH qua IAP. Thay cụm Atlas M10 từ 2026-11-27 (lý do ở ADR-0004 mục 2) | Kết nối được từ pod thử bằng `mongodb-catalog-uri` |
 | 2.9 | `common/cloudflare` | DNS `<domain>`, `api.<domain>`, TLS Full (strict), rule WAF cho đường dẫn webhook phòng chờ | `curl https://api.<domain>` tới được load balancer |
 | 2.10 | `profile` | Biến `profile` (`off`, `small`, `peak`) điều khiển kích thước các module trên | `tofu plan` với từng profile cho kết quả đúng bảng trong ADR |
 
