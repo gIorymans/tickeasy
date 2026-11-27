@@ -5,7 +5,7 @@ import { IDENTITY_GATEWAY_URL } from "@/config/identity";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
-  expireLegacyRefreshCookie,
+  expireLegacyCookies,
   getClearRefreshCookieOptions,
   getClearSessionCookieOptions,
   getRefreshCookieOptions,
@@ -259,7 +259,7 @@ export async function forwardToIdentityGateway(
         refreshToken,
         getRefreshCookieOptions(),
       );
-      expireLegacyRefreshCookie(response.headers);
+      expireLegacyCookies(response.headers);
 
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -279,7 +279,7 @@ export async function forwardToIdentityGateway(
 
     nextResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     nextResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
-    expireLegacyRefreshCookie(nextResponse.headers);
+    expireLegacyCookies(nextResponse.headers);
     nextResponse.headers.set("Cache-Control", "no-store");
     return nextResponse;
   }
@@ -325,7 +325,7 @@ export async function forwardToIdentityGateway(
         refreshed.refreshToken,
         getRefreshCookieOptions(),
       );
-      expireLegacyRefreshCookie(nextClientResponse.headers);
+      expireLegacyCookies(nextClientResponse.headers);
 
       return nextClientResponse;
     } catch (error) {
@@ -345,7 +345,7 @@ export async function forwardToIdentityGateway(
       );
       errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
       errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
-      expireLegacyRefreshCookie(errorResponse.headers);
+      expireLegacyCookies(errorResponse.headers);
       return errorResponse;
     }
   }
@@ -363,7 +363,7 @@ export async function forwardToIdentityGateway(
     );
     errorResponse.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
     errorResponse.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
-    expireLegacyRefreshCookie(errorResponse.headers);
+    expireLegacyCookies(errorResponse.headers);
     return errorResponse;
   }
 
@@ -396,5 +396,5 @@ function migrateRefreshCookie(
   if (!refreshCookie || request.method !== "GET") return;
   if (!request.nextUrl.pathname.startsWith("/api/identity/")) return;
   response.cookies.set(REFRESH_COOKIE_NAME, refreshCookie, getRefreshCookieOptions());
-  expireLegacyRefreshCookie(response.headers);
+  expireLegacyCookies(response.headers);
 }
