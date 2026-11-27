@@ -7,10 +7,10 @@
 | **Profile `small`** (demo, vận hành thường ngày) | | |
 | GKE: node pool `base` | `e2-standard-2` × 2, ổ `pd-balanced` 40 GB mỗi node | ~0,18/giờ (~130/tháng) |
 | GKE: phí quản lý cụm | 1 cụm zonal, free tier của GKE chi trả | 0 |
-| Cloud SQL PostgreSQL 17 | Enterprise, zonal, 2 vCPU / 4 GB, SSD 20 GB, backup hằng ngày giữ 7 ngày | ~0,14/giờ (~105/tháng) |
+| Cloud SQL PostgreSQL 17 | Enterprise, zonal, 2 vCPU / 4 GB, SSD 10 GB, không backup hằng ngày | ~0,14/giờ (~105/tháng) |
 | Memorystore for Redis | Standard HA 1 GB | ~0,08/giờ (~60/tháng) |
-| VM `data` | `e2-standard-2`, ổ 40 GB | ~0,09/giờ (~65/tháng) |
-| VM `signoz` | `e2-highmem-2`, ổ 100 GB | ~0,13/giờ (~95/tháng) |
+| VM `data` | `e2-standard-2`, ổ 20 GB | ~0,09/giờ (~65/tháng) |
+| VM `signoz` | `e2-highmem-2`, ổ 30 GB | ~0,12/giờ (~85/tháng) |
 | Load balancer, IP tĩnh | 1 forwarding rule, IP tĩnh cho load balancer và Cloud NAT | ~0,04/giờ (~30/tháng) |
 | Cloud NAT | Phí gateway theo số VM, cộng 0,045/GB dữ liệu đi qua | ~0,01/giờ + dữ liệu |
 | VM `mongo` | `e2-medium` (2 vCPU dùng chung / 4 GB), ổ boot `pd-standard` 20 GB | ~0,05/giờ (~35/tháng) |
@@ -24,13 +24,13 @@
 | VM `mongo` | Nâng lên `e2-standard-2` | +~0,05/giờ |
 | **Tổng profile `peak`** | Burst chạy đủ 4 node | **~1,65/giờ** |
 | **Profile `off`** (ngoài các đợt demo, đo tải): chỉ còn phí lưu trữ | | |
-| Cloud SQL (đang dừng) | Chỉ tính ổ SSD 20 GB và bản backup | ~5/tháng |
+| Cloud SQL (đang dừng) | Chỉ tính ổ SSD 10 GB | ~2/tháng |
 | IP tĩnh | IP load balancer và IP Cloud NAT giữ lại cùng VPC, không gắn vào máy nào | ~15/tháng |
 | Cloud Storage | Bucket ảnh, bucket sao lưu (giữ 30 ngày), bucket state OpenTofu | < 1/tháng |
 | Artifact Registry | Giữ 20 image mỗi thành phần, 0,5 GB đầu miễn phí | ~1–4/tháng |
 | Secret Manager | 6 secret version đầu miễn phí, sau đó 0,06 mỗi version mỗi tháng | ~1/tháng |
-| Ổ dữ liệu MongoDB | `pd-balanced` 20 GB giữ ở mọi profile, snapshot hằng ngày giữ 7 ngày | ~3/tháng |
-| **Tổng profile `off`** | | **~25–30/tháng** |
+| Ổ dữ liệu MongoDB | `pd-balanced` 10 GB giữ ở mọi profile | ~1/tháng |
+| **Tổng profile `off`** | | **~20–25/tháng** |
 | **Khoản phát sinh theo mức dùng** | | |
 | Dữ liệu ra Internet | Phần Cloudflare không cache được, khoảng 0,1/GB | Theo lưu lượng |
 | Cloud Logging | 50 GB đầu mỗi tháng miễn phí | Thường 0 |

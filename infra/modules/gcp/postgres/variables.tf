@@ -43,13 +43,19 @@ variable "max_connections" {
 }
 
 variable "disk_size_gb" {
-  description = "Initial SSD size; grows automatically."
+  description = "Initial SSD size (Cloud SQL minimum 10); grows automatically and can never shrink in place."
   type        = number
-  default     = 20
+  default     = 10
 }
 
-variable "backup_retention_days" {
-  description = "Daily backups kept."
-  type        = number
-  default     = 7
+variable "daily_backups" {
+  description = "Automated daily backups, kept 7 days. The final backup on deletion is always on."
+  type        = bool
+  default     = false
+}
+
+variable "deletion_protection" {
+  description = "Block deleting the instance from OpenTofu."
+  type        = bool
+  default     = true
 }

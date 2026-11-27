@@ -42,6 +42,7 @@ if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sh
 fi
 
+%{ if tailscale ~}
 if ! command -v tailscale >/dev/null; then
   log "installing Tailscale"
   curl -fsSL https://tailscale.com/install.sh | sh
@@ -75,6 +76,7 @@ if ! tailscale status >/dev/null 2>&1; then
   tailscale up --auth-key="$(secret ${tailscale_secret})" --hostname="${tailscale_hostname}" \
     --advertise-tags="${tailscale_tag}" --ssh
 fi
+%{ endif ~}
 
 %{ if data_disk ~}
 # Persistent data disk: formatted once (a disk that already holds a filesystem is never

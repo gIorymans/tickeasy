@@ -106,7 +106,7 @@ module "storage" {
   private_buckets = ["identity-private", "analytics-private"]
 }
 
-# --- VMs (operator access over Tailscale) ---------------------------------------------
+# --- VMs (operator access: Tailscale for signoz, SSH through IAP for the others) ---
 
 module "tailscale" {
   source = "../../modules/common/tailscale"
@@ -129,9 +129,8 @@ module "vm_data" {
   zone         = var.zone
   subnet_id    = module.network.subnet_id
   machine_type = local.p.data_machine
-  # 40 GB: with the GKE nodes, signoz and the MongoDB disk this stays under the 250 GB
-  # regional SSD quota (pd-balanced counts as SSD).
-  disk_size_gb = 40
+  # OS and images take ~5-6 GB; the rest holds Kafka logs (7 days) and the search index.
+  disk_size_gb = 20
 
   files       = { "compose.yaml" = file("${path.module}/vm/data-compose.yaml") }
   compose_env = local.p.data_env
@@ -139,9 +138,7 @@ module "vm_data" {
     ELASTIC_PASSWORD = random_password.elasticsearch.result
   }
 
-  tailscale_auth_key = module.tailscale.auth_key
-  tailscale_hostname = "tickeasy-prod-data"
-  tailscale_tag      = module.tailscale.tag
+  iap_ssh = true # operators: gcloud compute ssh tickeasy-data --tunnel-through-iap
 }
 
 module "vm_signoz" {
@@ -153,7 +150,9 @@ module "vm_signoz" {
   zone         = var.zone
   subnet_id    = module.network.subnet_id
   machine_type = "e2-highmem-2"
-  disk_size_gb = 100
+  # OS and SigNoz images take ~8 GB; ClickHouse gets the rest (SigNoz default retention;
+  # shorten it in the UI if the disk runs low).
+  disk_size_gb = 30
 
   # infra/signoz as on dev: the generated deployment plus the ClickHouse logging fragment,
   # with the production override in place of the dev one.
@@ -175,44 +174,16 @@ module "vm_signoz" {
 
 # The disk outlives the VM: profile off deletes the VM and keeps the data, like the stopped
 # Cloud SQL instance. MongoDB is the source of Catalog and of the search index (ADR-0003).
+# No scheduled snapshots (cost); take one by hand before risky changes.
 resource "google_compute_disk" "mongo" {
   name = "tickeasy-mongo-data"
   zone = var.zone
   type = "pd-balanced"
-  size = 20
+  size = 10
 
   lifecycle {
     prevent_destroy = true
   }
-}
-
-# Daily snapshot, kept 7 days (same as the Cloud SQL backups). Crash-consistent is enough:
-# the WiredTiger journal is on the same disk.
-resource "google_compute_resource_policy" "mongo_snapshots" {
-  name   = "tickeasy-mongo-daily"
-  region = var.region
-
-  snapshot_schedule_policy {
-    schedule {
-      daily_schedule {
-        days_in_cycle = 1
-        start_time    = "19:00" # UTC, 02:00 in Vietnam
-      }
-    }
-    retention_policy {
-      max_retention_days    = 7
-      on_source_disk_delete = "KEEP_AUTO_SNAPSHOTS"
-    }
-    snapshot_properties {
-      storage_locations = [var.region]
-    }
-  }
-}
-
-resource "google_compute_disk_resource_policy_attachment" "mongo_snapshots" {
-  name = google_compute_resource_policy.mongo_snapshots.name
-  disk = google_compute_disk.mongo.name
-  zone = var.zone
 }
 
 # Kept in every profile: the users they belong to live on the disk.
@@ -248,9 +219,7 @@ module "vm_mongo" {
     CATALOG_PASSWORD = random_password.mongo["catalog"].result
   }
 
-  tailscale_auth_key = module.tailscale.auth_key
-  tailscale_hostname = "tickeasy-prod-mongo"
-  tailscale_tag      = module.tailscale.tag
+  iap_ssh = true # operators: gcloud compute ssh tickeasy-mongo --tunnel-through-iap
 }
 
 # Catalog reads it as SPRING_DATA_MONGODB_URI. The secret stays in every profile (External
