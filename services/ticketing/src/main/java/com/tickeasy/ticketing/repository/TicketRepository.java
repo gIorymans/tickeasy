@@ -15,13 +15,12 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface TicketRepository extends JpaRepository<Ticket, UUID> {
+public interface TicketRepository
+    extends JpaRepository<Ticket, UUID>, TicketAttendeeQueryRepository {
   List<Ticket> findByOrderId(UUID id);
 
-  /** Tickets of the given orders; Booking owns the order to buyer link. */
   List<Ticket> findByOrderIdIn(Collection<UUID> orderIds);
 
-  /** True once the tickets of the order have been issued. */
   boolean existsByOrderId(UUID orderId);
 
   List<Ticket> findByEventIdAndSessionId(UUID eventId, UUID sessionId);
@@ -45,7 +44,6 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
   @Query("select t from Ticket t where t.id = :id")
   Optional<Ticket> findByIdForUpdate(@Param("id") UUID id);
 
-  /** Atomically transitions a {@code VALID} ticket to {@code CHECKED_IN}. */
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
       "update Ticket t set t.status = :checkedInStatus, t.checkedInAt = :checkedInAt "
@@ -61,7 +59,6 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
         ticketId, checkedInAt, Ticket.Status.VALID, Ticket.Status.CHECKED_IN);
   }
 
-  /** Searches tickets of a session by customer name or phone substring. */
   @Query(
       value =
           "SELECT * FROM tickets t "
@@ -76,7 +73,6 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
       @Param("textPattern") String textPattern,
       Pageable pageable);
 
-  /** Searches tickets of a session by customer name, raw phone, or normalized digits. */
   @Query(
       value =
           "SELECT * FROM tickets t "
@@ -92,4 +88,18 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
       @Param("textPattern") String textPattern,
       @Param("digitsPattern") String digitsPattern,
       Pageable pageable);
+
+  @Query(
+      "select distinct t.ticketClassName from Ticket t "
+          + "where t.eventId = :eventId and t.ticketClassName is not null "
+          + "order by t.ticketClassName asc")
+  List<String> findDistinctTicketClassNamesByEventId(@Param("eventId") UUID eventId);
+
+  @Query(
+      "select distinct t.ticketClassName from Ticket t "
+          + "where t.eventId = :eventId and t.sessionId = :sessionId "
+          + "and t.ticketClassName is not null "
+          + "order by t.ticketClassName asc")
+  List<String> findDistinctTicketClassNamesByEventIdAndSessionId(
+      @Param("eventId") UUID eventId, @Param("sessionId") UUID sessionId);
 }
