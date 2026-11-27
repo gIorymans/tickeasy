@@ -6,7 +6,7 @@ import { publicUrl } from "@/lib/public-url";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
-  expireLegacyRefreshCookie,
+  expireLegacyCookies,
   getRefreshCookieOptions,
   getSessionCookieOptions,
 } from "@/lib/auth/session-cookie";
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
       result.session.refreshToken,
       getRefreshCookieOptions(),
     );
-    expireLegacyRefreshCookie(response.headers);
+    expireLegacyCookies(response.headers);
 
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");

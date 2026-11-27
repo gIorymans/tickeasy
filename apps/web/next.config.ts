@@ -3,6 +3,25 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/**
+ * Object storage of a deployed environment (e.g. the GCS buckets of event banners and organization
+ * logos), from `IMAGE_REMOTE_BASE_URLS`: comma-separated base URLs, each allowing its own path only.
+ * Read when building and again by `next start`, so set it in both places.
+ */
+const deployedImagePatterns = (process.env.IMAGE_REMOTE_BASE_URLS ?? "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean)
+  .map((value) => {
+    const url = new URL(value);
+    return {
+      protocol: url.protocol.replace(":", "") as "http" | "https",
+      hostname: url.hostname,
+      port: url.port,
+      pathname: `${url.pathname.replace(/\/$/, "")}/**`,
+    };
+  });
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -18,6 +37,7 @@ const nextConfig: NextConfig = {
       // Load-test fixtures (docs/04-testing/scripts/seed-s1-catalog-load.js) use this unresolvable host;
       // allowing it in dev makes the optimizer fail the fetch so EventPoster shows its fallback block.
       ...(process.env.NODE_ENV === "development" ? [{ protocol: "https" as const, hostname: "example.invalid", pathname: "/**" }] : []),
+      ...deployedImagePatterns,
     ],
     // The dev host resolves to a Tailscale (private) IP, which Next blocks by default against SSRF.
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
