@@ -16,10 +16,21 @@ export const REFRESH_COOKIE_PATH = "/api";
 /** Path the refresh cookie used before, cleared so a stale copy never shadows the current one. */
 const LEGACY_REFRESH_COOKIE_PATH = "/api/identity";
 
+/**
+ * Domain of the session cookie (`SESSION_COOKIE_DOMAIN`, read at runtime). When the browser calls
+ * the gateway on another host of the same site (production: tickeasy.io.vn -> api.tickeasy.io.vn),
+ * the cookie must cover both hosts or those calls arrive without credentials. Unset keeps the
+ * cookie on the Web App host only, as in development.
+ */
+function sessionCookieDomain(): string | undefined {
+  return process.env.SESSION_COOKIE_DOMAIN?.trim() || undefined;
+}
+
 export const DEFAULT_SESSION_MAX_AGE_SECONDS = 15 * 60; // 15 minutes
 export const DEFAULT_REFRESH_MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 export interface ResponseCookieOptions {
+  domain?: string;
   httpOnly: boolean;
   secure: boolean;
   sameSite: "lax" | "strict" | "none";
@@ -30,6 +41,7 @@ export interface ResponseCookieOptions {
 
 export function getSessionCookieOptions(expiresInSeconds: number = DEFAULT_SESSION_MAX_AGE_SECONDS): ResponseCookieOptions {
   return {
+    domain: sessionCookieDomain(),
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -52,6 +64,7 @@ export function getRefreshCookieOptions(maxAgeSeconds: number = DEFAULT_REFRESH_
 
 export function getClearSessionCookieOptions(): ResponseCookieOptions {
   return {
+    domain: sessionCookieDomain(),
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -73,13 +86,18 @@ export function getClearRefreshCookieOptions(): ResponseCookieOptions {
 }
 
 /**
- * Expires the refresh cookie still stored under its former path. Appended as a raw header because
- * `response.cookies` keeps one cookie per name; call it after the last `response.cookies.set`.
+ * Expires cookies left in a former shape: the refresh cookie under its old path and, once the
+ * session cookie has a domain, the host-only session cookie set before, which the browser would
+ * otherwise keep sending next to the new one. Appended as raw headers because `response.cookies`
+ * keeps one cookie per name; call it after the last `response.cookies.set`.
  */
-export function expireLegacyRefreshCookie(headers: Headers): void {
+export function expireLegacyCookies(headers: Headers): void {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   headers.append(
     "Set-Cookie",
     `${REFRESH_COOKIE_NAME}=; Path=${LEGACY_REFRESH_COOKIE_PATH}; Max-Age=0; HttpOnly; SameSite=Strict${secure}`,
   );
+  if (sessionCookieDomain()) {
+    headers.append("Set-Cookie", `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
+  }
 }
