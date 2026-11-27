@@ -29,7 +29,7 @@ output "services_range_name" {
 }
 
 output "nat_ip" {
-  description = "Static outbound IP: allowlist it in Atlas and the Cloudflare WAF."
+  description = "Static outbound IP: the Cloudflare WAF trusts it."
   value       = google_compute_address.nat.address
 }
 

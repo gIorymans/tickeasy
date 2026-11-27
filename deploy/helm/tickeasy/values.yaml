@@ -156,7 +156,7 @@ components:
       MINIO_CATALOG_BUCKET: "{{ .Values.infra.storage.catalogBucket }}"
       CATALOG_ASSET_BASE_URL: "{{ .Values.infra.storage.catalogAssetsBaseUrl }}"
     secrets:
-      # Full Atlas connection string; replaces the URI application.yml builds for a local replica set.
+      # Full connection string to VM mongo (user catalog); replaces the URI application.yml builds from MONGO_*.
       SPRING_DATA_MONGODB_URI: mongodb-catalog-uri
       ELASTIC_PASSWORD: data-elastic-password
       MINIO_ACCESS_KEY: storage-hmac-access-key

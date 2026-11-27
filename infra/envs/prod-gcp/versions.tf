@@ -14,10 +14,6 @@ terraform {
       source  = "tailscale/tailscale"
       version = "~> 0.29"
     }
-    mongodbatlas = {
-      source  = "mongodb/mongodbatlas"
-      version = "~> 2.0"
-    }
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "~> 5.0"
@@ -58,13 +54,6 @@ provider "tailscale" {
   oauth_client_id     = var.tailscale_oauth_client_id
   oauth_client_secret = var.tailscale_oauth_client_secret
   tailnet             = "-"
-}
-
-# Atlas service account of the organization (Organization Project Creator), from
-# secrets.auto.tfvars locally or TF_VAR_atlas_client_id / TF_VAR_atlas_client_secret on CI.
-provider "mongodbatlas" {
-  client_id     = var.atlas_client_id
-  client_secret = var.atlas_client_secret
 }
 
 # Zone-scoped API token: DNS Edit, Zone Settings Edit, Zone WAF Edit, SSL and Certificates Edit.

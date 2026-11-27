@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 0 | Chuẩn bị tài khoản | Có đủ tài khoản, quyền, tên miền | Nhóm |
 | 1 | Nền móng (bootstrap) | Project GCP, bucket state, GitHub đăng nhập được GCP | Nhóm chạy, agent viết mã |
-| 2 | Hạ tầng | Mạng, GKE, Cloud SQL, Memorystore, VM, Atlas, Cloudflare dựng bằng OpenTofu | Agent viết, nhóm duyệt và apply |
+| 2 | Hạ tầng | Mạng, GKE, Cloud SQL, Memorystore, VM (gồm MongoDB), Cloudflare dựng bằng OpenTofu | Agent viết, nhóm duyệt và apply |
 | 3 | Đóng gói ứng dụng | Helm chart, image migration, cấu hình service chạy được trên GKE | Agent |
 | 4 | Triển khai lần đầu | Hệ thống chạy ở profile `small`, truy cập được qua tên miền | Nhóm và agent |
 | 5 | CD chạy tay | Bấm chạy workflow là đưa một commit của `main` lên production | Agent viết, nhóm cấu hình GitHub |
@@ -29,12 +29,12 @@ Những thứ nhóm cần chuẩn bị và cung cấp cho agent. Bí mật (mậ
 | Budget alert trên billing (ví dụ 50, 100, 200 USD) | Không bị bất ngờ hóa đơn | Không cần |
 | Tên miền | Web App và API | Tên miền |
 | Tài khoản Cloudflare, tên miền đã trỏ nameserver về Cloudflare | DNS, HTTPS, WAF | Zone ID; API token đặt vào GitHub Secret |
-| Tài khoản MongoDB Atlas (organization) | MongoDB | Org ID; API key đặt vào GitHub Secret |
+| ~~Tài khoản MongoDB Atlas~~ | Bỏ từ 2026-11-27: MongoDB tự chạy trên VM `mongo` (bước 2.8) | Không cần |
 | Tailscale (đang dùng cho dev) | Truy cập VM vận hành | API key / OAuth client đặt vào GitHub Secret |
 | Quyền admin repo GitHub | Tạo Environment `production`, biến, secret | Không cần |
 | Thông tin cổng thanh toán sandbox, Mail/SMS | Service Payment, Notification | Tên biến; giá trị nhóm tự nhập |
 
-**Xong khi:** có project GCP, tên miền chạy trên Cloudflare, tài khoản Atlas.
+**Xong khi:** có project GCP, tên miền chạy trên Cloudflare.
 
 **Kết quả (đã xong 2026-11-24):**
 
@@ -44,7 +44,7 @@ Những thứ nhóm cần chuẩn bị và cung cấp cho agent. Bí mật (mậ
 | Tên miền | `tickeasy.io.vn` (mua tại PA Vietnam, nameserver Cloudflare) |
 | Cloudflare zone ID | `be616d95b29492672cbc80265ed2c5a2` |
 | Cloudflare account ID | `0f069edae0da37a86dfc2b2449864110` |
-| Atlas organization ID | `6b05b24c9713ee5eeb34cba8` |
+| Atlas organization ID | `6b05b24c9713ee5eeb34cba8` (không dùng nữa từ 2026-11-27) |
 | GitHub | Có quyền admin; Environment `production` đã tạo, không có Required reviewers nên mọi lần áp dụng lên production đều chạy tay |
 
 Lưu ý: Free Trial giới hạn 8 vCPU Compute Engine chạy cùng lúc, vừa đủ profile `small`. Phải nâng lên tài khoản trả phí trước giai đoạn 7.
@@ -80,11 +80,11 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 | 2.5 | `storage` | Bucket ảnh banner, bucket sao lưu (giữ 30 ngày), HMAC key cho S3 API | Upload thử bằng S3 client |
 | 2.6 | `vm` (`data`) | VM `e2-standard-2`, Docker Compose chạy Kafka và Elasticsearch, join Tailscale | Từ pod: tạo topic, ping Elasticsearch |
 | 2.7 | `vm` (`signoz`) | VM `e2-highmem-2`, ổ 100 GB, SigNoz theo `infra/signoz`, join Tailscale | Mở UI qua Tailscale, tạo tài khoản admin |
-| 2.8 | `common/atlas` | Cụm M10 trên GCP Singapore, allowlist IP NAT | Kết nối được từ pod thử |
+| 2.8 | `vm` (`mongo`) | VM `e2-medium` riêng, MongoDB 8.0 replica set `rs0` một node, dữ liệu trên persistent disk 20 GB giữ ở mọi profile, snapshot hằng ngày giữ 7 ngày, join Tailscale. Thay cụm Atlas M10 từ 2026-11-27 (lý do ở ADR-0004 mục 2) | Kết nối được từ pod thử bằng `mongodb-catalog-uri` |
 | 2.9 | `common/cloudflare` | DNS `<domain>`, `api.<domain>`, TLS Full (strict), rule WAF cho đường dẫn webhook phòng chờ | `curl https://api.<domain>` tới được load balancer |
 | 2.10 | `profile` | Biến `profile` (`off`, `small`, `peak`) điều khiển kích thước các module trên | `tofu plan` với từng profile cho kết quả đúng bảng trong ADR |
 
-**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn VPC, Cloud SQL (đang dừng), bucket, registry, Atlas (paused).
+**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn VPC, Cloud SQL (đang dừng), bucket, registry, ổ dữ liệu MongoDB.
 
 ---
 

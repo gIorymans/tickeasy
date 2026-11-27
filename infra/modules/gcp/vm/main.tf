@@ -1,5 +1,5 @@
 # A private VM that runs one Docker Compose project, for the components ADR-0004 keeps off
-# managed services (Kafka and Elasticsearch on `data`, SigNoz on `signoz`).
+# managed services (Kafka and Elasticsearch on `data`, MongoDB on `mongo`, SigNoz on `signoz`).
 # No public IP, no open port: pods reach it over the VPC, operators over Tailscale SSH.
 
 locals {
@@ -23,6 +23,7 @@ locals {
     tailscale_secret   = google_secret_manager_secret.tailscale.secret_id
     tailscale_hostname = var.tailscale_hostname
     tailscale_tag      = var.tailscale_tag
+    data_disk          = var.data_disk != null
   }), "\r\n", "\n")
 
   vm_roles = [
@@ -109,7 +110,16 @@ resource "google_compute_instance" "this" {
     initialize_params {
       image = "ubuntu-os-cloud/ubuntu-2404-lts-amd64"
       size  = var.disk_size_gb
-      type  = "pd-balanced"
+      type  = var.boot_disk_type
+    }
+  }
+
+  dynamic "attached_disk" {
+    for_each = var.data_disk == null ? [] : [var.data_disk]
+
+    content {
+      source      = attached_disk.value.self_link
+      device_name = "data"
     }
   }
 

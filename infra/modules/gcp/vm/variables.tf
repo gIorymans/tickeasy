@@ -29,6 +29,18 @@ variable "disk_size_gb" {
   default     = 50
 }
 
+variable "boot_disk_type" {
+  description = "Boot disk type. pd-standard keeps a VM whose data lives on data_disk out of the regional SSD quota."
+  type        = string
+  default     = "pd-balanced"
+}
+
+variable "data_disk" {
+  description = "Persistent disk created outside the module, so it outlives the VM (profile off). Attached as /dev/disk/by-id/google-data, formatted ext4 on first boot and mounted at /mnt/data."
+  type        = object({ self_link = string })
+  default     = null
+}
+
 variable "files" {
   description = "Files of the compose project by path relative to /opt/tickeasy (compose files, mounted configs). Sent as JSON in instance metadata, so the total stays well under 256 KB."
   type        = map(string)

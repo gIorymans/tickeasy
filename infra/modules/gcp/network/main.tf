@@ -41,7 +41,7 @@ resource "google_compute_subnetwork" "private" {
 }
 
 # --- Outbound: Cloud NAT with one static IP ------------------------------------
-# This IP is what MongoDB Atlas allowlists and what the Cloudflare WAF trusts.
+# This IP is what the Cloudflare WAF trusts.
 
 resource "google_compute_address" "nat" {
   name         = "${var.name}-nat"

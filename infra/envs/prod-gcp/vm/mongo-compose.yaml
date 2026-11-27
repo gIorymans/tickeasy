@@ -1,0 +1,61 @@
+# VM `mongo`: MongoDB 8.0 as a single-node replica set `rs0` (Catalog needs transactions and
+# the change stream of ADR-0003). Started by the startup script of infra/modules/gcp/vm; values
+# come from .env next to it.
+#
+# Data and the replica set key live on the persistent disk mounted at /mnt/data, which outlives
+# the VM in profile off. Host networking: mongod listens on the VM's private IP itself, so the
+# replica set member `${VM_PRIVATE_IP}:27017` is reachable from pods and from mongod as is.
+
+x-common: &common
+  network_mode: host
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "3"
+
+services:
+  mongodb:
+    <<: *common
+    restart: unless-stopped
+    image: mongo:8.0
+    entrypoint: ["bash", "/opt/tickeasy-mongo/entrypoint.sh"]
+    command: ["mongod", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB}", "--replSet", "rs0", "--keyFile", "/data/configdb/replica.key"]
+    environment:
+      # First start on an empty disk only: root user, then mongo/initdb/*.js (user `catalog`).
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${ROOT_PASSWORD}
+      CATALOG_PASSWORD: ${CATALOG_PASSWORD}
+      # MongoDB 8.0 refuses to start on Linux kernels >= 6.19 (SERVER-121912); same as dev.
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
+    volumes:
+      - /mnt/data/mongo/db:/data/db
+      - /mnt/data/mongo/configdb:/data/configdb
+      - ./mongo:/opt/tickeasy-mongo:ro
+      - ./mongo/initdb:/docker-entrypoint-initdb.d:ro
+    mem_limit: ${MONGO_MEM_LIMIT}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mongosh --quiet --host 127.0.0.1 -u root -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin --eval "db.adminCommand({ping:1}).ok" | grep -q 1
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  # Runs on every boot and exits: initiates rs0 once, then waits for PRIMARY.
+  mongo-init:
+    <<: *common
+    image: mongo:8.0
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      ROOT_PASSWORD: ${ROOT_PASSWORD}
+      MEMBER_HOST: ${VM_PRIVATE_IP}:27017
+    volumes:
+      - ./mongo:/opt/tickeasy-mongo:ro
+    command:
+      - bash
+      - -c
+      - mongosh --quiet --host 127.0.0.1 -u root -p "$$ROOT_PASSWORD" --authenticationDatabase admin /opt/tickeasy-mongo/init-replica.js
