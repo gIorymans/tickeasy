@@ -17,6 +17,8 @@ substitutions:
   _SUPPORT_EMAIL: ""
   _SUPPORT_PHONE: ""
   _SUPPORT_ADDRESS: ""
+  # Buckets next/image may load from: event banners (public) and organization logos (presigned).
+  _IMAGE_REMOTE_BASE_URLS: "https://storage.googleapis.com/tickeasy-prod-515715-catalog-assets,https://storage.googleapis.com/tickeasy-prod-515715-identity-private"
 
 serviceAccount: projects/${PROJECT_ID}/serviceAccounts/tickeasy-builder@${PROJECT_ID}.iam.gserviceaccount.com
 
@@ -58,6 +60,8 @@ steps:
       - NEXT_PUBLIC_SUPPORT_PHONE=${_SUPPORT_PHONE}
       - --build-arg
       - NEXT_PUBLIC_SUPPORT_ADDRESS=${_SUPPORT_ADDRESS}
+      - --build-arg
+      - IMAGE_REMOTE_BASE_URLS=${_IMAGE_REMOTE_BASE_URLS}
       - apps/web
 
 images:
