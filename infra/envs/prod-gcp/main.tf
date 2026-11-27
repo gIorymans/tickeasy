@@ -1,6 +1,6 @@
 # Production on GCP: ADR-0004, steps of docs/05-deployment/gcp-production-plan.md phase 2.
 # var.profile sizes everything (ADR-0004 section 4). Profile `off` keeps only what costs
-# storage: buckets, registry (bootstrap stack), Atlas paused, Cloudflare settings, secrets.
+# storage: buckets, registry (bootstrap stack), the MongoDB disk, Cloudflare settings, secrets.
 
 locals {
   profiles = {
@@ -10,8 +10,8 @@ locals {
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
       redis_gb        = 1
-      atlas_size      = "M10"
-      atlas_paused    = true
+      mongo_machine   = "e2-medium"
+      mongo_env       = { MONGO_CACHE_GB = "1.5", MONGO_MEM_LIMIT = "3g" }
       data_machine    = "e2-standard-2"
       data_env        = { KAFKA_HEAP = "1g", KAFKA_MEM_LIMIT = "2g", ES_HEAP = "2g", ES_MEM_LIMIT = "4g" }
     }
@@ -21,8 +21,8 @@ locals {
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
       redis_gb        = 1
-      atlas_size      = "M10"
-      atlas_paused    = false
+      mongo_machine   = "e2-medium"
+      mongo_env       = { MONGO_CACHE_GB = "1.5", MONGO_MEM_LIMIT = "3g" }
       data_machine    = "e2-standard-2"
       data_env        = { KAFKA_HEAP = "1g", KAFKA_MEM_LIMIT = "2g", ES_HEAP = "2g", ES_MEM_LIMIT = "4g" }
     }
@@ -32,8 +32,8 @@ locals {
       pg_tier         = "db-custom-4-16384"
       pg_max_conn     = 400
       redis_gb        = 5
-      atlas_size      = "M20"
-      atlas_paused    = false
+      mongo_machine   = "e2-standard-2"
+      mongo_env       = { MONGO_CACHE_GB = "4", MONGO_MEM_LIMIT = "6g" }
       data_machine    = "e2-standard-4"
       data_env        = { KAFKA_HEAP = "2g", KAFKA_MEM_LIMIT = "4g", ES_HEAP = "4g", ES_MEM_LIMIT = "8g" }
     }
@@ -129,7 +129,9 @@ module "vm_data" {
   zone         = var.zone
   subnet_id    = module.network.subnet_id
   machine_type = local.p.data_machine
-  disk_size_gb = 50
+  # 40 GB: with the GKE nodes, signoz and the MongoDB disk this stays under the 250 GB
+  # regional SSD quota (pd-balanced counts as SSD).
+  disk_size_gb = 40
 
   files       = { "compose.yaml" = file("${path.module}/vm/data-compose.yaml") }
   compose_env = local.p.data_env
@@ -169,21 +171,90 @@ module "vm_signoz" {
   tailscale_tag      = module.tailscale.tag
 }
 
-# --- MongoDB Atlas (paused in profile off) ----------------------------------------------
+# --- MongoDB (VM `mongo`, data on a disk kept in every profile) -----------------------------
 
-module "atlas" {
-  source = "../../modules/common/atlas"
+# The disk outlives the VM: profile off deletes the VM and keeps the data, like the stopped
+# Cloud SQL instance. MongoDB is the source of Catalog and of the search index (ADR-0003).
+resource "google_compute_disk" "mongo" {
+  name = "tickeasy-mongo-data"
+  zone = var.zone
+  type = "pd-balanced"
+  size = 20
 
-  org_id        = var.atlas_org_id
-  provider_name = "GCP"
-  region_name   = "SOUTHEASTERN_ASIA_PACIFIC" # Atlas name of GCP asia-southeast1 (Singapore)
-  instance_size = local.p.atlas_size
-  paused        = local.p.atlas_paused
-  allowed_cidrs = local.p.running ? { nat = "${module.network.nat_ip}/32" } : {}
-  databases     = ["catalog"]
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
-# Catalog reads it as SPRING_DATA_MONGODB_URI (wired in phase 3).
+# Daily snapshot, kept 7 days (same as the Cloud SQL backups). Crash-consistent is enough:
+# the WiredTiger journal is on the same disk.
+resource "google_compute_resource_policy" "mongo_snapshots" {
+  name   = "tickeasy-mongo-daily"
+  region = var.region
+
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "19:00" # UTC, 02:00 in Vietnam
+      }
+    }
+    retention_policy {
+      max_retention_days    = 7
+      on_source_disk_delete = "KEEP_AUTO_SNAPSHOTS"
+    }
+    snapshot_properties {
+      storage_locations = [var.region]
+    }
+  }
+}
+
+resource "google_compute_disk_resource_policy_attachment" "mongo_snapshots" {
+  name = google_compute_resource_policy.mongo_snapshots.name
+  disk = google_compute_disk.mongo.name
+  zone = var.zone
+}
+
+# Kept in every profile: the users they belong to live on the disk.
+resource "random_password" "mongo" {
+  for_each = toset(["root", "catalog"])
+
+  length  = 32
+  special = false
+}
+
+module "vm_mongo" {
+  source = "../../modules/gcp/vm"
+  count  = local.running
+
+  name           = "mongo"
+  project_id     = var.project_id
+  zone           = var.zone
+  subnet_id      = module.network.subnet_id
+  machine_type   = local.p.mongo_machine
+  disk_size_gb   = 20
+  boot_disk_type = "pd-standard" # data is on the persistent disk
+  data_disk      = { self_link = google_compute_disk.mongo.self_link }
+
+  files = {
+    "compose.yaml"                 = file("${path.module}/vm/mongo-compose.yaml")
+    "mongo/entrypoint.sh"          = file("${path.module}/../../compose/mongodb/entrypoint.sh")
+    "mongo/init-replica.js"        = file("${path.module}/vm/mongo/init-replica.js")
+    "mongo/initdb/catalog-user.js" = file("${path.module}/vm/mongo/initdb/catalog-user.js")
+  }
+  compose_env = local.p.mongo_env
+  compose_secrets = {
+    ROOT_PASSWORD    = random_password.mongo["root"].result
+    CATALOG_PASSWORD = random_password.mongo["catalog"].result
+  }
+
+  tailscale_auth_key = module.tailscale.auth_key
+  tailscale_hostname = "tickeasy-prod-mongo"
+  tailscale_tag      = module.tailscale.tag
+}
+
+# Catalog reads it as SPRING_DATA_MONGODB_URI. The secret stays in every profile (External
+# Secrets is bound to it); its value only exists while the VM, and so its IP, does.
 resource "google_secret_manager_secret" "mongodb_uri" {
   for_each = toset(["catalog"])
 
@@ -195,10 +266,10 @@ resource "google_secret_manager_secret" "mongodb_uri" {
 }
 
 resource "google_secret_manager_secret_version" "mongodb_uri" {
-  for_each = toset(["catalog"])
+  for_each = local.p.running ? toset(["catalog"]) : toset([])
 
   secret      = google_secret_manager_secret.mongodb_uri[each.value].id
-  secret_data = module.atlas.uris[each.value]
+  secret_data = "mongodb://${each.value}:${random_password.mongo[each.value].result}@${module.vm_mongo[0].private_ip}:27017/${each.value}?authSource=${each.value}&replicaSet=rs0"
 }
 
 # --- Cloudflare (settings kept in every profile; DNS records only while running) ----------

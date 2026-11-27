@@ -59,9 +59,9 @@ output "vm_signoz_ip" {
   value       = try(module.vm_signoz[0].private_ip, null)
 }
 
-output "atlas_srv_host" {
-  description = "MongoDB Atlas SRV host; full connection strings are in Secret Manager mongodb-<db>-uri."
-  value       = module.atlas.srv_host
+output "vm_mongo_ip" {
+  description = "Fixed private IP of VM mongo: MongoDB replica set rs0 on 27017; connection strings are in Secret Manager mongodb-<db>-uri."
+  value       = try(module.vm_mongo[0].private_ip, null)
 }
 
 output "cloudflare_ipv4_cidrs" {

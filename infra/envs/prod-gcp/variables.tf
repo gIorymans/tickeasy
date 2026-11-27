@@ -34,24 +34,6 @@ variable "tailscale_oauth_client_secret" {
   sensitive   = true
 }
 
-variable "atlas_org_id" {
-  description = "MongoDB Atlas organization that owns the production project."
-  type        = string
-  default     = "6b05b24c9713ee5eeb34cba8"
-}
-
-variable "atlas_client_id" {
-  description = "Atlas service account client id."
-  type        = string
-  sensitive   = true
-}
-
-variable "atlas_client_secret" {
-  description = "Atlas service account client secret."
-  type        = string
-  sensitive   = true
-}
-
 variable "domain" {
   description = "Production domain (Cloudflare zone)."
   type        = string

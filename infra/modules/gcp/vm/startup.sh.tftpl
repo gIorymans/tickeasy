@@ -76,6 +76,24 @@ if ! tailscale status >/dev/null 2>&1; then
     --advertise-tags="${tailscale_tag}" --ssh
 fi
 
+%{ if data_disk ~}
+# Persistent data disk: formatted once (a disk that already holds a filesystem is never
+# touched), mounted by UUID, and grown to the disk size after a resize in OpenTofu.
+data_dev=/dev/disk/by-id/google-data
+for _ in $(seq 1 30); do [ -e "$data_dev" ] && break; sleep 2; done
+if ! blkid "$data_dev" >/dev/null 2>&1; then
+  log "formatting the data disk"
+  mkfs.ext4 -m 0 -E lazy_itable_init=0,lazy_journal_init=0,discard "$data_dev"
+fi
+mkdir -p /mnt/data
+data_uuid=$(blkid -s UUID -o value "$data_dev")
+if ! grep -q "$data_uuid" /etc/fstab; then
+  echo "UUID=$data_uuid /mnt/data ext4 discard,defaults,nofail 0 2" >> /etc/fstab
+fi
+mountpoint -q /mnt/data || mount /mnt/data
+resize2fs "$data_dev" >/dev/null 2>&1 || true
+
+%{ endif ~}
 mkdir -p "$dir"
 # Project files arrive as one JSON object {relative path: content}.
 meta instance/attributes/compose-files | python3 -c '
