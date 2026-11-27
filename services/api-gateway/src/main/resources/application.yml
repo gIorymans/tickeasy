@@ -63,6 +63,7 @@ spring:
                 - >-
                   Path=/api/v1/organizations/current/settlements/**,
                   /api/v1/organizations/current/debts/**,
+                  /api/v1/organizations/current/events/*/overview/**,
                   /api/v1/organizations/current/events/*/sales-daily/**,
                   /api/v1/organizations/current/events/*/checkin-stats/**,
                   /api/v1/admin/dashboard/**,
