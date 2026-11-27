@@ -2,6 +2,7 @@ package com.tickeasy.analytics.model.dto.event;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.tickeasy.common.validation.Patterns;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -9,13 +10,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 
-/**
- * Fields of {@code ORDER_PAID} v1 that Analytics records as the {@code ORDER_PAID} financial fact,
- * see libs/tickeasy-contracts/event-contracts/schemas/order/order-paid.v1.schema.json. Every amount
- * is a Booking snapshot and is stored as is. Buyer contact and items are not needed by the fact and
- * are ignored, so no PII reaches Analytics.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record OrderPaidPayload(
     @NotBlank(message = "VALIDATION_ERROR")
@@ -43,6 +39,7 @@ public record OrderPaidPayload(
         Long organizerDiscountAmount,
     @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
         Long platformDiscountAmount,
+    @Min(value = 0, message = "VALIDATION_ERROR") Long platformSubsidyAmount,
     @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
         Long payableAmount,
     @NotNull(message = "VALIDATION_ERROR")
@@ -57,4 +54,29 @@ public record OrderPaidPayload(
         String feeConfigVersion,
     @NotBlank(message = "VALIDATION_ERROR") @Pattern(regexp = "^VND$", message = "VALIDATION_ERROR")
         String currency,
-    @NotNull(message = "VALIDATION_ERROR") Instant paidAt) {}
+    @NotNull(message = "VALIDATION_ERROR") Instant paidAt,
+    @Valid List<OrderPaidItemPayload> items) {
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record OrderPaidItemPayload(
+      @NotBlank(message = "VALIDATION_ERROR")
+          @Pattern(regexp = Patterns.UUID, message = "VALIDATION_ERROR")
+          String orderItemId,
+      @NotBlank(message = "VALIDATION_ERROR")
+          @Pattern(regexp = Patterns.UUID, message = "VALIDATION_ERROR")
+          String ticketTypeId,
+      @NotBlank(message = "VALIDATION_ERROR") @Size(max = 100, message = "VALIDATION_ERROR")
+          String ticketTypeName,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 1, message = "VALIDATION_ERROR")
+          Integer quantity,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
+          Long listPrice,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
+          Long salePrice,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
+          Long discountAllocated,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
+          Long paidPrice,
+      @NotNull(message = "VALIDATION_ERROR") @Min(value = 0, message = "VALIDATION_ERROR")
+          Long platformFeeAmount) {}
+}
