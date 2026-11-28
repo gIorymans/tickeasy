@@ -12,6 +12,7 @@
 | 0002 | [Cache Redis và khóa theo key cho API đọc sự kiện](0002-public-event-redis-cache.md) | Accepted | 2026-10-31 |
 | 0003 | [Đồng bộ chỉ mục tìm kiếm sự kiện bằng MongoDB Change Stream](0003-catalog-search-sync-cdc.md) | Accepted | 2026-11-01 |
 | 0004 | [Hạ tầng production và quy trình triển khai liên tục](0004-production-deployment.md) | Accepted | 2026-11-24 |
+| 0005 | [Dựng lại tồn kho vé của Booking khi Redis mất dữ liệu](0005-booking-inventory-rebuild.md) | Proposed | 2026-11-28 |
 
 ---
 
