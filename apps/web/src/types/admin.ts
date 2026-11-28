@@ -474,15 +474,17 @@ export interface AdminOrganizerApplicationDetailDto {
   orgType: OrganizationType | null;
   displayName: string | null;
   description: string | null;
+  /** Short-lived link to the public logo, null when none was uploaded. */
+  logoUrl?: string | null;
   legalName: string | null;
   taxCode: string | null;
   address: string | null;
   cityCode: string | null;
   legalRepresentativeName: string | null;
-  idCardNumberMasked: string | null;
+  idCardNumber: string | null;
   bankCode: string | null;
   bankName: string | null;
-  bankAccountNoMasked: string | null;
+  bankAccountNo: string | null;
   bankAccountHolder: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -541,13 +543,14 @@ export interface OrganizerApplicationRow {
 /** A submitted organizer application on the review screen. */
 export interface OrganizerApplicationDetail extends OrganizerApplicationRow {
   description: string | null;
+  logoUrl: string | null;
   address: string | null;
   cityCode: string | null;
   legalRepresentativeName: string | null;
   /** Masked by Identity; only the last digits are readable. */
-  idCardNumberMasked: string | null;
+  idCardNumber: string | null;
   bankName: string | null;
-  bankAccountNoMasked: string | null;
+  bankAccountNo: string | null;
   bankAccountHolder: string | null;
   contactPhone: string | null;
   contractVersion: string | null;

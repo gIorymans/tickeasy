@@ -2,10 +2,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useController, useFormContext } from "react-hook-form";
 import { FileDropZone } from "@/components/organization/ui/file-drop-zone";
 import type { ApplicationFormValues } from "@/lib/organizer/application-form";
+import { loadDocumentPreview, peekDocumentPreview, saveDocumentPreview } from "@/lib/organizer/document-previews";
 import { uploadApplicationDocument } from "@/services/organizer-application-service";
 import { useApplicationField } from "./application-form-context";
 
@@ -45,23 +46,47 @@ interface DocumentFieldProps {
  */
 export function DocumentField({ field, label, rule, recommendation, isOptional = false }: DocumentFieldProps) {
   const t = useTranslations("OrganizerRegistration");
-  const { control } = useFormContext<ApplicationFormValues>();
+  const { control, setValue } = useFormContext<ApplicationFormValues>();
   const { field: controller } = useController({ control, name: field });
   const { anchorId, error, isLocked, notice, scheduleSave } = useApplicationField(field);
   const [localFile, setLocalFile] = useState<File | null>(null);
-  const upload = useMutation({ mutationFn: (file: File) => uploadApplicationDocument(file, DOCUMENT_TYPES[field]) });
+  // The callbacks live on the mutation, not on `mutate`: the buyer may press "Tiếp tục" while the
+  // file is still uploading, and callbacks given to `mutate` are dropped once this field unmounts,
+  // which lost the document.
+  const upload = useMutation({
+    mutationFn: ({ file }: { file: File }) => uploadApplicationDocument(file, DOCUMENT_TYPES[field]),
+    onSuccess: (ref, { file }) => {
+      saveDocumentPreview(ref.key, file);
+      setValue(field, ref, { shouldDirty: true, shouldTouch: true });
+      scheduleSave();
+    },
+  });
   const { types, formats, maxBytes } = DOCUMENT_RULES[rule];
   const stored = controller.value;
+  const storedKey = stored?.key ?? null;
+  // After a reload the chosen file is read back from IndexedDB; `peek` covers moving between steps.
+  const [restored, setRestored] = useState<{ key: string; file: File } | null>(null);
+
+  useEffect(() => {
+    if (!storedKey || peekDocumentPreview(storedKey)) return;
+    let isCurrent = true;
+    void loadDocumentPreview(storedKey).then((file) => {
+      if (isCurrent && file) setRestored({ key: storedKey, file });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [storedKey]);
 
   const handleFile = (file: File) => {
     setLocalFile(file);
-    upload.mutate(file, {
-      onSuccess: (ref) => {
-        controller.onChange(ref);
-        scheduleSave();
-      },
-    });
+    upload.mutate({ file });
   };
+  // The chosen image, so its thumbnail survives moving to another step and back.
+  const keptFile = storedKey
+    ? (peekDocumentPreview(storedKey) ?? (restored?.key === storedKey ? restored.file : null))
+    : null;
+  const shownFile = upload.isPending ? localFile : keptFile;
 
   return (
     <div id={anchorId} className="flex flex-col gap-xs">
@@ -71,7 +96,7 @@ export function DocumentField({ field, label, rule, recommendation, isOptional =
         formatsLabel={formats}
         maxBytes={maxBytes}
         recommendation={recommendation}
-        file={upload.isSuccess || upload.isPending ? localFile : null}
+        file={shownFile}
         existingFile={stored ? { name: stored.fileName, thumbnailUrl: null } : null}
         onFileChange={handleFile}
         errorMessage={upload.isError ? t("upload.failed") : error}
