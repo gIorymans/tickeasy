@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { locale as localeParam } from "next/root-params";
+import Script from "next/script";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AppProviders } from "@/components/providers/app-providers";
+import { BUGLOG_PROJECT_ID } from "@/config/site";
 import { resolvePageLocale } from "@/i18n/page-locale";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
@@ -39,6 +41,13 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>
         </NextIntlClientProvider>
+        {BUGLOG_PROJECT_ID && (
+          <Script
+            id="buglog"
+            src={`https://api.buglog.com/website/${encodeURIComponent(BUGLOG_PROJECT_ID)}/code`}
+            strategy="lazyOnload"
+          />
+        )}
       </body>
     </html>
   );
