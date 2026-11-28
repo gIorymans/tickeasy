@@ -635,7 +635,7 @@
 <details>
 <summary>Danh sách công việc (3)</summary>
 
-- [ ] Package `organizer` riêng trong Analytics cho quyết toán và công nợ của BTC
+- [x] Package `organizer` riêng trong Analytics cho quyết toán và công nợ của BTC
 - [ ] Dashboard và alert rule trên SigNoz
 - [ ] Cập nhật tài liệu API
 
@@ -654,20 +654,20 @@
 - [x] POST api/v1/admin/featured-events
 - [x] DELETE api/v1/admin/featured-events/{eventId}
 - [x] PUT api/v1/admin/featured-events/order
-- [ ] GET api/v1/organizations/current/events/{eventId}/refund-impact
-- [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests
-- [ ] **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)
-- [ ] GET api/v1/organizations/current/events/{eventId}/refund-requests/{refundRequestId}
-- [ ] GET api/v1/admin/refund-requests
-- [ ] GET api/v1/admin/refund-requests/{refundRequestId}
-- [ ] **POST api/v1/admin/refund-requests/{refundRequestId}/approve** (!Important: saga, Kafka, outbox)
-- [ ] POST api/v1/admin/refund-requests/{refundRequestId}/rejections
-- [ ] GET api/v1/organizations/current/settlements
-- [ ] GET api/v1/organizations/current/settlements/{settlementId}
-- [ ] GET api/v1/organizations/current/settlements/{settlementId}/statement
-- [ ] GET api/v1/organizations/current/debts
-- [ ] GET api/v1/organizations/current/debts/{debtId}
-- [ ] POST api/v1/organizations/current/debts/{debtId}/payments
+- [x] GET api/v1/organizations/current/events/{eventId}/refund-impact
+- [x] GET api/v1/organizations/current/events/{eventId}/refund-requests
+- [x] **POST api/v1/organizations/current/events/{eventId}/refund-requests** (!Important: transaction, lock, outbox)
+- [x] GET api/v1/organizations/current/events/{eventId}/refund-requests/{refundRequestId}
+- [x] GET api/v1/admin/refund-requests
+- [x] GET api/v1/admin/refund-requests/{refundRequestId}
+- [x] **POST api/v1/admin/refund-requests/{refundRequestId}/approve** (!Important: saga, Kafka, outbox)
+- [x] POST api/v1/admin/refund-requests/{refundRequestId}/rejections
+- [x] GET api/v1/organizations/current/settlements
+- [x] GET api/v1/organizations/current/settlements/{settlementId}
+- [x] GET api/v1/organizations/current/settlements/{settlementId}/statement
+- [x] GET api/v1/organizations/current/debts
+- [x] GET api/v1/organizations/current/debts/{debtId}
+- [x] POST api/v1/organizations/current/debts/{debtId}/payments
 
 </details>
 
