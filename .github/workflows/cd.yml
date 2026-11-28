@@ -1,0 +1,247 @@
+name: CD
+
+# Phase 5 of docs/05-deployment/gcp-production-plan.md: builds the nine images of one commit of
+# main, tags them with its short SHA and rolls production forward with deploy/helm/deploy.sh.
+# Rolling back is the same run with an older commit: its images already exist, so only the
+# deploy runs. Every commit on main has passed CI (branch protection), so CI is not rerun here.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit of main to deploy (empty = latest)"
+        required: false
+        type: string
+
+concurrency:
+  group: prod-gcp-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  resolve:
+    name: Resolve commit
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      tag: ${{ steps.commit.outputs.tag }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve and check the commit
+        id: commit
+        env:
+          INPUT_COMMIT: ${{ inputs.commit }}
+        run: |
+          sha=$(git rev-parse --verify "${INPUT_COMMIT:-origin/main}^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "$sha is not on main; only commits of main go to production." >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=$(git rev-parse --short=7 "$sha")" >> "$GITHUB_OUTPUT"
+          echo "Deploying $(git log -1 --format='%h %s' "$sha")" >> "$GITHUB_STEP_SUMMARY"
+
+  backend:
+    name: Build / ${{ matrix.image }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [api-gateway, identity, catalog, booking, payment, ticketing, analytics, notification]
+    env:
+      IMAGE: ${{ vars.GCP_REGISTRY }}/${{ matrix.image }}:${{ needs.resolve.outputs.tag }}
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Skip when the image exists
+        id: existing
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          if gcloud artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE already exists, not rebuilding."
+          fi
+
+      - name: Checkout commit
+        if: steps.existing.outputs.exists != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Set up Buildx
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/${{ matrix.image }}/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}
+          labels: org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  web:
+    name: Build / web
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IMAGE: ${{ vars.GCP_REGISTRY }}/web:${{ needs.resolve.outputs.tag }}
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Skip when the image exists
+        id: existing
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          if gcloud artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE already exists, not rebuilding."
+          fi
+
+      - name: Checkout commit
+        if: steps.existing.outputs.exists != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Set up OpenTofu
+        if: steps.existing.outputs.exists != 'true'
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.x
+          tofu_wrapper: false
+
+      # NEXT_PUBLIC_* are baked into the image, so domain and buckets come from the stack.
+      - name: Read domain and buckets from the stack
+        if: steps.existing.outputs.exists != 'true'
+        id: stack
+        working-directory: infra/envs/prod-gcp
+        run: |
+          tofu init -input=false -no-color >/dev/null
+          tofu output -raw helm_values > "$RUNNER_TEMP/infra-values.yaml"
+          echo "domain=$(yq '.infra.domain' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
+          echo "images=$(yq '.infra.storage.catalogAssetsBaseUrl + "," + .infra.storage.endpoint + "/" + .infra.storage.identityBucket' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      # `next build` prerenders the home page from https://api.<domain>: the API must answer.
+      - name: Build and push
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}
+          labels: org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=https://api.${{ steps.stack.outputs.domain }}
+            NEXT_PUBLIC_API_MOCK=false
+            NEXT_PUBLIC_IDENTITY_MOCK=false
+            NEXT_PUBLIC_SITE_URL=https://${{ steps.stack.outputs.domain }}
+            NEXT_PUBLIC_GOONG_API_KEY=${{ secrets.GOONG_API_KEY }}
+            NEXT_PUBLIC_GOONG_MAPTILES_KEY=${{ secrets.GOONG_MAPTILES_KEY }}
+            NEXT_PUBLIC_SUPPORT_EMAIL=${{ vars.PROD_SUPPORT_EMAIL }}
+            NEXT_PUBLIC_SUPPORT_PHONE=${{ vars.PROD_SUPPORT_PHONE }}
+            NEXT_PUBLIC_SUPPORT_ADDRESS=${{ vars.PROD_SUPPORT_ADDRESS }}
+            IMAGE_REMOTE_BASE_URLS=${{ steps.stack.outputs.images }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+  deploy:
+    name: Deploy
+    needs: [resolve, backend, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://${{ steps.stack.outputs.domain }}
+    steps:
+      - name: Checkout commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.x
+          tofu_wrapper: false
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Connect to the cluster
+        id: stack
+        working-directory: infra/envs/prod-gcp
+        run: |
+          tofu init -input=false -no-color >/dev/null
+          if [ "$(tofu output -raw profile)" = off ]; then
+            echo "Profile is off: there is no cluster. Switch to small first (infra.yml)." >&2
+            exit 1
+          fi
+          echo "domain=$(tofu output -raw helm_values | yq '.infra.domain')" >> "$GITHUB_OUTPUT"
+          # Private cluster: the DNS endpoint accepts IAM-authenticated callers from anywhere.
+          eval "$(tofu output -raw cluster_credentials_command)"
+
+      # --atomic: pods that never pass readiness roll the release back to the previous one.
+      - name: Helm upgrade
+        run: bash deploy/helm/deploy.sh gcp "${{ needs.resolve.outputs.tag }}"
+
+      - name: Smoke test
+        env:
+          DOMAIN: ${{ steps.stack.outputs.domain }}
+        run: |
+          for i in $(seq 1 10); do
+            health=$(curl -fsS "https://api.$DOMAIN/actuator/health" || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/" || true)
+            echo "attempt $i: api=$health web=$web"
+            if echo "$health" | grep -q '"status":"UP"' && [ "$web" = 200 ]; then
+              echo "Production runs ${{ needs.resolve.outputs.tag }}." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Smoke test failed after the upgrade." >&2
+          exit 1

@@ -1,6 +1,6 @@
 # Đóng gói và triển khai ứng dụng
 
-> Giai đoạn 3 của [kế hoạch triển khai GCP](../docs/05-deployment/gcp-production-plan.md), theo [ADR-0004](../docs/06-adr/0004-production-deployment.md). Hạ tầng nằm ở [infra/envs/prod-gcp](../infra/envs/prod-gcp).
+> Giai đoạn 3 và 5 của [kế hoạch triển khai GCP](../docs/05-deployment/gcp-production-plan.md), theo [ADR-0004](../docs/06-adr/0004-production-deployment.md). Hạ tầng nằm ở [infra/envs/prod-gcp](../infra/envs/prod-gcp).
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -9,6 +9,8 @@
 | [helm/deploy.sh](helm/deploy.sh) | Cài hoặc nâng cấp add-on rồi chart, đọc mọi địa chỉ từ output OpenTofu |
 | [cloudbuild.yaml](cloudbuild.yaml) | Build 8 image Spring Boot từ máy cá nhân bằng Cloud Build |
 | [cloudbuild-web.yaml](cloudbuild-web.yaml) | Build image Web App, chạy khi API đã trả lời trên tên miền thật |
+| [../.github/workflows/cd.yml](../.github/workflows/cd.yml) | CD: build 9 image của một commit `main` rồi chạy `deploy.sh` |
+| [../.github/workflows/infra.yml](../.github/workflows/infra.yml) | `tofu plan` trên PR, `tofu apply` chạy tay theo profile |
 
 ## Cách chart nhận cấu hình
 
@@ -71,3 +73,30 @@ curl -s https://api.tickeasy.io.vn/actuator/health
 ```
 
 Kết quả đúng: mọi pod `Running` và `READY 1/1`, mọi ExternalSecret `SecretSynced`, health trả `{"status":"UP"}`.
+
+## CD từ GitHub Actions
+
+Bình thường không build hay deploy từ máy cá nhân nữa:
+
+- **Đổi hạ tầng hoặc profile:** Actions → **Infra** → **Run workflow** trên `main`, chọn `small`, `peak` hoặc `off`.
+- **Đưa code lên production:** Actions → **CD** → **Run workflow** trên `main`, nhập commit hoặc bỏ trống để lấy commit mới nhất. Quay về bản cũ: chạy lại với commit cũ, image đã có nên chỉ chạy bước deploy.
+
+Cả hai đăng nhập GCP bằng Workload Identity Federation (service account `github-deployer`) và đọc mọi địa chỉ từ state của `infra/envs/prod-gcp`.
+
+Cấu hình trên GitHub (**Settings** → **Secrets and variables** → **Actions**, tab **Variables** hoặc **Secrets**, mức repository):
+
+| Loại | Tên | Giá trị |
+|---|---|---|
+| Variable | `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGISTRY`, `TF_STATE_BUCKET` | `tofu output github_variables` của `infra/envs/bootstrap-gcp` |
+| Variable | `PROD_SUPPORT_EMAIL`, `PROD_SUPPORT_PHONE`, `PROD_SUPPORT_ADDRESS` | Liên hệ hỗ trợ ở chân trang Web App; trống thì ẩn mục đó |
+| Secret | `GOONG_API_KEY`, `GOONG_MAPTILES_KEY` | Key Goong của Web App (bản đồ, gợi ý địa chỉ) |
+| Secret | `PROD_TAILSCALE_OAUTH_CLIENT_ID`, `PROD_TAILSCALE_OAUTH_CLIENT_SECRET` | OAuth client Tailscale production, như `secrets.auto.tfvars` |
+| Secret | `PROD_CLOUDFLARE_API_TOKEN` | Token Cloudflare của zone, như `secrets.auto.tfvars` |
+| Secret | `PROD_INTEGRATION_SECRETS` | `integration_secrets` viết dạng JSON một dòng, ví dụ `{"zalopay-app-id":"...","mail-username":"..."}`; thiếu khóa nào thì tích hợp đó tắt |
+
+Environment `production` giới hạn **Deployment branches** chỉ `main`; job apply và job deploy chạy trong đó.
+
+Giới hạn hiện tại:
+
+- Image `web` build trước khi deploy, nên cần API của bản đang chạy trả lời. Ngay sau khi bật lại từ `off`, nếu image của commit chưa có thì cài theo mục [Triển khai](#triển-khai) (backend trước, web sau) rồi mới dùng CD.
+- Workload Identity tin mọi workflow của repo, không chỉ `main`: ai đẩy được nhánh lên repo là dùng được `github-deployer`.
