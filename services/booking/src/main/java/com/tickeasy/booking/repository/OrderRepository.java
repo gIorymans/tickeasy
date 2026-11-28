@@ -3,6 +3,7 @@ package com.tickeasy.booking.repository;
 import com.tickeasy.booking.model.entity.Order;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -82,12 +83,25 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
   /** Orders still waiting for payment whose payment time ended before {@code expiredBefore}. */
   @Query(
       """
-      select o.id from Order o
-      where o.status = :status and o.expiresAt <= :expiredBefore
-      order by o.expiresAt
-      """)
+            select o.id from Order o
+            where o.status = :status and o.expiresAt <= :expiredBefore
+            order by o.expiresAt
+            """)
   List<UUID> findIdsByStatusAndExpiresAtBefore(
       @Param("status") Order.Status status,
       @Param("expiredBefore") Instant expiredBefore,
+      Pageable pageable);
+
+  @Query(
+      """
+            select o from Order o
+            where o.eventId = :eventId
+              and o.sessionId in :sessionIds
+              and o.paidAt is not null
+            order by o.createdAt asc, o.id asc
+            """)
+  Page<Order> findPaidByEventIdAndSessionIdIn(
+      @Param("eventId") UUID eventId,
+      @Param("sessionIds") Collection<UUID> sessionIds,
       Pageable pageable);
 }

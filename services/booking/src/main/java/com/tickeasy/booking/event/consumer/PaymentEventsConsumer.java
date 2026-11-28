@@ -6,7 +6,13 @@ import com.tickeasy.booking.grpc.PaymentSessionAdapter;
 import com.tickeasy.booking.model.dto.payment.OrderPaymentStatus;
 import com.tickeasy.booking.model.dto.payment.PaymentFailedPayload;
 import com.tickeasy.booking.model.dto.payment.PaymentSucceededPayload;
+import com.tickeasy.booking.model.dto.payment.RefundFailedPayload;
+import com.tickeasy.booking.model.dto.payment.RefundRetryScheduledPayload;
+import com.tickeasy.booking.model.dto.payment.RefundStatusUnknownPayload;
+import com.tickeasy.booking.model.dto.payment.RefundSucceededPayload;
+import com.tickeasy.booking.model.dto.payment.RefundSupersededPayload;
 import com.tickeasy.booking.service.OrderPaymentService;
+import com.tickeasy.booking.service.RefundBatchService;
 import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.event.KafkaTopics;
 import com.tickeasy.common.outbox.InboxService;
@@ -19,12 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Consumes Payment results and settles or cancels the order, deduplicated per {@code event_id} by
- * the inbox. A failed payment asks Payment first whether another transaction of the order is still
- * pending or paid; that call runs before the inbox transaction so no database connection waits on
- * it.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -32,15 +32,30 @@ public class PaymentEventsConsumer {
 
   public static final String EVENT_TYPE_PAYMENT_SUCCEEDED = "PAYMENT_SUCCEEDED";
   public static final String EVENT_TYPE_PAYMENT_FAILED = "PAYMENT_FAILED";
+  public static final String EVENT_TYPE_REFUND_SUCCEEDED = "REFUND_SUCCEEDED";
+  public static final String EVENT_TYPE_REFUND_FAILED = "REFUND_FAILED";
+  public static final String EVENT_TYPE_REFUND_RETRY_SCHEDULED = "REFUND_RETRY_SCHEDULED";
+  public static final String EVENT_TYPE_REFUND_STATUS_UNKNOWN = "REFUND_STATUS_UNKNOWN";
+  public static final String EVENT_TYPE_REFUND_SUPERSEDED = "REFUND_SUPERSEDED";
 
   private static final String CONSUMER_NAME = "booking.payment-events";
   private static final int SUPPORTED_VERSION = 1;
+  private static final Set<String> SUPPORTED_EVENTS =
+      Set.of(
+          EVENT_TYPE_PAYMENT_SUCCEEDED,
+          EVENT_TYPE_PAYMENT_FAILED,
+          EVENT_TYPE_REFUND_SUCCEEDED,
+          EVENT_TYPE_REFUND_FAILED,
+          EVENT_TYPE_REFUND_RETRY_SCHEDULED,
+          EVENT_TYPE_REFUND_STATUS_UNKNOWN,
+          EVENT_TYPE_REFUND_SUPERSEDED);
 
   private final ObjectMapper objectMapper;
   private final InboxService inboxService;
   private final Validator validator;
   private final OrderPaymentService orderPaymentService;
   private final PaymentSessionAdapter paymentSessionAdapter;
+  private final RefundBatchService refundBatchService;
 
   @KafkaListener(
       topics = KafkaTopics.PAYMENT_TOPIC,
@@ -48,15 +63,10 @@ public class PaymentEventsConsumer {
   public void onPaymentEvent(String message) throws JsonProcessingException {
     EventEnvelope envelope = objectMapper.readValue(message, EventEnvelope.class);
     String eventType = envelope.eventType();
-    boolean supported =
-        EVENT_TYPE_PAYMENT_SUCCEEDED.equals(eventType)
-            || EVENT_TYPE_PAYMENT_FAILED.equals(eventType);
-    if (!supported) {
+    if (!SUPPORTED_EVENTS.contains(eventType)) {
       log.debug("Skipping unsupported payment event type: {}", eventType);
       return;
     }
-    // Schema and version errors are thrown so the error handler retries, then parks the message
-    // in the DLT with its event_id unchanged.
     if (envelope.eventVersion() != SUPPORTED_VERSION) {
       throw new IllegalArgumentException(
           "Unsupported "
@@ -67,31 +77,70 @@ public class PaymentEventsConsumer {
               + envelope.eventId());
     }
 
-    if (EVENT_TYPE_PAYMENT_SUCCEEDED.equals(eventType)) {
-      PaymentSucceededPayload payload = readPayload(envelope, PaymentSucceededPayload.class);
-      log.info(
-          "Processing PAYMENT_SUCCEEDED of order {}, event_id: {}",
-          payload.orderId(),
-          envelope.eventId());
-      inboxService.processOnce(
-          CONSUMER_NAME,
-          envelope,
-          received -> orderPaymentService.handlePaymentSucceeded(payload, received));
-      return;
+    switch (eventType) {
+      case EVENT_TYPE_PAYMENT_SUCCEEDED -> {
+        PaymentSucceededPayload payload = readPayload(envelope, PaymentSucceededPayload.class);
+        log.info(
+            "Processing PAYMENT_SUCCEEDED of order {}, event_id: {}",
+            payload.orderId(),
+            envelope.eventId());
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> orderPaymentService.handlePaymentSucceeded(payload, received));
+      }
+      case EVENT_TYPE_PAYMENT_FAILED -> {
+        PaymentFailedPayload payload = readPayload(envelope, PaymentFailedPayload.class);
+        log.info(
+            "Processing PAYMENT_FAILED of order {}, event_id: {}",
+            payload.orderId(),
+            envelope.eventId());
+        OrderPaymentStatus paymentStatus =
+            paymentSessionAdapter.getOrderPaymentStatus(UUID.fromString(payload.orderId()));
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> orderPaymentService.handlePaymentFailed(payload, received, paymentStatus));
+      }
+      case EVENT_TYPE_REFUND_SUCCEEDED -> {
+        RefundSucceededPayload payload = readPayload(envelope, RefundSucceededPayload.class);
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> refundBatchService.handleRefundSucceeded(payload, received));
+      }
+      case EVENT_TYPE_REFUND_FAILED -> {
+        RefundFailedPayload payload = readPayload(envelope, RefundFailedPayload.class);
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> refundBatchService.handleRefundFailed(payload, received));
+      }
+      case EVENT_TYPE_REFUND_RETRY_SCHEDULED -> {
+        RefundRetryScheduledPayload payload =
+            readPayload(envelope, RefundRetryScheduledPayload.class);
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> refundBatchService.handleRefundRetryScheduled(payload, received));
+      }
+      case EVENT_TYPE_REFUND_STATUS_UNKNOWN -> {
+        RefundStatusUnknownPayload payload =
+            readPayload(envelope, RefundStatusUnknownPayload.class);
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> refundBatchService.handleRefundStatusUnknown(payload, received));
+      }
+      case EVENT_TYPE_REFUND_SUPERSEDED -> {
+        RefundSupersededPayload payload = readPayload(envelope, RefundSupersededPayload.class);
+        inboxService.processOnce(
+            CONSUMER_NAME,
+            envelope,
+            received -> refundBatchService.handleRefundSuperseded(payload, received));
+      }
+      default -> log.debug("Skipping unsupported payment event type: {}", eventType);
     }
-
-    PaymentFailedPayload payload = readPayload(envelope, PaymentFailedPayload.class);
-    log.info(
-        "Processing PAYMENT_FAILED of order {}, event_id: {}",
-        payload.orderId(),
-        envelope.eventId());
-    // BOOKING_PAYMENT_UNAVAILABLE propagates so the message is retried.
-    OrderPaymentStatus paymentStatus =
-        paymentSessionAdapter.getOrderPaymentStatus(UUID.fromString(payload.orderId()));
-    inboxService.processOnce(
-        CONSUMER_NAME,
-        envelope,
-        received -> orderPaymentService.handlePaymentFailed(payload, received, paymentStatus));
   }
 
   private <T> T readPayload(EventEnvelope envelope, Class<T> type) {

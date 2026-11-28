@@ -52,6 +52,9 @@ tickeasy:
       grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
       grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
       grpc-deadline-ms: ${CATALOG_GRPC_DEADLINE_MS:3000}
+    kafka:
+      refund-request-topics: ${TICKETING_REFUND_REQUEST_TOPICS:event-lifecycle-events,refund-request-events}
+      refund-request-group-id: ${TICKETING_REFUND_REQUEST_GROUP_ID:ticketing-service-refund-requests}
     qr:
       # HMAC key of qr_secret_hash; set TICKETING_QR_SECRET_KEY outside local development.
       secret-key: ${TICKETING_QR_SECRET_KEY:dev-only-ticket-qr-secret}
