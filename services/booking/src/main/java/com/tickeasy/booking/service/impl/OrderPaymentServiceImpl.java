@@ -84,7 +84,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         markPaid(order, items, payment, envelope);
         return;
       }
-      // The hold vanished and its seats went to someone else: cancel and refund in full.
       log.warn("Order {} was paid but its seats are no longer held", orderId);
       cancel(order, items, REASON_PAYMENT_EXPIRED, null, envelope, now);
       requestAutoRefund(order, payment, envelope, now);
@@ -92,8 +91,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
 
     if (order.getStatus() == Order.Status.CANCELLED) {
-      // Late payment (ticket-reservation-flow.md 1.6). An order paid before and cancelled since
-      // can only receive a second charge, which is always refunded.
       boolean neverPaid = order.getPaidAt() == null;
       if (neverPaid && restoreStock(order, items, false) == RestoreOutcome.RESTORED) {
         log.info("Late payment of order {} took its tickets back", orderId);
@@ -118,7 +115,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
   public void handlePaymentFailed(
       PaymentFailedPayload payment, EventEnvelope envelope, OrderPaymentStatus paymentStatus) {
     UUID orderId = UUID.fromString(payment.orderId());
-    // Another transaction of the order is still pending or has succeeded: its result decides.
     if (paymentStatus.mayStillSucceed()) {
       log.info(
           "Order {} stays open after PAYMENT_FAILED {}: Payment reports {}",
@@ -153,8 +149,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
     Instant now = Instant.now();
     if (paymentStatus.mayStillSucceed()) {
-      // Never cancel while Payment may still confirm (ticket-reservation-flow.md 2.5); keep the
-      // seats until it answers.
       Instant holdUntil =
           now.plus(orderProperties.getPaymentGrace()).plus(orderProperties.getHoldMargin());
       if (order.getReservationId() != null) {
@@ -191,7 +185,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
       reservationRepository.removeFromExpiryIndex(reservationId);
       return;
     }
-    // An ordered hold belongs to its order, which the order expiry handles.
     if (orderRepository.findByReservationId(reservationId).isPresent()) {
       reservationRepository.removeFromExpiryIndex(reservationId);
       return;
@@ -205,10 +198,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
         released.orElse(null));
   }
 
-  /**
-   * Sells the stock the order holds. The hold normally still exists; when it ran out the seats are
-   * taken back only if nobody else has them.
-   */
   private boolean sellHeldStock(Order order, List<OrderItem> items, Instant now) {
     if (order.getReservationId() == null) {
       return restoreStock(order, items, true) == RestoreOutcome.RESTORED;
@@ -219,7 +208,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     if (status.isPresent() && status.get() == ReservationStatus.COMPLETED) {
       return true;
     }
-    // A missing reservation never gave its GA stock back; a released one did.
     boolean stockHeld = status.isEmpty();
     return restoreStock(order, items, stockHeld) == RestoreOutcome.RESTORED;
   }
@@ -249,9 +237,13 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
 
   private void markPaid(
       Order order, List<OrderItem> items, PaymentSucceededPayload payment, EventEnvelope envelope) {
+    UUID paymentTransactionId = UUID.fromString(payment.paymentTransactionId());
     order.setStatus(Order.Status.PAID);
     order.setPaidAt(payment.paidAt());
     order.setCancelledAt(null);
+    order.setPaymentTransactionId(paymentTransactionId);
+    order.setGatewayPaymentFeeAmount(payment.gatewayFeeAmount());
+    order.setFeeConfigVersion(payment.feeConfigVersion());
     for (OrderItem item : items) {
       item.setStatus(OrderItem.Status.VALID);
     }
@@ -287,12 +279,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     return platformDiscount > 0 ? Voucher.SponsorType.PLATFORM : Voucher.SponsorType.ORGANIZER;
   }
 
-  /**
-   * Cancels an unpaid order and gives its seats, GA stock and voucher use back. The Redis release
-   * runs before the commit and only once per reservation, so a retried cancellation is harmless.
-   *
-   * @param envelope payment event behind the cancellation, null for the expiry worker
-   */
   private void cancel(
       Order order,
       List<OrderItem> items,
@@ -338,6 +324,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             order.getSessionId(),
             order.getBuyerAccountId(),
             Order.Status.CANCELLED.name(),
+            Order.RefundStatus.NONE.name(),
             reasonType,
             false,
             order.getVoucherId(),
@@ -345,9 +332,12 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
             null,
             null,
             order.getPayableAmount(),
-            0,
+            0L,
             null,
-            0,
+            0L,
+            null,
+            null,
+            null,
             null,
             CURRENCY_VND,
             now,
@@ -358,7 +348,6 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     log.info("Cancelled order {}: {}", order.getId(), reasonType);
   }
 
-  /** Asks Payment to refund 100% of a payment whose tickets are gone (pricing-fee-business 7). */
   private void requestAutoRefund(
       Order order, PaymentSucceededPayload payment, EventEnvelope envelope, Instant now) {
     OrderAutoRefundRequestedPayload payload =

@@ -91,6 +91,13 @@ public class RefundBatchItem {
   @Column(name = "payment_refund_id")
   private UUID paymentRefundId;
 
+  @Builder.Default
+  @Column(name = "gateway_refund_fee_amount", nullable = false)
+  private long gatewayRefundFeeAmount = 0L;
+
+  @Column(name = "fee_config_version", length = 50)
+  private String feeConfigVersion;
+
   @Column(name = "payment_attempt_count", nullable = false)
   private int paymentAttemptCount;
 

@@ -1,9 +1,16 @@
 package com.tickeasy.booking.config;
 
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** Runs the reservation and order expiry worker. */
 @Configuration
 @EnableScheduling
-public class BookingSchedulingConfig {}
+public class BookingSchedulingConfig {
+
+  @Bean
+  public Clock clock() {
+    return Clock.systemUTC();
+  }
+}

@@ -70,6 +70,14 @@ tickeasy:
       grpc-target: ${TICKETING_GRPC_TARGET:localhost:9095}
       grpc-tls-enabled: ${TICKETING_GRPC_TLS_ENABLED:false}
       grpc-deadline-ms: ${TICKETING_GRPC_DEADLINE_MS:3000}
+    refund:
+      worker-delay: ${REFUND_BATCH_WORKER_DELAY:5s}
+      worker-batch-size: ${REFUND_BATCH_WORKER_BATCH_SIZE:20}
+      prepare-page-size: ${REFUND_BATCH_PREPARE_PAGE_SIZE:100}
+      default-fee-config-version: ${REFUND_DEFAULT_FEE_CONFIG_VERSION:finance-v1}
+    kafka:
+      refund-request-topics: ${BOOKING_REFUND_REQUEST_TOPICS:event-lifecycle-events,refund-request-events}
+      refund-request-group-id: ${BOOKING_REFUND_REQUEST_GROUP_ID:booking-service-refund-requests}
 
 management:
   endpoints:
