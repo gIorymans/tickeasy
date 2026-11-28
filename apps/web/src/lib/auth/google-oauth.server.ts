@@ -59,6 +59,22 @@ export async function requestGoogleAuthorization(returnUrl: string): Promise<str
   return data.authorizationUrl;
 }
 
+/**
+ * Whether an access token just issued by Identity carries the platform admin role (claim `roles`).
+ * Only picks the page to open after Google sign-in: the token came straight from the Gateway over
+ * the server-side call, and the admin area and the Gateway still check the role themselves.
+ * @param accessToken JWT from the Google exchange
+ */
+export function hasPlatformAdminRole(accessToken: string): boolean {
+  try {
+    const payload: unknown = JSON.parse(Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString("utf8"));
+    const roles = (payload as { roles?: unknown } | null)?.roles;
+    return Array.isArray(roles) && roles.includes("PLATFORM_ADMIN");
+  } catch {
+    return false;
+  }
+}
+
 /** Exchanges the one-time handoff code from the Identity service on the server only. */
 export async function exchangeGoogleCode(code: string): Promise<GoogleExchangeData> {
   const response = await fetch(`${gatewayBaseUrl()}${EXCHANGE_PATH}`, {

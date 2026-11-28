@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_ERROR_PARAM, AUTH_ERRORS, ROUTES } from "@/config/routes";
-import { exchangeGoogleCode } from "@/lib/auth/google-oauth.server";
-import { sanitizeReturnUrl } from "@/lib/auth/return-url";
+import { exchangeGoogleCode, hasPlatformAdminRole } from "@/lib/auth/google-oauth.server";
+import { resolveLocalizedPostLoginPath } from "@/lib/auth/return-url";
 import { publicUrl } from "@/lib/public-url";
 import {
   REFRESH_COOKIE_NAME,
@@ -37,7 +37,12 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await exchangeGoogleCode(code);
-    const returnUrl = sanitizeReturnUrl(result.returnUrl) ?? "/";
+    // Same destination as a password sign-in (useCompleteSignIn): a platform admin opens the admin
+    // area, anyone else the page they came from, never an admin page.
+    const returnUrl = resolveLocalizedPostLoginPath(
+      result.returnUrl,
+      hasPlatformAdminRole(result.session.accessToken),
+    );
     const response = NextResponse.redirect(publicUrl(returnUrl, request));
 
     response.cookies.set(
