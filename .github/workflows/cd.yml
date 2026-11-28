@@ -3,7 +3,8 @@ name: CD
 # Phase 5 of docs/05-deployment/gcp-production-plan.md: builds the nine images of one commit of
 # main, tags them with its short SHA and rolls production forward with deploy/helm/deploy.sh.
 # Rolling back is the same run with an older commit: its images already exist, so only the
-# deploy runs. Every commit on main has passed CI (branch protection), so CI is not rerun here.
+# deploy runs. CI is not checked here: main has no branch rule (free plan), so whoever runs
+# this workflow picks a commit they trust.
 on:
   workflow_dispatch:
     inputs:
