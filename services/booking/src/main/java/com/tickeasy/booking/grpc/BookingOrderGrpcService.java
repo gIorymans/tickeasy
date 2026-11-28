@@ -1,8 +1,14 @@
 package com.tickeasy.booking.grpc;
 
 import com.tickeasy.booking.model.entity.Order;
+import com.tickeasy.booking.model.entity.OrderCancellation;
+import com.tickeasy.booking.model.entity.RefundBatch;
+import com.tickeasy.booking.repository.OrderCancellationRepository;
 import com.tickeasy.booking.repository.OrderRepository;
+import com.tickeasy.booking.repository.RefundBatchRepository;
 import com.tickeasy.common.grpc.booking.BookingOrderGrpc;
+import com.tickeasy.common.grpc.booking.CheckEventSettlementEligibilityRequest;
+import com.tickeasy.common.grpc.booking.CheckEventSettlementEligibilityResponse;
 import com.tickeasy.common.grpc.booking.GetOrderRequest;
 import com.tickeasy.common.grpc.booking.GetOrderResponse;
 import com.tickeasy.common.grpc.booking.GetSessionRefundImpactRequest;
@@ -24,16 +30,23 @@ import org.springframework.stereotype.Service;
 /**
  * Internal gRPC boundary (booking_order.proto): owner of an order for the ticket ownership check
  * and the paid orders of a buyer for Ticketing, sales figures per session for Catalog refund
- * estimates. Read only.
+ * estimates, and settlement eligibility checks for Analytics. Read only.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBase {
 
-  private final OrderRepository orderRepository;
+  private static final List<OrderCancellation.Status> PENDING_CANCELLATION_STATUSES =
+      List.of(
+          OrderCancellation.Status.PENDING,
+          OrderCancellation.Status.PROCESSING,
+          OrderCancellation.Status.FAILED);
 
-  /** Returns the owner and state of one order; NOT_FOUND when it does not exist. */
+  private final OrderRepository orderRepository;
+  private final OrderCancellationRepository orderCancellationRepository;
+  private final RefundBatchRepository refundBatchRepository;
+
   @Override
   public void getOrder(GetOrderRequest request, StreamObserver<GetOrderResponse> observer) {
     respond(
@@ -56,10 +69,6 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
         });
   }
 
-  /**
-   * Returns every order of the buyer that has been paid at least once; tickets are issued only for
-   * those, and they keep their tickets (possibly voided) after a later cancellation.
-   */
   @Override
   public void listBuyerOrderIds(
       ListBuyerOrderIdsRequest request, StreamObserver<ListBuyerOrderIdsResponse> observer) {
@@ -74,6 +83,32 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
                   .map(order -> order.getId().toString())
                   .toList();
           return ListBuyerOrderIdsResponse.newBuilder().addAllOrderIds(paidOrderIds).build();
+        });
+  }
+
+  @Override
+  public void checkEventSettlementEligibility(
+      CheckEventSettlementEligibilityRequest request,
+      StreamObserver<CheckEventSettlementEligibilityResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID eventId = parseUuid(request.getEventId(), "event_id");
+          long pendingCancellationCount =
+              orderCancellationRepository.countByEventIdAndStatusIn(
+                  eventId, PENDING_CANCELLATION_STATUSES);
+          long pendingRefundBatchCount =
+              refundBatchRepository.countByEventIdAndStatusNot(
+                  eventId, RefundBatch.Status.COMPLETED);
+          boolean hasPendingCancellations = pendingCancellationCount > 0L;
+          boolean hasPendingRefundBatches = pendingRefundBatchCount > 0L;
+          return CheckEventSettlementEligibilityResponse.newBuilder()
+              .setEligible(!hasPendingCancellations && !hasPendingRefundBatches)
+              .setHasPendingCancellations(hasPendingCancellations)
+              .setHasPendingRefundBatches(hasPendingRefundBatches)
+              .setPendingCancellationCount(toBoundedInt(pendingCancellationCount))
+              .setPendingRefundBatchCount(toBoundedInt(pendingRefundBatchCount))
+              .build();
         });
   }
 
@@ -110,6 +145,13 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
           }
           return response.build();
         });
+  }
+
+  private static int toBoundedInt(long value) {
+    if (value <= 0L) {
+      return 0;
+    }
+    return value >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) value;
   }
 
   private static UUID parseUuid(String value, String field) {
