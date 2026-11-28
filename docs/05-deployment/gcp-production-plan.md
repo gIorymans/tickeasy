@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 0 | Chuẩn bị tài khoản | Có đủ tài khoản, quyền, tên miền | Nhóm |
 | 1 | Nền móng (bootstrap) | Project GCP, bucket state, GitHub đăng nhập được GCP | Nhóm chạy, agent viết mã |
-| 2 | Hạ tầng | Mạng, GKE, Cloud SQL, Memorystore, VM, Atlas, Cloudflare dựng bằng OpenTofu | Agent viết, nhóm duyệt và apply |
+| 2 | Hạ tầng | Mạng, GKE, Cloud SQL, Memorystore, VM (gồm MongoDB), Cloudflare dựng bằng OpenTofu | Agent viết, nhóm duyệt và apply |
 | 3 | Đóng gói ứng dụng | Helm chart, image migration, cấu hình service chạy được trên GKE | Agent |
 | 4 | Triển khai lần đầu | Hệ thống chạy ở profile `small`, truy cập được qua tên miền | Nhóm và agent |
 | 5 | CD chạy tay | Bấm chạy workflow là đưa một commit của `main` lên production | Agent viết, nhóm cấu hình GitHub |
@@ -29,12 +29,12 @@ Những thứ nhóm cần chuẩn bị và cung cấp cho agent. Bí mật (mậ
 | Budget alert trên billing (ví dụ 50, 100, 200 USD) | Không bị bất ngờ hóa đơn | Không cần |
 | Tên miền | Web App và API | Tên miền |
 | Tài khoản Cloudflare, tên miền đã trỏ nameserver về Cloudflare | DNS, HTTPS, WAF | Zone ID; API token đặt vào GitHub Secret |
-| Tài khoản MongoDB Atlas (organization) | MongoDB | Org ID; API key đặt vào GitHub Secret |
-| Tailscale (đang dùng cho dev) | Truy cập VM vận hành | API key / OAuth client đặt vào GitHub Secret |
+| ~~Tài khoản MongoDB Atlas~~ | Bỏ từ 2026-11-27: MongoDB tự chạy trên VM `mongo` (bước 2.8) | Không cần |
+| Tailscale (đang dùng cho dev) | Truy cập giao diện SigNoz (các VM khác vào bằng SSH qua IAP) | API key / OAuth client đặt vào GitHub Secret |
 | Quyền admin repo GitHub | Tạo Environment `production`, biến, secret | Không cần |
 | Thông tin cổng thanh toán sandbox, Mail/SMS | Service Payment, Notification | Tên biến; giá trị nhóm tự nhập |
 
-**Xong khi:** có project GCP, tên miền chạy trên Cloudflare, tài khoản Atlas.
+**Xong khi:** có project GCP, tên miền chạy trên Cloudflare.
 
 **Kết quả (đã xong 2026-11-24):**
 
@@ -44,7 +44,7 @@ Những thứ nhóm cần chuẩn bị và cung cấp cho agent. Bí mật (mậ
 | Tên miền | `tickeasy.io.vn` (mua tại PA Vietnam, nameserver Cloudflare) |
 | Cloudflare zone ID | `be616d95b29492672cbc80265ed2c5a2` |
 | Cloudflare account ID | `0f069edae0da37a86dfc2b2449864110` |
-| Atlas organization ID | `6b05b24c9713ee5eeb34cba8` |
+| Atlas organization ID | `6b05b24c9713ee5eeb34cba8` (không dùng nữa từ 2026-11-27) |
 | GitHub | Có quyền admin; Environment `production` đã tạo, không có Required reviewers nên mọi lần áp dụng lên production đều chạy tay |
 
 Lưu ý: Free Trial giới hạn 8 vCPU Compute Engine chạy cùng lúc, vừa đủ profile `small`. Phải nâng lên tài khoản trả phí trước giai đoạn 7.
@@ -75,16 +75,16 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 |---|---|---|---|
 | 2.1 | `network` | VPC, subnet private, Cloud NAT có IP tĩnh, firewall chỉ cho dải IP Cloudflare và IP NAT vào load balancer | Máy trong subnet ra Internet qua đúng IP NAT |
 | 2.2 | `cluster` | GKE Standard zonal, node pool `base` (`e2-standard-2` × 2), node pool `burst` (`e2-standard-4` Spot, 0 node, có taint) | `kubectl get nodes` thấy 2 node |
-| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, backup tự động hằng ngày giữ 7 ngày (không bật PITR), `max_connections` theo profile | Kết nối được từ một pod thử |
+| 2.3 | `postgres` | Cloud SQL PostgreSQL 17, IP private, 7 database, ổ 10 GB tự tăng, không backup hằng ngày và không PITR (chỉ backup cuối khi xóa instance), `max_connections` theo profile | Kết nối được từ một pod thử |
 | 2.4 | `redis` | Memorystore for Redis Standard 1 GB, IP private | `redis-cli ping` từ pod thử |
 | 2.5 | `storage` | Bucket ảnh banner, bucket sao lưu (giữ 30 ngày), HMAC key cho S3 API | Upload thử bằng S3 client |
-| 2.6 | `vm` (`data`) | VM `e2-standard-2`, Docker Compose chạy Kafka và Elasticsearch, join Tailscale | Từ pod: tạo topic, ping Elasticsearch |
-| 2.7 | `vm` (`signoz`) | VM `e2-highmem-2`, ổ 100 GB, SigNoz theo `infra/signoz`, join Tailscale | Mở UI qua Tailscale, tạo tài khoản admin |
-| 2.8 | `common/atlas` | Cụm M10 trên GCP Singapore, allowlist IP NAT | Kết nối được từ pod thử |
+| 2.6 | `vm` (`data`) | VM `e2-standard-2`, ổ 20 GB, Docker Compose chạy Kafka và Elasticsearch, SSH qua IAP | Từ pod: tạo topic, ping Elasticsearch |
+| 2.7 | `vm` (`signoz`) | VM `e2-highmem-2`, ổ 30 GB, SigNoz theo `infra/signoz`, join Tailscale | Mở UI qua Tailscale, tạo tài khoản admin |
+| 2.8 | `vm` (`mongo`) | VM `e2-medium` riêng, MongoDB 8.0 replica set `rs0` một node, dữ liệu trên persistent disk 10 GB giữ ở mọi profile, không snapshot định kỳ, SSH qua IAP. Thay cụm Atlas M10 từ 2026-11-27 (lý do ở ADR-0004 mục 2) | Kết nối được từ pod thử bằng `mongodb-catalog-uri` |
 | 2.9 | `common/cloudflare` | DNS `<domain>`, `api.<domain>`, TLS Full (strict), rule WAF cho đường dẫn webhook phòng chờ | `curl https://api.<domain>` tới được load balancer |
 | 2.10 | `profile` | Biến `profile` (`off`, `small`, `peak`) điều khiển kích thước các module trên | `tofu plan` với từng profile cho kết quả đúng bảng trong ADR |
 
-**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn VPC, Cloud SQL (đang dừng), bucket, registry, Atlas (paused).
+**Xong khi:** `tofu apply` với profile `small` dựng đủ mọi thứ từ đầu, và `tofu apply` với profile `off` dọn sạch, chỉ còn VPC, Cloud SQL (đang dừng), bucket, registry, ổ dữ liệu MongoDB.
 
 ---
 
@@ -110,6 +110,8 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 7. Chạy luồng mua vé đầu cuối: đăng ký, tạo sự kiện, duyệt, giữ chỗ, thanh toán sandbox, nhận vé, quét vé bằng Scanner App.
 
 **Xong khi:** luồng ở bước 7 chạy trọn vẹn trên tên miền thật, trace hiện trong SigNoz.
+
+**Kết quả (xong 2026-11-28):** luồng đăng ký, nộp và duyệt hồ sơ BTC, tạo và duyệt sự kiện, giữ chỗ, thanh toán ZaloPay sandbox, nhận vé qua mail chạy trên `tickeasy.io.vn` ở release `3c59e90`; trace gateway → booking → payment hiện trong SigNoz. Chưa làm: quét vé bằng Scanner App, webhook và cảnh báo phòng chờ (bước 5). Các lỗi gặp trong lúc triển khai ghi ở [story.md](story.md).
 
 ---
 
