@@ -21,6 +21,11 @@ service EventSession {
   // Returns undeleted sessions of an event ordered by starts_at ASC, session_no ASC.
   // Returns NOT_FOUND if the event does not exist or is soft-deleted.
   rpc ListSessionsByEvent(ListSessionsByEventRequest) returns (ListSessionsByEventResponse);
+  // Checks whether an event still has unfinished organizer refund requests in Catalog
+  // (PENDING_APPROVAL, APPROVED, PROCESSING, ACTION_REQUIRED) that must block settlement
+  // calculation and approval.
+  rpc CheckEventPendingRefunds(CheckEventPendingRefundsRequest)
+      returns (CheckEventPendingRefundsResponse);
 }
 
 message GetSessionRequest {
@@ -101,4 +106,13 @@ message ListSessionsByEventResponse {
   string event_id = 1;
   string organization_id = 2;
   repeated EventSessionSummary sessions = 3;
+}
+
+message CheckEventPendingRefundsRequest {
+  string event_id = 1;
+}
+
+message CheckEventPendingRefundsResponse {
+  bool has_pending_refund_requests = 1;
+  int32 pending_count = 2;
 }

@@ -9,10 +9,16 @@ import static org.mockito.Mockito.when;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.catalog.model.entity.RefundRequest;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.RefundRequestRepository;
 import com.tickeasy.common.enums.EventSessionStatus;
 import com.tickeasy.common.enums.EventStatus;
+import com.tickeasy.common.exception.ErrorCode;
+import com.tickeasy.common.grpc.ErrorMappingInterceptor;
+import com.tickeasy.common.grpc.catalog.CheckEventPendingRefundsRequest;
+import com.tickeasy.common.grpc.catalog.CheckEventPendingRefundsResponse;
 import com.tickeasy.common.grpc.catalog.CheckinEventSummary;
 import com.tickeasy.common.grpc.catalog.EventSessionSummary;
 import com.tickeasy.common.grpc.catalog.GetSessionRequest;
@@ -35,13 +41,16 @@ class EventSessionGrpcServiceTest {
 
   private EventSessionRepository sessionRepository;
   private EventRepository eventRepository;
+  private RefundRequestRepository refundRequestRepository;
   private EventSessionGrpcService grpcService;
 
   @BeforeEach
   void setUp() {
     sessionRepository = mock(EventSessionRepository.class);
     eventRepository = mock(EventRepository.class);
-    grpcService = new EventSessionGrpcService(sessionRepository, eventRepository);
+    refundRequestRepository = mock(RefundRequestRepository.class);
+    grpcService =
+        new EventSessionGrpcService(sessionRepository, eventRepository, refundRequestRepository);
   }
 
   @Test
@@ -214,6 +223,69 @@ class EventSessionGrpcServiceTest {
     assertThat(observer.completed).isTrue();
     assertThat(observer.value.getEventId()).isEqualTo(eventId.toString());
     assertThat(observer.value.getOrganizationId()).isEqualTo(orgId.toString());
+  }
+
+  @Test
+  void checkEventPendingRefundsReturnsPendingStatusAndCount() {
+    UUID eventId = UUID.randomUUID();
+    when(refundRequestRepository.countByEventIdAndStatusIn(
+            eventId, RefundRequest.UNFINISHED_STATUSES))
+        .thenReturn(2L);
+
+    RecordingObserver<CheckEventPendingRefundsResponse> pendingObserver = new RecordingObserver<>();
+    grpcService.checkEventPendingRefunds(
+        CheckEventPendingRefundsRequest.newBuilder().setEventId(eventId.toString()).build(),
+        pendingObserver);
+
+    assertThat(pendingObserver.error).isNull();
+    assertThat(pendingObserver.completed).isTrue();
+    assertThat(pendingObserver.value.getHasPendingRefundRequests()).isTrue();
+    assertThat(pendingObserver.value.getPendingCount()).isEqualTo(2);
+
+    when(refundRequestRepository.countByEventIdAndStatusIn(
+            eventId, RefundRequest.UNFINISHED_STATUSES))
+        .thenReturn(0L);
+
+    RecordingObserver<CheckEventPendingRefundsResponse> cleanObserver = new RecordingObserver<>();
+    grpcService.checkEventPendingRefunds(
+        CheckEventPendingRefundsRequest.newBuilder().setEventId(eventId.toString()).build(),
+        cleanObserver);
+
+    assertThat(cleanObserver.error).isNull();
+    assertThat(cleanObserver.completed).isTrue();
+    assertThat(cleanObserver.value.getHasPendingRefundRequests()).isFalse();
+    assertThat(cleanObserver.value.getPendingCount()).isZero();
+  }
+
+  @Test
+  void checkEventPendingRefundsRejectsInvalidEventId() {
+    RecordingObserver<CheckEventPendingRefundsResponse> observer = new RecordingObserver<>();
+    grpcService.checkEventPendingRefunds(
+        CheckEventPendingRefundsRequest.newBuilder().setEventId("not-a-uuid").build(), observer);
+
+    assertStatus(observer.error, Status.Code.INVALID_ARGUMENT);
+    StatusRuntimeException statusException = (StatusRuntimeException) observer.error;
+    assertThat(statusException.getTrailers().get(ErrorMappingInterceptor.ERROR_CODE_KEY))
+        .isEqualTo(ErrorCode.CATALOG_EVENT_ID_INVALID.name());
+    verifyNoInteractions(refundRequestRepository);
+  }
+
+  @Test
+  void checkEventPendingRefundsClampsOverflowCountToIntegerMaxValue() {
+    UUID eventId = UUID.randomUUID();
+    when(refundRequestRepository.countByEventIdAndStatusIn(
+            eventId, RefundRequest.UNFINISHED_STATUSES))
+        .thenReturn((long) Integer.MAX_VALUE + 5L);
+
+    RecordingObserver<CheckEventPendingRefundsResponse> observer = new RecordingObserver<>();
+    grpcService.checkEventPendingRefunds(
+        CheckEventPendingRefundsRequest.newBuilder().setEventId(eventId.toString()).build(),
+        observer);
+
+    assertThat(observer.error).isNull();
+    assertThat(observer.completed).isTrue();
+    assertThat(observer.value.getHasPendingRefundRequests()).isTrue();
+    assertThat(observer.value.getPendingCount()).isEqualTo(Integer.MAX_VALUE);
   }
 
   private Event sampleEvent(UUID eventId, UUID orgId, String slug) {
