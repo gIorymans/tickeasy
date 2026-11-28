@@ -2,8 +2,14 @@ package com.tickeasy.analytics.repository;
 
 import com.tickeasy.analytics.model.entity.Settlement;
 import jakarta.persistence.LockModeType;
-import java.util.*;
-import org.springframework.data.jpa.repository.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface SettlementRepository
@@ -13,6 +19,8 @@ public interface SettlementRepository
   List<Settlement> findByOrgId(UUID id);
 
   Optional<Settlement> findByIdAndOrgId(UUID id, UUID orgId);
+
+  List<Settlement> findByStatusIn(Collection<Settlement.Status> statuses);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from Settlement s where s.id=:id")
