@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { matchesPathPrefix, ROUTES } from "@/config/routes";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { buildLoginPath } from "@/lib/auth/return-url";
+import { clearDocumentPreviews } from "@/lib/organizer/document-previews";
 import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import type { SessionEndReason } from "@/lib/auth/session-end-reason";
 import { forgetEndedSession } from "@/services/session-service";
@@ -25,6 +26,7 @@ export function useSessionEndHandler(): (reason: SessionEndReason) => void {
       forgetEndedSession();
       // The ended session's tickets and QR keys must not stay on the device (dynamic-qr-flow.md 2.3).
       void clearOfflineWallet();
+      void clearDocumentPreviews();
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== QUERY_KEYS.session[0],
       });

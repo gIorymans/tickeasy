@@ -112,7 +112,8 @@ function DocumentPages({
               onClick={() => selectPage(item.id)}
               className={cn(
                 adminButtonVariants({ variant: "ghost" }),
-                item.id === page.id && "bg-admin-table-header",
+                // No hover fill: the chosen tab keeps its own, the others stay plain.
+                item.id === page.id ? "bg-admin-table-header hover:bg-admin-table-header" : "hover:bg-transparent",
               )}
             >
               {documentLabel(item.id)}

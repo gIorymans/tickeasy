@@ -309,8 +309,16 @@
     "timeLabel": "Thời gian",
     "venueLabel": "Địa điểm",
     "share": "Chia sẻ",
-    "shareCopied": "Đã sao chép liên kết sự kiện.",
-    "shareFailed": "Chưa sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.",
+    "shareDialog": {
+      "title": "Chia sẻ sự kiện",
+      "close": "Đóng",
+      "linkLabel": "Liên kết sự kiện",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép liên kết sự kiện.",
+      "copyFailed": "Chưa sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.",
+      "cover": "Ảnh bìa",
+      "notice": "Người nhận sẽ thấy ảnh bìa, tên sự kiện và giá vé khi mở liên kết."
+    },
     "notice": {
       "CANCELLED": {
         "title": "Sự kiện đã bị hủy",
@@ -708,7 +716,7 @@
       "explain": {
         "DRAFT": "Hồ sơ chưa được nộp. Điền nốt các bước rồi nộp để admin duyệt.",
         "SUBMITTED": "Hồ sơ đã nộp và đang chờ admin nhận xử lý.",
-        "REVIEWING": "Admin đang kiểm tra hồ sơ và đối chiếu với dữ liệu cơ quan thuế.",
+        "REVIEWING": "Admin đang kiểm tra và duyệt hồ sơ.",
         "NEEDS_INFO": "Admin cần bạn sửa một số mục. Chỉ các mục dưới đây được mở để sửa.",
         "APPROVED": "Tổ chức đã được kích hoạt. Bạn là Quản lý tổ chức và Người đại diện.",
         "REJECTED": "Hồ sơ không đạt và không thể bổ sung. Bạn có thể đăng ký lại bằng một hồ sơ mới.",
@@ -725,6 +733,8 @@
       "startCorrection": "Bổ sung hồ sơ",
       "openWorkspace": "Vào không gian tổ chức",
       "summaryTitle": "Thông tin đã nộp",
+      "summaryReadOnly": "Chỉ xem. Bạn không sửa được hồ sơ trong lúc chờ duyệt; số CCCD và số tài khoản được che bớt.",
+      "contractAccepted": "Đã chấp thuận hợp đồng phiên bản {version}",
       "notProvided": "Chưa có",
       "rejectionReasons": {
         "TAX_CODE_INVALID": "Mã số thuế không tồn tại hoặc ngừng hoạt động",
@@ -1527,6 +1537,13 @@
       "keep": "Tiếp tục giữ chỗ",
       "failed": "Chưa hủy được giữ chỗ. Kiểm tra kết nối mạng rồi thử lại."
     },
+    "backDialog": {
+      "title": "Quay lại chọn vé?",
+      "body": "Quay lại sẽ hủy phiên giữ chỗ hiện tại, vé bạn đang giữ được nhả cho người mua khác và bạn cần chọn vé lại.",
+      "back": "Quay lại chọn vé",
+      "backing": "Đang hủy giữ chỗ...",
+      "keep": "Tiếp tục giữ chỗ"
+    },
     "leaveDialog": {
       "title": "Rời trang đặt vé?",
       "body": "Vé vẫn được giữ cho bạn đến khi hết giờ. Nếu không quay lại hoàn tất đặt vé, vé sẽ tự được nhả.",
@@ -1912,6 +1929,7 @@
       "imageLabel": "Mã QR của vé, đưa cho nhân viên soát vé quét",
       "changesIn": "{seconds, plural, other {Mã đổi sau # giây}}",
       "ticketCode": "Mã vé",
+      "viewEvent": "Xem sự kiện",
       "offline": "Bạn đang offline. Mã vẫn dùng được.",
       "unreachable": "Chưa kết nối được máy chủ. Mã vẫn dùng được.",
       "offlineState": "Bạn đang offline. Trạng thái vé theo bản đã lưu trên thiết bị.",
@@ -1951,6 +1969,16 @@
       "heading": "Vào cổng",
       "checkinOpens": "Mở soát vé lúc {time}, {date}",
       "checkinCloses": "Đóng soát vé lúc {time}, {date}",
+      "countdown": {
+        "upcoming": "Sắp tới",
+        "open": "Đang mở soát vé",
+        "lessThanMinute": "Còn dưới 1 phút",
+        "daysHours": "Còn {days} ngày {hours} giờ",
+        "days": "Còn {days} ngày",
+        "hoursMinutes": "Còn {hours} giờ {minutes} phút",
+        "hours": "Còn {hours} giờ",
+        "minutes": "Còn {minutes} phút"
+      },
       "instructionsHeading": "Hướng dẫn của ban tổ chức",
       "noInstructions": "Ban tổ chức chưa gửi hướng dẫn vào cổng.",
       "directions": "Chỉ đường",
@@ -2256,6 +2284,7 @@
       "accountNumber": "Số tài khoản",
       "accountHolder": "Tên chủ tài khoản",
       "payoutRuleNote": "Tên chủ tài khoản phải khớp tên pháp lý. Doanh nghiệp phải dùng tài khoản doanh nghiệp; cá nhân phải dùng tài khoản chính chủ.",
+      "logoAlt": "Logo của {name}",
       "displayName": "Tên hiển thị",
       "logo": "Logo ban tổ chức",
       "noLogo": "Chưa tải lên logo",

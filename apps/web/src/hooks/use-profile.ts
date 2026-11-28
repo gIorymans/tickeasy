@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { QUERY_KEYS } from "@/hooks/query-keys";
+import { clearDocumentPreviews } from "@/lib/organizer/document-previews";
 import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import {
     deleteCurrentAccount,
@@ -52,7 +53,7 @@ export function useProfile(enabled: boolean) {
             client.removeQueries({
                 predicate: (query) => query.queryKey[0] !== QUERY_KEYS.session[0],
             });
-            await clearOfflineWallet();
+            await Promise.all([clearOfflineWallet(), clearDocumentPreviews()]);
         },
     });
     return {

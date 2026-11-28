@@ -3,13 +3,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ROUTES } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
+import { clearDocumentPreviews } from "@/lib/organizer/document-previews";
 import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import { endCurrentSession } from "@/services/session-service";
 
 async function signOut(): Promise<void> {
   await endCurrentSession();
   // Tickets and QR keys saved for offline use must not outlive the session (dynamic-qr-flow.md 2.3).
-  await clearOfflineWallet();
+  await Promise.all([clearOfflineWallet(), clearDocumentPreviews()]);
 }
 
 /**
