@@ -5,11 +5,15 @@ import com.tickeasy.booking.repository.OrderRepository;
 import com.tickeasy.common.grpc.booking.BookingOrderGrpc;
 import com.tickeasy.common.grpc.booking.GetOrderRequest;
 import com.tickeasy.common.grpc.booking.GetOrderResponse;
+import com.tickeasy.common.grpc.booking.GetSessionRefundImpactRequest;
+import com.tickeasy.common.grpc.booking.GetSessionRefundImpactResponse;
 import com.tickeasy.common.grpc.booking.ListBuyerOrderIdsRequest;
 import com.tickeasy.common.grpc.booking.ListBuyerOrderIdsResponse;
+import com.tickeasy.common.grpc.booking.SessionRefundImpact;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -18,8 +22,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Internal gRPC boundary called by Ticketing (booking_order.proto): owner of an order for the
- * ticket ownership check, and the paid orders of a buyer for "Vé của tôi". Read only.
+ * Internal gRPC boundary (booking_order.proto): owner of an order for the ticket ownership check
+ * and the paid orders of a buyer for Ticketing, sales figures per session for Catalog refund
+ * estimates. Read only.
  */
 @Slf4j
 @Service
@@ -69,6 +74,41 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
                   .map(order -> order.getId().toString())
                   .toList();
           return ListBuyerOrderIdsResponse.newBuilder().addAllOrderIds(paidOrderIds).build();
+        });
+  }
+
+  /** Sums the paid orders of the requested sessions; sessions without orders are omitted. */
+  @Override
+  public void getSessionRefundImpact(
+      GetSessionRefundImpactRequest request,
+      StreamObserver<GetSessionRefundImpactResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID eventId = parseUuid(request.getEventId(), "event_id");
+          if (request.getSessionIdsCount() == 0) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("session_ids must not be empty")
+                .asRuntimeException();
+          }
+          List<UUID> sessionIds = new ArrayList<>();
+          for (String sessionId : request.getSessionIdsList()) {
+            sessionIds.add(parseUuid(sessionId, "session_ids"));
+          }
+          GetSessionRefundImpactResponse.Builder response =
+              GetSessionRefundImpactResponse.newBuilder();
+          for (OrderRepository.SessionRefundImpactView view :
+              orderRepository.sumRefundImpactBySession(eventId, sessionIds)) {
+            response.addSessions(
+                SessionRefundImpact.newBuilder()
+                    .setSessionId(view.getSessionId().toString())
+                    .setOrderCount(view.getOrderCount())
+                    .setTicketCount(view.getTicketCount())
+                    .setPaidAmount(view.getPaidAmount())
+                    .setRefundedAmount(view.getRefundedAmount())
+                    .setPlatformFeeAmount(view.getPlatformFeeAmount()));
+          }
+          return response.build();
         });
   }
 

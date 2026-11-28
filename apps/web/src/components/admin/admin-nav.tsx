@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Tags,
   TicketPercent,
+  Undo2,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const NAV_ICON: Record<Exclude<AdminPageKey, "inbox">, LucideIcon> = {
   organizerApplications: ClipboardCheck,
   legalChanges: FilePenLine,
   eventReviews: CalendarCheck,
+  refundRequests: Undo2,
   settlements: Calculator,
   debts: HandCoins,
   organizations: Building,

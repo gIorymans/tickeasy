@@ -1216,6 +1216,60 @@ public enum ErrorCode {
       "CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE",
       400,
       "System parameter value is outside the permitted range"),
+  CATALOG_REFUND_REQUEST_ID_INVALID(
+      "CATALOG_REFUND_REQUEST_ID_INVALID", 400, "Refund request ID must be a canonical UUID"),
+  CATALOG_REFUND_REQUEST_NOT_FOUND(
+      "CATALOG_REFUND_REQUEST_NOT_FOUND", 404, "Refund request not found"),
+  CATALOG_REFUND_REQUEST_SCOPE_INVALID(
+      "CATALOG_REFUND_REQUEST_SCOPE_INVALID",
+      400,
+      "scope EVENT takes no sessionIds; scope SESSIONS needs distinct session UUIDs"),
+  CATALOG_REFUND_REQUEST_REASON_TYPE_INVALID(
+      "CATALOG_REFUND_REQUEST_REASON_TYPE_INVALID",
+      400,
+      "reasonType is required; EVENT_CANCELLED needs scope EVENT, SESSION_CANCELLED scope SESSIONS"),
+  CATALOG_REFUND_REQUEST_REASON_REQUIRED(
+      "CATALOG_REFUND_REQUEST_REASON_REQUIRED",
+      400,
+      "Refund reason is required and at most 1000 characters"),
+  CATALOG_REFUND_REQUEST_ANNOUNCEMENT_REQUIRED(
+      "CATALOG_REFUND_REQUEST_ANNOUNCEMENT_REQUIRED",
+      400,
+      "Announcement to buyers is required and at most 5000 characters"),
+  CATALOG_REFUND_REQUEST_SESSION_NOT_FOUND(
+      "CATALOG_REFUND_REQUEST_SESSION_NOT_FOUND",
+      404,
+      "A requested session does not belong to this event"),
+  CATALOG_REFUND_REQUEST_NO_SESSION(
+      "CATALOG_REFUND_REQUEST_NO_SESSION", 409, "The event has no session to refund"),
+  CATALOG_REFUND_REQUEST_EVENT_NOT_ELIGIBLE(
+      "CATALOG_REFUND_REQUEST_EVENT_NOT_ELIGIBLE",
+      409,
+      "Only an approved, published or completed event can be refunded"),
+  CATALOG_REFUND_REQUEST_SCOPE_CONFLICT(
+      "CATALOG_REFUND_REQUEST_SCOPE_CONFLICT",
+      409,
+      "A session is already covered by an unfinished refund request"),
+  CATALOG_REFUND_REQUEST_SETTLEMENT_PAID_OUT(
+      "CATALOG_REFUND_REQUEST_SETTLEMENT_PAID_OUT",
+      409,
+      "The event settlement has a payout; organizer refunds are no longer accepted"),
+  CATALOG_REFUND_REQUEST_STATUS_INVALID(
+      "CATALOG_REFUND_REQUEST_STATUS_INVALID",
+      409,
+      "Only a refund request waiting for approval can be approved or rejected"),
+  CATALOG_REFUND_REQUEST_REJECTION_REASON_REQUIRED(
+      "CATALOG_REFUND_REQUEST_REJECTION_REASON_REQUIRED",
+      400,
+      "Rejection reason is required and at most 1000 characters"),
+  CATALOG_REFUND_REQUEST_NOTE_TOO_LONG(
+      "CATALOG_REFUND_REQUEST_NOTE_TOO_LONG", 400, "Approval note is at most 1000 characters"),
+  CATALOG_ANALYTICS_UNAVAILABLE(
+      "CATALOG_ANALYTICS_UNAVAILABLE",
+      503,
+      "Settlement status cannot be verified right now, please retry"),
+  CATALOG_BOOKING_UNAVAILABLE(
+      "CATALOG_BOOKING_UNAVAILABLE", 503, "Sales figures cannot be read right now, please retry"),
 
   // Notification service
   NOTIFICATION_ID_INVALID(

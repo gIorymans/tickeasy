@@ -51,6 +51,17 @@ public class EventSession {
   @Field("cancellation")
   private CancellationInfo cancellation;
 
+  /** Sales of this session only are paused, independently of the event-wide pause. */
+  @Field("isSalePaused")
+  private boolean salePaused;
+
+  @Field("salePausedAt")
+  private Instant salePausedAt;
+
+  /** Refund request that paused the session; organizers resume sales with a separate action. */
+  @Field("salePausedByRefundRequestId")
+  private UUID salePausedByRefundRequestId;
+
   @Field("deletedAt")
   private Instant deletedAt;
 

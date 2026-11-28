@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import type { OrgEvent } from "@/types/organization";
 import { useReviewCopy } from "../event-creator/review-copy";
 import { useOrgWorkspace } from "../org-workspace-context";
-import { RefundProgress } from "../event-operations/refund-progress";
+import { RefundRequestsSection } from "../event-operations/refund-requests-section";
 
 /**
  * Status notices under the event header: a change waiting for review (`notice-review-pending`),
@@ -74,9 +74,10 @@ export function EventStatusNotices({ event }: { event: OrgEvent }) {
     );
   }
 
-  const showRefunds = can("cancelEvents") && (event.state === "CANCELLED" || event.sessions.some((session) => session.status === "CANCELLED"));
+  // Refund requests exist only once the event was approved; the section hides itself when empty.
+  const showRefunds = can("cancelEvents") && !["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(event.state);
   if (notices.length === 0 && !showRefunds) return null;
-  return <Container width="workspace" className="flex flex-col gap-sm pt-lg">{notices}{showRefunds && <RefundProgress event={event} />}</Container>;
+  return <Container width="workspace" className="flex flex-col gap-sm pt-lg">{notices}{showRefunds && <RefundRequestsSection eventId={event.id} />}</Container>;
 }
 
 const NOTICE_TONE_CLASS = {

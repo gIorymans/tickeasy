@@ -8,6 +8,7 @@ export const ADMIN_ROUTES = {
   organizerApplications: "/admin/organizer-applications",
   legalChanges: "/admin/legal-changes",
   eventReviews: "/admin/event-reviews",
+  refundRequests: "/admin/refund-requests",
   settlements: "/admin/settlements",
   debts: "/admin/debts",
   organizations: "/admin/organizations",
@@ -44,7 +45,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   {
     key: "queues",
     href: ADMIN_ROUTES.inbox,
-    items: ["organizerApplications", "legalChanges", "eventReviews"],
+    items: ["organizerApplications", "legalChanges", "eventReviews", "refundRequests"],
   },
   { key: "money", items: ["settlements", "debts"] },
   { key: "partners", items: ["organizations", "users"] },
@@ -110,3 +111,8 @@ export function adminPromotionEditPath(promotionId: string): string {
 
 /** Create form of a platform voucher (TASK 17). */
 export const ADMIN_PROMOTION_NEW_PATH = `${ADMIN_ROUTES.promotions}/new`;
+
+/** @param refundRequestId catalog `refund_requests` id */
+export function adminRefundRequestPath(refundRequestId: string): string {
+  return `${ADMIN_ROUTES.refundRequests}/${encodeURIComponent(refundRequestId)}`;
+}

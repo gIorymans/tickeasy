@@ -16,6 +16,11 @@ service BookingOrder {
   // i.e. every order that can own tickets, whatever its current status. Empty when the buyer has
   // no such order.
   rpc ListBuyerOrderIds(ListBuyerOrderIdsRequest) returns (ListBuyerOrderIdsResponse);
+
+  // Sales figures of paid orders per session, called by Catalog to estimate an organizer refund
+  // (organizer-refund-request-flow.md). Read only. Sessions without paid orders are absent.
+  rpc GetSessionRefundImpact(GetSessionRefundImpactRequest)
+      returns (GetSessionRefundImpactResponse);
 }
 
 message GetOrderRequest {
@@ -38,4 +43,27 @@ message ListBuyerOrderIdsRequest {
 
 message ListBuyerOrderIdsResponse {
   repeated string order_ids = 1;
+}
+
+message GetSessionRefundImpactRequest {
+  string event_id = 1;
+  // At least one session of the event; foreign sessions simply have no orders.
+  repeated string session_ids = 2;
+}
+
+message SessionRefundImpact {
+  string session_id = 1;
+  // Orders of the session that have been paid at least once (paid_at is set).
+  int64 order_count = 2;
+  int64 ticket_count = 3;
+  // Sum of payable_amount of those orders, in the smallest currency unit.
+  int64 paid_amount = 4;
+  // Sum of refund_amount of their COMPLETED buyer cancellations.
+  int64 refunded_amount = 5;
+  // Sum of order_items.platform_fee_amount of those orders.
+  int64 platform_fee_amount = 6;
+}
+
+message GetSessionRefundImpactResponse {
+  repeated SessionRefundImpact sessions = 1;
 }
