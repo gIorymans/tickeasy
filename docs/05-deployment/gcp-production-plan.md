@@ -125,6 +125,8 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 
 **Xong khi:** bấm **Run workflow** một lần là commit mới nhất của `main` lên production.
 
+**Kết quả (xong 2026-11-28):** Infra bật lại `small` từ `off`, rồi CD đưa `495c1c0` (mới nhất của `main`) lên production: 9 image build trên GitHub Actions, `helm upgrade` qua readiness, smoke test xanh. Lần đầu sau `off` vẫn phải cài tay một bản có sẵn image (`3c59e90`) để API chạy trước khi build `web`. Lỗi gặp phải ghi ở [story.md](story.md).
+
 ---
 
 ## Giai đoạn 6. Vận hành
