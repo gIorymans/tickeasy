@@ -43,7 +43,7 @@ Plan đúng sẽ có dòng `1 to import` (bucket state) và 33 tài nguyên `to 
 tofu output github_variables
 ```
 
-Vào repo trên GitHub → **Settings** → **Environments** → `production` → **Add environment variable**, thêm từng cặp tên/giá trị đã in: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGISTRY`, `TF_STATE_BUCKET`. Đây là biến (variable), không phải secret.
+Vào repo trên GitHub → **Settings** → **Secrets and variables** → **Actions** → tab **Variables** → **New repository variable**, thêm từng cặp tên/giá trị đã in: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGISTRY`, `TF_STATE_BUCKET`. Đây là biến (variable), không phải secret.
 
 **5. Kiểm tra từ GitHub.** Sau khi workflow `.github/workflows/gcp-auth-check.yml` đã nằm trên `main`: tab **Actions** → **GCP auth check** → **Run workflow**. Đạt khi cả ba bước xanh: đăng nhập, liệt kê bucket state, đẩy image `auth-check`.
 
