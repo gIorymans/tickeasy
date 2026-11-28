@@ -151,16 +151,20 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 - **Elasticsearch:** không sao lưu. Index dựng lại từ MongoDB theo ADR-0003.
 - **Kafka:** không sao lưu. Outbox giữ sự kiện đã phát trong 7 ngày; khi cần phát lại thì đặt lại trạng thái chờ gửi của các bản ghi đó bằng SQL.
 
-**Chuyển sang `off`:**
-1. Dừng nhận traffic.
-2. Chờ outbox không còn bản ghi chờ gửi và consumer lag bằng 0.
-3. Apply profile `off`: PostgreSQL dừng, không bị xóa; VM `mongo` bị xóa, ổ dữ liệu của nó giữ lại.
+**Chuyển sang `off`** (workflow `infra.yml` làm theo thứ tự; sửa 2026-11-28):
+1. Dừng nhận traffic: API Gateway và Web App về 0 bản sao.
+2. Chờ outbox của các database PostgreSQL và của Catalog (MongoDB) không còn bản ghi chờ gửi, consumer lag Kafka bằng 0. Quá thời gian chờ thì trả traffic lại và giữ profile cũ.
+3. Gỡ release ứng dụng và Traefik để GKE nhả IP tĩnh của load balancer.
+4. Apply profile `off`: PostgreSQL dừng, không bị xóa; VM `mongo` bị xóa, ổ dữ liệu của nó giữ lại.
 
 **Bật lại từ `off`:**
-1. Apply profile `small`: PostgreSQL chạy lại với dữ liệu cũ, VM `mongo` gắn lại ổ dữ liệu cũ.
-2. Tạo topic Kafka từ `kafka-topics.txt`.
-3. Rebuild index Elasticsearch.
-4. CD triển khai image mới nhất.
+1. Apply profile `small`: PostgreSQL chạy lại với dữ liệu cũ, VM `mongo` gắn lại ổ dữ liệu cũ. VM mới có IP mới; script khởi tạo cập nhật member của replica set theo IP đó.
+2. Topic Kafka tự tạo khi service gửi tin đầu tiên (auto-create, như dev).
+3. Index Elasticsearch tự dựng lại: Catalog đồng bộ index từ MongoDB theo chu kỳ.
+4. `infra.yml` tự khởi chạy CD cho commit mới nhất của `main`. CD deploy backend trước, build Web App khi API đã trả lời, rồi deploy Web App; sau mỗi lần deploy kiểm tra MongoDB là primary, Kafka trả lời, index tìm kiếm đã có.
+5. Tạo tài khoản admin SigNoz trên VM `signoz` mới (làm tay qua Tailscale).
+
+Trình tự chi tiết cho người vận hành: [runbook đổi profile](../05-deployment/runbooks/profile-switch.md).
 
 ### 9. Tổ chức IaC
 
@@ -187,23 +191,27 @@ deploy/helm/tickeasy/   # chart chung cho 9 thành phần
 
 ### 10. Triển khai liên tục
 
-Có hai workflow GitHub Actions. Cả hai xác thực với cloud bằng OIDC. **Mọi thay đổi lên production đều do người chạy tay** (`workflow_dispatch`): không workflow nào tự áp dụng lên production khi merge. Job áp dụng chạy trong GitHub Environment `production`, chỉ cho phép từ nhánh `main`. Biến `PROD_CLOUD` (`aws` hoặc `gcp`) chọn thư mục `envs/prod-<cloud>` và file `values-<cloud>.yaml`. Biến `PROD_PROFILE` lưu profile đang chạy. Branch protection của `main` bắt PR qua CI mới được merge, nên mọi commit trên `main` đều đã qua CI.
+Có hai workflow GitHub Actions. Cả hai xác thực với cloud bằng OIDC. **Mọi thay đổi lên production đều do người chạy tay** (`workflow_dispatch`): không workflow nào tự áp dụng lên production khi merge. Job áp dụng chạy trong GitHub Environment `production`, chỉ cho phép từ nhánh `main`. Profile đang chạy đọc từ output `profile` của state, không lưu ở biến GitHub. Workflow viết cho GCP (`envs/prod-gcp`, `values-gcp.yaml`); chạy trên AWS thì thêm bản tương ứng.
+
+Repo private trên gói GitHub Free không có branch protection, nên commit CI đỏ vẫn vào được `main` (sửa 2026-11-28). `cd.yml` vì vậy tự kiểm tra: chỉ triển khai commit có lần chạy CI trên `main` thành công.
 
 **Workflow hạ tầng (`infra.yml`):**
-- PR sửa `infra/`: tự chạy `tofu fmt -check`, `tofu validate`, `tofu plan` với `PROD_PROFILE` hiện tại, và đăng phần thay đổi vào PR. Không apply.
-- Chạy tay với tham số `profile` (mặc định là `PROD_PROFILE` hiện tại):
-  1. Chạy `tofu plan` và in phần thay đổi ra log.
-  2. Chạy `tofu apply` đúng bản plan vừa tạo.
-  3. Chạy `helm upgrade` với `values-<profile>.yaml` (bỏ qua khi profile là `off`).
-  4. Cập nhật `PROD_PROFILE`.
+- PR sửa `infra/`: tự chạy `tofu fmt -check`, `tofu validate`, `tofu plan` với profile đang chạy, và đăng phần thay đổi vào PR. Không apply.
+- Chạy tay với tham số `profile`:
+  1. Sang `off`: dừng traffic, chờ outbox và consumer, gỡ release (mục 8).
+  2. Chạy `tofu apply`.
+  3. Đổi giữa `small` và `peak`: `helm upgrade` release với đúng image đang chạy và `values-<profile>.yaml`, rồi kiểm tra dữ liệu.
+  4. Bật từ `off`: khởi chạy `cd.yml` cho commit mới nhất của `main`.
 - Người chạy xem phần thay đổi trong PR trước khi merge; workflow chạy tay chỉ dùng mã trên `main`.
 
-**Workflow ứng dụng (`cd.yml`), chạy tay với tham số `ref` (mặc định là commit mới nhất của `main`):**
-1. **Build image:** build cả 9 thành phần song song, mỗi thành phần một image `linux/amd64` tag bằng commit SHA, đẩy lên registry.
-2. **Triển khai:** `helm upgrade --install --atomic --wait --timeout 10m` với tag image mới. Mỗi service tự chạy Flyway cho database của mình khi khởi động; migration lỗi thì pod không qua readiness và Helm tự quay về bản trước.
-3. **Smoke test:** gọi `GET https://api.<domain>/actuator/health` và `GET https://api.<domain>/api/v1/events`. Thất bại thì workflow báo lỗi để người chạy quyết định quay về bản cũ.
+**Workflow ứng dụng (`cd.yml`), chạy tay với tham số `commit` (mặc định là commit mới nhất của `main`):**
+1. **Kiểm tra:** commit phải nằm trên `main` và có lần chạy CI trên `main` thành công.
+2. **Build image:** build cả 9 thành phần song song, mỗi thành phần một image `linux/amd64` tag bằng 7 ký tự đầu của commit SHA, đẩy lên registry; image đã có thì bỏ qua. Web App prerender từ API thật, nên khi API chưa chạy (vừa bật từ `off`) thì build sau khi backend đã deploy.
+3. **Triển khai:** `helm upgrade --install --atomic --wait --timeout 15m` với tag image mới. Mỗi service tự chạy Flyway cho database của mình khi khởi động; migration lỗi thì pod không qua readiness và Helm tự quay về bản trước.
+4. **Kiểm tra dữ liệu:** một Job trong cụm kiểm tra MongoDB là primary ghi được, Kafka trả lời, index tìm kiếm đã có.
+5. **Smoke test:** gọi `GET https://api.<domain>/actuator/health`, `GET https://api.<domain>/api/v1/events` và trang chủ Web App. Thất bại thì workflow báo lỗi để người chạy quyết định quay về bản cũ.
 
-Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit cũ; quy tắc migration bên dưới bảo đảm bản cũ chạy được trên schema mới.
+Muốn quay về một bản cũ, chạy lại `cd.yml` với `commit` là commit cũ; quy tắc migration bên dưới bảo đảm bản cũ chạy được trên schema mới.
 
 **Quy tắc migration:**
 - Mỗi migration phải chạy được với cả bản ứng dụng ngay trước nó, vì trong lúc rolling update có hai phiên bản chạy song song, và rollback chỉ lùi code chứ không lùi schema.

@@ -1,8 +1,10 @@
 name: Infra
 
-# Phase 5 of docs/05-deployment/gcp-production-plan.md for the stack infra/envs/prod-gcp.
+# Phases 5 and 6 of docs/05-deployment/gcp-production-plan.md for the stack infra/envs/prod-gcp.
 # A pull request that touches the stack gets `tofu plan` as a comment, against the profile
-# production runs now (read from the state). Applying is manual: Run workflow on main with a profile.
+# production runs now (read from the state). Applying is manual: Run workflow on main with a
+# profile. The switching sequence is ADR-0004 section 8; the runbook is
+# docs/05-deployment/runbooks/profile-switch.md.
 on:
   pull_request:
     paths:
@@ -16,6 +18,11 @@ on:
         required: true
         type: choice
         options: [small, peak, off]
+      skip_drain:
+        description: "Switch off without waiting for outboxes and Kafka consumers (data may be lost)"
+        required: false
+        type: boolean
+        default: false
 
 # One run at a time touches the state; the state lock would reject the second anyway.
 concurrency:
@@ -112,9 +119,16 @@ jobs:
     name: Apply (${{ inputs.profile }})
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     # Deployment branches of the environment: main only.
     environment: production
+    permissions:
+      contents: read
+      id-token: write
+      # Starts CD after switching on from off.
+      actions: write
+    env:
+      TARGET: ${{ inputs.profile }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,45 +144,78 @@ jobs:
         with:
           install_components: gke-gcloud-auth-plugin
 
-      - name: Set up OpenTofu
-        uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_version: 1.13.x
-          tofu_wrapper: false
-
       - name: Set up Helm
-        if: inputs.profile == 'off'
         uses: azure/setup-helm@v4
 
-      - name: Init
-        working-directory: ${{ env.STACK }}
-        run: tofu init -no-color
+      - name: Read the stack
+        id: before
+        uses: ./.github/actions/stack
 
-      # GKE keeps the load balancer's forwarding rule, and with it the static IP, until the
-      # Services that own them are gone (docs/05-deployment/story.md).
-      - name: Remove the releases before switching off
-        if: inputs.profile == 'off'
+      - name: Connect to the cluster and read the release
+        id: release
+        if: steps.before.outputs.profile != 'off'
         working-directory: ${{ env.STACK }}
         run: |
-          if [ "$(tofu output -raw profile 2>/dev/null)" = off ]; then
-            echo "Already off."
-            exit 0
-          fi
           eval "$(tofu output -raw cluster_credentials_command)"
+          tag=$(helm get values tickeasy --namespace tickeasy --all --output json 2>/dev/null | jq -r '.image.tag // empty' || true)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Release tickeasy runs image tag: ${tag:-none}"
+
+      # ADR-0004 section 8: stop traffic, let every outbox and consumer finish, then remove the
+      # releases. GKE keeps the load balancer's forwarding rule, and with it the static IP, until
+      # the Services that own them are gone.
+      - name: Stop traffic
+        if: env.TARGET == 'off' && steps.release.outputs.tag != '' && !inputs.skip_drain
+        run: kubectl -n tickeasy scale deployment api-gateway web --replicas=0
+
+      - name: Wait for outboxes and Kafka consumers
+        id: drain
+        if: env.TARGET == 'off' && steps.release.outputs.tag != '' && !inputs.skip_drain
+        run: bash deploy/helm/data-check.sh gcp drain
+
+      - name: Restore traffic after a failed drain
+        if: failure() && steps.drain.conclusion == 'failure'
+        run: |
+          kubectl -n tickeasy scale deployment api-gateway web --replicas=1
+          echo "Drain failed: production is serving again and stays on its profile." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the releases
+        if: env.TARGET == 'off' && steps.before.outputs.profile != 'off'
+        run: |
           for release in tickeasy:tickeasy traefik:traefik; do
             helm uninstall "${release%%:*}" --namespace "${release##*:}" --wait --ignore-not-found
           done
 
       - name: Apply
         working-directory: ${{ env.STACK }}
-        run: tofu apply -no-color -auto-approve -var "profile=${{ inputs.profile }}"
+        run: tofu apply -no-color -auto-approve -var "profile=$TARGET"
+
+      # small <-> peak: the release takes the new profile's replicas, HPA and node pool.
+      - name: Upgrade the release to the new profile
+        if: env.TARGET != 'off' && steps.release.outputs.tag != ''
+        run: |
+          bash deploy/helm/deploy.sh gcp "${{ steps.release.outputs.tag }}"
+          bash deploy/helm/data-check.sh gcp verify
+
+      # From off there is no release: CD deploys the latest commit of main, backend first.
+      - name: Start CD
+        if: env.TARGET != 'off' && steps.release.outputs.tag == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cd.yml --repo "$GITHUB_REPOSITORY" --ref main
 
       - name: Summary
-        working-directory: ${{ env.STACK }}
+        env:
+          BEFORE: ${{ steps.before.outputs.profile }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
           {
-            echo "Profile \`${{ inputs.profile }}\` applied."
-            if [ "${{ inputs.profile }}" != off ]; then
-              echo "Next: Actions → CD → Run workflow to deploy the application."
+            echo "Profile \`$BEFORE\` → \`$TARGET\` applied."
+            if [ "$TARGET" != off ] && [ -z "$TAG" ]; then
+              echo ""
+              echo "CD started for the latest commit of main (Actions → CD)."
+              echo "VM signoz is new: create its admin account before traces arrive (runbook step 3)."
+            elif [ "$TARGET" != off ]; then
+              echo "Release re-deployed with image \`$TAG\` on the new profile."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
