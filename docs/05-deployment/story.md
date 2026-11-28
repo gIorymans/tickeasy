@@ -36,6 +36,8 @@
 | Service không gửi được trace sau khi dựng lại | SigNoz chỉ nhận OTLP sau khi có tài khoản admin đầu tiên | Tạo admin SigNoz ngay sau khi VM `signoz` lên |
 | Quota SSD vùng (250 GB) sát giới hạn | `pd-balanced` tính vào quota SSD | Ổ boot của VM không chứa dữ liệu dùng `pd-standard`; tính tổng ổ trước khi thêm VM |
 | Upload ảnh lên GCS qua MinIO SDK bị từ chối | SDK cần quyền `storage.buckets.get` ngoài `objectAdmin` | Cấp thêm `legacyBucketReader` cho service account lưu trữ |
+| Sau khi bật lại từ `off`, Catalog không sẵn sàng, MongoDB báo `REPLICA_SET_GHOST` | VM `mongo` mới có IP khác; cấu hình replica set trên ổ vẫn ghi IP cũ. `init-replica.js` chỉ bắt lỗi `NotYetInitialized` (94), còn trường hợp này là `InvalidReplicaSetConfig` (93), nên dừng trước bước sửa member | Script xử lý cả mã 93. Sửa tay: `rs.reconfig` với `force: true`, member là `<IP mới>:27017` |
+| Workflow Infra lỗi `storage.hmacKeys.get` denied | `roles/storage.admin` không có quyền HMAC key; trước đó apply bằng tài khoản owner nên không lộ | Thêm `roles/storage.hmacKeyAdmin` cho `github-deployer`. Lần đầu chạy pipeline thì đối chiếu quyền với từng loại resource của stack |
 
 ## Công cụ
 
@@ -46,3 +48,5 @@
 | `gcloud compute ssh` qua IAP nuốt mất lệnh gửi qua stdin | Lần đầu plink hỏi lưu host key và đọc stdin | Chạy một lệnh trống với `echo y \|` để lưu host key trước |
 | Cloud Build không thay biến mặc định | Giá trị mặc định của substitution không được expand | Viết thẳng project id trong `_REGISTRY` |
 | Giá trị substitution có dấu phẩy (địa chỉ) bị cắt | `--substitutions` tách các cặp bằng dấu phẩy | Đổi dấu phân cách: `--substitutions '^;^_A=...;_B=...'` |
+| Job CD lỗi `gha-creds-*.json: no such file or directory` | `actions/checkout` dọn thư mục làm việc, xóa file thông tin đăng nhập mà `google-github-actions/auth` vừa ghi vào đó | Luôn checkout trước bước đăng nhập GCP |
+| Commit CI đỏ vẫn vào được `main` | Repo private trên gói GitHub Free không có branch protection | `cd.yml` từ chối commit mà lần chạy CI trên `main` không thành công |
