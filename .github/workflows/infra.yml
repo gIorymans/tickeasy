@@ -1,0 +1,174 @@
+name: Infra
+
+# Phase 5 of docs/05-deployment/gcp-production-plan.md for the stack infra/envs/prod-gcp.
+# A pull request that touches the stack gets `tofu plan` as a comment, against the profile
+# production runs now (read from the state). Applying is manual: Run workflow on main with a profile.
+on:
+  pull_request:
+    paths:
+      - "infra/envs/prod-gcp/**"
+      - "infra/modules/**"
+      - ".github/workflows/infra.yml"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Operating profile to apply (ADR-0004)"
+        required: true
+        type: choice
+        options: [small, peak, off]
+
+# One run at a time touches the state; the state lock would reject the second anyway.
+concurrency:
+  group: prod-gcp-tofu
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  STACK: infra/envs/prod-gcp
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_tailscale_oauth_client_id: ${{ secrets.PROD_TAILSCALE_OAUTH_CLIENT_ID }}
+  TF_VAR_tailscale_oauth_client_secret: ${{ secrets.PROD_TAILSCALE_OAUTH_CLIENT_SECRET }}
+  TF_VAR_cloudflare_api_token: ${{ secrets.PROD_CLOUDFLARE_API_TOKEN }}
+  # JSON object, same keys as integration_secrets in secrets.auto.tfvars.example.
+  TF_VAR_integration_secrets: ${{ secrets.PROD_INTEGRATION_SECRETS }}
+
+jobs:
+  plan:
+    name: Plan
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.x
+          tofu_wrapper: false
+
+      - name: Format and validate
+        working-directory: ${{ env.STACK }}
+        run: |
+          tofu fmt -check -recursive -diff ../../
+          tofu init -no-color
+          tofu validate -no-color
+
+      # -lock=false: a plan never writes the state, so it must not block a manual apply.
+      - name: Plan
+        id: plan
+        working-directory: ${{ env.STACK }}
+        run: |
+          profile=$(tofu output -raw profile)
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+          set +e
+          tofu plan -no-color -lock=false -detailed-exitcode -var "profile=$profile" > "$RUNNER_TEMP/plan.txt" 2>&1
+          code=$?
+          set -e
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/plan.txt"
+          [ "$code" -ne 1 ]
+
+      - name: Comment the plan
+        if: always() && steps.plan.outputs.exitcode != ''
+        uses: actions/github-script@v7
+        env:
+          EXIT_CODE: ${{ steps.plan.outputs.exitcode }}
+          PROFILE: ${{ steps.plan.outputs.profile }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- tofu-plan-prod-gcp -->';
+            let plan = fs.readFileSync(`${process.env.RUNNER_TEMP}/plan.txt`, 'utf8');
+            const limit = 60000;
+            if (plan.length > limit) plan = '…(truncated, see the job log)\n' + plan.slice(-limit);
+            const status = { '0': 'no changes', '1': 'failed', '2': 'has changes' }[process.env.EXIT_CODE];
+            const body = `${marker}\n### tofu plan \`prod-gcp\` (profile \`${process.env.PROFILE}\`): ${status}\n\n` +
+              `Commit ${context.payload.pull_request.head.sha.slice(0, 7)}. Apply after merge: Actions → Infra → Run workflow.\n\n` +
+              '<details><summary>Plan</summary>\n\n```\n' + plan + '\n```\n</details>';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find(c => c.body.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+  apply:
+    name: Apply (${{ inputs.profile }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Deployment branches of the environment: main only.
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.x
+          tofu_wrapper: false
+
+      - name: Set up Helm
+        if: inputs.profile == 'off'
+        uses: azure/setup-helm@v4
+
+      - name: Init
+        working-directory: ${{ env.STACK }}
+        run: tofu init -no-color
+
+      # GKE keeps the load balancer's forwarding rule, and with it the static IP, until the
+      # Services that own them are gone (docs/05-deployment/story.md).
+      - name: Remove the releases before switching off
+        if: inputs.profile == 'off'
+        working-directory: ${{ env.STACK }}
+        run: |
+          if [ "$(tofu output -raw profile 2>/dev/null)" = off ]; then
+            echo "Already off."
+            exit 0
+          fi
+          eval "$(tofu output -raw cluster_credentials_command)"
+          for release in tickeasy:tickeasy traefik:traefik; do
+            helm uninstall "${release%%:*}" --namespace "${release##*:}" --wait --ignore-not-found
+          done
+
+      - name: Apply
+        working-directory: ${{ env.STACK }}
+        run: tofu apply -no-color -auto-approve -var "profile=${{ inputs.profile }}"
+
+      - name: Summary
+        working-directory: ${{ env.STACK }}
+        run: |
+          {
+            echo "Profile \`${{ inputs.profile }}\` applied."
+            if [ "${{ inputs.profile }}" != off ]; then
+              echo "Next: Actions → CD → Run workflow to deploy the application."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
