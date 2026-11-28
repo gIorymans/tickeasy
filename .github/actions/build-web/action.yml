@@ -1,0 +1,62 @@
+name: Build the Web App image
+description: >
+  Builds and pushes the Web App image for production. NEXT_PUBLIC_* values are baked in, and
+  `next build` prerenders the home page from https://api.<domain>, so the API must answer.
+  Needs a checkout of the commit and Docker signed in to the registry.
+
+inputs:
+  image:
+    description: Full image reference to push
+    required: true
+  revision:
+    description: Commit SHA, recorded as an image label
+    required: true
+  domain:
+    description: Production domain
+    required: true
+  image-hosts:
+    description: Bucket URLs next/image may load from
+    required: true
+  goong-api-key:
+    description: Goong API key
+    required: false
+  goong-maptiles-key:
+    description: Goong map tiles key
+    required: false
+  support-email:
+    description: Footer support email; empty hides it
+    required: false
+  support-phone:
+    description: Footer support phone; empty hides it
+    required: false
+  support-address:
+    description: Footer support address; empty hides it
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build and push
+      uses: docker/build-push-action@v6
+      with:
+        context: apps/web
+        file: apps/web/Dockerfile
+        push: true
+        tags: ${{ inputs.image }}
+        labels: org.opencontainers.image.revision=${{ inputs.revision }}
+        build-args: |
+          NEXT_PUBLIC_API_BASE_URL=https://api.${{ inputs.domain }}
+          NEXT_PUBLIC_API_MOCK=false
+          NEXT_PUBLIC_IDENTITY_MOCK=false
+          NEXT_PUBLIC_SITE_URL=https://${{ inputs.domain }}
+          NEXT_PUBLIC_GOONG_API_KEY=${{ inputs.goong-api-key }}
+          NEXT_PUBLIC_GOONG_MAPTILES_KEY=${{ inputs.goong-maptiles-key }}
+          NEXT_PUBLIC_SUPPORT_EMAIL=${{ inputs.support-email }}
+          NEXT_PUBLIC_SUPPORT_PHONE=${{ inputs.support-phone }}
+          NEXT_PUBLIC_SUPPORT_ADDRESS=${{ inputs.support-address }}
+          IMAGE_REMOTE_BASE_URLS=${{ inputs.image-hosts }}
+        cache-from: type=gha,scope=web
+        cache-to: type=gha,mode=max,scope=web

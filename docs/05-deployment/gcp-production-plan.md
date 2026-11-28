@@ -131,8 +131,9 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 
 ## Giai đoạn 6. Vận hành
 
-1. Script/ workflow bật và tắt profile theo trình tự trong ADR mục 8.
-2. Runbook `docs/05-deployment/runbooks/profile-switch.md`: bật, tắt, đổi profile.
+1. Workflow [`infra.yml`](../../.github/workflows/infra.yml) bật, tắt và đổi profile theo trình tự trong ADR mục 8: trước khi tắt thì dừng traffic, chờ outbox và consumer Kafka, gỡ release; đổi giữa `small` và `peak` thì nâng cấp release; bật từ `off` thì tự khởi chạy CD.
+2. [`cd.yml`](../../.github/workflows/cd.yml) chạy được trên cụm vừa bật: deploy backend trước, build Web App khi API đã trả lời rồi deploy Web App. Sau mỗi lần deploy, [`deploy/helm/data-check.sh`](../../deploy/helm/data-check.sh) kiểm tra MongoDB primary, Kafka và index tìm kiếm từ trong cụm.
+3. Runbook [`runbooks/profile-switch.md`](runbooks/profile-switch.md): bật, tắt, đổi profile, trước giờ mở bán, khi cần làm tay.
 
 **Xong khi:** làm theo runbook tắt về `off` rồi bật lại `small` thành công.
 
