@@ -3,8 +3,8 @@ name: CD
 # Phase 5 of docs/05-deployment/gcp-production-plan.md: builds the nine images of one commit of
 # main, tags them with its short SHA and rolls production forward with deploy/helm/deploy.sh.
 # Rolling back is the same run with an older commit: its images already exist, so only the
-# deploy runs. CI is not checked here: main has no branch rule (free plan), so whoever runs
-# this workflow picks a commit they trust.
+# deploy runs. main has no branch rule (free plan), so a commit reaches main even when CI fails:
+# the run refuses any commit whose CI run on main did not succeed.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +19,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
   id-token: write
 
 jobs:
@@ -46,8 +47,30 @@ jobs:
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
           echo "tag=$(git rev-parse --short=7 "$sha")" >> "$GITHUB_OUTPUT"
           echo "Deploying $(git log -1 --format='%h %s' "$sha")" >> "$GITHUB_STEP_SUMMARY"
+
+      # The run that CI makes when the commit lands on main (push event), not a pull request run.
+      - name: Require a green CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event push --limit 1 --json status,conclusion,url --jq '.[0] // empty')
+          if [ -z "$run" ]; then
+            echo "No CI run on main for $SHA." >&2
+            exit 1
+          fi
+          status=$(jq -r .status <<< "$run"); conclusion=$(jq -r .conclusion <<< "$run"); url=$(jq -r .url <<< "$run")
+          if [ "$status" != completed ]; then
+            echo "CI for $SHA is still $status: wait for it, then run again. $url" >&2
+            exit 1
+          fi
+          if [ "$conclusion" != success ]; then
+            echo "CI for $SHA ended $conclusion; fix main and deploy a green commit. $url" >&2
+            exit 1
+          fi
+          echo "CI passed: $url"
 
   backend:
     name: Build / ${{ matrix.image }}
