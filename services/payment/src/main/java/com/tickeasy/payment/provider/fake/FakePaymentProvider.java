@@ -6,9 +6,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tickeasy.payment.config.FakeProviderProperties;
 import com.tickeasy.payment.model.entity.PaymentMethod;
 import com.tickeasy.payment.model.entity.PaymentTransaction;
+import com.tickeasy.payment.model.entity.Refund;
 import com.tickeasy.payment.provider.PaymentProvider;
 import com.tickeasy.payment.provider.ProviderCallback;
 import com.tickeasy.payment.provider.ProviderPaymentResult;
+import com.tickeasy.payment.provider.ProviderRefundRequest;
+import com.tickeasy.payment.provider.ProviderRefundResult;
 import com.tickeasy.payment.provider.ProviderSession;
 import com.tickeasy.payment.provider.ProviderSessionRequest;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +19,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import javax.crypto.Mac;
@@ -115,6 +119,66 @@ public class FakePaymentProvider implements PaymentProvider {
   @Override
   public Optional<ProviderPaymentResult> queryResult(PaymentTransaction transaction) {
     return Optional.empty();
+  }
+
+  @Override
+  public ProviderRefundResult refund(ProviderRefundRequest request) {
+    String key = request.idempotencyKey();
+    String outcome = resolveRefundOutcome(key);
+    return switch (outcome) {
+      case "RETRYABLE_FAILURE" ->
+          ProviderRefundResult.retryableFailure(
+              "FAKE_TEMPORARY_ERROR", "Simulated retryable failure", "RETRY_SCHEDULED");
+      case "UNKNOWN" ->
+          ProviderRefundResult.unknown("PROCESSING", "Simulated unknown provider refund status");
+      case "PERMANENT_FAILURE" ->
+          ProviderRefundResult.permanentFailure(
+              "FAKE_PERMANENT_ERROR", "Simulated permanent refund rejection", "FAILED");
+      default -> ProviderRefundResult.success(fakeRefundId(request.refundId()), "SUCCESS");
+    };
+  }
+
+  @Override
+  public ProviderRefundResult queryRefund(Refund refund) {
+    String key = refund.getIdempotencyKey();
+    if (key != null) {
+      if (key.contains("simulate-unknown-fail")) {
+        return ProviderRefundResult.permanentFailure(
+            "FAKE_QUERY_REJECTED", "Simulated failed status on query", "FAILED");
+      }
+      if (key.contains("simulate-unknown-retry")) {
+        return ProviderRefundResult.retryableFailure(
+            "FAKE_QUERY_RETRY", "Simulated retryable status on query", "RETRY_SCHEDULED");
+      }
+      if (key.contains("simulate-unknown-still")) {
+        return ProviderRefundResult.unknown(
+            "PROCESSING", "Simulated still-processing status on query");
+      }
+    }
+    return ProviderRefundResult.success(fakeRefundId(refund.getId()), "SUCCESS");
+  }
+
+  private String resolveRefundOutcome(String idempotencyKey) {
+    if (idempotencyKey != null) {
+      if (idempotencyKey.contains("simulate-retry")) {
+        return "RETRYABLE_FAILURE";
+      }
+      if (idempotencyKey.contains("simulate-unknown")) {
+        return "UNKNOWN";
+      }
+      if (idempotencyKey.contains("simulate-failed")) {
+        return "PERMANENT_FAILURE";
+      }
+    }
+    String configured = properties.defaultRefundOutcome();
+    if (configured != null && !configured.isBlank()) {
+      return configured.trim().toUpperCase(Locale.ROOT);
+    }
+    return "SUCCESS";
+  }
+
+  private static String fakeRefundId(UUID refundId) {
+    return "FAKE-RF-" + refundId.toString().replace("-", "");
   }
 
   /**
