@@ -1,0 +1,82 @@
+name: Deploy to production
+description: >
+  Runs deploy/helm/deploy.sh for one image tag, checks the data tier from inside the cluster
+  (deploy/helm/data-check.sh verify) and smoke tests the public endpoints. Needs a checkout and a
+  signed-in Google Cloud identity.
+
+inputs:
+  tag:
+    description: Image tag (short commit SHA)
+    required: true
+  helm-args:
+    description: Extra arguments for the Tickeasy release
+    required: false
+    default: ""
+  check-web:
+    description: Whether the smoke test also expects the Web App
+    required: false
+    default: "true"
+
+outputs:
+  domain:
+    description: Production domain
+    value: ${{ steps.stack.outputs.domain }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up gcloud
+      uses: google-github-actions/setup-gcloud@v3
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Set up Helm
+      uses: azure/setup-helm@v4
+
+    - name: Read the stack
+      id: stack
+      uses: ./.github/actions/stack
+
+    - name: Connect to the cluster
+      shell: bash
+      working-directory: infra/envs/prod-gcp
+      run: |
+        if [ "${{ steps.stack.outputs.profile }}" = off ]; then
+          echo "Profile is off: there is no cluster. Switch to small first (Infra workflow)." >&2
+          exit 1
+        fi
+        # Private cluster: the DNS endpoint accepts IAM-authenticated callers from anywhere.
+        eval "$(tofu output -raw cluster_credentials_command)"
+
+    # --atomic: pods that never pass readiness roll the release back to the previous one.
+    - name: Helm upgrade
+      shell: bash
+      run: bash deploy/helm/deploy.sh gcp "${{ inputs.tag }}" ${{ inputs.helm-args }}
+
+    - name: Check MongoDB, Kafka and the search index
+      shell: bash
+      run: bash deploy/helm/data-check.sh gcp verify
+
+    - name: Smoke test
+      shell: bash
+      env:
+        DOMAIN: ${{ steps.stack.outputs.domain }}
+        CHECK_WEB: ${{ inputs.check-web }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        for i in $(seq 1 10); do
+          health=$(curl -fsS "https://api.$DOMAIN/actuator/health" || true)
+          events=$(curl -s -o /dev/null -w '%{http_code}' "https://api.$DOMAIN/api/v1/events?size=1" || true)
+          web=200
+          if [ "$CHECK_WEB" = true ]; then
+            web=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/" || true)
+          fi
+          echo "attempt $i: health=$health events=$events web=$web"
+          if echo "$health" | grep -q '"status":"UP"' && [ "$events" = 200 ] && [ "$web" = 200 ]; then
+            echo "Production runs $TAG (web checked: $CHECK_WEB)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sleep 15
+        done
+        echo "Smoke test failed after the upgrade." >&2
+        exit 1

@@ -7,6 +7,7 @@
 | [helm/tickeasy](helm/tickeasy) | Chart chung cho 9 thành phần: Deployment, Service, HPA, PodDisruptionBudget, ExternalSecret, Ingress |
 | [helm/addons](helm/addons) | Giá trị cho External Secrets Operator và Traefik |
 | [helm/deploy.sh](helm/deploy.sh) | Cài hoặc nâng cấp add-on rồi chart, đọc mọi địa chỉ từ output OpenTofu |
+| [helm/data-check.sh](helm/data-check.sh) | Job trong cụm: `verify` (MongoDB primary, Kafka, index tìm kiếm), `drain` (outbox rỗng, consumer lag 0) |
 | [cloudbuild.yaml](cloudbuild.yaml) | Build 8 image Spring Boot từ máy cá nhân bằng Cloud Build |
 | [cloudbuild-web.yaml](cloudbuild-web.yaml) | Build image Web App, chạy khi API đã trả lời trên tên miền thật |
 | [../.github/workflows/cd.yml](../.github/workflows/cd.yml) | CD: build 9 image của một commit `main` rồi chạy `deploy.sh` |
@@ -76,10 +77,10 @@ Kết quả đúng: mọi pod `Running` và `READY 1/1`, mọi ExternalSecret `S
 
 ## CD từ GitHub Actions
 
-Bình thường không build hay deploy từ máy cá nhân nữa:
+Bình thường không build hay deploy từ máy cá nhân nữa. Bật, tắt, đổi profile theo [runbook](../docs/05-deployment/runbooks/profile-switch.md):
 
-- **Đổi hạ tầng hoặc profile:** Actions → **Infra** → **Run workflow** trên `main`, chọn `small`, `peak` hoặc `off`.
-- **Đưa code lên production:** Actions → **CD** → **Run workflow** trên `main`, nhập commit hoặc bỏ trống để lấy commit mới nhất. Quay về bản cũ: chạy lại với commit cũ, image đã có nên chỉ chạy bước deploy.
+- **Đổi hạ tầng hoặc profile:** Actions → **Infra** → **Run workflow** trên `main`, chọn `small`, `peak` hoặc `off`. Sang `off` thì workflow dừng traffic và chờ outbox, consumer Kafka trước khi gỡ; bật từ `off` thì workflow tự chạy CD.
+- **Đưa code lên production:** Actions → **CD** → **Run workflow** trên `main`, nhập commit hoặc bỏ trống để lấy commit mới nhất. Quay về bản cũ: chạy lại với commit cũ, image đã có nên chỉ chạy bước deploy. Khi API chưa chạy (cụm vừa bật), CD deploy backend trước rồi mới build và deploy Web App.
 
 Cả hai đăng nhập GCP bằng Workload Identity Federation (service account `github-deployer`) và đọc mọi địa chỉ từ state của `infra/envs/prod-gcp`.
 
@@ -96,7 +97,4 @@ Cấu hình trên GitHub (**Settings** → **Secrets and variables** → **Actio
 
 Environment `production` giới hạn **Deployment branches** chỉ `main`; job apply và job deploy chạy trong đó.
 
-Giới hạn hiện tại:
-
-- Image `web` build trước khi deploy, nên cần API của bản đang chạy trả lời. Ngay sau khi bật lại từ `off`, nếu image của commit chưa có thì cài theo mục [Triển khai](#triển-khai) (backend trước, web sau) rồi mới dùng CD.
-- Workload Identity tin mọi workflow của repo, không chỉ `main`: ai đẩy được nhánh lên repo là dùng được `github-deployer`.
+Giới hạn hiện tại: Workload Identity tin mọi workflow của repo, không chỉ `main`: ai đẩy được nhánh lên repo là dùng được `github-deployer`.
