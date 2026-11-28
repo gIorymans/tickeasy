@@ -32,3 +32,9 @@ export const GOONG_API_KEY = process.env.NEXT_PUBLIC_GOONG_API_KEY || null;
  * buyers keep the address and the "Chỉ đường" link, organizers type the coordinates by hand.
  */
 export const GOONG_MAPTILES_KEY = process.env.NEXT_PUBLIC_GOONG_MAPTILES_KEY || null;
+
+/**
+ * Buglog project id (console.buglog.com → Configuration). When set, every page loads the Buglog
+ * widget so testers can report bugs with a screenshot; empty (local builds) loads nothing.
+ */
+export const BUGLOG_PROJECT_ID = process.env.NEXT_PUBLIC_BUGLOG_PROJECT_ID || null;
