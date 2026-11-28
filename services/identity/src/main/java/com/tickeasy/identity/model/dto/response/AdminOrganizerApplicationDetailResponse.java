@@ -12,9 +12,10 @@ import java.util.UUID;
 
 /**
  * A submitted organizer application as seen by platform staff. The national id and bank account
- * numbers stay masked, and documents are listed by type only: their content is opened through
- * {@code POST /api/v1/admin/document-views}, which audits every opening.
+ * numbers are shown in full to platform staff, and documents are listed by type only: their content
+ * is opened through {@code POST /api/v1/admin/document-views}, which audits every opening.
  *
+ * @param logoUrl short-lived link to the public logo, null when none was uploaded
  * @param documentTypes uploaded documents: ID_CARD_FRONT, ID_CARD_BACK, BUSINESS_LICENSE
  * @param verificationNote note of the latest supplement request or rejection
  */
@@ -25,15 +26,16 @@ public record AdminOrganizerApplicationDetailResponse(
     OrganizationType orgType,
     String displayName,
     String description,
+    String logoUrl,
     String legalName,
     String taxCode,
     String address,
     String cityCode,
     String legalRepresentativeName,
-    String idCardNumberMasked,
+    String idCardNumber,
     String bankCode,
     String bankName,
-    String bankAccountNoMasked,
+    String bankAccountNo,
     String bankAccountHolder,
     String contactEmail,
     String contactPhone,

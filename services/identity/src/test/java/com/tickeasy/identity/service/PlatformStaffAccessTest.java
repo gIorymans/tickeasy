@@ -11,6 +11,7 @@ import com.tickeasy.common.dto.PageRequest;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.outbox.OutboxWriter;
+import com.tickeasy.common.storage.ObjectStorageService;
 import com.tickeasy.identity.model.dto.request.AdminOrganizationChangeRequestQuery;
 import com.tickeasy.identity.model.dto.request.AdminOrganizerApplicationQuery;
 import com.tickeasy.identity.model.dto.request.CreateOrganizationChangeRejectionRequest;
@@ -34,6 +35,7 @@ import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.service.impl.AdminOrganizationChangeRequestServiceImpl;
 import com.tickeasy.identity.service.impl.AdminOrganizerApplicationServiceImpl;
 import com.tickeasy.identity.service.impl.PlatformStaffServiceImpl;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -186,11 +188,13 @@ class PlatformStaffAccessTest {
               mock(PlatformStaffRoleRepository.class),
               mock(RoleRepository.class),
               mock(OrganizerSensitiveDataMapper.class),
+              mock(ObjectStorageService.class),
               mock(OrganizerApplicationEventFactory.class),
               outboxWriter,
               mock(ReviewSlaCalculator.class),
               transactionManager,
-              14);
+              14,
+              Duration.ofMinutes(15));
       changeRequests =
           new AdminOrganizationChangeRequestServiceImpl(
               platformStaffService,
