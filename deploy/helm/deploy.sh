@@ -52,6 +52,10 @@ echo "==> Traefik"
   --set-json "ports.web.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
   --wait --timeout 5m
 
+# The chart is the source of truth: --force-conflicts takes back any field a manual kubectl
+# change took over (kubectl set image, edit, scale). Without it Helm 4's server-side apply stops
+# with "conflict with kubectl-set", and the rollback stops on the same conflict. Fields the chart
+# leaves out stay with their owner, e.g. replicas under an HPA.
 echo "==> Tickeasy ($profile, image $tag)"
 "$helm" upgrade --install tickeasy "$here/tickeasy" \
   --namespace tickeasy --create-namespace \
@@ -59,5 +63,6 @@ echo "==> Tickeasy ($profile, image $tag)"
   -f "$here/tickeasy/values-$profile.yaml" \
   -f "$work/infra-values.yaml" \
   --set "image.tag=$tag" \
-  --atomic --wait --timeout 15m \
+  --server-side=true --force-conflicts \
+  --rollback-on-failure --wait --timeout 15m \
   "${@:3}"
