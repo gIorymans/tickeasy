@@ -1,0 +1,68 @@
+# Runbook: bật, tắt và đổi profile production
+
+> Trình tự theo [ADR-0004](../../06-adr/0004-production-deployment.md) mục 4, 6 và 8. Hạ tầng: [infra/envs/prod-gcp](../../../infra/envs/prod-gcp). Workflow: [infra.yml](../../../.github/workflows/infra.yml), [cd.yml](../../../.github/workflows/cd.yml).
+
+Mọi thao tác dưới đây làm trên GitHub: **Actions** → chọn workflow → **Run workflow** → branch `main`. Không cần máy cá nhân, trừ bước tạo tài khoản SigNoz (cần Tailscale).
+
+| Profile | Khi dùng | Chi phí |
+|---|---|---|
+| `off` | Ngoài đợt demo, đo tải | Chỉ phí lưu trữ |
+| `small` | Demo, vận hành thường ngày | ~0,8 USD/giờ |
+| `peak` | Đo tải, đợt mở bán lớn | ~2 USD/giờ |
+
+---
+
+## 1. Tắt (`small` hoặc `peak` → `off`)
+
+1. **Infra** → profile `off`, để trống `skip_drain` → **Run workflow**.
+2. Workflow tự làm theo thứ tự:
+   1. Ngưng nhận traffic: API Gateway và Web App về 0 bản sao.
+   2. Chờ outbox của 6 database PostgreSQL và của Catalog (MongoDB) gửi hết, consumer lag Kafka về 0 (tối đa 10 phút mỗi bước).
+   3. Gỡ release `tickeasy` và Traefik, để GKE nhả IP tĩnh.
+   4. Apply `off`: xóa GKE, Redis, VM `data`, `signoz`, `mongo`; dừng PostgreSQL; giữ ổ dữ liệu MongoDB, bucket, secret, image.
+3. Kết quả đúng: workflow xanh, `https://tickeasy.io.vn` không còn trả lời.
+
+**Nếu bước chờ thất bại:** workflow trả API Gateway và Web App về 1 bản sao, production chạy tiếp với profile cũ. Xem log job (`postgres-outbox`, `mongo-outbox`, `kafka-lag`) để biết service nào còn tồn, sửa rồi chạy lại. Chỉ chọn `skip_drain` khi chấp nhận mất các sự kiện chưa gửi (ví dụ môi trường không có giao dịch thật).
+
+**Lưu ý:** dữ liệu SigNoz (trace, metric, log) mất khi tắt. Xuất báo cáo cần giữ trước khi chạy.
+
+## 2. Bật (`off` → `small` hoặc `peak`)
+
+1. **Infra** → profile `small` (hoặc `peak`) → **Run workflow**. Mất khoảng 20–30 phút.
+2. Infra xanh thì tự khởi chạy **CD** cho commit mới nhất của `main`. Theo dõi ở **Actions → CD**:
+   1. Build 9 image (image đã có thì bỏ qua). API chưa chạy nên Web App để sau.
+   2. Deploy backend, kiểm tra dữ liệu: MongoDB là `PRIMARY` (VM mới có IP mới, script khởi tạo tự sửa replica set), Kafka trả lời, index tìm kiếm `catalog-events-v2` đã có (Catalog tự dựng lại từ MongoDB).
+   3. Build Web App từ API vừa lên, deploy lần hai có Web App, smoke test.
+   - CD dừng ở bước kiểm tra CI nếu commit mới nhất của `main` có CI đỏ. Khi đó chạy lại **CD** với một commit xanh.
+3. **Tạo tài khoản admin SigNoz** (VM `signoz` là máy mới): bật Tailscale, mở `http://tickeasy-prod-signoz:8080`, tạo tài khoản admin. Chưa có admin thì SigNoz không nhận trace.
+4. Kết quả đúng: CD xanh, `https://tickeasy.io.vn` mở được, đăng nhập và xem sự kiện được.
+
+Dữ liệu sau khi bật: PostgreSQL và MongoDB giữ nguyên; Redis (giữ ghế, phòng chờ, cache), Kafka và SigNoz trống; Kafka tự tạo topic khi service gửi tin đầu tiên.
+
+## 3. Đổi giữa `small` và `peak`
+
+1. **Infra** → profile đích → **Run workflow**.
+2. Workflow apply hạ tầng (thêm hoặc bỏ node pool `burst`, đổi cỡ PostgreSQL, Redis, VM), rồi nâng cấp release với đúng image đang chạy và cấu hình của profile mới (bản sao, HPA), sau đó kiểm tra dữ liệu.
+3. Đổi cỡ PostgreSQL, Redis hay VM có thể khởi động lại thành phần đó, gây vài phút gián đoạn. Không đổi profile trong lúc đang bán vé.
+
+## 4. Trước một đợt mở bán lớn
+
+Theo ADR-0004 mục 6, giờ mở bán là `T`:
+
+1. **T−30 phút:** chuyển `peak` (mục 3). Kiểm tra node `burst` đã sẵn sàng: `kubectl get nodes` có node `burst`, `kubectl -n tickeasy get hpa` đạt số bản sao tối thiểu.
+2. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, thử vào hàng một lượt.
+3. **Trong đợt bán:** theo dõi SigNoz; cảnh báo tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
+4. **Sau khi bán xong:** chuyển về `small`.
+
+## 5. Khi cần làm tay
+
+Cần `gcloud`, `tofu`, `helm`, `kubectl` và quyền trên project. Từ thư mục gốc repo, bằng Git Bash:
+
+```bash
+eval "$(tofu -chdir=infra/envs/prod-gcp output -raw cluster_credentials_command)"
+deploy/helm/data-check.sh gcp verify   # MongoDB primary, Kafka, index tìm kiếm
+deploy/helm/data-check.sh gcp drain    # outbox rỗng, consumer lag 0
+deploy/helm/deploy.sh gcp <tag>        # cài hoặc nâng cấp release với image <tag>
+```
+
+MongoDB không thành `PRIMARY` (log Catalog báo `REPLICA_SET_GHOST`): khởi động lại VM `tickeasy-mongo` để script khởi tạo chạy lại; vẫn lỗi thì SSH qua IAP và `rs.reconfig` với `force: true`, member là `<IP VM>:27017` (xem [story.md](../story.md)).

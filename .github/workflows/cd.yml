@@ -4,7 +4,9 @@ name: CD
 # main, tags them with its short SHA and rolls production forward with deploy/helm/deploy.sh.
 # Rolling back is the same run with an older commit: its images already exist, so only the
 # deploy runs. main has no branch rule (free plan), so a commit reaches main even when CI fails:
-# the run refuses any commit whose CI run on main did not succeed.
+# the run refuses any commit whose CI run on main did not succeed. Right after switching on from
+# off there is no API for the Web App build to prerender from: the backend goes first, then the
+# Web App is built and deployed (jobs web-after-backend and deploy-web).
 on:
   workflow_dispatch:
     inputs:
@@ -129,6 +131,9 @@ jobs:
     needs: resolve
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      # No API to prerender from (cluster just switched on from off): build after the backend.
+      deferred: ${{ steps.api.outputs.deferred }}
     env:
       IMAGE: ${{ vars.GCP_REGISTRY }}/web:${{ needs.resolve.outputs.tag }}
     steps:
@@ -156,60 +161,71 @@ jobs:
             echo "$IMAGE already exists, not rebuilding."
           fi
 
-      - name: Set up OpenTofu
-        if: steps.existing.outputs.exists != 'true'
-        uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_version: 1.13.x
-          tofu_wrapper: false
-
-      # NEXT_PUBLIC_* are baked into the image, so domain and buckets come from the stack.
-      - name: Read domain and buckets from the stack
+      - name: Read the stack
         if: steps.existing.outputs.exists != 'true'
         id: stack
-        working-directory: infra/envs/prod-gcp
+        uses: ./.github/actions/stack
+
+      - name: Check that the API answers
+        if: steps.existing.outputs.exists != 'true'
+        id: api
         run: |
-          tofu init -input=false -no-color >/dev/null
-          tofu output -raw helm_values > "$RUNNER_TEMP/infra-values.yaml"
-          echo "domain=$(yq '.infra.domain' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
-          echo "images=$(yq '.infra.storage.catalogAssetsBaseUrl + "," + .infra.storage.endpoint + "/" + .infra.storage.identityBucket' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
+          if curl -fsS -m 10 "https://api.${{ steps.stack.outputs.domain }}/actuator/health" | grep -q '"status":"UP"'; then
+            echo "deferred=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+            echo "The API does not answer: the Web App is built after the backend is deployed."
+          fi
 
-      - name: Set up Buildx
-        if: steps.existing.outputs.exists != 'true'
-        uses: docker/setup-buildx-action@v3
-
-      # `next build` prerenders the home page from https://api.<domain>: the API must answer.
       - name: Build and push
-        if: steps.existing.outputs.exists != 'true'
-        uses: docker/build-push-action@v6
+        if: steps.existing.outputs.exists != 'true' && steps.api.outputs.deferred == 'false'
+        uses: ./.github/actions/build-web
         with:
-          context: apps/web
-          file: apps/web/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE }}
-          labels: org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
-          build-args: |
-            NEXT_PUBLIC_API_BASE_URL=https://api.${{ steps.stack.outputs.domain }}
-            NEXT_PUBLIC_API_MOCK=false
-            NEXT_PUBLIC_IDENTITY_MOCK=false
-            NEXT_PUBLIC_SITE_URL=https://${{ steps.stack.outputs.domain }}
-            NEXT_PUBLIC_GOONG_API_KEY=${{ secrets.GOONG_API_KEY }}
-            NEXT_PUBLIC_GOONG_MAPTILES_KEY=${{ secrets.GOONG_MAPTILES_KEY }}
-            NEXT_PUBLIC_SUPPORT_EMAIL=${{ vars.PROD_SUPPORT_EMAIL }}
-            NEXT_PUBLIC_SUPPORT_PHONE=${{ vars.PROD_SUPPORT_PHONE }}
-            NEXT_PUBLIC_SUPPORT_ADDRESS=${{ vars.PROD_SUPPORT_ADDRESS }}
-            IMAGE_REMOTE_BASE_URLS=${{ steps.stack.outputs.images }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+          image: ${{ env.IMAGE }}
+          revision: ${{ needs.resolve.outputs.sha }}
+          domain: ${{ steps.stack.outputs.domain }}
+          image-hosts: ${{ steps.stack.outputs.image-hosts }}
+          goong-api-key: ${{ secrets.GOONG_API_KEY }}
+          goong-maptiles-key: ${{ secrets.GOONG_MAPTILES_KEY }}
+          support-email: ${{ vars.PROD_SUPPORT_EMAIL }}
+          support-phone: ${{ vars.PROD_SUPPORT_PHONE }}
+          support-address: ${{ vars.PROD_SUPPORT_ADDRESS }}
 
   deploy:
     name: Deploy
     needs: [resolve, backend, web]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     environment:
       name: production
-      url: https://${{ steps.stack.outputs.domain }}
+      url: https://${{ steps.deploy.outputs.domain }}
+    steps:
+      - name: Checkout commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # A deferred Web App goes in with the next two jobs; until then the release runs without it.
+      - name: Deploy
+        id: deploy
+        uses: ./.github/actions/deploy
+        with:
+          tag: ${{ needs.resolve.outputs.tag }}
+          helm-args: ${{ needs.web.outputs.deferred == 'true' && '--set components.web.enabled=false' || '' }}
+          check-web: ${{ needs.web.outputs.deferred == 'true' && 'false' || 'true' }}
+
+  web-after-backend:
+    name: Build / web (after backend)
+    needs: [resolve, web, deploy]
+    if: needs.web.outputs.deferred == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout commit
         uses: actions/checkout@v4
@@ -224,48 +240,49 @@ jobs:
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v3
-        with:
-          install_components: gke-gcloud-auth-plugin
 
-      - name: Set up OpenTofu
-        uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_version: 1.13.x
-          tofu_wrapper: false
+      - name: Sign in to the registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
 
-      - name: Set up Helm
-        uses: azure/setup-helm@v4
-
-      - name: Connect to the cluster
+      - name: Read the stack
         id: stack
-        working-directory: infra/envs/prod-gcp
-        run: |
-          tofu init -input=false -no-color >/dev/null
-          if [ "$(tofu output -raw profile)" = off ]; then
-            echo "Profile is off: there is no cluster. Switch to small first (infra.yml)." >&2
-            exit 1
-          fi
-          echo "domain=$(tofu output -raw helm_values | yq '.infra.domain')" >> "$GITHUB_OUTPUT"
-          # Private cluster: the DNS endpoint accepts IAM-authenticated callers from anywhere.
-          eval "$(tofu output -raw cluster_credentials_command)"
+        uses: ./.github/actions/stack
 
-      # --atomic: pods that never pass readiness roll the release back to the previous one.
-      - name: Helm upgrade
-        run: bash deploy/helm/deploy.sh gcp "${{ needs.resolve.outputs.tag }}"
+      - name: Build and push
+        uses: ./.github/actions/build-web
+        with:
+          image: ${{ vars.GCP_REGISTRY }}/web:${{ needs.resolve.outputs.tag }}
+          revision: ${{ needs.resolve.outputs.sha }}
+          domain: ${{ steps.stack.outputs.domain }}
+          image-hosts: ${{ steps.stack.outputs.image-hosts }}
+          goong-api-key: ${{ secrets.GOONG_API_KEY }}
+          goong-maptiles-key: ${{ secrets.GOONG_MAPTILES_KEY }}
+          support-email: ${{ vars.PROD_SUPPORT_EMAIL }}
+          support-phone: ${{ vars.PROD_SUPPORT_PHONE }}
+          support-address: ${{ vars.PROD_SUPPORT_ADDRESS }}
 
-      - name: Smoke test
-        env:
-          DOMAIN: ${{ steps.stack.outputs.domain }}
-        run: |
-          for i in $(seq 1 10); do
-            health=$(curl -fsS "https://api.$DOMAIN/actuator/health" || true)
-            web=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/" || true)
-            echo "attempt $i: api=$health web=$web"
-            if echo "$health" | grep -q '"status":"UP"' && [ "$web" = 200 ]; then
-              echo "Production runs ${{ needs.resolve.outputs.tag }}." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 15
-          done
-          echo "Smoke test failed after the upgrade." >&2
-          exit 1
+  deploy-web:
+    name: Deploy (with web)
+    needs: [resolve, web-after-backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: https://${{ steps.deploy.outputs.domain }}
+    steps:
+      - name: Checkout commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy
+        id: deploy
+        uses: ./.github/actions/deploy
+        with:
+          tag: ${{ needs.resolve.outputs.tag }}

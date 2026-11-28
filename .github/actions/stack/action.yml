@@ -1,0 +1,39 @@
+name: Read the production stack
+description: >
+  Sets up OpenTofu and reads the outputs of infra/envs/prod-gcp. Needs a checkout and a signed-in
+  Google Cloud identity that can read the state bucket.
+
+outputs:
+  profile:
+    description: Operating profile the stack runs
+    value: ${{ steps.read.outputs.profile }}
+  domain:
+    description: Production domain
+    value: ${{ steps.read.outputs.domain }}
+  image-hosts:
+    description: Bucket URLs next/image may load from (IMAGE_REMOTE_BASE_URLS)
+    value: ${{ steps.read.outputs.images }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up OpenTofu
+      uses: opentofu/setup-opentofu@v1
+      with:
+        tofu_version: 1.13.x
+        tofu_wrapper: false
+
+    - name: Read outputs
+      id: read
+      shell: bash
+      working-directory: infra/envs/prod-gcp
+      run: |
+        tofu init -input=false -no-color >/dev/null
+        profile=$(tofu output -raw profile)
+        echo "profile=$profile" >> "$GITHUB_OUTPUT"
+        if [ "$profile" = off ]; then
+          exit 0
+        fi
+        tofu output -raw helm_values > "$RUNNER_TEMP/infra-values.yaml"
+        echo "domain=$(yq '.infra.domain' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
+        echo "images=$(yq '.infra.storage.catalogAssetsBaseUrl + "," + .infra.storage.endpoint + "/" + .infra.storage.identityBucket' "$RUNNER_TEMP/infra-values.yaml")" >> "$GITHUB_OUTPUT"
