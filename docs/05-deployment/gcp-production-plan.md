@@ -111,6 +111,8 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 
 **Xong khi:** luồng ở bước 7 chạy trọn vẹn trên tên miền thật, trace hiện trong SigNoz.
 
+**Kết quả (xong 2026-11-28):** luồng đăng ký, nộp và duyệt hồ sơ BTC, tạo và duyệt sự kiện, giữ chỗ, thanh toán ZaloPay sandbox, nhận vé qua mail chạy trên `tickeasy.io.vn` ở release `3c59e90`; trace gateway → booking → payment hiện trong SigNoz. Chưa làm: quét vé bằng Scanner App, webhook và cảnh báo phòng chờ (bước 5). Các lỗi gặp trong lúc triển khai ghi ở [story.md](story.md).
+
 ---
 
 ## Giai đoạn 5. CD chạy tay
