@@ -55,6 +55,7 @@ class PublicEventServiceTest {
   private final EventSearchClient search = mock(EventSearchClient.class);
   private final ReadCacheProperties properties = new ReadCacheProperties();
   private final Map<String, Object> entries = new ConcurrentHashMap<>();
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
   private PublicEventCache cache;
   private PublicEventServiceImpl service;
 
@@ -65,9 +66,7 @@ class PublicEventServiceTest {
         .when(redis)
         .set(anyString(), any(), any(Duration.class));
     doAnswer(call -> entries.remove(call.getArgument(0))).when(redis).delete(anyString());
-    cache =
-        new PublicEventCache(
-            redis, properties, new SimpleMeterRegistry(), ObservationRegistry.NOOP);
+    cache = new PublicEventCache(redis, properties, meters, ObservationRegistry.NOOP);
     service =
         new PublicEventServiceImpl(
             search,
@@ -96,6 +95,9 @@ class PublicEventServiceTest {
     verify(events)
         .findBySlugAndStatusInAndDeletedAtIsNull("concert", PublicEventServiceImpl.DETAIL_STATUSES);
 
+    // The first load is written to Redis and L1 in the background; let that finish before
+    // evicting, or a slow runner writes the old detail back after the eviction.
+    awaitDetailWrites(1);
     cache.evictDetail("concert");
     event.setStatus(EventStatus.CANCELLED);
     assertThat(service.get("concert").status()).isEqualTo(EventStatus.CANCELLED);
@@ -350,5 +352,17 @@ class PublicEventServiceTest {
         .slug("concert")
         .status(EventStatus.PUBLISHED)
         .build();
+  }
+
+  /** Waits until the cache has finished the given number of background detail writes. */
+  private void awaitDetailWrites(int writes) {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+    while (meters.counter("catalog.read.cache", "cache", "event_detail", "result", "load").count()
+        < writes) {
+      if (System.nanoTime() > deadline) {
+        throw new AssertionError("Background cache write did not finish");
+      }
+      Thread.onSpinWait();
+    }
   }
 }
