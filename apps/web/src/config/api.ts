@@ -192,6 +192,12 @@ export const API_PATHS = {
    * `DELETE ${adminFeaturedEvents}/{eventId}` unpins, `PUT ${adminFeaturedEvents}/order` reorders.
    */
   adminFeaturedEvents: "/api/v1/admin/featured-events",
+  /**
+   * Organizer refund requests (organizer-refund-request-flow.md) on Catalog. `GET ?status=&page=&size=`
+   * pages the queue, `${adminRefundRequests}/{id}` reads one, `POST .../approve` and
+   * `POST .../rejections` decide it. The organizer side lives under `${orgEvents}/{eventId}`.
+   */
+  adminRefundRequests: "/api/v1/admin/refund-requests",
 } as const;
 
 /** How often the unread notification badge is refreshed. */

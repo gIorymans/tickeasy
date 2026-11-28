@@ -845,7 +845,9 @@
     "debtDetail": "Debt Details",
     "promotionDetail": "Promotion details",
     "promotionNew": "New promotion code",
-    "promotionEdit": "Edit promotion code"
+    "promotionEdit": "Edit promotion code",
+    "refundRequests": "Refund requests",
+    "refundRequestReview": "Review refund request"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -4292,6 +4294,113 @@
       "RISK_CRITERIA": "Linked to an organization locked for fraud or unrecovered debt",
       "IMPERSONATION": "Signs of impersonation",
       "OTHER": "Other reason (cannot be fixed)"
+    }
+  },
+  "AdminRefundRequests": {
+    "summary": "Organizers ask for a 100% refund to buyers when cancelling performances or events. Approve to start the refunds, reject to release the settlement.",
+    "statusTabsLabel": "Filter by status",
+    "status": {
+      "PENDING_APPROVAL": "Pending",
+      "APPROVED": "Approved",
+      "PROCESSING": "Refunding",
+      "ACTION_REQUIRED": "Needs attention",
+      "COMPLETED": "Refunded",
+      "REJECTED": "Rejected"
+    },
+    "reasonType": {
+      "SESSION_CANCELLED": "Performance cancelled",
+      "EVENT_CANCELLED": "Event cancelled",
+      "EVENT_INTERRUPTED": "Event interrupted",
+      "ORGANIZER_COMPENSATION": "Organizer compensation"
+    },
+    "scope": {
+      "EVENT": "Entire event",
+      "SESSIONS": "{count, plural, one {# performance} other {# performances}}"
+    },
+    "columns": {
+      "event": "Event",
+      "organization": "Organizer",
+      "reasonType": "Type",
+      "scope": "Scope",
+      "submittedAt": "Sent at",
+      "status": "Status"
+    },
+    "unknownEvent": "Deleted event",
+    "unknownOrganization": "Organization name unavailable",
+    "emptyMessage": "There are no refund requests with this status.",
+    "errorMessage": "Could not load refund requests.",
+    "backToList": "Refund requests",
+    "loading": "Loading refund request…",
+    "loadError": "Could not load the refund request.",
+    "notFound": "Refund request not found.",
+    "retry": "Retry",
+    "sections": {
+      "request": "Request",
+      "sessions": "Performances in scope",
+      "settlement": "Settlement",
+      "decision": "Decision"
+    },
+    "fields": {
+      "event": "Event",
+      "organization": "Organizer",
+      "reasonType": "Type",
+      "reason": "Organizer reason",
+      "announcement": "Announcement to buyers",
+      "submittedAt": "Sent at",
+      "status": "Status",
+      "reviewedAt": "Decided at",
+      "note": "Note",
+      "feeConfigVersion": "Fee configuration version",
+      "settlementStatus": "Settlement status",
+      "hold": "Settlement hold"
+    },
+    "sessionColumns": {
+      "sessionNo": "Performance",
+      "startsAt": "Starts",
+      "status": "Status",
+      "paused": "Sales paused"
+    },
+    "sessionStatus": {
+      "SCHEDULED": "Scheduled",
+      "CANCELLED": "Cancelled",
+      "COMPLETED": "Completed"
+    },
+    "sessionDeleted": "Deleted performance",
+    "paused": "Paused",
+    "notPaused": "No",
+    "noSessions": "No performances.",
+    "noSettlement": "No settlement yet; the request status blocks payouts later.",
+    "holdActive": "Settlement on hold",
+    "approvalRevoked": "An unpaid settlement approval was revoked; approve it again once refunds finish.",
+    "pendingHint": "Approving refunds 100% of what buyers paid for the performances in scope. For cancellation reasons, scheduled performances become cancelled.",
+    "decidedHint": "This request has been decided and cannot change.",
+    "approve": "Approve refund",
+    "reject": "Reject",
+    "approveTitle": "Approve the refund for “{event}”?",
+    "approveConsequences": {
+      "refund": "Buyers of {count, plural, one {# performance} other {# performances}} are refunded 100% of what they paid through MoMo.",
+      "cancel": "Scheduled performances in scope become cancelled and unused tickets are voided.",
+      "keep": "Performance status and check-in history stay unchanged.",
+      "notify": "The organizer announcement is sent to buyers."
+    },
+    "approveNote": "Note",
+    "approving": "Approving…",
+    "rejectTitle": "Reject the refund request for “{event}”?",
+    "rejectConsequences": {
+      "release": "The settlement is released from this request.",
+      "paused": "Performances stay paused; the organizer resumes sales.",
+      "visible": "The organizer sees the rejection reason verbatim."
+    },
+    "rejectNote": "Rejection reason",
+    "rejecting": "Rejecting…",
+    "approved": "Refund request approved.",
+    "rejected": "Refund request rejected.",
+    "errors": {
+      "statusChanged": "Someone else already decided this request. Reload to see its status.",
+      "notFound": "The request no longer exists.",
+      "financeConfig": "No platform fee configuration yet, so the request cannot be approved. Check Fee rates.",
+      "forbidden": "Your account cannot perform this action.",
+      "generic": "The action could not be completed. Try again in a few minutes."
     }
   }
 }
