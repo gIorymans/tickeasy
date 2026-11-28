@@ -48,7 +48,7 @@ Event thanh toán và vé dùng `orderId` làm key để mọi event của một
 | `TICKETS_ISSUED` | 1 | Ticketing | Notification, Analytics | [tickets-issued.v1](schemas/ticket/tickets-issued.v1.schema.json) |
 | `TICKET_CHECKED_IN` | 1 | Ticketing | Analytics | [ticket-checked-in.v1](schemas/ticket/ticket-checked-in.v1.schema.json) |
 | `REFUND_REQUEST_SUBMITTED` | 1 | Catalog | Read model | Chưa có schema; payload `RefundRequestSubmittedPayload` |
-| `ORGANIZER_REFUND_REJECTED` | 1 | Catalog | Analytics, Notification | Chưa có schema; payload `OrganizerRefundRejectedPayload` |
+| `ORGANIZER_REFUND_REJECTED` | 1 | Catalog | Analytics (release hold theo `refundRequestId`), Notification | Chưa có schema; payload `OrganizerRefundRejectedPayload` |
 | `SETTLEMENT_APPROVED` | 1 | Analytics | Notification | [settlement-approved.v1](schemas/settlement/settlement-approved.v1.schema.json) |
 | `ORGANIZER_DEBT_CREATED` | 1 | Analytics | Notification | [organizer-debt-created.v1](schemas/settlement/organizer-debt-created.v1.schema.json) |
 | `ORGANIZER_DEBT_PAID` | 1 | Analytics | Notification | [organizer-debt-paid.v1](schemas/settlement/organizer-debt-paid.v1.schema.json) |
