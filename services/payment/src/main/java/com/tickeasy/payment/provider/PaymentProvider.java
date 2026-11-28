@@ -3,6 +3,7 @@ package com.tickeasy.payment.provider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.tickeasy.payment.model.entity.PaymentMethod;
 import com.tickeasy.payment.model.entity.PaymentTransaction;
+import com.tickeasy.payment.model.entity.Refund;
 import java.util.Optional;
 
 /**
@@ -34,4 +35,18 @@ public interface PaymentProvider {
    * session is expired. Empty when the gateway has no final result.
    */
   Optional<ProviderPaymentResult> queryResult(PaymentTransaction transaction);
+
+  default ProviderRefundResult refund(ProviderRefundRequest request) {
+    return ProviderRefundResult.permanentFailure(
+        "REFUND_NOT_SUPPORTED",
+        "Provider " + provider() + " does not support refunds",
+        "UNSUPPORTED");
+  }
+
+  default ProviderRefundResult queryRefund(Refund refund) {
+    return ProviderRefundResult.permanentFailure(
+        "REFUND_QUERY_NOT_SUPPORTED",
+        "Provider " + provider() + " does not support refund status query",
+        "UNSUPPORTED");
+  }
 }
