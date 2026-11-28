@@ -90,6 +90,7 @@ Cấu hình trên GitHub (**Settings** → **Secrets and variables** → **Actio
 |---|---|---|
 | Variable | `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGISTRY`, `TF_STATE_BUCKET` | `tofu output github_variables` của `infra/envs/bootstrap-gcp` |
 | Variable | `PROD_SUPPORT_EMAIL`, `PROD_SUPPORT_PHONE`, `PROD_SUPPORT_ADDRESS` | Liên hệ hỗ trợ ở chân trang Web App; trống thì ẩn mục đó |
+| Variable | `PROD_BUGLOG_PROJECT_ID` | Mã project Buglog (widget báo lỗi cho tester); trống thì không nạp widget |
 | Secret | `GOONG_API_KEY`, `GOONG_MAPTILES_KEY` | Key Goong của Web App (bản đồ, gợi ý địa chỉ) |
 | Secret | `PROD_TAILSCALE_OAUTH_CLIENT_ID`, `PROD_TAILSCALE_OAUTH_CLIENT_SECRET` | OAuth client Tailscale production, như `secrets.auto.tfvars` |
 | Secret | `PROD_CLOUDFLARE_API_TOKEN` | Token Cloudflare của zone, như `secrets.auto.tfvars` |

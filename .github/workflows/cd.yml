@@ -190,6 +190,7 @@ jobs:
           support-email: ${{ vars.PROD_SUPPORT_EMAIL }}
           support-phone: ${{ vars.PROD_SUPPORT_PHONE }}
           support-address: ${{ vars.PROD_SUPPORT_ADDRESS }}
+          buglog-project-id: ${{ vars.PROD_BUGLOG_PROJECT_ID }}
 
   deploy:
     name: Deploy
@@ -260,6 +261,7 @@ jobs:
           support-email: ${{ vars.PROD_SUPPORT_EMAIL }}
           support-phone: ${{ vars.PROD_SUPPORT_PHONE }}
           support-address: ${{ vars.PROD_SUPPORT_ADDRESS }}
+          buglog-project-id: ${{ vars.PROD_BUGLOG_PROJECT_ID }}
 
   deploy-web:
     name: Deploy (with web)
