@@ -17,7 +17,8 @@ on:
         description: "Operating profile to apply (ADR-0004)"
         required: true
         type: choice
-        options: [small, peak, off]
+        # Quoted: YAML 1.1 reads a bare off as the boolean false.
+        options: ["small", "peak", "off"]
       skip_drain:
         description: "Switch off without waiting for outboxes and Kafka consumers (data may be lost)"
         required: false
