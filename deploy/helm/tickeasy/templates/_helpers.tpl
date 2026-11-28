@@ -35,6 +35,10 @@ helm.sh/chart: {{ .root.Chart.Name }}-{{ .root.Chart.Version }}
 {{- if include "tickeasy.isJava" $c }}{{ $s = merge $s (deepCopy .root.Values.java.secrets) }}{{ end -}}
 {{- if $c.database }}{{ $_ := set $s "POSTGRES_PASSWORD" (printf "postgres-%s-password" $c.database) }}{{ end -}}
 {{- $s = mergeOverwrite $s (deepCopy ($c.secrets | default dict)) -}}
+{{- /* Secrets of an external integration, only once the stack holds its credentials. */ -}}
+{{- range $flag, $m := ($c.integrationSecrets | default dict) }}
+{{- if index ($.root.Values.infra.integrations | default dict) $flag }}{{ $s = mergeOverwrite $s (deepCopy $m) }}{{ end }}
+{{- end -}}
 {{- toYaml $s -}}
 {{- end }}
 

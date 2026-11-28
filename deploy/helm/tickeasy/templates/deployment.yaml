@@ -4,6 +4,8 @@
 {{- $isJava := include "tickeasy.isJava" $c }}
 {{- $env := include "tickeasy.env" (dict "root" $ "component" $c) | fromYaml }}
 {{- $secrets := include "tickeasy.secrets" (dict "root" $ "component" $c) | fromYaml }}
+{{- /* A plain value would win over envFrom; the secret takes its place. */}}
+{{- range $k, $_ := $secrets }}{{ $_ := unset $env $k }}{{ end }}
 {{- $resources := $c.resources | default $.Values.java.resources }}
 ---
 apiVersion: apps/v1
