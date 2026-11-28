@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { VenueMap } from "@/components/maps/venue-map";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
+import { CheckinCountdownTag } from "./checkin-countdown-tag";
 import { directionsUrl } from "@/lib/maps/directions";
 import type { TicketDetail } from "@/types/ticket";
 
@@ -12,7 +13,7 @@ import type { TicketDetail } from "@/types/ticket";
  * "Vào cổng": check-in opening and closing times of the session, the organizer's gate guidance
  * (an `info` block: guidance from the organizer, DESIGN.md Colors) and directions to the venue.
  */
-export function EntryGuideSection({ detail }: { detail: TicketDetail }) {
+export function EntryGuideSection({ detail, now }: { detail: TicketDetail; now: number }) {
   const t = useTranslations("TicketDetail.entry");
   const { timeAndDay } = useTicketFormatters();
   const { checkinOpensAt, checkinClosesAt, entryInstructions, venueLocation } = detail;
@@ -24,12 +25,17 @@ export function EntryGuideSection({ detail }: { detail: TicketDetail }) {
       </h2>
       <div className="-mx-margin-mobile flex flex-col gap-lg bg-surface p-lg md:mx-0 md:p-xl">
         {(checkinOpensAt || checkinClosesAt) && (
-          <ul className="flex flex-col gap-xs">
-            {checkinOpensAt && <li className="text-label-lg text-ink">{t("checkinOpens", timeAndDay(checkinOpensAt))}</li>}
-            {checkinClosesAt && (
-              <li className="text-body-sm text-ink-muted">{t("checkinCloses", timeAndDay(checkinClosesAt))}</li>
+          <div className="flex items-start justify-between gap-md">
+            <ul className="flex flex-col gap-xs">
+              {checkinOpensAt && <li className="text-label-lg text-ink">{t("checkinOpens", timeAndDay(checkinOpensAt))}</li>}
+              {checkinClosesAt && (
+                <li className="text-body-sm text-ink-muted">{t("checkinCloses", timeAndDay(checkinClosesAt))}</li>
+              )}
+            </ul>
+            {checkinOpensAt && (
+              <CheckinCountdownTag now={now} opensAt={checkinOpensAt} closesAt={checkinClosesAt ?? null} />
             )}
-          </ul>
+          </div>
         )}
         {entryInstructions ? (
           <div className="flex max-w-reading-max flex-col gap-xs bg-info-surface p-lg">

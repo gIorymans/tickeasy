@@ -2,6 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
@@ -190,7 +191,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** A value Identity masked; shown in code style without a copy button, since copying it is useless. */
+/** An identifier shown in code style. */
 function MaskedValue({ value }: { value: string | null }) {
   return value ? <span className="font-mono text-admin-ink">{value}</span> : <AdminEmptyValue />;
 }
@@ -377,7 +378,7 @@ function ApplicationReviewWorkspace({
 
                 <dt className="text-admin-ink-muted">{t("fields.representativeId")}</dt>
                 <dd className="text-admin-ink">
-                  <MaskedValue value={application.idCardNumberMasked} />
+                  <MaskedValue value={application.idCardNumber} />
                 </dd>
               </DetailList>
             </DetailSection>
@@ -435,7 +436,7 @@ function ApplicationReviewWorkspace({
 
                 <dt className="text-admin-ink-muted">{t("fields.accountNumber")}</dt>
                 <dd className="text-admin-ink">
-                  <MaskedValue value={application.bankAccountNoMasked} />
+                  <MaskedValue value={application.bankAccountNo} />
                 </dd>
 
                 <dt className="text-admin-ink-muted">{t("fields.accountHolder")}</dt>
@@ -450,8 +451,19 @@ function ApplicationReviewWorkspace({
 
             <DetailSection title={t("sections.display")}>
               <div className="flex flex-col gap-admin-lg sm:flex-row sm:items-start">
-                <div className="flex size-20 shrink-0 items-center justify-center rounded-admin-sm border border-admin-border-strong bg-admin-surface-sunken text-admin-title-md font-semibold text-admin-ink-muted">
-                  {(application.displayName ?? application.legalName).charAt(0).toUpperCase()}
+                <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-admin-sm border border-admin-border-strong bg-admin-surface-sunken text-admin-title-md font-semibold text-admin-ink-muted">
+                  {application.logoUrl ? (
+                    <Image
+                      src={application.logoUrl}
+                      alt={t("fields.logoAlt", { name: application.displayName ?? application.legalName })}
+                      fill
+                      sizes="80px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    (application.displayName ?? application.legalName).charAt(0).toUpperCase()
+                  )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-admin-xs">
                   <p className="break-words text-admin-title-sm text-admin-ink">

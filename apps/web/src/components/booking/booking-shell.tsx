@@ -50,7 +50,13 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
   const paymentStage = useBookingStore((store) => (step === "payment" ? store.paymentStage : null));
   const isPaymentSettled = paymentStage !== null;
   const isHolding = state.kind === "active" && !isPaymentSettled;
-  const guard = useLeaveGuard(isHolding, bookingFlowPrefix(sessionId));
+  // From step 2 or 3 the way back to step 1 gives the hold up, so it is confirmed first.
+  const guard = useLeaveGuard(
+    isHolding,
+    bookingFlowPrefix(sessionId),
+    step === "tickets" ? undefined : bookingTicketsPath(sessionId),
+  );
+  const isBackPending = guard.pendingKind === "step";
   const [isCancelOpen, setCancelOpen] = useState(false);
   const isOver = (state.kind === "expired" || state.kind === "released") && !isPaymentSettled;
   const overKey = state.kind === "released" ? "released" : "expired";
@@ -64,6 +70,12 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
     if (!(await hold.release())) return;
     setCancelOpen(false);
     if (step !== "tickets") router.push(bookingTicketsPath(sessionId));
+  };
+
+  const backToSelection = async () => {
+    if (!(await hold.release())) return;
+    guard.stay();
+    router.push(bookingTicketsPath(sessionId));
   };
 
   let content: ReactNode = children;
@@ -112,7 +124,22 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
       </BookingDialog>
 
       <BookingDialog
-        isOpen={guard.pendingHref !== null}
+        isOpen={isBackPending}
+        title={t("backDialog.title")}
+        primaryLabel={t("backDialog.keep")}
+        onPrimary={guard.stay}
+        secondaryLabel={t("backDialog.back")}
+        onSecondary={() => void backToSelection()}
+        isSecondaryPending={hold.isReleasing}
+        secondaryPendingLabel={t("backDialog.backing")}
+        errorMessage={hold.releaseFailed ? t("cancelDialog.failed") : null}
+        onDismiss={guard.stay}
+      >
+        <p className="text-body-md text-ink">{t("backDialog.body")}</p>
+      </BookingDialog>
+
+      <BookingDialog
+        isOpen={guard.pendingKind === "leave"}
         title={t("leaveDialog.title")}
         primaryLabel={t("leaveDialog.stay")}
         onPrimary={guard.stay}

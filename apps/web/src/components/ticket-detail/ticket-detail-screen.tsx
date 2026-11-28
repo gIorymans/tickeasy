@@ -71,7 +71,7 @@ function ReadyContent({ view }: { view: Extract<TicketDetailView, { kind: "ready
             on the first screen (DESIGN.md Layout, Chi tiết vé), and moves to the right on desktop. */}
         <article aria-labelledby={HEADING_ID} className="flex flex-col rounded-md bg-surface md:flex-row-reverse">
           <div className="flex justify-center px-xs pt-[20px] pb-lg md:w-[376px] md:shrink-0 md:p-xl">
-            <TicketQrPanel ticketId={ticket.id} view={qr} />
+            <TicketQrPanel ticketId={ticket.id} eventSlug={group.event.slug} view={qr} />
           </div>
           <StubPerforation orientation="responsive" />
           <div className="min-w-0 px-[20px] pt-sm pb-[20px] md:flex-1 md:p-xl">
@@ -79,7 +79,7 @@ function ReadyContent({ view }: { view: Extract<TicketDetailView, { kind: "ready
           </div>
         </article>
       </div>
-      {isUsable && detail.isComplete && <EntryGuideSection detail={detail} />}
+      {isUsable && detail.isComplete && <EntryGuideSection detail={detail} now={now} />}
       {isUsable && detail.refundPolicy && !group.isCancelled && (
         <TicketCancellationSection ticketId={ticket.id} orderId={ticket.orderId} />
       )}

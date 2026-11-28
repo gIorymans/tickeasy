@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** How long the "copied" confirmation stays visible. */
-const STATUS_VISIBLE_MS = 4_000;
+/** How long the "copied" confirmation (the tick icon) stays visible. */
+const STATUS_VISIBLE_MS = 2_000;
 
 export type CopyStatus = "idle" | "copied" | "failed";
 

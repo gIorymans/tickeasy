@@ -13,8 +13,9 @@ import { ORG_ROUTES } from "@/config/org-routes";
 import { ROUTES } from "@/config/routes";
 import { QUERY_KEYS } from "@/hooks/query-keys";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
-import { useOrganizerApplication, useStartNewApplication } from "@/hooks/use-organizer-application";
+import { useBanks, useOrganizerApplication, useStartNewApplication } from "@/hooks/use-organizer-application";
 import { useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/cn";
 import { APPLICATION_STATUS_TONE, daysUntil } from "@/lib/organizer/application-status";
 import { canReapply, isApplicationInReview } from "@/lib/organizer/application-form";
 import type { OrganizerApplication } from "@/types/organizer-application";
@@ -200,34 +201,109 @@ function StatusAction({ application }: { application: OrganizerApplication }) {
   }
 }
 
-/** Key facts of the application as submitted, so the applicant knows what is being reviewed. */
+interface SummaryRow {
+  label: string;
+  value: string;
+  /** Tax code, ID and account numbers: shown in code style. */
+  isCode?: boolean;
+  /** Free text that may span several lines. */
+  isLong?: boolean;
+}
+
+/**
+ * Everything the applicant submitted, read-only and grouped like the steps of the form, so they can
+ * check what the admin is reviewing. The ID card and bank account numbers stay masked, and documents
+ * are listed by name: the gateway gives the applicant no way to read an uploaded file back.
+ */
 function ApplicationSummary({ application }: { application: OrganizerApplication }) {
   const t = useTranslations("OrganizerRegistration");
+  const banks = useBanks();
   const { form } = application;
-  const rows: { label: string; value: string; isCode?: boolean }[] = [
-    { label: t("fields.orgType"), value: t(`orgType.${form.orgType}.label`) },
-    { label: t("fields.legalName"), value: form.legalName },
-    { label: t("fields.taxCode"), value: form.taxCode, isCode: true },
-    { label: t("fields.representativeName"), value: form.representativeName },
-    { label: t("fields.displayName"), value: form.displayName },
+  const bankName = banks.data?.find((bank) => bank.code === form.bankCode)?.name ?? form.bankCode;
+  const certificate = form.orgType === "BUSINESS" ? form.businessLicense : form.householdLicense;
+  const certificateLabel = form.orgType === "BUSINESS" ? t("fields.businessLicense") : t("fields.householdLicense");
+
+  const groups: { title: string; rows: SummaryRow[] }[] = [
+    {
+      title: t("steps.legal"),
+      rows: [
+        { label: t("fields.orgType"), value: t(`orgType.${form.orgType}.label`) },
+        { label: t("fields.legalName"), value: form.legalName },
+        { label: t("fields.taxCode"), value: form.taxCode, isCode: true },
+        { label: certificateLabel, value: certificate?.fileName ?? "" },
+      ],
+    },
+    {
+      title: t("steps.representative"),
+      rows: [
+        { label: t("fields.representativeName"), value: form.representativeName },
+        { label: t("fields.representativeIdNumber"), value: form.representativeIdNumber, isCode: true },
+        { label: t("fields.idCardFront"), value: form.idCardFront?.fileName ?? "" },
+        { label: t("fields.idCardBack"), value: form.idCardBack?.fileName ?? "" },
+        { label: t("fields.address"), value: form.address },
+        { label: t("fields.cityCode"), value: form.cityCode },
+        { label: t("fields.contactEmail"), value: form.contactEmail },
+        { label: t("fields.phone"), value: form.phone, isCode: true },
+      ],
+    },
+    {
+      title: t("steps.payout"),
+      rows: [
+        { label: t("fields.bankCode"), value: bankName },
+        { label: t("fields.bankAccountNumber"), value: form.bankAccountNumber, isCode: true },
+        { label: t("fields.bankAccountHolder"), value: form.bankAccountHolder },
+      ],
+    },
+    {
+      title: t("steps.display"),
+      rows: [
+        { label: t("fields.displayName"), value: form.displayName },
+        { label: t("fields.logo"), value: form.logo?.fileName ?? "" },
+        { label: t("fields.description"), value: form.description, isLong: true },
+      ],
+    },
+    {
+      title: t("steps.contract"),
+      rows: [
+        {
+          label: t("fields.acceptedContractVersion"),
+          value: form.acceptedContractVersion ? t("status.contractAccepted", { version: form.acceptedContractVersion }) : "",
+        },
+      ],
+    },
   ];
 
   return (
-    <section className="flex flex-col gap-md bg-surface p-lg md:p-xl">
-      <h2 className="text-headline-sm text-ink">{t("status.summaryTitle")}</h2>
-      <dl className="flex flex-col">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex flex-col gap-xs border-b border-border py-sm last:border-b-0 md:flex-row md:gap-lg"
-          >
-            <dt className="text-body-sm text-ink-muted md:w-[200px] md:shrink-0">{row.label}</dt>
-            <dd className={row.isCode ? "font-mono text-code-md break-all text-ink" : "text-body-md break-words text-ink"}>
-              {row.value || t("status.notProvided")}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <section className="flex flex-col gap-lg bg-surface p-lg md:p-xl">
+      <div className="flex flex-col gap-xs">
+        <h2 className="text-headline-sm text-ink">{t("status.summaryTitle")}</h2>
+        <p className="text-body-sm text-ink-subtle">{t("status.summaryReadOnly")}</p>
+      </div>
+      {groups.map((group) => (
+        <div key={group.title} className="flex flex-col gap-xs">
+          <h3 className="text-label-lg text-ink">{group.title}</h3>
+          <dl className="flex flex-col">
+            {group.rows.map((row) => (
+              <div
+                key={row.label}
+                className="flex flex-col gap-xs border-b border-border py-sm last:border-b-0 md:flex-row md:gap-lg"
+              >
+                <dt className="text-body-sm text-ink-muted md:w-[200px] md:shrink-0">{row.label}</dt>
+                <dd
+                  className={cn(
+                    "min-w-0",
+                    row.isCode ? "font-mono text-code-md break-all text-ink" : "text-body-md break-words text-ink",
+                    row.isLong && "whitespace-pre-line",
+                    !row.value && "text-ink-subtle",
+                  )}
+                >
+                  {row.value || t("status.notProvided")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
     </section>
   );
 }

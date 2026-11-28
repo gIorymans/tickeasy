@@ -93,6 +93,13 @@ resource "google_artifact_registry_repository" "images" {
   description   = "Tickeasy application images"
   format        = "DOCKER"
 
+  # A tag names one build for good: pushing it again is refused. A rebuilt image under a deployed
+  # tag never reaches the pods (Helm sees no change, nodes keep the cached image), so a fix ships
+  # as a new commit instead (docs/05-deployment/story.md).
+  docker_config {
+    immutable_tags = true
+  }
+
   cleanup_policy_dry_run = false
 
   cleanup_policies {

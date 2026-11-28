@@ -309,8 +309,16 @@
     "timeLabel": "Date and time",
     "venueLabel": "Venue",
     "share": "Share",
-    "shareCopied": "Event link copied.",
-    "shareFailed": "Could not copy the link. Copy the address from the browser bar instead.",
+    "shareDialog": {
+      "title": "Share event",
+      "close": "Close",
+      "linkLabel": "Event link",
+      "copy": "Copy",
+      "copied": "Event link copied.",
+      "copyFailed": "Could not copy the link. Copy the address from the browser bar instead.",
+      "cover": "Cover",
+      "notice": "People who open the link will see the cover, event name and ticket price."
+    },
     "notice": {
       "CANCELLED": {
         "title": "This event has been cancelled",
@@ -708,7 +716,7 @@
       "explain": {
         "DRAFT": "The application has not been submitted. Finish the steps and submit it for review.",
         "SUBMITTED": "The application was submitted and is waiting for an admin to pick it up.",
-        "REVIEWING": "An admin is checking the application against tax authority data.",
+        "REVIEWING": "An admin is reviewing the application.",
         "NEEDS_INFO": "The admin needs you to correct some items. Only the items below can be edited.",
         "APPROVED": "Your organization is active. You are its organization manager and representative.",
         "REJECTED": "The application did not qualify and cannot be corrected. You can apply again with a new application.",
@@ -725,6 +733,8 @@
       "startCorrection": "Correct the application",
       "openWorkspace": "Open the organization workspace",
       "summaryTitle": "Submitted details",
+      "summaryReadOnly": "Read only. The application cannot be changed while it is under review; ID and account numbers are partly hidden.",
+      "contractAccepted": "Accepted contract version {version}",
       "notProvided": "Not provided",
       "rejectionReasons": {
         "TAX_CODE_INVALID": "Tax code does not exist or is inactive",
@@ -1527,6 +1537,13 @@
       "keep": "Keep my hold",
       "failed": "The hold could not be cancelled. Check your connection and try again."
     },
+    "backDialog": {
+      "title": "Go back to choose tickets?",
+      "body": "Going back cancels your current hold. The tickets you hold are released to other buyers and you will need to choose again.",
+      "back": "Back to choose tickets",
+      "backing": "Cancelling hold...",
+      "keep": "Keep my hold"
+    },
     "leaveDialog": {
       "title": "Leave booking?",
       "body": "Your tickets stay held until the timer ends. If you do not come back to finish booking, they will be released.",
@@ -1937,6 +1954,7 @@
       "accountNumber": "Account number",
       "accountHolder": "Account holder name",
       "payoutRuleNote": "Account holder name must match legal name. Businesses must use a corporate account; individuals must use personal account.",
+      "logoAlt": "Logo of {name}",
       "displayName": "Display name",
       "logo": "Organizer logo",
       "noLogo": "No logo uploaded",
@@ -3922,6 +3940,7 @@
       "imageLabel": "Ticket QR code, for the gate staff to scan",
       "changesIn": "{seconds, plural, one {Code changes in # second} other {Code changes in # seconds}}",
       "ticketCode": "Ticket code",
+      "viewEvent": "View event",
       "offline": "You are offline. The code still works.",
       "unreachable": "Cannot reach the server. The code still works.",
       "offlineState": "You are offline. The ticket state is the copy saved on this device.",
@@ -3961,6 +3980,16 @@
       "heading": "Entry",
       "checkinOpens": "Check-in opens at {time}, {date}",
       "checkinCloses": "Check-in closes at {time}, {date}",
+      "countdown": {
+        "upcoming": "Coming up",
+        "open": "Check-in open",
+        "lessThanMinute": "Less than 1 minute left",
+        "daysHours": "{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} other {# hours}} left",
+        "days": "{days, plural, one {# day} other {# days}} left",
+        "hoursMinutes": "{hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}} left",
+        "hours": "{hours, plural, one {# hour} other {# hours}} left",
+        "minutes": "{minutes, plural, one {# minute} other {# minutes}} left"
+      },
       "instructionsHeading": "Guidance from the organizer",
       "noInstructions": "The organizer has not sent gate guidance yet.",
       "directions": "Directions",
