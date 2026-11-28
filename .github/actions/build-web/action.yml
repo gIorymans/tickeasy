@@ -32,6 +32,9 @@ inputs:
   support-address:
     description: Footer support address; empty hides it
     required: false
+  buglog-project-id:
+    description: Buglog project id of the bug report widget; empty loads no widget
+    required: false
 
 runs:
   using: composite
@@ -57,6 +60,7 @@ runs:
           NEXT_PUBLIC_SUPPORT_EMAIL=${{ inputs.support-email }}
           NEXT_PUBLIC_SUPPORT_PHONE=${{ inputs.support-phone }}
           NEXT_PUBLIC_SUPPORT_ADDRESS=${{ inputs.support-address }}
+          NEXT_PUBLIC_BUGLOG_PROJECT_ID=${{ inputs.buglog-project-id }}
           IMAGE_REMOTE_BASE_URLS=${{ inputs.image-hosts }}
         cache-from: type=gha,scope=web
         cache-to: type=gha,mode=max,scope=web
