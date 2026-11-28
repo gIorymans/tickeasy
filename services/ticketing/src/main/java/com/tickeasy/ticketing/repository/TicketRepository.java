@@ -44,6 +44,19 @@ public interface TicketRepository
   @Query("select t from Ticket t where t.id = :id")
   Optional<Ticket> findByIdForUpdate(@Param("id") UUID id);
 
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select t from Ticket t where t.orderId = :orderId order by t.id asc")
+  List<Ticket> findByOrderIdForUpdate(@Param("orderId") UUID orderId);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query(
+      "select t from Ticket t where t.eventId = :eventId and t.sessionId in :sessionIds "
+          + "and t.status in :statuses order by t.id asc")
+  List<Ticket> findByEventIdAndSessionIdInAndStatusInForUpdate(
+      @Param("eventId") UUID eventId,
+      @Param("sessionIds") Collection<UUID> sessionIds,
+      @Param("statuses") Collection<Ticket.Status> statuses);
+
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
       "update Ticket t set t.status = :checkedInStatus, t.checkedInAt = :checkedInAt "

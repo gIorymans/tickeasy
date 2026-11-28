@@ -93,14 +93,22 @@ public class Order {
   @Column(name = "voucher_id")
   private UUID voucherId;
 
-  /** Discount of the applied voucher alone, recorded in voucher_usages once the order is paid. */
   @Builder.Default
   @Column(name = "voucher_discount_amount", nullable = false)
   private long voucherDiscountAmount = 0;
 
-  /** Reservation (Redis hold) the order was created from; its seat locks belong to this id. */
   @Column(name = "reservation_id", unique = true)
   private UUID reservationId;
+
+  @Column(name = "payment_transaction_id")
+  private UUID paymentTransactionId;
+
+  @Builder.Default
+  @Column(name = "gateway_payment_fee_amount", nullable = false)
+  private long gatewayPaymentFeeAmount = 0L;
+
+  @Column(name = "fee_config_version", length = 50)
+  private String feeConfigVersion;
 
   @Column(name = "payable_amount", nullable = false)
   private long payableAmount;

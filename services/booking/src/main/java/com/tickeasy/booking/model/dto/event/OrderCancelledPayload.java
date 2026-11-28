@@ -5,12 +5,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Payload of {@code ORDER_CANCELLED} v1 (event-contracts/schemas/order/order-cancelled.v1) for an
- * unpaid order: nothing was refunded, so the cancellation and refund fields stay null or 0.
- *
- * @param cancellationReasonType {@code PAYMENT_FAILED} or {@code PAYMENT_EXPIRED}
- */
 public record OrderCancelledPayload(
     UUID orderId,
     UUID catalogEventId,
@@ -18,6 +12,7 @@ public record OrderCancelledPayload(
     UUID sessionId,
     UUID buyerAccountId,
     String orderStatus,
+    String refundStatus,
     String cancellationReasonType,
     boolean wasPaid,
     UUID voucherId,
@@ -28,6 +23,9 @@ public record OrderCancelledPayload(
     long refundedAmount,
     Long totalRefundedAmount,
     long retainedAmount,
+    Long platformFeeAmount,
+    Long gatewayPaymentFeeAmount,
+    Long gatewayRefundFeeAmount,
     String feeConfigVersion,
     String currency,
     Instant cancelledAt,
