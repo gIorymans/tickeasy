@@ -15,6 +15,13 @@ profile: ""
 infra:
   projectId: ""
   domain: ""
+  # External integrations whose credentials are in Secret Manager (infra/envs/prod-gcp
+  # integration_secrets); each one switches on its component's integrationSecrets.
+  integrations:
+    googleOauth: false
+    zalopay: false
+    mail: false
+    translate: false
   postgresHost: ""
   redisHost: ""
   kafkaBootstrap: ""
@@ -103,6 +110,13 @@ components:
       NODE_ENV: production
       # Server-side calls (Identity BFF) stay inside the cluster.
       IDENTITY_GATEWAY_URL: http://api-gateway:8080
+      # The browser calls the gateway on api.<domain>; the session cookie must reach it too.
+      SESSION_COOKIE_DOMAIN: "{{ .Values.infra.domain }}"
+      # `next start` reads next.config.ts again: buckets next/image may load from (banners, logos).
+      IMAGE_REMOTE_BASE_URLS: "{{ .Values.infra.storage.catalogAssetsBaseUrl }},{{ .Values.infra.storage.endpoint }}/{{ .Values.infra.storage.identityBucket }}"
+    integrationSecrets:
+      translate:
+        GOOGLE_TRANSLATE_API_KEY: google-translate-api-key
 
   api-gateway:
     httpPort: 8080
@@ -130,7 +144,7 @@ components:
       WEB_BASE_URL: "https://{{ .Values.infra.domain }}"
       GOOGLE_REDIRECT_URI: "https://api.{{ .Values.infra.domain }}/api/v1/oauth/google/callback"
       GOOGLE_OAUTH_WEB_CALLBACK_URI: "https://{{ .Values.infra.domain }}/api/identity/oauth/google/callback"
-      # Google OAuth credentials come in phase 4; empty keeps the prod profile starting.
+      # Empty without integrations.googleOauth, which keeps the prod profile starting.
       GOOGLE_CLIENT_ID: ""
       GOOGLE_CLIENT_SECRET: ""
       MINIO_ENABLED: "true"
@@ -141,6 +155,10 @@ components:
       IDENTITY_AES_KEY: identity-aes-key
       MINIO_ACCESS_KEY: storage-hmac-access-key
       MINIO_SECRET_KEY: storage-hmac-secret-key
+    integrationSecrets:
+      googleOauth:
+        GOOGLE_CLIENT_ID: google-client-id
+        GOOGLE_CLIENT_SECRET: google-client-secret
 
   catalog:
     httpPort: 8082
@@ -155,6 +173,15 @@ components:
       MINIO_ENDPOINT: "{{ .Values.infra.storage.endpoint }}"
       MINIO_CATALOG_BUCKET: "{{ .Values.infra.storage.catalogBucket }}"
       CATALOG_ASSET_BASE_URL: "{{ .Values.infra.storage.catalogAssetsBaseUrl }}"
+      # Creates FINANCE_DEFAULTS once when missing (event approval and fee preview need it);
+      # an existing record is never changed. Admins adjust the rates in the admin UI afterwards.
+      # Gateway rates are display estimates only: settlement records ZaloPay's actual fee.
+      CATALOG_FINANCE_SEED_ENABLED: "true"
+      CATALOG_DEFAULT_FEE_RATE_BP: "500"
+      CATALOG_GATEWAY_PAYMENT_FEE_RATE_BP: "220"
+      CATALOG_GATEWAY_REFUND_FEE_RATE_BP: "220"
+      # Required by the seed as an ObjectId; admins are UUIDs since the identity migration.
+      CATALOG_FINANCE_SEED_ADMIN_ID: "000000000000000000000001"
     secrets:
       # Full connection string to VM mongo (user catalog); replaces the URI application.yml builds from MONGO_*.
       SPRING_DATA_MONGODB_URI: mongodb-catalog-uri
@@ -179,10 +206,14 @@ components:
     burst: true
     replicas: 1
     env:
-      # ZaloPay sandbox credentials come in phase 4 (ZALOPAY_ENABLED, ZALOPAY_APP_ID, keys).
-      ZALOPAY_ENABLED: "false"
+      ZALOPAY_ENABLED: "{{ .Values.infra.integrations.zalopay }}"
       ZALOPAY_CALLBACK_URL: "https://api.{{ .Values.infra.domain }}/api/v1/payments/webhook/zalopay"
       ZALOPAY_REDIRECT_URL_TEMPLATE: "https://{{ .Values.infra.domain }}/orders/{orderId}/payment-result"
+    integrationSecrets:
+      zalopay:
+        ZALOPAY_APP_ID: zalopay-app-id
+        ZALOPAY_KEY1: zalopay-key1
+        ZALOPAY_KEY2: zalopay-key2
 
   ticketing:
     httpPort: 8085
@@ -218,5 +249,10 @@ components:
       IDENTITY_GRPC_TARGET: identity:9091
       BOOKING_GRPC_TARGET: booking:9093
       NOTIFICATION_WEB_BASE_URL: "https://{{ .Values.infra.domain }}"
-      # Mail provider credentials come in phase 4.
-      MAIL_ENABLED: "false"
+      # SMTP account (Gmail by default: MAIL_HOST smtp.gmail.com:587, app password).
+      MAIL_ENABLED: "{{ .Values.infra.integrations.mail }}"
+    integrationSecrets:
+      mail:
+        MAIL_USERNAME: mail-username
+        MAIL_PASSWORD: mail-password
+        MAIL_FROM: mail-username
