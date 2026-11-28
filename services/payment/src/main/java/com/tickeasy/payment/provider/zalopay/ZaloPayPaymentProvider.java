@@ -8,9 +8,12 @@ import com.tickeasy.payment.config.ZaloPayProperties;
 import com.tickeasy.payment.exception.PaymentException;
 import com.tickeasy.payment.model.entity.PaymentMethod;
 import com.tickeasy.payment.model.entity.PaymentTransaction;
+import com.tickeasy.payment.model.entity.Refund;
 import com.tickeasy.payment.provider.PaymentProvider;
 import com.tickeasy.payment.provider.ProviderCallback;
 import com.tickeasy.payment.provider.ProviderPaymentResult;
+import com.tickeasy.payment.provider.ProviderRefundRequest;
+import com.tickeasy.payment.provider.ProviderRefundResult;
 import com.tickeasy.payment.provider.ProviderSession;
 import com.tickeasy.payment.provider.ProviderSessionRequest;
 import java.net.http.HttpClient;
@@ -24,16 +27,21 @@ import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -50,6 +58,10 @@ public class ZaloPayPaymentProvider implements PaymentProvider {
 
   static final int RETURN_CODE_SUCCESS = 1;
   static final int RETURN_CODE_FAILED = 2;
+  static final int RETURN_CODE_PROCESSING = 3;
+
+  private static final Set<Integer> RETRYABLE_SUB_RETURN_CODES =
+      Set.of(0, -1, -53, -54, -401, -402, -429, -500, -503, 429, 500, 502, 503, 504);
 
   private static final String HMAC_ALGORITHM = "HmacSHA256";
   private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -65,15 +77,27 @@ public class ZaloPayPaymentProvider implements PaymentProvider {
   private final ObjectMapper objectMapper;
   private final RestClient restClient;
 
+  @Autowired
   public ZaloPayPaymentProvider(ZaloPayProperties properties, ObjectMapper objectMapper) {
+    this(properties, objectMapper, buildRestClient(properties));
+  }
+
+  ZaloPayPaymentProvider(
+      ZaloPayProperties properties, ObjectMapper objectMapper, RestClient restClient) {
     this.properties = properties;
     this.objectMapper = objectMapper;
+    this.restClient = restClient;
+  }
+
+  private static RestClient buildRestClient(ZaloPayProperties properties) {
     Duration timeout = properties.timeout() != null ? properties.timeout() : Duration.ofSeconds(10);
     JdkClientHttpRequestFactory requestFactory =
         new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());
     requestFactory.setReadTimeout(timeout);
-    this.restClient =
-        RestClient.builder().baseUrl(properties.endpoint()).requestFactory(requestFactory).build();
+    return RestClient.builder()
+        .baseUrl(properties.endpoint())
+        .requestFactory(requestFactory)
+        .build();
   }
 
   @Override
@@ -83,7 +107,8 @@ public class ZaloPayPaymentProvider implements PaymentProvider {
 
   @Override
   public ProviderSession createSession(ProviderSessionRequest request) {
-    // Same date source as queryResult, so a session created around midnight is still queried right.
+    // Same date source as queryResult, so a session created around midnight is
+    // still queried right.
     Instant createdAt = request.createdAt() != null ? request.createdAt() : Instant.now();
     String appTransId = appTransId(request.paymentTransactionId(), createdAt);
     long appTime = Instant.now().toEpochMilli();
@@ -160,7 +185,8 @@ public class ZaloPayPaymentProvider implements PaymentProvider {
     String zpTransId = callbackData.path("zp_trans_id").asText(null);
     UUID transactionId = transactionId(appTransId).orElse(null);
     if (transactionId == null) {
-      // Signed by ZaloPay but not for a Tickeasy transaction: logged as matching nothing.
+      // Signed by ZaloPay but not for a Tickeasy transaction: logged as matching
+      // nothing.
       return new ProviderCallback(signatureValid, zpTransId, null);
     }
 
@@ -227,6 +253,149 @@ public class ZaloPayPaymentProvider implements PaymentProvider {
               message));
     }
     return Optional.empty();
+  }
+
+  @Override
+  public ProviderRefundResult refund(ProviderRefundRequest request) {
+    if (request.providerTransId() == null || request.providerTransId().isBlank()) {
+      return ProviderRefundResult.permanentFailure(
+          "MISSING_PROVIDER_TRANS_ID",
+          "Original ZaloPay zp_trans_id is missing",
+          "INVALID_TRANSACTION");
+    }
+
+    Instant createdAt =
+        request.refundCreatedAt() != null ? request.refundCreatedAt() : Instant.now();
+    String mRefundId = mRefundId(properties.appId(), request.refundId(), createdAt);
+    long timestamp = Instant.now().toEpochMilli();
+    String description = refundDescription(request);
+
+    MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+    form.add("m_refund_id", mRefundId);
+    form.add("app_id", String.valueOf(properties.appId()));
+    form.add("zp_trans_id", request.providerTransId());
+    form.add("amount", String.valueOf(request.refundAmount()));
+    form.add("timestamp", String.valueOf(timestamp));
+    form.add("description", description);
+    form.add(
+        "mac",
+        sign(
+            properties.key1(),
+            String.join(
+                "|",
+                String.valueOf(properties.appId()),
+                request.providerTransId(),
+                String.valueOf(request.refundAmount()),
+                description,
+                String.valueOf(timestamp))));
+
+    JsonNode response;
+    try {
+      response = post("/refund", form);
+    } catch (HttpClientErrorException.TooManyRequests ex) {
+      return ProviderRefundResult.retryableFailure(
+          "ZALOPAY_RATE_LIMITED", ex.getMessage(), "HTTP_429");
+    } catch (HttpClientErrorException ex) {
+      return ProviderRefundResult.permanentFailure(
+          "ZALOPAY_HTTP_" + ex.getStatusCode().value(),
+          ex.getMessage(),
+          "HTTP_" + ex.getStatusCode().value());
+    } catch (HttpServerErrorException | ResourceAccessException ex) {
+      log.warn("Ambiguous ZaloPay refund response for refund {}", request.refundId(), ex);
+      return ProviderRefundResult.unknown("GATEWAY_TIMEOUT_OR_5XX", ex.getMessage());
+    } catch (RuntimeException ex) {
+      log.warn("Unexpected error calling ZaloPay /refund for refund {}", request.refundId(), ex);
+      return ProviderRefundResult.unknown("GATEWAY_ERROR", ex.getMessage());
+    }
+
+    return mapRefundResponse(response, mRefundId);
+  }
+
+  @Override
+  public ProviderRefundResult queryRefund(Refund refund) {
+    Instant createdAt = refund.getCreatedAt() != null ? refund.getCreatedAt() : Instant.now();
+    String mRefundId = mRefundId(properties.appId(), refund.getId(), createdAt);
+    long timestamp = Instant.now().toEpochMilli();
+
+    MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+    form.add("app_id", String.valueOf(properties.appId()));
+    form.add("m_refund_id", mRefundId);
+    form.add("timestamp", String.valueOf(timestamp));
+    form.add(
+        "mac",
+        sign(
+            properties.key1(),
+            String.join(
+                "|", String.valueOf(properties.appId()), mRefundId, String.valueOf(timestamp))));
+
+    JsonNode response;
+    try {
+      response = post("/query_refund", form);
+    } catch (RuntimeException ex) {
+      log.warn("Failed querying ZaloPay /query_refund for refund {}", refund.getId(), ex);
+      return ProviderRefundResult.unknown("QUERY_ERROR", ex.getMessage());
+    }
+
+    return mapRefundResponse(response, mRefundId);
+  }
+
+  private ProviderRefundResult mapRefundResponse(JsonNode response, String mRefundId) {
+    int returnCode = response.path("return_code").asInt(-1);
+    int subReturnCode = response.path("sub_return_code").asInt(0);
+    String message =
+        firstNonBlank(
+            response.path("sub_return_message").asText(null),
+            response.path("return_message").asText(null),
+            "ZaloPay return_code=" + returnCode);
+
+    if (returnCode == RETURN_CODE_SUCCESS) {
+      String refundId = response.path("refund_id").asText(null);
+      if (refundId == null || refundId.isBlank() || "0".equals(refundId)) {
+        refundId = mRefundId;
+      }
+      return ProviderRefundResult.success(refundId, String.valueOf(returnCode));
+    }
+
+    if (returnCode == RETURN_CODE_PROCESSING) {
+      return ProviderRefundResult.unknown("PROCESSING", message);
+    }
+
+    if (returnCode == RETURN_CODE_FAILED) {
+      String errorCode =
+          subReturnCode != 0 ? "ZALOPAY_SUB_" + subReturnCode : "ZALOPAY_CODE_" + returnCode;
+      if (RETRYABLE_SUB_RETURN_CODES.contains(subReturnCode)) {
+        return ProviderRefundResult.retryableFailure(
+            errorCode, message, String.valueOf(returnCode));
+      }
+      return ProviderRefundResult.permanentFailure(errorCode, message, String.valueOf(returnCode));
+    }
+
+    return ProviderRefundResult.unknown("RETURN_CODE_" + returnCode, message);
+  }
+
+  static String mRefundId(long appId, UUID refundId, Instant at) {
+    String date = APP_TRANS_DATE.format(at.atZone(VIETNAM));
+    String compact = refundId.toString().replace("-", "").substring(0, 16);
+    return date + "_" + appId + "_" + compact;
+  }
+
+  private static String refundDescription(ProviderRefundRequest request) {
+    String desc =
+        request.description() != null && !request.description().isBlank()
+            ? request.description()
+            : "Tickeasy - Hoan tien don hang " + request.orderId();
+    return desc.length() <= MAX_DESCRIPTION_LENGTH
+        ? desc
+        : desc.substring(0, MAX_DESCRIPTION_LENGTH);
+  }
+
+  private static String firstNonBlank(String... values) {
+    for (String value : values) {
+      if (value != null && !value.isBlank()) {
+        return value;
+      }
+    }
+    return null;
   }
 
   /** {@code yyMMdd_<32 hex>}; the date is the Vietnam date of {@code at}. */
