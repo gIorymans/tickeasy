@@ -1,14 +1,24 @@
 package com.tickeasy.analytics.repository;
 
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
-import java.util.*;
-import org.springframework.data.jpa.repository.*;
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OrganizerDebtPaymentRepository extends JpaRepository<OrganizerDebtPayment, UUID> {
   List<OrganizerDebtPayment> findByDebtId(UUID id);
 
   List<OrganizerDebtPayment> findByDebtIdOrderByRecordedAtDesc(UUID id);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select p from OrganizerDebtPayment p where p.id=:id")
+  Optional<OrganizerDebtPayment> findByIdForUpdate(@Param("id") UUID id);
 
   Optional<OrganizerDebtPayment> findByBankTransRef(String ref);
 

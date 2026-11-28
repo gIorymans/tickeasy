@@ -56,6 +56,14 @@ tickeasy:
       grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
       grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
       grpc-deadline-ms: ${CATALOG_GRPC_DEADLINE_MS:3000}
+    kafka:
+      refund-request-topics: ${ANALYTICS_REFUND_REQUEST_TOPICS:event-lifecycle-events,refund-request-events}
+      refund-batch-group-id: ${KAFKA_CONSUMER_GROUP:analytics-service}-refund-batches
+      refund-request-group-id: ${KAFKA_CONSUMER_GROUP:analytics-service}-refund-requests
+    scheduling:
+      enabled: ${ANALYTICS_SCHEDULING_ENABLED:true}
+      settlement-calculation-delay-ms: ${ANALYTICS_SETTLEMENT_CALC_DELAY_MS:300000}
+      settlement-reminder-delay-ms: ${ANALYTICS_SETTLEMENT_REMINDER_DELAY_MS:3600000}
   storage:
     minio:
       enabled: ${MINIO_ENABLED:false}

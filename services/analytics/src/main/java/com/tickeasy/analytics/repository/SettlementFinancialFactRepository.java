@@ -1,5 +1,6 @@
 package com.tickeasy.analytics.repository;
 
+import com.tickeasy.analytics.model.entity.Settlement;
 import com.tickeasy.analytics.model.entity.SettlementFinancialFact;
 import java.time.Instant;
 import java.util.Collection;
@@ -36,4 +37,20 @@ public interface SettlementFinancialFactRepository
       @Param("factType") SettlementFinancialFact.Type factType,
       @Param("fromInclusive") Instant fromInclusive,
       @Param("toExclusive") Instant toExclusive);
+
+  boolean existsByEventIdAndCreatedAtAfter(UUID eventId, Instant calculatedAt);
+
+  @Query(
+      "SELECT DISTINCT f.eventId FROM SettlementFinancialFact f"
+          + " WHERE NOT EXISTS (SELECT 1 FROM Settlement s WHERE s.eventId = f.eventId)")
+  List<UUID> findEventIdsWithoutSettlement();
+
+  @Query(
+      "SELECT DISTINCT s.eventId FROM Settlement s"
+          + " WHERE s.status IN :statuses"
+          + " AND s.calculatedAt IS NOT NULL"
+          + " AND EXISTS (SELECT 1 FROM SettlementFinancialFact f"
+          + " WHERE f.eventId = s.eventId AND f.createdAt > s.calculatedAt)")
+  List<UUID> findEventIdsWithStaleSettlements(
+      @Param("statuses") Collection<Settlement.Status> statuses);
 }
