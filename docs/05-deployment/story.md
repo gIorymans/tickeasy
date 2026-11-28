@@ -14,6 +14,9 @@
 | Ảnh banner sự kiện và logo tổ chức không hiển thị (optimizer trả 400) | `next/image` chỉ cho phép host MinIO của dev; bucket GCS chưa có trong `remotePatterns` | Đặt `IMAGE_REMOTE_BASE_URLS` lúc build và lúc chạy; sau deploy gọi thử `/_next/image?url=<ảnh thật>` |
 | `next start` chạy thiếu cấu hình, trang lỗi `DYNAMIC_SERVER_USAGE` | Image runner không chép `next.config.ts` | Image production phải có `next.config.ts` |
 | Đăng nhập Google chuyển về `localhost:3000` | Route handler dựng URL từ `request.url`, trong pod là địa chỉ nội bộ | Dựng URL công khai từ `NEXT_PUBLIC_SITE_URL` |
+| CI trên `main` đỏ ở `JwtAuthenticationFilterTest` (chờ 1 lỗi Redis, nhận 2) | Gateway thêm bước kiểm tra tài khoản bị khóa, mỗi request tra Redis hai lần, nhưng test không được sửa cùng commit | Đổi hành vi thì sửa test trong cùng commit; chạy test của module trước khi push |
+| Test cache của Catalog lúc đỏ lúc xanh trên CI, trên máy luôn xanh | Cache ghi Redis và L1 ở luồng nền; runner chậm ghi xong *sau* khi test xóa cache, ghi lại dữ liệu cũ | Test chờ lượt ghi nền xong (metric `load`) rồi mới xóa. Code thật có cùng race: sự kiện vừa hủy có thể vẫn hiện "đang bán" đến khi cache hết hạn (chưa sửa) |
+| Catalog báo `UP` dù MongoDB không ghi được | Readiness không kiểm tra MongoDB có phải primary; đọc vẫn chạy nên lỗi chỉ lộ khi ghi | Sau mỗi deploy chạy `deploy/helm/data-check.sh gcp verify` (CD đã làm) |
 
 ## Cấu hình
 
@@ -23,6 +26,8 @@
 | Gửi mail, ZaloPay, Google OAuth không chạy dù code đã có | Thông tin xác thực chỉ nằm trên máy từng thành viên, không có ở cấu hình chung | Gom thông tin xác thực vào `integration_secrets` của stack; thiếu khóa nào thì tích hợp đó tắt rõ ràng |
 | Không thấy OAuth client trong Credentials của project production | OAuth client nằm ở một project GCP khác. Số đầu của Client ID chính là project number | Ghi lại project chứa OAuth client; thêm redirect URI production vào đúng client đó |
 | Scanner App gọi sai máy chủ | Địa chỉ gateway truyền lúc build (`--dart-define=GATEWAY_URL`) | Build bản phát cho production với `GATEWAY_URL=https://api.<domain>` |
+| Job plan trên PR và job build không đọc được biến `GCP_*` | Biến đặt trong Environment `production`; job không khai báo environment đó thì không thấy | Biến và secret dùng chung đặt ở mức repository; environment chỉ để giới hạn nhánh |
+| Form Run workflow của Infra hiện `false` thay cho `off` | GitHub đọc YAML theo chuẩn 1.1: `off`, `on`, `yes`, `no` không có nháy thành boolean | Đặt các giá trị đó trong dấu nháy (`"off"`) |
 
 ## Hạ tầng
 
@@ -37,7 +42,10 @@
 | Quota SSD vùng (250 GB) sát giới hạn | `pd-balanced` tính vào quota SSD | Ổ boot của VM không chứa dữ liệu dùng `pd-standard`; tính tổng ổ trước khi thêm VM |
 | Upload ảnh lên GCS qua MinIO SDK bị từ chối | SDK cần quyền `storage.buckets.get` ngoài `objectAdmin` | Cấp thêm `legacyBucketReader` cho service account lưu trữ |
 | Sau khi bật lại từ `off`, Catalog không sẵn sàng, MongoDB báo `REPLICA_SET_GHOST` | VM `mongo` mới có IP khác; cấu hình replica set trên ổ vẫn ghi IP cũ. `init-replica.js` chỉ bắt lỗi `NotYetInitialized` (94), còn trường hợp này là `InvalidReplicaSetConfig` (93), nên dừng trước bước sửa member | Script xử lý cả mã 93. Sửa tay: `rs.reconfig` với `force: true`, member là `<IP mới>:27017` |
+| Sửa mã 93 rồi mà lần bật sau vẫn `REPLICA_SET_GHOST`; log `mongo-init` báo `MongoNetworkError: connection ... closed` | `mongod` chuyển sang `REMOVED` (và chuyển lần nữa sau reconfig) thì đóng mọi kết nối đang mở, cắt ngang script khởi tạo | Container `mongo-init` thử lại tối đa 10 lần; script chạy lại an toàn. Sửa trạng thái thì phải thử lại với đúng tình huống: bật từ `off` một lần nữa |
 | Workflow Infra lỗi `storage.hmacKeys.get` denied | `roles/storage.admin` không có quyền HMAC key; trước đó apply bằng tài khoản owner nên không lộ | Thêm `roles/storage.hmacKeyAdmin` cho `github-deployer`. Lần đầu chạy pipeline thì đối chiếu quyền với từng loại resource của stack |
+| Lần deploy đầu sau `off`: một service lỗi, Helm gỡ cả release, không còn pod để xem log | `--atomic` (`--rollback-on-failure`) quay về bản trước; lần cài đầu không có bản trước nên gỡ sạch | Trong lúc deploy, theo dõi `kubectl -n tickeasy get pods -w` và `kubectl logs` của pod chưa sẵn sàng; hoặc chạy lại để đọc log khi nó đang khởi động |
+| Không build được Web App ngay sau khi bật từ `off` | `next build` prerender trang chủ từ `https://api.<domain>`, mà cụm vừa bật chưa có API | CD tự deploy backend trước, build và deploy Web App sau |
 
 ## Công cụ
 
@@ -50,3 +58,6 @@
 | Giá trị substitution có dấu phẩy (địa chỉ) bị cắt | `--substitutions` tách các cặp bằng dấu phẩy | Đổi dấu phân cách: `--substitutions '^;^_A=...;_B=...'` |
 | Job CD lỗi `gha-creds-*.json: no such file or directory` | `actions/checkout` dọn thư mục làm việc, xóa file thông tin đăng nhập mà `google-github-actions/auth` vừa ghi vào đó | Luôn checkout trước bước đăng nhập GCP |
 | Commit CI đỏ vẫn vào được `main` | Repo private trên gói GitHub Free không có branch protection | `cd.yml` từ chối commit mà lần chạy CI trên `main` không thành công |
+| Deploy thất bại mà lệnh vẫn trả exit 0 | Chạy `deploy.sh ... \| tail`: mã thoát của pipeline là của `tail` | Không pipe lệnh cần kiểm tra kết quả; nếu cần thì `set -o pipefail` hoặc đọc `${PIPESTATUS[0]}` |
+| `export : The term 'export' is not recognized` | Lệnh viết cho Git Bash, chạy trong PowerShell | PowerShell dùng `$env:PATH = "...;$env:PATH"`; đọc kỹ lệnh dành cho shell nào |
+| Lỡ xóa nhánh trên GitHub trước khi mở PR | Nút xóa nhánh sau khi merge PR trước | Nhánh trên máy vẫn còn: `git push -u origin <nhánh>` để tạo lại |
