@@ -29,6 +29,18 @@ variable "disk_size_gb" {
   default     = 50
 }
 
+variable "boot_disk_type" {
+  description = "Boot disk type. pd-standard keeps a VM whose data lives on data_disk out of the regional SSD quota."
+  type        = string
+  default     = "pd-balanced"
+}
+
+variable "data_disk" {
+  description = "Persistent disk created outside the module, so it outlives the VM (profile off). Attached as /dev/disk/by-id/google-data, formatted ext4 on first boot and mounted at /mnt/data."
+  type        = object({ self_link = string })
+  default     = null
+}
+
 variable "files" {
   description = "Files of the compose project by path relative to /opt/tickeasy (compose files, mounted configs). Sent as JSON in instance metadata, so the total stays well under 256 KB."
   type        = map(string)
@@ -54,17 +66,26 @@ variable "compose_secrets" {
 }
 
 variable "tailscale_auth_key" {
-  description = "Auth key the VM joins the tailnet with."
+  description = "Auth key the VM joins the tailnet with; needed when tailscale_hostname is set."
   type        = string
   sensitive   = true
+  default     = null
 }
 
 variable "tailscale_hostname" {
-  description = "Hostname of the VM in the tailnet."
+  description = "Hostname of the VM in the tailnet; null keeps the VM off Tailscale."
   type        = string
+  default     = null
 }
 
 variable "tailscale_tag" {
   description = "Tag advertised when joining; must match the auth key."
   type        = string
+  default     = null
+}
+
+variable "iap_ssh" {
+  description = "Allow SSH through IAP with OS Login (`gcloud compute ssh --tunnel-through-iap`)."
+  type        = bool
+  default     = false
 }

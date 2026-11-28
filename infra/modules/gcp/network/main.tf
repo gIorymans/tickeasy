@@ -41,7 +41,7 @@ resource "google_compute_subnetwork" "private" {
 }
 
 # --- Outbound: Cloud NAT with one static IP ------------------------------------
-# This IP is what MongoDB Atlas allowlists and what the Cloudflare WAF trusts.
+# This IP is what the Cloudflare WAF trusts.
 
 resource "google_compute_address" "nat" {
   name         = "${var.name}-nat"
@@ -117,6 +117,22 @@ resource "google_compute_firewall" "allow_internal" {
 
   allow {
     protocol = "all"
+  }
+}
+
+# SSH through IAP TCP forwarding to the VMs tagged iap-ssh (VMs without Tailscale).
+resource "google_compute_firewall" "allow_iap_ssh" {
+  name      = "${var.name}-allow-iap-ssh"
+  network   = google_compute_network.this.name
+  priority  = 900
+  direction = "INGRESS"
+
+  source_ranges = ["35.235.240.0/20"]
+  target_tags   = ["iap-ssh"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
   }
 }
 

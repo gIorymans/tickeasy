@@ -34,22 +34,18 @@ variable "tailscale_oauth_client_secret" {
   sensitive   = true
 }
 
-variable "atlas_org_id" {
-  description = "MongoDB Atlas organization that owns the production project."
-  type        = string
-  default     = "6b05b24c9713ee5eeb34cba8"
-}
-
-variable "atlas_client_id" {
-  description = "Atlas service account client id."
-  type        = string
+variable "integration_secrets" {
+  description = "Credentials of external integrations by Secret Manager id: google-client-id, google-client-secret, zalopay-app-id, zalopay-key1, zalopay-key2, mail-username, mail-password, google-translate-api-key. An integration turns on once all of its keys are set."
+  type        = map(string)
   sensitive   = true
-}
+  default     = {}
 
-variable "atlas_client_secret" {
-  description = "Atlas service account client secret."
-  type        = string
-  sensitive   = true
+  validation {
+    condition = alltrue([for k in keys(var.integration_secrets) : contains(
+      ["google-client-id", "google-client-secret", "zalopay-app-id", "zalopay-key1", "zalopay-key2", "mail-username", "mail-password", "google-translate-api-key"], k
+    )])
+    error_message = "Unknown integration secret id."
+  }
 }
 
 variable "domain" {

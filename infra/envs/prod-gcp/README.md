@@ -4,24 +4,24 @@ Stack production trên GCP. Thiết kế: [ADR-0004](../../../docs/06-adr/0004-p
 
 Tới giai đoạn 5, stack chạy tay từ máy cá nhân. Sau đó chạy qua workflow `infra.yml`.
 
-Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Keys (write), **chỉ** gắn tag `tag:prod-server` (Tailscale bắt key mang đúng bộ tag của client, nên không dùng chung client với dev). Tag phải có trong `tagOwners` của tailnet. Chạy từ máy cá nhân thì chép `secrets.auto.tfvars.example` thành `secrets.auto.tfvars` (đã gitignore) rồi điền; trên CI đặt các biến `TF_VAR_*` cùng tên.
+Chỉ VM `signoz` join Tailscale (giao diện SigNoz); VM `data` và `mongo` vào bằng SSH qua IAP (mục Truy cập VM). Provider Tailscale dùng một OAuth client riêng cho production: scope Auth Keys (write), **chỉ** gắn tag `tag:prod-server` (Tailscale bắt key mang đúng bộ tag của client, nên không dùng chung client với dev). Tag phải có trong `tagOwners` của tailnet. Chạy từ máy cá nhân thì chép `secrets.auto.tfvars.example` thành `secrets.auto.tfvars` (đã gitignore) rồi điền; trên CI đặt các biến `TF_VAR_*` cùng tên.
 
 Provider Cloudflare dùng một API token giới hạn trong zone `tickeasy.io.vn`, quyền: DNS Edit, Zone Settings Edit, Zone WAF Edit, SSL and Certificates Edit (`cloudflare_api_token`).
 
-Provider Atlas dùng một service account của organization Atlas, role **Organization Project Creator** (`atlas_client_id`, `atlas_client_secret`). Org phải có phương thức thanh toán thì mới tạo được cụm M10.
+MongoDB tự chạy trên VM `mongo` (ADR-0004 mục 2); cụm Atlas cũ đã xóa ngày 2026-11-27, stack không còn dùng provider Atlas.
 
 ## Thành phần
 
 | Module | Tạo ra |
 |---|---|
-| [`network`](../../modules/gcp/network) | VPC `tickeasy`, subnet private, Cloud NAT có IP tĩnh, dải IP private cho Cloud SQL và Memorystore, firewall cho load balancer |
+| [`network`](../../modules/gcp/network) | VPC `tickeasy`, subnet private, Cloud NAT có IP tĩnh, dải IP private cho Cloud SQL và Memorystore, firewall cho load balancer, firewall SSH từ dải IAP `35.235.240.0/20` tới VM gắn tag `iap-ssh` |
 | [`cluster`](../../modules/gcp/cluster) | GKE Standard zonal `tickeasy`, node pool `base` (`e2-standard-2` × 2), node pool `burst` (Spot `e2-standard-4`, mặc định 0 node, taint `tickeasy.io/burst`), service account `tickeasy-gke-nodes` |
-| [`postgres`](../../modules/gcp/postgres) | Cloud SQL PostgreSQL 17 `tickeasy-pg-<hex>` (2 vCPU / 4 GB, `max_connections` 200), chỉ IP private, bắt buộc TLS, backup hằng ngày giữ 7 ngày (không PITR), bật deletion protection. Profile `off` dừng instance chứ không xóa, dữ liệu giữ nguyên. Mỗi service một database và một user cùng tên; mật khẩu ở Secret Manager `postgres-<service>-password` |
+| [`postgres`](../../modules/gcp/postgres) | Cloud SQL PostgreSQL 17 `tickeasy-pg-<hex>` (2 vCPU / 4 GB, `max_connections` 200), ổ SSD 10 GB tự tăng, chỉ IP private, bắt buộc TLS, không backup hằng ngày và không PITR (chỉ backup cuối khi xóa instance, giữ 30 ngày), bật deletion protection. Muốn tạo lại instance (ví dụ giảm ổ) thì tạm đặt `deletion_protection = false` và tạo khi instance đang chạy: database và user không tạo hay xóa được trên instance đã dừng. Profile `off` dừng instance chứ không xóa, dữ liệu giữ nguyên. Mỗi service một database và một user cùng tên; mật khẩu ở Secret Manager `postgres-<service>-password` |
 | [`redis`](../../modules/gcp/redis) | Memorystore Redis 7.2 `tickeasy-redis`, Standard 1 GB (primary + replica), chỉ IP private, bật AUTH (Secret Manager `redis-auth`), không mã hóa trên đường truyền vì service chưa có cấu hình TLS cho Redis |
 | [`storage`](../../modules/gcp/storage) | Bucket `tickeasy-prod-515715-catalog-assets` (ảnh banner, đọc công khai), bucket `tickeasy-prod-515715-backups` (tự xóa sau 30 ngày), bucket private `tickeasy-prod-515715-identity-private` và `tickeasy-prod-515715-analytics-private` (tài liệu Identity, file xuất của Analytics), service account `tickeasy-storage` có HMAC key cho S3 API (Secret Manager `storage-hmac-access-key`, `storage-hmac-secret-key`) |
-| [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 50 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). Join Tailscale với tên `tickeasy-prod-data` |
-| [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 100 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
-| [`common/atlas`](../../modules/common/atlas) | Project Atlas `tickeasy-prod`, cụm `tickeasy` M10 (replica set 3 node, MongoDB 8.0) trên GCP Singapore, bật cloud backup, chỉ cho IP NAT kết nối. User `catalog` (readWrite trên database `catalog`); chuỗi kết nối đầy đủ ở Secret Manager `mongodb-catalog-uri`, dùng làm `SPRING_DATA_MONGODB_URI` của Catalog |
+| [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 20 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). SSH qua IAP |
+| [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 30 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
+| [`vm`](../../modules/gcp/vm) `mongo` | VM `tickeasy-mongo` (`e2-medium`, ổ boot `pd-standard` 20 GB, IP private cố định) chạy [vm/mongo-compose.yaml](vm/mongo-compose.yaml): MongoDB 8.0 replica set `rs0` một node, cổng 27017, mạng host. Dữ liệu và key replica set nằm trên ổ `tickeasy-mongo-data` (`pd-balanced` 10 GB, `prevent_destroy`, gắn tại `/mnt/data`) tạo ngoài module nên giữ ở mọi profile; không snapshot định kỳ, chụp tay trước thay đổi rủi ro. User `root` (Secret Manager `mongo-root-password`) và `catalog` (readWrite trên database `catalog`, `mongo-catalog-password`); chuỗi kết nối ở `mongodb-catalog-uri`, dùng làm `SPRING_DATA_MONGODB_URI` của Catalog. SSH qua IAP |
 | [`common/cloudflare`](../../modules/common/cloudflare) | Bản ghi A có proxy cho `tickeasy.io.vn` và `api.tickeasy.io.vn` trỏ vào IP tĩnh của load balancer; TLS Full (strict), luôn HTTPS, TLS tối thiểu 1.2; chứng chỉ Cloudflare Origin CA cho origin (Secret Manager `origin-tls-crt`, `origin-tls-key`, Traefik dùng ở giai đoạn 3); rule WAF chặn mọi `/api/v1/internal/*` trên `api.<domain>`, trừ `/api/v1/internal/waiting-room/*` đến từ IP NAT |
 | [`common/tailscale`](../../modules/common/tailscale) | Auth key reusable, ephemeral, tag `tag:prod-server`, tự tạo lại khi hết hạn (90 ngày) |
 | [`app.tf`](app.tf) | Phần chart [deploy/helm](../../../deploy) cần (giai đoạn 3): secret tự sinh `jwt-secret`, `identity-aes-key`, `ticketing-qr-secret-key`, `waiting-room-webhook-secret`; service account `tickeasy-external-secrets` cho External Secrets Operator, chỉ đọc được các secret ứng dụng dùng (không đọc key Tailscale), Workload Identity cho `external-secrets/external-secrets`; output `helm_values` là file values chứa địa chỉ hạ tầng |
@@ -64,16 +64,15 @@ Biến `profile` quyết định kích thước mọi thành phần, theo bảng
 | Redis | Không có | Standard 1 GB | Standard 5 GB |
 | VM `data` | Không có | `e2-standard-2`, Kafka 1g / ES 2g heap | `e2-standard-4`, Kafka 2g / ES 4g heap |
 | VM `signoz` | Không có | `e2-highmem-2` | `e2-highmem-2` |
-| Atlas | Pause | M10 | M20 |
+| VM `mongo` | Không có (ổ dữ liệu giữ nguyên) | `e2-medium`, cache 1,5 GB | `e2-standard-2`, cache 4 GB |
 | Cloudflare | Giữ cấu hình, bỏ bản ghi DNS | Đủ | Đủ |
-| Bucket, secret Atlas và chứng chỉ origin | Giữ | Giữ | Giữ |
+| Bucket, ổ dữ liệu MongoDB, chứng chỉ origin | Giữ | Giữ | Giữ |
 
 Lưu ý khi đổi profile:
 - Trước khi chuyển sang `off` phải `pg_dump` (runbook ở giai đoạn 6): Cloud SQL, Redis, Kafka, Elasticsearch và SigNoz đều mất dữ liệu.
-- Đi từ `peak` về `off` thì qua `small` trước: Atlas không cho vừa đổi tier vừa pause trong một lần.
-- Atlas chỉ pause được cụm đã chạy ít nhất 60 phút, và tự resume một cụm đã pause quá 30 ngày (khi đó `plan` sẽ báo lệch).
+- VM `mongo` tạo lại sau mỗi lần bật thường có IP private khác; `mongo-init` tự sửa host của member replica set và `mongodb-catalog-uri` được ghi lại theo IP mới.
 - Sau khi bật lại từ `off`, VM `signoz` là máy mới: phải đăng ký lại tài khoản admin SigNoz thì collector mới nhận dữ liệu.
-- IP NAT và IP load balancer đổi sau mỗi lần bật lại; allowlist Atlas, rule WAF và DNS Cloudflare tự cập nhật theo.
+- IP NAT và IP load balancer đổi sau mỗi lần bật lại; rule WAF và DNS Cloudflare tự cập nhật theo.
 
 ## Kiểm tra network
 
@@ -143,13 +142,13 @@ Kết quả đúng: upload thành công và `curl` đọc được file mà khô
 ## VM
 
 Mỗi VM chạy một Docker Compose project tên `tickeasy` tại `/opt/tickeasy`. Các file của project (biến `files` của module: file compose, cấu hình mount vào container) được gửi dưới dạng JSON trong metadata, tổng dung lượng phải nhỏ hơn 256 KB. Ký tự xuống dòng được chuẩn hóa về LF, nên checkout trên Windows hay Linux đều cho cùng một metadata. Startup script ([startup.sh.tftpl](../../modules/gcp/vm/startup.sh.tftpl)) chạy mỗi lần boot:
-1. Cài Docker và Tailscale nếu chưa có, rồi join tailnet nếu chưa join.
+1. Cài Docker (và Tailscale với VM `signoz`) nếu chưa có, join tailnet nếu chưa join; VM có ổ dữ liệu thì format lần đầu và mount vào `/mnt/data`.
 2. Ghi các file của project từ metadata, ghi `.env` từ metadata cộng với secret đọc từ Secret Manager.
 3. Chạy `docker compose up -d`.
 
 Sửa file compose hoặc biến môi trường thì `tofu apply` cập nhật metadata, nhưng VM không tự chạy lại script. Áp dụng bằng cách SSH vào VM rồi chạy `sudo google_metadata_script_runner startup`, hoặc khởi động lại VM.
 
-Truy cập: `tailscale ssh ubuntu@tickeasy-prod-data` hoặc `tailscale ssh ubuntu@tickeasy-prod-signoz`. Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
+Truy cập: `tailscale ssh ubuntu@tickeasy-prod-signoz`; VM `data` và `mongo` qua IAP: `gcloud compute ssh tickeasy-data --zone asia-southeast1-a --tunnel-through-iap --project tickeasy-prod-515715` (OS Login, cần `roles/compute.osAdminLogin` và `roles/iap.tunnelResourceAccessor`; owner project đã có). Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
 
 ## Kiểm tra VM data
 
@@ -176,16 +175,16 @@ kubectl run otlp-check --rm -i --restart=Never --image=curlimages/curl -- curl -
 
 Kết quả đúng: `200`.
 
-## Kiểm tra MongoDB Atlas
+## Kiểm tra MongoDB
 
-Từ một pod trong cụm (đi ra qua IP NAT nằm trong allowlist):
+Từ một pod trong cụm:
 
 ```powershell
 $mongoUri = gcloud secrets versions access latest --secret=mongodb-catalog-uri --project=tickeasy-prod-515715
 kubectl run mongo-check --rm -i --restart=Never --image=mongo:8.0 --env="URI=$mongoUri" -- bash -c 'mongosh "$URI" --quiet --eval "db.probe.insertOne({ok: 1}); printjson(db.probe.countDocuments()); db.probe.drop()"'
 ```
 
-Kết quả đúng: in ra số `1`. Từ máy cá nhân (IP ngoài allowlist) thì kết nối bị từ chối.
+Kết quả đúng: in ra số `1`. Trên chính VM (`gcloud compute ssh tickeasy-mongo --zone asia-southeast1-a --tunnel-through-iap`), `sudo docker logs tickeasy-mongo-init-1` phải kết thúc bằng `MongoDB rs0 is PRIMARY at <IP>:27017`.
 
 ## Kiểm tra Cloudflare
 

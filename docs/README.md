@@ -13,7 +13,7 @@
 | `02-business/` | Quy tắc nghiệp vụ theo nhóm | Có |
 | `03-architecture/` | Kiến trúc tổng thể và thiết kế luồng (sequence) | Đang viết |
 | `04-testing/` | Tài liệu kiểm thử | Trống |
-| `05-deployment/` | Triển khai, runbook | Trống |
+| `05-deployment/` | Triển khai, runbook | Có |
 | `06-adr/` | Quyết định kiến trúc (ADR) | Có |
 
 **1.1. Tài liệu nghiệp vụ (`02-business/`)**

@@ -1,7 +1,7 @@
 # ADR-0004: Hạ tầng production và quy trình triển khai liên tục
 
 - **Trạng thái**: Accepted
-- **Ngày**: 2026-11-24
+- **Ngày**: 2026-11-24; sửa 2026-11-27 (MongoDB tự chạy trên VM `mongo` thay cho Atlas, xem mục 2)
 - **Người quyết định**: Team Tickeasy
 
 ---
@@ -37,7 +37,7 @@ flowchart TD
         GW -->|OTLP| SigNoz["VM SigNoz"]
         Svc -->|OTLP| SigNoz
     end
-    Svc --> Atlas[("MongoDB Atlas")]
+    Svc --> MongoVM["VM mongo: MongoDB"]
     Svc --> Obj[("Object storage")]
     Svc --> Ext["Cổng thanh toán, Mail/SMS"]
     SigNoz -->|Webhook phòng chờ| CF
@@ -46,7 +46,7 @@ flowchart TD
 Nguyên tắc đặt từng thành phần:
 
 - **Thành phần không giữ dữ liệu** chạy trên Kubernetes: Web App, Gateway và 7 service.
-- **Dữ liệu không được mất**, hoặc mất thì dừng bán, dùng dịch vụ managed: PostgreSQL, Redis, MongoDB, object storage.
+- **Dữ liệu không được mất**, hoặc mất thì dừng bán, dùng dịch vụ managed: PostgreSQL, Redis, object storage. Riêng MongoDB tự chạy trên VM `mongo` riêng, dữ liệu nằm trên một persistent disk tách khỏi VM (lý do ở mục 2).
 - **Dữ liệu dựng lại được** tự chạy trên VM: Kafka, Elasticsearch.
 - **SigNoz** chạy trên VM riêng, ngoài cụm Kubernetes.
 
@@ -63,16 +63,24 @@ Region Singapore, một zone (`ap-southeast-1a` trên AWS, `asia-southeast1-a` t
 | Node pool `burst` | Spot, 4 vCPU / 16 GB, chỉ chạy service không giữ dữ liệu | `m6i.xlarge` Spot | `e2-standard-4` Spot |
 | PostgreSQL 17 | Managed, 1 instance chứa 7 database, chỉ IP private | RDS for PostgreSQL | Cloud SQL for PostgreSQL (Enterprise) |
 | Redis 7.x | Managed, 1 primary + 1 replica, không bật cluster mode, chỉ IP private | ElastiCache (Redis OSS) | Memorystore for Redis, Standard tier |
-| MongoDB 8.0 | Atlas M10 trở lên (replica set 3 node), cùng cloud và region | Atlas trên AWS | Atlas trên GCP |
+| MongoDB 8.0 | VM `mongo` riêng, replica set `rs0` một node (cần transaction và change stream), dữ liệu trên persistent disk 10 GB giữ ở mọi profile | EC2 + EBS | Compute Engine + persistent disk `pd-balanced` |
 | Object storage | Ảnh banner, bản sao lưu; truy cập qua S3 API | S3 | GCS (S3 interoperability, HMAC key) |
 | VM `data` | Kafka 3.9 KRaft 1 broker, Elasticsearch 8.18 single node, Docker Compose | EC2 | Compute Engine |
-| VM `signoz` | SigNoz theo cấu hình `infra/signoz`, 2 vCPU / 16 GB, ổ 100 GB | `r6i.large` | `e2-highmem-2` |
+| VM `signoz` | SigNoz theo cấu hình `infra/signoz`, 2 vCPU / 16 GB, ổ 30 GB | `r6i.large` | `e2-highmem-2` |
 | VM `k6` | Máy sinh tải, chỉ tồn tại ở profile `peak` | `c6i.xlarge` | `e2-highcpu-4` |
 | NAT | 1 NAT, IP tĩnh | NAT Gateway | Cloud NAT |
 | Secret | Kho bí mật của cloud, đồng bộ vào cụm bằng External Secrets Operator | SSM Parameter Store | Secret Manager |
 | Container registry | Giữ 20 image gần nhất mỗi thành phần | ECR | Artifact Registry |
 | Định danh cho CI/CD | GitHub OIDC, không dùng khóa dài hạn | IAM role | Workload Identity Federation |
-| Truy cập vận hành | VM join Tailscale, không mở cổng quản trị ra Internet; API cụm xác thực bằng IAM | Tailscale | Tailscale |
+| Truy cập vận hành | Không mở cổng quản trị ra Internet. VM `signoz` join Tailscale (giao diện SigNoz); VM `data`, `mongo` vào bằng SSH qua IAP với OS Login; API cụm xác thực bằng IAM | Tailscale, SSM Session Manager | Tailscale, IAP TCP forwarding |
+
+**MongoDB tự chạy thay cho Atlas (sửa 2026-11-27).** Atlas tính tiền trên tài khoản Atlas, kể cả khi pause, không trừ vào credit của cloud. MongoDB chỉ phục vụ Catalog nên tự chạy là đủ, đặt trên VM riêng thay vì chung VM `data` vì:
+
+- **Vòng đời khác nhau.** Kafka và Elasticsearch là dữ liệu dựng lại được, VM `data` bị xóa ở profile `off`. MongoDB là nguồn của Catalog và của index tìm kiếm (ADR-0003), nên dữ liệu nằm trên một persistent disk riêng, sống qua mọi profile. Đặt chung thì một sự cố trên VM `data` mất cùng lúc cả nguồn lẫn bản dựng lại từ nguồn.
+- **Cô lập tài nguyên.** VM `data` đã dành khoảng 6/8 GB cho Kafka và Elasticsearch; cache WiredTiger cần RAM riêng. Chung VM thì OOM của một thành phần kéo theo cả tìm kiếm, nhắn tin và Catalog.
+- **Đổi kích thước độc lập.** Đổi profile hay đổi máy VM `data` không làm MongoDB khởi động lại, và số đo tải tách được từng thành phần.
+
+Đổi lại: chỉ một node, không tự failover như Atlas 3 node; VM hỏng thì dựng lại VM và gắn lại ổ; ổ hỏng thì mất dữ liệu (không có snapshot định kỳ, xem mục 8).
 
 Add-on trong cụm: Traefik, External Secrets Operator, metrics-server, và Cluster Autoscaler (chỉ cần trên EKS; GKE có sẵn autoscaler). Cụm không chạy service mesh, không chạy GitOps controller và không chạy cơ sở dữ liệu.
 
@@ -81,8 +89,7 @@ Add-on trong cụm: Traefik, External Secrets Operator, metrics-server, và Clus
 ### 3. Mạng
 
 - Một VPC, gồm subnet public (load balancer, NAT) và subnet private (node, VM, PostgreSQL, Redis).
-- PostgreSQL, Redis, VM `data` và VM `signoz` chỉ có IP private.
-- MongoDB Atlas nối qua IP allowlist, chỉ cho IP NAT.
+- PostgreSQL, Redis, VM `data`, VM `mongo` và VM `signoz` chỉ có IP private.
 - Load balancer chỉ nhận traffic từ dải IP của Cloudflare và từ IP NAT. IP NAT là đường đi của VM `k6` và VM `signoz`.
 
 ### 4. Profile vận hành
@@ -95,7 +102,7 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 | Node | Không có | `base` × 2 | `base` × 2 + `burst` 0–4 |
 | PostgreSQL | Dừng (chỉ tính phí ổ đĩa, dữ liệu giữ nguyên) | 2 vCPU / 4 GB, `max_connections` 200 | 4 vCPU / 16 GB, `max_connections` 400 |
 | Redis | Không có | 1 GB (`cache.t4g.small` / Standard 1 GB) | `cache.m7g.large` / Standard 5 GB |
-| MongoDB Atlas | Paused | M10 | M20 |
+| VM `mongo` | Không có (ổ dữ liệu giữ nguyên) | 2 vCPU / 4 GB | 2 vCPU / 8 GB |
 | VM `data` | Không có | 2 vCPU / 8 GB | 4 vCPU / 16 GB |
 | VM `signoz` | Không có | Có | Có |
 | VM `k6` | Không có | Không có | Có |
@@ -104,7 +111,7 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 | Các thành phần còn lại | Không có | 1 bản sao | 2 bản sao |
 | Lấy mẫu trace | Không có | 100% | 10% |
 
-Ở profile `off` vẫn giữ lại: VPC (instance PostgreSQL đang dừng cần nó), instance PostgreSQL (đang dừng), bucket state, bucket ảnh, bucket sao lưu, registry, cụm Atlas (đang pause), cấu hình Cloudflare.
+Ở profile `off` vẫn giữ lại: VPC (instance PostgreSQL đang dừng cần nó), instance PostgreSQL (đang dừng), bucket state, bucket ảnh, bucket sao lưu, registry, ổ dữ liệu MongoDB, cấu hình Cloudflare.
 
 ### 5. Cấu hình ứng dụng trên Kubernetes
 
@@ -130,7 +137,7 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 ### 7. Giám sát
 
 - Mỗi pod gắn OpenTelemetry Java agent, gửi OTLP HTTP tới IP private của VM `signoz`, cổng 4318. Lấy mẫu trace theo `parentbased_traceidratio`, tỷ lệ theo profile. Metrics và logs không lấy mẫu.
-- Thời hạn lưu: traces và logs 7 ngày, metrics 30 ngày.
+- Thời hạn lưu: mặc định của SigNoz; ổ VM `signoz` 30 GB, theo dõi dung lượng và giảm thời hạn lưu nếu ổ gần đầy.
 - Giao diện SigNoz chỉ truy cập qua Tailscale.
 - SigNoz thuộc đường bảo vệ tải: webhook phòng chờ gọi `https://api.<domain>/api/v1/internal/waiting-room/trigger` bằng secret dùng chung. Rule WAF của Cloudflare chỉ cho phép đường dẫn này từ IP NAT.
 - VM `signoz` chạy on-demand, container đặt `restart: unless-stopped`. SigNoz có cảnh báo cho chính VM của nó (CPU, RAM, ổ đĩa).
@@ -138,8 +145,8 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 ### 8. Sao lưu và khôi phục
 
 - **PostgreSQL:**
-  - Bật backup tự động hằng ngày của dịch vụ managed, giữ 7 ngày. Không bật khôi phục theo thời điểm (PITR).
-- **MongoDB:** bật cloud backup của Atlas.
+  - Không bật backup hằng ngày và PITR (sửa 2026-11-27, để giảm chi phí). Chỉ giữ bản backup cuối Cloud SQL tự chụp khi instance bị xóa, lưu 30 ngày.
+- **MongoDB:** không sao lưu định kỳ (sửa 2026-11-27). Trước thay đổi rủi ro thì chụp tay một snapshot của ổ `tickeasy-mongo-data`; journal WiredTiger nằm cùng ổ nên snapshot khôi phục được.
 - **Redis:** không sao lưu. Dữ liệu trong đó là tạm (phòng chờ, giữ ghế, rate limit, cache).
 - **Elasticsearch:** không sao lưu. Index dựng lại từ MongoDB theo ADR-0003.
 - **Kafka:** không sao lưu. Outbox giữ sự kiện đã phát trong 7 ngày; khi cần phát lại thì đặt lại trạng thái chờ gửi của các bản ghi đó bằng SQL.
@@ -147,15 +154,13 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 **Chuyển sang `off`:**
 1. Dừng nhận traffic.
 2. Chờ outbox không còn bản ghi chờ gửi và consumer lag bằng 0.
-3. Pause cụm Atlas.
-4. Apply profile `off`: PostgreSQL dừng, không bị xóa.
+3. Apply profile `off`: PostgreSQL dừng, không bị xóa; VM `mongo` bị xóa, ổ dữ liệu của nó giữ lại.
 
 **Bật lại từ `off`:**
-1. Apply profile `small`: PostgreSQL chạy lại với dữ liệu cũ.
-2. Resume cụm Atlas.
-3. Tạo topic Kafka từ `kafka-topics.txt`.
-4. Rebuild index Elasticsearch.
-5. CD triển khai image mới nhất.
+1. Apply profile `small`: PostgreSQL chạy lại với dữ liệu cũ, VM `mongo` gắn lại ổ dữ liệu cũ.
+2. Tạo topic Kafka từ `kafka-topics.txt`.
+3. Rebuild index Elasticsearch.
+4. CD triển khai image mới nhất.
 
 ### 9. Tổ chức IaC
 
@@ -165,7 +170,7 @@ Công cụ là OpenTofu. Mỗi module tầng nền có một bản cài đặt c
 infra/
   modules/aws/{network,cluster,postgres,redis,vm,storage,registry,identity}
   modules/gcp/{network,cluster,postgres,redis,vm,storage,registry,identity}
-  modules/common/{cloudflare,atlas,tailscale}
+  modules/common/{cloudflare,tailscale}
   envs/bootstrap-aws/   # bucket state, role OIDC cho CI/CD
   envs/bootstrap-gcp/
   envs/prod-aws/        # gọi modules/aws/* và modules/common/*
@@ -218,7 +223,7 @@ Muốn quay về một bản cũ, chạy lại `cd.yml` với `ref` là commit c
 **Tích cực**
 
 - Một bộ Helm chart và một quy trình CD dùng cho cả AWS lẫn GCP. Khi chuyển cloud, chỉ viết lại các module tầng nền có cùng giao diện.
-- Chịu được NFR01–NFR04 nhờ ba lớp: phòng chờ chặn lượng vào, tăng máy trước giờ mở bán, HPA làm lưới an toàn. Dữ liệu tiền và đơn nằm trên dịch vụ managed có backup hằng ngày.
+- Chịu được NFR01–NFR04 nhờ ba lớp: phòng chờ chặn lượng vào, tăng máy trước giờ mở bán, HPA làm lưới an toàn. Dữ liệu tiền và đơn nằm trên dịch vụ managed; không có backup hằng ngày nên hỏng instance là mất dữ liệu kể từ lần backup tay gần nhất, chấp nhận được với môi trường demo.
 - Chi phí theo giờ dùng thật. Theo ước tính từ bảng giá công khai (cần kiểm lại bằng Pricing Calculator), trên AWS:
   - Profile `small` khoảng 0,8 USD/giờ.
   - Profile `peak` khoảng 2 USD/giờ.
