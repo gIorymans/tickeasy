@@ -49,11 +49,43 @@ resource "google_service_account" "external_secrets" {
   display_name = "External Secrets Operator (GKE)"
 }
 
+# --- Credentials of external integrations (entered by the team in secrets.auto.tfvars) -------
+
+locals {
+  integration_ids = nonsensitive(toset(keys(var.integration_secrets)))
+
+  # An integration is on only when all of its credentials are present.
+  integrations = {
+    googleOauth = alltrue([for k in ["google-client-id", "google-client-secret"] : contains(local.integration_ids, k)])
+    zalopay     = alltrue([for k in ["zalopay-app-id", "zalopay-key1", "zalopay-key2"] : contains(local.integration_ids, k)])
+    mail        = alltrue([for k in ["mail-username", "mail-password"] : contains(local.integration_ids, k)])
+    translate   = contains(local.integration_ids, "google-translate-api-key")
+  }
+}
+
+resource "google_secret_manager_secret" "integration" {
+  for_each = local.integration_ids
+
+  secret_id = each.value
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "integration" {
+  for_each = local.integration_ids
+
+  secret      = google_secret_manager_secret.integration[each.value].id
+  secret_data = var.integration_secrets[each.value]
+}
+
 locals {
   external_secrets_ids = concat(
     [for db in ["identity", "booking", "payment", "ticketing", "analytics", "notification"] : "postgres-${db}-password"],
     ["storage-hmac-access-key", "storage-hmac-secret-key", "mongodb-catalog-uri", "origin-tls-crt", "origin-tls-key"],
     keys(local.app_secrets),
+    tolist(local.integration_ids),
     # Owned by modules that only exist while the profile runs.
     local.p.running ? ["redis-auth", "data-elastic-password"] : [],
   )
@@ -66,7 +98,7 @@ resource "google_secret_manager_secret_iam_member" "external_secrets" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.external_secrets.email}"
 
-  depends_on = [module.postgres, module.storage, module.redis, module.vm_data, google_secret_manager_secret.app]
+  depends_on = [module.postgres, module.storage, module.redis, module.vm_data, google_secret_manager_secret.app, google_secret_manager_secret.integration]
 }
 
 # The workload pool belongs to the cluster, so the binding lives and dies with it.
@@ -90,6 +122,7 @@ output "helm_values" {
     infra = {
       projectId          = var.project_id
       domain             = var.domain
+      integrations       = local.integrations
       lbIp               = module.network.lb_ip
       cloudflareCidrs    = module.network.cloudflare_ipv4_cidrs
       externalSecretsGsa = google_service_account.external_secrets.email

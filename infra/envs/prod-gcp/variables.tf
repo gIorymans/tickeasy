@@ -34,6 +34,20 @@ variable "tailscale_oauth_client_secret" {
   sensitive   = true
 }
 
+variable "integration_secrets" {
+  description = "Credentials of external integrations by Secret Manager id: google-client-id, google-client-secret, zalopay-app-id, zalopay-key1, zalopay-key2, mail-username, mail-password, google-translate-api-key. An integration turns on once all of its keys are set."
+  type        = map(string)
+  sensitive   = true
+  default     = {}
+
+  validation {
+    condition = alltrue([for k in keys(var.integration_secrets) : contains(
+      ["google-client-id", "google-client-secret", "zalopay-app-id", "zalopay-key1", "zalopay-key2", "mail-username", "mail-password", "google-translate-api-key"], k
+    )])
+    error_message = "Unknown integration secret id."
+  }
+}
+
 variable "domain" {
   description = "Production domain (Cloudflare zone)."
   type        = string
