@@ -5,11 +5,15 @@ import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
+import com.tickeasy.catalog.model.entity.RefundRequest;
 import com.tickeasy.catalog.model.mapper.LocalizedTextMapper;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.RefundRequestRepository;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.grpc.ErrorMappingInterceptor;
+import com.tickeasy.common.grpc.catalog.CheckEventPendingRefundsRequest;
+import com.tickeasy.common.grpc.catalog.CheckEventPendingRefundsResponse;
 import com.tickeasy.common.grpc.catalog.CheckinEventSummary;
 import com.tickeasy.common.grpc.catalog.EventSessionGrpc;
 import com.tickeasy.common.grpc.catalog.EventSessionSummary;
@@ -52,6 +56,7 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
 
   private final EventSessionRepository sessions;
   private final EventRepository events;
+  private final RefundRequestRepository refundRequests;
 
   /** Returns the schedule of one undeleted session, whatever its status, with its event data. */
   @Override
@@ -71,6 +76,13 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
   public void listSessionsByEvent(
       ListSessionsByEventRequest request, StreamObserver<ListSessionsByEventResponse> observer) {
     respond(observer, () -> buildSessionsByEventResponse(request.getEventId()));
+  }
+
+  @Override
+  public void checkEventPendingRefunds(
+      CheckEventPendingRefundsRequest request,
+      StreamObserver<CheckEventPendingRefundsResponse> observer) {
+    respond(observer, () -> buildPendingRefundsResponse(request.getEventId()));
   }
 
   private GetSessionResponse buildResponse(String sessionId) {
@@ -203,6 +215,20 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
       response.addSessions(toEventSessionSummary(session));
     }
     return response.build();
+  }
+
+  private CheckEventPendingRefundsResponse buildPendingRefundsResponse(String rawEventId) {
+    UUID eventId = parseUuid(rawEventId, ErrorCode.CATALOG_EVENT_ID_INVALID);
+    long pendingCount =
+        refundRequests.countByEventIdAndStatusIn(eventId, RefundRequest.UNFINISHED_STATUSES);
+    int boundedCount =
+        pendingCount <= 0L
+            ? 0
+            : (pendingCount >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) pendingCount);
+    return CheckEventPendingRefundsResponse.newBuilder()
+        .setHasPendingRefundRequests(pendingCount > 0L)
+        .setPendingCount(boundedCount)
+        .build();
   }
 
   private CheckinEventSummary toCheckinEventSummary(Event event) {
