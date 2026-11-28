@@ -117,10 +117,11 @@ Viết module trong `infra/modules/gcp/` và `infra/modules/common/`, ghép lạ
 
 ## Giai đoạn 5. CD chạy tay
 
-1. GitHub Environment `production` (đã tạo ở giai đoạn 0): giới hạn **Deployment branches** chỉ nhánh `main`; biến `PROD_CLOUD=gcp`, `PROD_PROFILE`.
+1. GitHub Environment `production` (đã tạo ở giai đoạn 0): giới hạn **Deployment branches** chỉ nhánh `main`. Job áp dụng hạ tầng và job deploy chạy trong environment này.
 2. Branch protection cho `main`: PR phải qua CI mới được merge, nên mọi commit trên `main` đều đã qua CI và `cd.yml` không cần kiểm tra lại.
-3. Workflow `infra.yml`: PR sửa `infra/` thì tự đăng `tofu plan`; muốn áp dụng thì vào tab **Actions**, chọn workflow, bấm **Run workflow** với profile mong muốn.
-4. Workflow `cd.yml` (viết lại từ `cd.yml.disabled`, đổi registry sang Artifact Registry): vào tab **Actions**, bấm **Run workflow**, chọn commit (mặc định mới nhất của `main`) → build cả 9 image song song, tag bằng commit SHA → `helm upgrade --install --atomic --wait` (pod mới không qua readiness thì Helm tự quay về bản trước) → smoke test `GET https://api.<domain>/actuator/health`. Muốn quay về bản cũ thì chạy lại `cd.yml` với commit cũ.
+3. Biến và secret ở mức **repository** (job plan trên PR và job build không chạy trong environment `production`), danh sách ở [deploy/README.md](../../deploy/README.md#cd-từ-github-actions).
+4. Workflow [`infra.yml`](../../.github/workflows/infra.yml): PR sửa `infra/envs/prod-gcp` hoặc `infra/modules` thì tự đăng `tofu plan` (profile đang chạy, đọc từ state) thành comment; muốn áp dụng thì vào tab **Actions**, chọn **Infra**, bấm **Run workflow** với profile mong muốn. Chuyển sang `off` thì workflow gỡ release `tickeasy` và Traefik trước khi apply.
+5. Workflow [`cd.yml`](../../.github/workflows/cd.yml) (thay `cd.yml.disabled`, registry là Artifact Registry): vào tab **Actions**, chọn **CD**, bấm **Run workflow**, nhập commit (bỏ trống là mới nhất của `main`) → build song song 9 image, tag bằng 7 ký tự đầu của commit SHA, image đã có thì bỏ qua → `deploy/helm/deploy.sh` (`helm upgrade --install --atomic --wait`: pod mới không qua readiness thì Helm tự quay về bản trước) → smoke test `GET https://api.<domain>/actuator/health` và trang chủ. Muốn quay về bản cũ thì chạy lại `cd.yml` với commit cũ.
 
 **Xong khi:** bấm **Run workflow** một lần là commit mới nhất của `main` lên production.
 
