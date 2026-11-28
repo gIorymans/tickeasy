@@ -1,7 +1,7 @@
 # ADR-0004: Hạ tầng production và quy trình triển khai liên tục
 
 - **Trạng thái**: Accepted
-- **Ngày**: 2026-11-24; sửa 2026-11-27 (MongoDB tự chạy trên VM `mongo` thay cho Atlas, xem mục 2)
+- **Ngày**: 2026-11-24; sửa 2026-11-27 (MongoDB tự chạy trên VM `mongo` thay cho Atlas, xem mục 2); sửa 2026-11-28 (rủi ro tồn kho vé trên Redis, xem mục Hệ quả)
 - **Người quyết định**: Team Tickeasy
 
 ---
@@ -147,7 +147,7 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 - **PostgreSQL:**
   - Không bật backup hằng ngày và PITR (sửa 2026-11-27, để giảm chi phí). Chỉ giữ bản backup cuối Cloud SQL tự chụp khi instance bị xóa, lưu 30 ngày.
 - **MongoDB:** không sao lưu định kỳ (sửa 2026-11-27). Trước thay đổi rủi ro thì chụp tay một snapshot của ổ `tickeasy-mongo-data`; journal WiredTiger nằm cùng ổ nên snapshot khôi phục được.
-- **Redis:** không sao lưu. Dữ liệu trong đó là tạm (phòng chờ, giữ ghế, rate limit, cache).
+- **Redis:** không sao lưu. Phần lớn dữ liệu là tạm (phòng chờ, giữ ghế, rate limit, cache), trừ tồn kho vé của Booking: xem rủi ro "Tồn kho vé chỉ nằm trên Redis" ở mục Hệ quả (thêm 2026-11-28).
 - **Elasticsearch:** không sao lưu. Index dựng lại từ MongoDB theo ADR-0003.
 - **Kafka:** không sao lưu. Outbox giữ sự kiện đã phát trong 7 ngày; khi cần phát lại thì đặt lại trạng thái chờ gửi của các bản ghi đó bằng SQL.
 
@@ -163,6 +163,7 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 3. Index Elasticsearch tự dựng lại: Catalog đồng bộ index từ MongoDB theo chu kỳ.
 4. `infra.yml` tự khởi chạy CD cho commit mới nhất của `main`. CD deploy backend trước, build Web App khi API đã trả lời, rồi deploy Web App; sau mỗi lần deploy kiểm tra MongoDB là primary, Kafka trả lời, index tìm kiếm đã có.
 5. Tạo tài khoản admin SigNoz trên VM `signoz` mới (làm tay qua Tailscale).
+6. Dựng lại tồn kho vé trên Redis cho các suất đang bán (làm tay, đến khi Booking tự dựng lại; xem mục Hệ quả).
 
 Trình tự chi tiết cho người vận hành: [runbook đổi profile](../05-deployment/runbooks/profile-switch.md).
 
@@ -246,6 +247,9 @@ Muốn quay về một bản cũ, chạy lại `cd.yml` với `commit` là commi
 - **Profile `off`** làm mất lịch sử giám sát. Mỗi lần bật lại mất khoảng 20–30 phút dựng hạ tầng.
 - **Phải duy trì hai bộ module tầng nền,** mỗi cloud một bộ.
 - **Phòng chờ tự động phụ thuộc VM `signoz`.** Bật thủ công trước giờ mở bán là cách chính.
+- **Tồn kho vé chỉ nằm trên Redis** (phát hiện 2026-11-28, chưa sửa):
+  - *Vấn đề:* số vé còn lại (`inventory_ga`, `inventory_total`) và trạng thái ghế (`seat_state`) chỉ có trên Redis. Booking chỉ tạo chúng khi nhận `EVENT_APPROVED` từ Catalog. Redis bị xóa (bật lại từ `off`, mất dữ liệu) thì mọi suất đã duyệt báo hết vé. Nếu sau đó Catalog gửi lại snapshot, kho được tạo lại đủ số vé mà không trừ vé đã bán, dẫn tới bán vượt số ghế.
+  - *Hướng xử lý:* giữ Redis để trừ kho nhanh, coi PostgreSQL của Booking là nguồn sự thật. Khi Booking khởi động, suất `SCHEDULED` nào chưa có `inventory_total` thì dựng lại: tổng vé và ghế từ `catalog_ticket_types`, `catalog_session_seats`, trừ vé và ghế thuộc đơn `PENDING_PAYMENT` hoặc `PAID`. Có thể thêm job đối soát định kỳ Redis với PostgreSQL.
 
 **Việc cần làm để hiện thực**
 
