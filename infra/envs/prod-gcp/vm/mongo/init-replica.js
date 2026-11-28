@@ -5,9 +5,16 @@ try {
   const status = rs.status();
   if (status.set !== 'rs0') throw new Error('Unexpected replica set name');
 } catch (error) {
-  if (error.code !== 94 && error.codeName !== 'NotYetInitialized') throw error;
-  const result = rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: memberHost }] });
-  if (!result.ok) throw new Error('Replica set initialization failed');
+  // 93 InvalidReplicaSetConfig: the disk holds rs0, but its member is the IP of a previous VM.
+  // The member is corrected below.
+  if (error.code === 93 || error.codeName === 'InvalidReplicaSetConfig') {
+    print('rs0 lists another member host; updating it to ' + memberHost);
+  } else if (error.code === 94 || error.codeName === 'NotYetInitialized') {
+    const result = rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: memberHost }] });
+    if (!result.ok) throw new Error('Replica set initialization failed');
+  } else {
+    throw error;
+  }
 }
 
 // A recreated VM can get another private IP (profile off releases it); keep the member in step.
