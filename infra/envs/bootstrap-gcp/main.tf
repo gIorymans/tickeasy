@@ -36,6 +36,8 @@ locals {
     "roles/servicenetworking.networksAdmin",
     "roles/serviceusage.serviceUsageAdmin",
     "roles/storage.admin",
+    # storage.admin leaves out HMAC keys; the storage module owns one for Catalog.
+    "roles/storage.hmacKeyAdmin",
   ]
 }
 
