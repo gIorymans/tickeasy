@@ -54,6 +54,15 @@ grpcurl -plaintext -import-path libs/tickeasy-common/common-grpc/src/main/proto 
 
 Với `...0503` (APPROVED, chưa chi), lệnh trên thu hồi approval: `settlement_approval_revocations` có một dòng, settlement chuyển ON_HOLD. Gọi `ReleaseRefundHold` với `...0d02` đưa settlement về CALCULATED (không trở lại APPROVED). Với `...0501` (đã chi), `PlaceRefundHold` trả FAILED_PRECONDITION, trailer `error-code` = `ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT`.
 
+**Consumer `refund-request-events`** (`analytics.refund-request-events`): khi nhận `ORGANIZER_REFUND_REJECTED` v1, Analytics release hold `REFUND_REQUEST` theo `payload.refundRequestId`; settlement chỉ về `CALCULATED` khi không còn hold `ACTIVE` nào khác. `ORGANIZER_REFUND_APPROVED` và `REFUND_REQUEST_SUBMITTED` được bỏ qua vì hold phải giữ tới khi refund batch hoàn tất. Chống xử lý trùng theo `event_id` qua `inbox_events`; sai version hoặc payload thiếu `refundRequestId`/`orgId` thì retry rồi sang `refund-request-events-dlt`.
+
+| Event | Điều kiện | Kết quả mong đợi |
+|---|---|---|
+| `ORGANIZER_REFUND_REJECTED` | Hold `...0531` (`...0d01`) đang `ACTIVE` trên `...0502` | Hold `RELEASED`, `...0502` về `CALCULATED`, 1 dòng inbox |
+| `ORGANIZER_REFUND_REJECTED` gửi lại cùng `event_id` | Đã xử lý | Không đổi gì, vẫn 1 dòng inbox |
+| `ORGANIZER_REFUND_REJECTED` | Sự kiện chưa có settlement nên không có hold | Ghi inbox, log `No settlement hold` |
+| `ORGANIZER_REFUND_APPROVED` | Bất kỳ | Bỏ qua, hold giữ `ACTIVE` |
+
 ## Phụ lục: consumer ghi sổ tài chính (Sprint 2)
 
 Kiểm tra thủ công consumer ghi sổ tài chính của Analytics cho luồng mua vé Sprint 2. Sprint này Analytics chưa có API REST; dữ liệu vào bằng message Kafka.
