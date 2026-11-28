@@ -1,5 +1,7 @@
 # Kịch bản kiểm thử: API yêu cầu hoàn tiền từ ban tổ chức
 
+> Script và fixture của lần chạy này không được commit; bộ thay thế, bao gồm cả 8 API dưới đây, nằm ở [scripts/s3-catalog](../s3-catalog/README.md).
+>
 > Kiểm chứng thủ công có tự động hóa cho 8 API hoàn tiền của Catalog qua API Gateway, kèm đối chiếu MongoDB và PostgreSQL. Báo cáo kết quả: [s3-catalog-refund-requests.md](../../reports/s3-catalog-refund-requests.md).
 
 ---

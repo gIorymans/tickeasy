@@ -1,4 +1,4 @@
-﻿# Terraform / OpenTofu
+# Terraform / OpenTofu
 *.tfstate
 *.tfstate.*
 .terraform/
