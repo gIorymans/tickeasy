@@ -43,7 +43,14 @@ tickeasy:
     fee:
       # Gateway payment fee snapshot written on every new payment transaction.
       gateway-payment-fee-rate-bp: ${PAYMENT_GATEWAY_PAYMENT_FEE_RATE_BP:200}
+      gateway-refund-fee-rate-bp: ${PAYMENT_GATEWAY_REFUND_FEE_RATE_BP:0}
       fee-config-version: ${PAYMENT_FEE_CONFIG_VERSION:finance-v1}
+    refund:
+      max-attempts: ${PAYMENT_REFUND_MAX_ATTEMPTS:5}
+      initial-retry-delay: ${PAYMENT_REFUND_INITIAL_RETRY_DELAY:PT30S}
+      max-retry-delay: ${PAYMENT_REFUND_MAX_RETRY_DELAY:PT15M}
+      status-query-delay: ${PAYMENT_REFUND_STATUS_QUERY_DELAY:PT30S}
+      reconcile-interval: ${PAYMENT_REFUND_RECONCILE_INTERVAL:PT15S}
     session:
       # Grace after expires_at before a PENDING transaction is expired (business rule: 2-3 minutes).
       expiry-grace: ${PAYMENT_SESSION_EXPIRY_GRACE:3m}
