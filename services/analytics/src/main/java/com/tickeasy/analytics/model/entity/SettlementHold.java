@@ -1,11 +1,23 @@
 package com.tickeasy.analytics.model.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-/** One reason keeping a settlement ON_HOLD; a settlement stays held while any hold is ACTIVE. */
 @Entity
 @Table(
     name = "settlement_holds",
@@ -17,7 +29,10 @@ import lombok.*;
 @AllArgsConstructor
 public class SettlementHold {
   public enum ReasonType {
-    REFUND_REQUEST
+    REFUND_REQUEST,
+    MANUAL_REVIEW,
+    DISPUTE,
+    BANK_ACCOUNT_CHANGE
   }
 
   public enum Status {
@@ -49,6 +64,12 @@ public class SettlementHold {
 
   @Column(name = "released_at")
   private Instant releasedAt;
+
+  @Column(name = "note", length = 500)
+  private String note;
+
+  @Column(name = "created_by")
+  private UUID createdBy;
 
   @PrePersist
   void onCreate() {

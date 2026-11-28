@@ -1,9 +1,23 @@
 package com.tickeasy.analytics.model.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "settlements", uniqueConstraints = @UniqueConstraint(columnNames = "event_id"))
@@ -96,6 +110,10 @@ public class Settlement {
 
   @Column(name = "created_at")
   private Instant createdAt;
+
+  @Version
+  @Column(nullable = false)
+  private long version;
 
   @PrePersist
   void onCreate() {
