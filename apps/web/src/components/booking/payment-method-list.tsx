@@ -9,6 +9,7 @@ import { InlineError } from "@/components/feedback/inline-error";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { PaymentMethod } from "@/types/payment";
+import { PaymentMethodLogo } from "./payment-method-logo";
 
 const HEADING_ID = "payment-methods-heading";
 const ICON_SIZE = 24;
@@ -42,8 +43,8 @@ interface PaymentMethodListProps {
 }
 
 /**
- * "Phương thức thanh toán": the active methods from the gateway as a radio list; the picked row
- * turns ink like the other selections of the flow. Loading, failed and empty states keep the hold
+ * "Phương thức thanh toán": the active methods from the gateway as a radio list, each with its
+ * brand logo; the picked row turns primary yellow. Loading, failed and empty states keep the hold
  * running and say so.
  */
 export function PaymentMethodList({
@@ -101,14 +102,14 @@ export function PaymentMethodList({
                 "flex min-h-tap-min items-center gap-md rounded-sm p-lg transition-colors duration-120 ease-out",
                 // The native radio is visually hidden, so the focus ring is drawn on the row.
                 "data-[focus-visible]:outline-solid data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-info",
-                isSelected ? "bg-ink text-on-ink" : "bg-surface text-ink",
+                isSelected ? "bg-primary text-on-primary" : "bg-surface text-ink",
                 disabled ? "cursor-not-allowed" : "cursor-pointer",
               )
             }
           >
             {({ isSelected }) => (
               <>
-                <PaymentMethodIcon iconUrl={method.iconUrl} />
+                <PaymentMethodLogo provider={method.provider} />
                 <span className="min-w-0 flex-1 text-label-lg break-words">{method.displayName}</span>
                 {isSelected && <Check aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />}
               </>

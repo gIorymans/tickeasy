@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { ROUTES } from "@/config/routes";
 import { useLogout } from "@/hooks/use-logout";
+import { AccountAvatar } from "./account-avatar";
 import { LogoutStatus } from "./logout-status";
 import type { Account } from "@/types/account";
 
@@ -20,7 +21,6 @@ export function AccountMenu({ account }: { account: Account }) {
   const t = useTranslations("Header");
   const logout = useLogout();
   const name = getDisplayName(account);
-  const initial = name.trim().charAt(0).toUpperCase();
 
   return (
     <div className="relative">
@@ -30,12 +30,7 @@ export function AccountMenu({ account }: { account: Account }) {
           isDisabled={logout.isPending}
           className="inline-flex h-tap-min min-w-tap-min items-center gap-sm rounded-sm px-xs text-label-md text-ink data-[disabled]:text-ink-muted"
         >
-          <span
-            aria-hidden
-            className="inline-flex size-2xl shrink-0 items-center justify-center rounded-full bg-ink text-label-md text-on-ink"
-          >
-            {initial}
-          </span>
+          <AccountAvatar name={name} imageUrl={account.avatarUrl} />
           <span className="hidden max-w-[160px] truncate lg:inline">{name}</span>
           <ChevronDown aria-hidden size={20} strokeWidth={1.75} className="hidden md:inline" />
         </Button>

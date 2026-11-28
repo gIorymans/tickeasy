@@ -2,24 +2,52 @@
 
 import { Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useShareLink } from "@/hooks/use-share-link";
+import { useEventFormatters } from "@/hooks/use-event-formatters";
+import { useEventPurchase } from "./event-purchase-context";
+import { ShareEventDialog } from "./share-event-dialog";
 
-/** "Chia sẻ": system share sheet or copy link, with the result announced next to the button. */
-export function ShareEventButton({ title }: { title: string }) {
+interface ShareEventButtonProps {
+  title: string;
+  bannerUrl: string | null;
+  /** "Sân khấu · Thành phố". */
+  venueLine: string;
+  /** Session the card describes when none is picked: the nearest one. */
+  headlineStartsAt: string | null;
+  /** False when the event shows no price (ended). */
+  showPrice: boolean;
+}
+
+/**
+ * "Chia sẻ": opens the share dialog. The card in it describes the session the buyer picked, or the
+ * nearest one, and the link can carry that pick.
+ */
+export function ShareEventButton({ title, bannerUrl, venueLine, headlineStartsAt, showPrice }: ShareEventButtonProps) {
   const t = useTranslations("EventDetail");
-  const { status, share } = useShareLink(title);
+  const tEvents = useTranslations("Events");
+  const { formatDateTime, formatPrice } = useEventFormatters();
+  const { sessions, selectedSessionId, fromPrice } = useEventPurchase();
+  const [isOpen, setOpen] = useState(false);
+
+  const picked = sessions.find((session) => session.id === selectedSessionId) ?? null;
+  const startsAt = picked?.startsAt ?? headlineStartsAt;
+  const detailLine = [startsAt ? formatDateTime(startsAt) : null, venueLine].filter(Boolean).join(" · ");
 
   return (
-    <div className="flex flex-wrap items-center gap-x-sm">
-      <Button variant="tertiary" onClick={share}>
+    <>
+      <Button variant="tertiary" onClick={() => setOpen(true)}>
         <Share2 aria-hidden size={20} strokeWidth={1.75} />
         {t("share")}
       </Button>
-      <p role="status" className="text-body-sm text-ink-muted">
-        {status === "copied" && t("shareCopied")}
-        {status === "failed" && t("shareFailed")}
-      </p>
-    </div>
+      <ShareEventDialog
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+        title={title}
+        bannerUrl={bannerUrl}
+        detailLine={detailLine}
+        priceLine={showPrice ? tEvents("priceFrom", { price: formatPrice(fromPrice) }) : null}
+      />
+    </>
   );
 }

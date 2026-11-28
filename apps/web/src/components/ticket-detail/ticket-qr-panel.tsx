@@ -9,6 +9,7 @@ import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { cn } from "@/lib/cn";
 import { qrStateTag, type TicketQrState } from "@/lib/tickets/ticket-detail";
 import { DynamicQrFrame } from "./dynamic-qr-frame";
+import { TicketEventThumbnail } from "./ticket-event-thumbnail";
 
 /**
  * The stub keeps almost no side padding on phones so the 328px frame fits a 375px screen; text
@@ -83,6 +84,7 @@ function QrPlaceholder() {
 
 interface TicketQrPanelProps {
   ticketId: string;
+  eventSlug: string | null;
   view: QrPanelView;
 }
 
@@ -90,7 +92,7 @@ interface TicketQrPanelProps {
  * Stub of the ticket: the dynamic QR code, or the state shown instead, then the ticket code. While
  * the code comes from this device, an `info` line says it still works.
  */
-export function TicketQrPanel({ ticketId, view }: TicketQrPanelProps) {
+export function TicketQrPanel({ ticketId, eventSlug, view }: TicketQrPanelProps) {
   const t = useTranslations("TicketDetail.qr");
 
   let content;
@@ -124,6 +126,9 @@ export function TicketQrPanel({ ticketId, view }: TicketQrPanelProps) {
   }
   return (
     <section aria-label={t("label")} className="flex w-full flex-col items-center gap-lg">
+      <div className={TEXT_INSET}>
+        <TicketEventThumbnail slug={eventSlug} />
+      </div>
       {content}
       {/* Kept mounted so the line is announced when the connection drops; below the code so the
           code does not move. */}
