@@ -63,7 +63,7 @@ export function EventOverview({ event, sessions, purchaseBlock, fromPrice }: Eve
   return (
     <header className="flex flex-col gap-xl">
       <div className="flex flex-col gap-xs">
-        <h1 className="text-headline-lg break-words text-ink lg:text-headline-display">{event.name}</h1>
+        <h1 className="text-headline-md break-words text-ink lg:text-headline-lg">{event.name}</h1>
         {event.organizer && (
           <p className="text-body-md text-ink-subtle">
             {t.rich("organizerBy", {
@@ -117,7 +117,13 @@ export function EventOverview({ event, sessions, purchaseBlock, fromPrice }: Eve
 
       <div className="flex flex-wrap items-center justify-between gap-md border-t border-border pt-lg">
         {priceState && <OverviewPrice state={priceState} fromPrice={fromPrice} />}
-        <ShareEventButton title={event.name} />
+        <ShareEventButton
+          title={event.name}
+          bannerUrl={event.bannerUrl}
+          venueLine={`${event.venue.name} · ${event.venue.cityName}`}
+          headlineStartsAt={headlineSession?.startsAt ?? null}
+          showPrice={priceState === "ON_SALE"}
+        />
       </div>
     </header>
   );

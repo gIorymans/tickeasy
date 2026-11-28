@@ -189,8 +189,9 @@ function toIdentityApplication(dto: IdentityApplicationDto): OrganizerApplicatio
       taxCode: dto.taxCode ?? "",
       idCardFront: documentFromKey(dto.idCardFrontKey, "CCCD mặt trước"),
       idCardBack: documentFromKey(dto.idCardBackKey, "CCCD mặt sau"),
-      householdLicense: null,
-      businessLicense: documentFromKey(dto.businessLicenseKey, "Giấy chứng nhận đăng ký"),
+      // Identity keeps one certificate key; the form shows it in the field of the organizer type.
+      householdLicense: dto.orgType === "INDIVIDUAL" ? documentFromKey(dto.businessLicenseKey, "Giấy chứng nhận đăng ký") : null,
+      businessLicense: dto.orgType === "BUSINESS" ? documentFromKey(dto.businessLicenseKey, "Giấy chứng nhận đăng ký") : null,
       representativeName: dto.legalRepresentativeName ?? "",
       representativeIdNumber: dto.idCardNumberMasked ?? "",
       address: dto.address ?? "",

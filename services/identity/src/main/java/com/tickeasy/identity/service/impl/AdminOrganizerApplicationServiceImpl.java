@@ -5,6 +5,7 @@ import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.outbox.OutboxWriter;
+import com.tickeasy.common.storage.ObjectStorageService;
 import com.tickeasy.identity.model.dto.request.AdminOrganizerApplicationQuery;
 import com.tickeasy.identity.model.dto.request.CreateOrganizerApplicationRejectionRequest;
 import com.tickeasy.identity.model.dto.request.CreateOrganizerApplicationSupplementRequest;
@@ -84,6 +85,8 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
   private final PlatformStaffRoleRepository platformStaffRoleRepository;
   private final RoleRepository roleRepository;
   private final OrganizerSensitiveDataMapper sensitiveDataMapper;
+  private final ObjectStorageService objectStorageService;
+  private final Duration presignedUrlExpiry;
   private final OrganizerApplicationEventFactory eventFactory;
   private final OutboxWriter outboxWriter;
   private final ReviewSlaCalculator slaCalculator;
@@ -100,11 +103,13 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
       PlatformStaffRoleRepository platformStaffRoleRepository,
       RoleRepository roleRepository,
       OrganizerSensitiveDataMapper sensitiveDataMapper,
+      ObjectStorageService objectStorageService,
       OrganizerApplicationEventFactory eventFactory,
       OutboxWriter outboxWriter,
       ReviewSlaCalculator slaCalculator,
       PlatformTransactionManager transactionManager,
-      @Value("${tickeasy.admin.supplement-deadline-days:14}") int supplementDeadlineDays) {
+      @Value("${tickeasy.admin.supplement-deadline-days:14}") int supplementDeadlineDays,
+      @Value("${tickeasy.storage.minio.presigned-url-expiry:15m}") Duration presignedUrlExpiry) {
     this.platformStaffService = platformStaffService;
     this.auditLogService = auditLogService;
     this.organizationRepository = organizationRepository;
@@ -113,6 +118,8 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     this.platformStaffRoleRepository = platformStaffRoleRepository;
     this.roleRepository = roleRepository;
     this.sensitiveDataMapper = sensitiveDataMapper;
+    this.objectStorageService = objectStorageService;
+    this.presignedUrlExpiry = presignedUrlExpiry;
     this.eventFactory = eventFactory;
     this.outboxWriter = outboxWriter;
     this.slaCalculator = slaCalculator;
@@ -549,6 +556,13 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
         application.getUpdatedAt());
   }
 
+  private String logoUrl(String logoKey) {
+    if (logoKey == null || logoKey.isBlank()) {
+      return null;
+    }
+    return objectStorageService.createPresignedDownloadUrl(logoKey, presignedUrlExpiry);
+  }
+
   private AdminOrganizerApplicationDetailResponse toDetail(
       Organization application, Account applicant, Map<UUID, String> reviewerNames, Instant now) {
     Instant slaDueAt = slaDueAt(application);
@@ -570,15 +584,16 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
         application.getOrgType(),
         application.getDisplayName(),
         application.getDescription(),
+        logoUrl(application.getLogoKey()),
         application.getLegalName(),
         application.getTaxCode(),
         application.getAddress(),
         application.getCityCode(),
         application.getLegalRepresentativeName(),
-        sensitiveDataMapper.decryptAndMask(application.getIdCardNumberEnc()),
+        sensitiveDataMapper.decrypt(application.getIdCardNumberEnc()),
         application.getBankCode(),
         application.getBankName(),
-        sensitiveDataMapper.decryptAndMask(application.getBankAccountNoEnc()),
+        sensitiveDataMapper.decrypt(application.getBankAccountNoEnc()),
         application.getBankAccountHolder(),
         application.getContactEmail(),
         application.getContactPhone(),

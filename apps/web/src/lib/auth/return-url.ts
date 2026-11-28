@@ -26,8 +26,9 @@ export function sanitizeReturnUrl(value: string | null | undefined): string | nu
 }
 
 /**
- * Page opened after a successful sign-in: the page the account came from, otherwise
- * "Việc cần xử lý" for a platform admin (not the dashboard) and the home page for everyone else.
+ * Page opened after a successful sign-in. A platform admin always stays in the admin area: the page
+ * they came from only counts when it is an admin page, otherwise "Việc cần xử lý" opens (not the
+ * dashboard). Everyone else returns to the page they came from, or the home page.
  * @param returnUrl raw `returnUrl` query value
  * @param isPlatformAdmin true when the account has the platform admin role
  */
@@ -35,7 +36,10 @@ export function resolvePostLoginPath(
   returnUrl: string | null | undefined,
   isPlatformAdmin: boolean,
 ): string {
-  return sanitizeReturnUrl(returnUrl) ?? (isPlatformAdmin ? ADMIN_ROUTES.inbox : ROUTES.home);
+  const safeReturnUrl = sanitizeReturnUrl(returnUrl);
+  if (!isPlatformAdmin) return safeReturnUrl ?? ROUTES.home;
+  const pathname = safeReturnUrl?.split(/[?#]/)[0] ?? "";
+  return safeReturnUrl && matchesPathPrefix(pathname, ADMIN_ROUTES.root) ? safeReturnUrl : ADMIN_ROUTES.inbox;
 }
 
 /**

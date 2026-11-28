@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { ROUTES } from "@/config/routes";
 import { useLogout } from "@/hooks/use-logout";
+import { AccountAvatar } from "@/components/layout/account-avatar";
 import { LogoutStatus } from "@/components/layout/logout-status";
 import { useSession } from "@/hooks/use-session";
 
@@ -20,7 +21,6 @@ export function OrgAccountMenu() {
 
   const account = session.account;
   const name = account ? (account.displayName ?? account.fullName ?? account.email) : "";
-  const initial = name.trim().charAt(0).toUpperCase();
 
   return (
     <div className="relative">
@@ -30,12 +30,7 @@ export function OrgAccountMenu() {
           isDisabled={logout.isPending || !account}
           className="inline-flex h-tap-min min-w-tap-min items-center gap-xs rounded-sm px-xs text-label-md text-ink data-[disabled]:text-ink-muted"
         >
-          <span
-            aria-hidden
-            className="inline-flex size-2xl shrink-0 items-center justify-center rounded-full bg-ink text-label-md text-on-ink"
-          >
-            {initial}
-          </span>
+          <AccountAvatar name={name} imageUrl={account?.avatarUrl ?? null} />
           <ChevronDown aria-hidden size={20} strokeWidth={1.75} />
         </Button>
         <Popover

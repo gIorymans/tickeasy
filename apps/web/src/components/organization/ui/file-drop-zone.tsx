@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { FileText, Upload } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button, DropZone, FileTrigger, type DropItem, type FileDropItem } from "react-aria-components";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/cn";
@@ -163,17 +163,21 @@ export function FileDropZone({
   );
 }
 
-/** Object URL for a local image preview, revoked when the file changes or the zone unmounts. */
+/**
+ * Object URL for a local image preview, revoked when the file changes or the zone unmounts. The URL
+ * is created in the effect, not in render: Strict Mode runs the cleanup once after mount, which
+ * revoked a memoized URL that the image still used, and the thumbnail broke on returning to a step.
+ */
 function useObjectUrl(file: File | null): string | null {
-  const url = useMemo(
-    () => (file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null),
-    [file],
-  );
+  const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
 
   useEffect(() => {
-    if (!url) return;
+    if (!file || !file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL must live exactly as long as this effect
+    setPreview({ file, url });
     return () => URL.revokeObjectURL(url);
-  }, [url]);
+  }, [file]);
 
-  return url;
+  return preview && preview.file === file ? preview.url : null;
 }

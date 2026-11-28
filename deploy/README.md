@@ -28,7 +28,7 @@ Mỗi service tự chạy Flyway cho database của mình khi khởi động. Mi
 
 ## Build image
 
-Mỗi image tag bằng commit SHA. Từ thư mục gốc repo:
+Mỗi image tag bằng commit SHA. Registry đặt tag bất biến: một tag đã có thì không đẩy đè được; muốn sửa image thì đưa lên bằng commit mới. Từ thư mục gốc repo:
 
 ```powershell
 $tag = git rev-parse --short HEAD

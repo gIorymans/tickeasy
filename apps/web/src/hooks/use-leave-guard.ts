@@ -28,8 +28,15 @@ function internalLinkOf(event: MouseEvent): URL | null {
 export interface LeaveGuard {
   /** Path the buyer tried to open while the guard is on; null when no confirmation is pending. */
   pendingHref: string | null;
+  /** `step`: the link goes to `guardedPath` inside the flow; `leave`: it goes out of the flow. */
+  pendingKind: "leave" | "step" | null;
   confirmLeave: () => void;
   stay: () => void;
+}
+
+interface PendingLink {
+  href: string;
+  kind: "leave" | "step";
 }
 
 /**
@@ -39,10 +46,12 @@ export interface LeaveGuard {
  * The browser Back button cannot be intercepted by the App Router and is not covered.
  * @param isActive true while a hold is counting down
  * @param flowPrefix locale-free prefix of the flow, e.g. `/booking/{sessionId}`
+ * @param guardedPath locale-free path inside the flow that is confirmed too (step 1 from a later
+ *   step, where going back gives the hold up); omit when no step needs it
  */
-export function useLeaveGuard(isActive: boolean, flowPrefix: string): LeaveGuard {
+export function useLeaveGuard(isActive: boolean, flowPrefix: string, guardedPath?: string): LeaveGuard {
   const router = useRouter();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingLink | null>(null);
 
   useEffect(() => {
     if (!isActive) return;
@@ -53,11 +62,13 @@ export function useLeaveGuard(isActive: boolean, flowPrefix: string): LeaveGuard
       const url = internalLinkOf(event);
       if (!url) return;
       const samePage = url.pathname === window.location.pathname && url.search === window.location.search;
-      if (samePage || matchesPathPrefix(stripLocale(url.pathname), flowPrefix)) return;
+      const path = stripLocale(url.pathname);
+      const isGuardedStep = guardedPath !== undefined && path === guardedPath;
+      if (samePage || (matchesPathPrefix(path, flowPrefix) && !isGuardedStep)) return;
       // Captured on window, before React's root listener, so the Link never starts navigating.
       event.preventDefault();
       event.stopPropagation();
-      setPendingHref(`${url.pathname}${url.search}${url.hash}`);
+      setPending({ href: `${url.pathname}${url.search}${url.hash}`, kind: isGuardedStep ? "step" : "leave" });
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("click", onClick, true);
@@ -65,14 +76,16 @@ export function useLeaveGuard(isActive: boolean, flowPrefix: string): LeaveGuard
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("click", onClick, true);
     };
-  }, [isActive, flowPrefix]);
+  }, [isActive, flowPrefix, guardedPath]);
 
+  const current = isActive ? pending : null;
   return {
-    pendingHref: isActive ? pendingHref : null,
+    pendingHref: current?.href ?? null,
+    pendingKind: current?.kind ?? null,
     confirmLeave: () => {
-      if (pendingHref) router.push(pendingHref);
-      setPendingHref(null);
+      if (pending) router.push(pending.href);
+      setPending(null);
     },
-    stay: () => setPendingHref(null),
+    stay: () => setPending(null),
   };
 }

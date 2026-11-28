@@ -201,7 +201,9 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
         totalCount={summary.totalCount}
         action={action}
       />
-      <ActiveReservationDialog booking={booking} />
+      {/* Not while this page is holding: the refreshed context already lists the hold just made,
+          which is not an "old" one and would flash this dialog until step 2 opens. */}
+      {!hold.isHolding && <ActiveReservationDialog booking={booking} />}
     </>
   );
 }

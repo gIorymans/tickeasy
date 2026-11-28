@@ -19,6 +19,15 @@ public class OrganizerSensitiveDataMapper {
     return value == null ? null : encryptionService.encrypt(value);
   }
 
+  /**
+   * Plain value for platform staff, who check it against the documents. Named so MapStruct never
+   * applies it to ordinary string properties.
+   */
+  @Named("decryptSensitiveValue")
+  public String decrypt(String value) {
+    return value == null ? null : encryptionService.decrypt(value);
+  }
+
   @Named("decryptAndMaskSensitiveValue")
   public String decryptAndMask(String value) {
     return value == null

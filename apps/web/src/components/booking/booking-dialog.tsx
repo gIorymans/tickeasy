@@ -17,6 +17,9 @@ interface BookingDialogProps {
   /** True while the secondary action runs; both buttons are locked. */
   isSecondaryPending?: boolean;
   secondaryPendingLabel?: string;
+  /** Same for the primary action, when it is the one that does work. */
+  isPrimaryPending?: boolean;
+  primaryPendingLabel?: string;
   /** What went wrong and how to fix it; the dialog stays open. */
   errorMessage?: string | null;
   /** Esc and a tap outside run this; omit to force a choice. */
@@ -39,10 +42,13 @@ export function BookingDialog({
   onSecondary,
   isSecondaryPending = false,
   secondaryPendingLabel,
+  isPrimaryPending = false,
+  primaryPendingLabel,
   errorMessage,
   onDismiss,
 }: BookingDialogProps) {
-  const isDismissable = onDismiss !== undefined && !isSecondaryPending;
+  const isBusy = isSecondaryPending || isPrimaryPending;
+  const isDismissable = onDismiss !== undefined && !isBusy;
 
   return (
     <ModalOverlay
@@ -68,10 +74,10 @@ export function BookingDialog({
             )}
           </div>
           <div className="flex flex-col gap-md border-t border-border p-lg pb-[calc(var(--spacing-lg)+env(safe-area-inset-bottom))] md:flex-row-reverse md:justify-start md:pb-lg">
-            <Button autoFocus disabled={isSecondaryPending} onClick={onPrimary}>
-              {primaryLabel}
+            <Button autoFocus disabled={isBusy} onClick={onPrimary}>
+              {isPrimaryPending && primaryPendingLabel ? primaryPendingLabel : primaryLabel}
             </Button>
-            <Button variant="secondary" disabled={isSecondaryPending} onClick={onSecondary}>
+            <Button variant="secondary" disabled={isBusy} onClick={onSecondary}>
               {isSecondaryPending && secondaryPendingLabel ? secondaryPendingLabel : secondaryLabel}
             </Button>
           </div>
