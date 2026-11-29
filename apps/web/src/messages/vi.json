@@ -775,7 +775,11 @@
     "retrying": "Đang thử lại..."
   },
   "AdminInbox": {
+    "loading": "Đang tải...",
+    "error": "Không tải được danh sách. Vui lòng thử lại.",
     "viewAll": "Xem tất cả {count, number}",
+    "viewAllPending": "Xem tất cả",
+    "retry": "Thử lại",
     "organizerPanel": {
       "title": "Hồ sơ ban tổ chức & thay đổi pháp lý chờ duyệt",
       "empty": "Không còn hồ sơ chờ duyệt."
