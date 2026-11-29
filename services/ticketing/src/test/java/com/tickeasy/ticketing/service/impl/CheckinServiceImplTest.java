@@ -514,6 +514,42 @@ class CheckinServiceImplTest {
     assertThat(fallbackStats.checkinRateBp()).isEqualTo(2000);
   }
 
+  @Test
+  void crossOrgManagerCannotListTicketsOrScanOtherOrgEvent() {
+    UUID otherOrgId = UUID.fromString("99999999-9999-4999-8999-999999999999");
+    UUID orgBManagerId = UUID.fromString("88888888-8888-4888-8888-888888888888");
+    UserContext orgBActor = new UserContext(orgBManagerId, List.of("ORG_MANAGER"), otherOrgId);
+    configureAuthorizedSession(true, "SCHEDULED");
+    ticketStore.put(buildTicket(Ticket.Status.VALID, null));
+
+    accessPort.permissions.put(
+        permissionKey(orgBManagerId, EVENT_ID, otherOrgId),
+        new CheckinPermission(true, "ORG_MANAGER"));
+
+    assertThatThrownBy(() -> service.listSessionTickets(orgBActor, EVENT_ID, SESSION_ID, 0, 50))
+        .isInstanceOf(TicketException.class)
+        .satisfies(
+            ex ->
+                assertThat(((TicketException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.CHECKIN_ACCESS_DENIED));
+
+    CheckinScanRequest scanRequest =
+        new CheckinScanRequest(
+            UUID.randomUUID().toString(),
+            EVENT_ID.toString(),
+            SESSION_ID.toString(),
+            CheckinScan.Method.QR_SCAN,
+            qrPayload(TICKET_ID, SERVER_NOW),
+            null,
+            SERVER_NOW);
+    assertThatThrownBy(() -> service.scanOnline(orgBActor, scanRequest))
+        .isInstanceOf(TicketException.class)
+        .satisfies(
+            ex ->
+                assertThat(((TicketException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.CHECKIN_ACCESS_DENIED));
+  }
+
   private void configureAuthorizedSession(boolean allowed, String status) {
     SessionSchedule schedule =
         new SessionSchedule(
