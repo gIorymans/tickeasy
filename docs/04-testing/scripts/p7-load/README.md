@@ -202,6 +202,12 @@ Ngày 2026-11-29, trên production ở `small`, với 5 sự kiện, 2 suất di
 - `reconcile`: số liệu khớp;
 - `cleanup`: mọi số đếm về 0.
 
-Phần TT05 (cùng ngày, 2 nhân viên, 20 vé): seed tổ chức, phân công và vé chạy được; token nhân viên mang vai trò `CHECKIN_STAFF` và tổ chức test. Phép quét chạy thử sau khi bản có API check-in được deploy.
+Phần TT05 (cùng ngày, release `5ad0a4f`, 2 nhân viên, 20 vé):
+
+- 101/101 lượt quét đúng (`ACCEPTED` hoặc `ALREADY_CHECKED_IN`);
+- `checkin`: 20/20 vé được nhận vào đúng một lần;
+- `cleanup` xóa đủ lượt quét, vé, thống kê check-in, nhân viên và tổ chức.
+
+Lần thử đầu cho thấy mã QR phụ thuộc đồng hồ: máy sinh tải lệch hơn 30 giây so với server thì một phần lượt quét bị `INVALID`. Vì vậy `tt05-checkin.js` lấy giờ server lúc bắt đầu.
 
 Đường dẫn webhook phòng chờ bị Cloudflare chặn khi gọi từ máy ngoài IP NAT. Đây là đúng thiết kế; VM `k6` đi qua IP NAT nên không bị chặn.

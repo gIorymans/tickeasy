@@ -39,19 +39,28 @@ function uuid4() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-function dynamicQr(id) {
+// The QR step comes from the clock, and the server accepts one step (30 s) of drift: a load
+// generator whose clock is off by more would fail scans a real device would pass. setup() reads
+// the server's Date header and every scan uses that time.
+export function setup() {
+  const response = http.get(`${BASE_URL}/api/v1/categories`, { headers: jsonHeaders(), tags: { name: 'clock' } });
+  const server = Date.parse(response.headers.Date);
+  return { clockOffsetMs: Number.isNaN(server) ? 0 : server - Date.now() };
+}
+
+function dynamicQr(id, clockOffsetMs) {
   const secret = crypto.sha256(`${qrSalt}${id}`, 'hex').slice(0, 40);
-  const step = Math.floor(Date.now() / 1000 / STEP_SECONDS);
+  const step = Math.floor((Date.now() + clockOffsetMs) / 1000 / STEP_SECONDS);
   return `${id}.${step}.${crypto.hmac('sha256', secret, `${id}${step}`, 'base64rawurl')}`;
 }
 
-export default function () {
+export default function (data) {
   const scan = offset + exec.scenario.iterationInTest;
   const id = ticketId((scan % tickets) + 1);
   const token = staffTokens[scan % staffTokens.length];
   const response = http.post(`${BASE_URL}/api/v1/checkin-scans`, JSON.stringify({
-    scanId: uuid4(), eventId, sessionId, method: 'QR_SCAN', qrPayload: dynamicQr(id),
-    scannedAt: new Date().toISOString(),
+    scanId: uuid4(), eventId, sessionId, method: 'QR_SCAN', qrPayload: dynamicQr(id, data.clockOffsetMs),
+    scannedAt: new Date(Date.now() + data.clockOffsetMs).toISOString(),
   }), { headers: jsonHeaders(token), tags: { name: 'scan' }, timeout: '10s' });
 
   const result = response.status === 200 ? body(response).data?.result : null;
