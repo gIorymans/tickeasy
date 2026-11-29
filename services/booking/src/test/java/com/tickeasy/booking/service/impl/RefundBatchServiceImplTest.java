@@ -401,6 +401,32 @@ class RefundBatchServiceImplTest {
   }
 
   @Test
+  void getRefundBatchByRefundRequestIdReturnsProgressAndRejectsUnknownRequest() {
+    RefundBatch batch = batch(RefundBatch.Status.PROCESSING, "SESSION_CANCELLED");
+    RefundBatchItem pendingItem =
+        item(RefundBatchItem.Status.PENDING, "SESSION_CANCELLED", 1_000_000L, 0L, 1_000_000L);
+    when(refundBatchRepository.findByRefundRequestId(REQUEST_ID)).thenReturn(Optional.of(batch));
+    when(refundBatchRepository.findById(BATCH_ID)).thenReturn(Optional.of(batch));
+    when(refundBatchItemRepository.findByRefundBatchIdOrderByCreatedAtAscIdAsc(BATCH_ID))
+        .thenReturn(List.of(pendingItem));
+
+    RefundBatchProgressResponse progress = service.getRefundBatchByRefundRequestId(REQUEST_ID);
+
+    assertThat(progress.refundBatchId()).isEqualTo(BATCH_ID);
+    assertThat(progress.refundRequestId()).isEqualTo(REQUEST_ID);
+    assertThat(progress.pendingItems()).isEqualTo(1);
+    assertThat(progress.totalItems()).isEqualTo(1);
+
+    UUID unknownRequestId = UUID.randomUUID();
+    when(refundBatchRepository.findByRefundRequestId(unknownRequestId))
+        .thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service.getRefundBatchByRefundRequestId(unknownRequestId))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(ErrorCode.BOOKING_REFUND_BATCH_NOT_FOUND);
+  }
+
+  @Test
   void retryScheduledStatusUnknownAndSupersededUpdateStatesCleanly() {
     Order order = paidOrder(ORDER_ID, 1_000_000L, Order.Status.CANCELLATION_PENDING);
     OrderCancellation buyerCancel =

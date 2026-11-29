@@ -776,6 +776,16 @@ public class RefundBatchServiceImpl implements RefundBatchService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public RefundBatchProgressResponse getRefundBatchByRefundRequestId(UUID refundRequestId) {
+    return getRefundBatch(
+        refundBatchRepository
+            .findByRefundRequestId(refundRequestId)
+            .map(RefundBatch::getId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.BOOKING_REFUND_BATCH_NOT_FOUND)));
+  }
+
+  @Override
   @Transactional
   public RefundBatchItemResponse retryActionRequiredItem(
       UUID refundBatchId, UUID itemId, UUID adminAccountId) {
