@@ -1408,7 +1408,8 @@ export interface DashboardGmvPointDto {
 export interface DashboardTopEventDto {
   id: string;
   name: LocalizedTextDto;
-  organization_name: string;
+  /** Null when Identity could not name the organization. */
+  organization_name: string | null;
   gmv: number;
   tickets_sold: number;
   platform_fee: number;
@@ -1421,9 +1422,9 @@ export interface DashboardOverviewDto {
   bucket: "DAY" | "WEEK";
   metrics: {
     gmv: DashboardMetricDto;
-    /** Counted at the end of each period. */
-    active_organizations: DashboardMetricDto;
-    events_on_sale: DashboardMetricDto;
+    /** Counted at the end of each period; null when the backend has no such figure. */
+    active_organizations: DashboardMetricDto | null;
+    events_on_sale: DashboardMetricDto | null;
     tickets_sold: DashboardMetricDto;
     platform_fee_revenue: DashboardMetricDto;
     tickets_refunded: DashboardMetricDto;

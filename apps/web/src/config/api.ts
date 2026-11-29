@@ -45,7 +45,9 @@ export type ApiDomain =
   /** Platform admin: accounts list, detail, lock and unlock (Identity). */
   | "admin-accounts"
   /** Platform admin: event approval queue, detail and decisions (Catalog). */
-  | "admin-event-reviews";
+  | "admin-event-reviews"
+  /** Platform admin: dashboard figures, GMV line and top events (Analytics). */
+  | "admin-dashboard";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
@@ -176,6 +178,8 @@ export const API_PATHS = {
   adminOrganizations: "/api/v1/admin/organizations",
   /** Accounts (Identity). `GET ?status=&q=&sort=&page=&size=`, `${adminAccounts}/{id}`, `POST .../lock|unlock`. */
   adminAccounts: "/api/v1/admin/accounts",
+  /** Analytics dashboard: `${adminDashboard}/summary|gmv|top-events?from=&to=` (yyyy-MM-dd). */
+  adminDashboard: "/api/v1/admin/dashboard",
   /**
    * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
    * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;
