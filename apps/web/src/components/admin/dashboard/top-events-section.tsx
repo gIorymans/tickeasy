@@ -32,7 +32,7 @@ export function TopEventsSection({ events, totalGmv }: { events: DashboardTopEve
               </span>
             ),
           },
-          { id: "organization", header: t("organization"), cell: (event) => <span className="block max-w-[28ch] whitespace-normal break-words">{event.organization_name}</span> },
+          { id: "organization", header: t("organization"), cell: (event) => <span className="block max-w-[28ch] whitespace-normal break-words">{event.organization_name ?? "-"}</span> },
           { id: "gmv", header: t("gmv"), align: "end", cell: (event) => <span className="text-admin-number-md">{formatMoney(event.gmv)}</span> },
           {
             id: "share",

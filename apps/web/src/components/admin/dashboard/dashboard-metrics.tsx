@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { AdminEmptyValue } from "@/components/admin/ui/admin-cells";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { cn } from "@/lib/cn";
 import type { DashboardMetricDto, DashboardOverviewDto } from "@/types/admin";
@@ -43,6 +44,17 @@ export function DashboardMetrics({ metrics, isUpdating }: { metrics: DashboardOv
     >
       {METRICS.map(({ key, money, snapshot }) => {
         const metric = metrics[key];
+        // A figure the backend does not serve yet is shown empty, never estimated.
+        if (!metric) {
+          return (
+            <div key={key} className="flex min-w-0 flex-col gap-admin-xs bg-admin-surface px-admin-lg py-admin-md">
+              <span className="text-admin-label-md text-admin-ink-muted">{t(key)}</span>
+              <span className="text-admin-metric-value text-admin-ink">
+                <AdminEmptyValue />
+              </span>
+            </div>
+          );
+        }
         const full = money ? formatMoney(metric.current) : formatCount(metric.current);
         const shown = money ? formatMoneyShort(metric.current) : full;
         return (
