@@ -775,7 +775,11 @@
     "retrying": "Trying again..."
   },
   "AdminInbox": {
+    "loading": "Loading...",
+    "error": "Could not load this list. Please try again.",
     "viewAll": "View all {count, number}",
+    "viewAllPending": "View all",
+    "retry": "Retry",
     "organizerPanel": {
       "title": "Organizer applications & legal changes awaiting review",
       "empty": "No applications pending review."

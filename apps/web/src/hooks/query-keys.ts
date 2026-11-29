@@ -21,6 +21,11 @@ export const QUERY_KEYS = {
   /** Tab counts share the list prefix so a decision refreshes both. */
   adminApplicationCounts: (queryKey: string) => ["admin", "organizer-applications", "counts", queryKey] as const,
   adminApplication: (id: string) => ["admin", "organizer-application", id] as const,
+  /** Inbox table of open applications and legal changes; shares the list prefix so a decision refreshes it. */
+  adminOrganizerInbox: ["admin", "organizer-applications", "inbox"] as const,
+  /** Inbox tables share their queue's prefix so a decision there refreshes them too. */
+  adminEventInbox: ["admin", "event-reviews", "inbox"] as const,
+  adminSettlementInbox: ["admin", "settlements", "inbox"] as const,
   adminLegalChanges: (queryKey: string) => ["admin", "legal-changes", queryKey] as const,
   adminLegalChangeCounts: (queryKey: string) => ["admin", "legal-changes", "counts", queryKey] as const,
   adminLegalChange: (id: string) => ["admin", "legal-change", id] as const,
