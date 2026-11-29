@@ -118,11 +118,28 @@ function toRow(summary: SubmissionSummaryDto, detail: SubmissionDetailDto | null
   };
 }
 
+/**
+ * Totals of the four review tabs, from the per-status catalog queue.
+ * Change requests live in their own queue, so that tab starts at zero here.
+ * @throws ApiError when the call failed
+ */
+export async function fetchEventSubmissionTabCounts(signal?: AbortSignal): Promise<Record<EventReviewStatus, number>> {
+  const [pending, inReview, approved, rejected] = await Promise.all(
+    (["PENDING", "IN_REVIEW", "APPROVED", "REJECTED"] as ApprovalStatus[]).map((status) => listStatus(status, 1, false, signal)),
+  );
+  return {
+    NEW_SUBMITTED: pending.totalElements + inReview.totalElements,
+    CHANGE_SUBMITTED: 0,
+    APPROVED: approved.totalElements,
+    REJECTED: rejected.totalElements,
+  };
+}
+
 /** One page of the review queue plus the tab counts, built from the per-status catalog queue. */
 export async function fetchEventSubmissions(query: EventReviewListQuery, signal?: AbortSignal): Promise<ApiResponse<EventReviewRowDto[], EventReviewListMeta>> {
   const mine = query.assignee === "mine";
   const [counts, ...pages] = await Promise.all([
-    Promise.all((["PENDING", "IN_REVIEW", "APPROVED", "REJECTED"] as ApprovalStatus[]).map((status) => listStatus(status, 1, false, signal))),
+    fetchEventSubmissionTabCounts(signal),
     ...TAB_STATUSES[query.status].map((status) => listStatus(status, MAX_PAGE, mine, signal)),
   ]);
   const keyword = query.keyword.trim().toLowerCase();
@@ -140,12 +157,7 @@ export async function fetchEventSubmissions(query: EventReviewListQuery, signal?
     data: slice.map((item, index) => toRow(item, details[index])),
     meta: {
       total, page: query.page, page_size: query.pageSize, has_next: query.page * query.pageSize < total,
-      counts_by_status: {
-        NEW_SUBMITTED: counts[0].totalElements + counts[1].totalElements,
-        CHANGE_SUBMITTED: 0,
-        APPROVED: counts[2].totalElements,
-        REJECTED: counts[3].totalElements,
-      },
+      counts_by_status: counts,
     },
   };
 }
