@@ -167,6 +167,8 @@ components:
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
+      BOOKING_GRPC_TARGET: booking:9093
+      ANALYTICS_GRPC_TARGET: analytics:9096
       ELASTICSEARCH_HOST: "{{ .Values.infra.elasticsearchHost }}"
       ELASTICSEARCH_PORT: "9200"
       MINIO_ENABLED: "true"
@@ -223,6 +225,8 @@ components:
     env:
       BOOKING_GRPC_TARGET: booking:9093
       CATALOG_GRPC_TARGET: catalog:9092
+      # Check-in permission of the staff account (online scans, offline batches).
+      IDENTITY_GRPC_TARGET: identity:9091
     secrets:
       TICKETING_QR_SECRET_KEY: ticketing-qr-secret-key
 
@@ -233,6 +237,8 @@ components:
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
+      BOOKING_GRPC_TARGET: booking:9093
+      CATALOG_GRPC_TARGET: catalog:9092
       MINIO_ENABLED: "true"
       MINIO_ENDPOINT: "{{ .Values.infra.storage.endpoint }}"
       MINIO_ANALYTICS_BUCKET: "{{ .Values.infra.storage.analyticsBucket }}"
