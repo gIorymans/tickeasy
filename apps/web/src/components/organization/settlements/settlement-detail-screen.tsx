@@ -53,8 +53,8 @@ export function SettlementDetailScreen({ reference }: { reference: { settlementI
           <div><dt className="text-ink-muted">Lập quyết toán</dt><dd className="mt-xs text-label-md">{formatDate(settlement.calculated_at, f.formatTableDateTime)}</dd></div>
           <div><dt className="text-ink-muted">Hạn giải ngân</dt><dd className="mt-xs text-label-md">{formatDate(settlement.payout_due_at, f.formatTableDateTime)}</dd></div>
         </dl>
-        {settlement.note && <p className="border-l-2 border-info bg-info-subtle p-md text-body-sm text-ink">{settlement.note}</p>}
-        {settlement.on_hold_reason && <p className="border-l-2 border-warning bg-warning-subtle p-md text-body-sm text-ink">{settlement.on_hold_reason}</p>}
+        {settlement.note && <p className="bg-info-surface p-md text-body-sm text-ink">{settlement.note}</p>}
+        {settlement.on_hold_reason && <p className="bg-warning-surface p-md text-body-sm text-ink">{settlement.on_hold_reason}</p>}
         <Button type="button" variant="secondary" size="compact" onClick={downloadStatement} disabled={isDownloading} className="self-start"><Download aria-hidden size={16} />{isDownloading ? "Đang tạo bản kê..." : "Tải bản kê CSV"}</Button>
       </header>
       <SettlementLedger settlement={settlement} />
