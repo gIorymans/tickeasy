@@ -90,7 +90,9 @@ autoscaling:
   targetCPUUtilizationPercentage: 70
   scaleUpStabilizationSeconds: 180
 
-# Taint of the Spot node pool; only components with `burst: true` tolerate it.
+# Taint of the Spot node pool; only components with `burst: true` tolerate it. Every stateless
+# service has it: with the base pool fixed at 2 nodes, the second replicas of profile peak only
+# fit on burst nodes (2026-11-29). Stateful parts (databases, Kafka) never run in the cluster.
 burstTaint:
   key: tickeasy.io/burst
   value: "true"
@@ -139,6 +141,7 @@ components:
     httpPort: 8081
     grpcPort: 9091
     database: identity
+    burst: true
     replicas: 1
     env:
       WEB_BASE_URL: "https://{{ .Values.infra.domain }}"
@@ -221,6 +224,7 @@ components:
     httpPort: 8085
     grpcPort: 9095
     database: ticketing
+    burst: true
     replicas: 1
     env:
       BOOKING_GRPC_TARGET: booking:9093
@@ -234,6 +238,7 @@ components:
     httpPort: 8086
     grpcPort: 9096
     database: analytics
+    burst: true
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
@@ -250,6 +255,7 @@ components:
     httpPort: 8087
     grpcPort: 9097
     database: notification
+    burst: true
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
