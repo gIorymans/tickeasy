@@ -2302,6 +2302,28 @@
       "rules": "Event Rules & Regulations",
       "faqs": "Frequently Asked Questions (FAQ)"
     },
+    "waitingRoom": {
+      "title": "Virtual waiting room",
+      "description": "Turn on to queue every new buyer, turn off to admit them at once. A manual command overrides SigNoz alerts; choose Automatic to hand control back to the alerts. Buyers already queued keep draining in batches. The setting is kept per session, so it stays the same when the event goes from opening soon to on sale.",
+      "label": "Waiting room mode",
+      "modes": {
+        "AUTO": "Automatic",
+        "ON": "On",
+        "OFF": "Off"
+      },
+      "saving": "Applying...",
+      "queueing": "Queueing new buyers · {count, number} in the queue",
+      "open": "New buyers are admitted at once",
+      "forbidden": "Only platform admins can change the waiting room.",
+      "error": "Could not change the waiting room. Please try again.",
+      "loading": "Reading the waiting room setting...",
+      "loadError": "Could not read the waiting room setting. Reload the page to try again.",
+      "current": {
+        "AUTO": "Mode: Automatic",
+        "ON": "Mode: On (manual)",
+        "OFF": "Mode: Off (manual)"
+      }
+    },
     "sessions": {
       "sessionNo": "Show #{no}",
       "startsAt": "Starts At",

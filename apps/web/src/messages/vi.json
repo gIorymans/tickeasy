@@ -2632,6 +2632,28 @@
       "rules": "Quy định tham gia",
       "faqs": "Câu hỏi thường gặp (FAQ)"
     },
+    "waitingRoom": {
+      "title": "Phòng chờ ảo",
+      "description": "Bật để xếp hàng mọi người mua mới, tắt để cho vào ngay. Lệnh thủ công ghi đè cảnh báo từ SigNoz; chọn Tự động để trả lại cho cảnh báo. Người đang trong hàng vẫn được xả dần theo đợt. Cấu hình được lưu theo suất diễn nên vẫn giữ nguyên khi sự kiện chuyển từ chuẩn bị bán sang đang bán.",
+      "label": "Chế độ phòng chờ",
+      "modes": {
+        "AUTO": "Tự động",
+        "ON": "Bật",
+        "OFF": "Tắt"
+      },
+      "saving": "Đang áp dụng...",
+      "queueing": "Đang xếp hàng người mua mới · {count, number} người trong hàng",
+      "open": "Người mua mới được vào ngay",
+      "forbidden": "Chỉ quản trị viên nền tảng được đổi phòng chờ.",
+      "error": "Không đổi được phòng chờ. Vui lòng thử lại.",
+      "loading": "Đang đọc cấu hình phòng chờ...",
+      "loadError": "Không đọc được cấu hình phòng chờ. Tải lại trang để thử lại.",
+      "current": {
+        "AUTO": "Chế độ: Tự động",
+        "ON": "Chế độ: Bật thủ công",
+        "OFF": "Chế độ: Tắt thủ công"
+      }
+    },
     "sessions": {
       "sessionNo": "Suất {no}",
       "startsAt": "Bắt đầu",
