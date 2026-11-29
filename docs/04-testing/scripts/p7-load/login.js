@@ -13,15 +13,12 @@ export const options = {
   insecureSkipTLSVerify: true,
 };
 
-export function setup() {
-  const password = __ENV.PASSWORD;
-  if (!password) throw new Error('PASSWORD of the load-test accounts is required');
+function loginAll(count, email, password) {
   const tokens = [];
-  for (let start = 1; start <= manifest.accounts; start += BATCH) {
+  for (let start = 1; start <= count; start += BATCH) {
     const requests = [];
-    for (let n = start; n < Math.min(start + BATCH, manifest.accounts + 1); n++) {
-      const email = `lt${String(n).padStart(5, '0')}@loadtest.invalid`;
-      requests.push(['POST', `${BASE_URL}/api/v1/sessions`, JSON.stringify({ email, password }),
+    for (let n = start; n < Math.min(start + BATCH, count + 1); n++) {
+      requests.push(['POST', `${BASE_URL}/api/v1/sessions`, JSON.stringify({ email: email(n), password }),
         { headers: jsonHeaders(), tags: { name: 'login' } }]);
     }
     for (const response of http.batch(requests)) {
@@ -30,15 +27,26 @@ export function setup() {
       tokens.push(token);
     }
   }
-  return { tokens };
+  return tokens;
+}
+
+export function setup() {
+  const password = __ENV.PASSWORD;
+  if (!password) throw new Error('PASSWORD of the load-test accounts is required');
+  return {
+    tokens: loginAll(manifest.accounts, (n) => `lt${String(n).padStart(5, '0')}@loadtest.invalid`, password),
+    // TT05: one check-in device per staff account.
+    staffTokens: loginAll(manifest.staff || 0, (n) => `st${String(n).padStart(3, '0')}@loadtest.invalid`, password),
+  };
 }
 
 export default function () {}
 
 export function handleSummary(data) {
   const tokens = data.setup_data ? data.setup_data.tokens : [];
+  const staffTokens = data.setup_data ? data.setup_data.staffTokens : [];
   return {
-    stdout: `Logged in ${tokens.length} accounts\n`,
-    [__ENV.TOKENS || '/work/tokens.json']: JSON.stringify({ createdAt: new Date().toISOString(), tokens }),
+    stdout: `Logged in ${tokens.length} buyers and ${staffTokens.length} check-in staff\n`,
+    [__ENV.TOKENS || '/work/tokens.json']: JSON.stringify({ createdAt: new Date().toISOString(), tokens, staffTokens }),
   };
 }

@@ -7,6 +7,7 @@ exactly what this script wrote and nothing else.
     python seed.py seed        events, sessions, accounts, voucher; booking snapshots via the outbox
     python seed.py status      what exists, and whether Booking and search caught up
     python seed.py reconcile   TT04: stock of the scarce session against holds and orders
+    python seed.py checkin     TT05: scans and check-ins recorded for the check-in session
     python seed.py cleanup     remove everything above, then the orders and notifications it caused
 
 Events are written to MongoDB the way Catalog stores an approved event, and EVENT_APPROVED is
@@ -14,8 +15,10 @@ queued in Catalog's own outbox, so Booking receives the same snapshot an admin a
 The approval screens are not exercised: they are not part of TT01-TT04.
 """
 
+import hashlib
 import json
 import os
+import secrets
 import sys
 import time
 import uuid
@@ -36,10 +39,14 @@ BOOK_EVENTS = int(os.environ.get("BOOK_EVENTS", "40"))  # TT03: first N of them 
 BOOK_STOCK = int(os.environ.get("BOOK_STOCK", "10000"))  # GA tickets per bookable session
 SCARCE_STOCK = int(os.environ.get("SCARCE_STOCK", "50"))  # TT04
 ACCOUNTS = int(os.environ.get("ACCOUNTS", "5000"))
+STAFF = int(os.environ.get("STAFF", "20"))  # TT05: check-in devices, one staff account each
+CHECKIN_TICKETS = int(os.environ.get("CHECKIN_TICKETS", "50000"))  # TT05: valid tickets
 VOUCHER_CODE = "LOADTEST10"
 
 TT04_INDEX = 900001
 TT02_INDEX = 900002
+TT05_INDEX = 900003
+SOLD_KINDS = ("book", "scarce", "room")  # sent to Booking; the check-in event sells nothing
 
 ORG_ID = uuid.UUID("1a7e0a90-0000-4000-8000-000000000001")
 CREATOR_ID = uuid.UUID("1a7e0a90-0000-4000-8000-000000000002")
@@ -63,6 +70,27 @@ def ticket_type_id(i, n=0):
 
 def account_id(i):
     return uuid.UUID(f"1a7eacc0-0000-4000-8000-{i:012d}")
+
+
+def staff_id(n):
+    return uuid.UUID(f"1a7e5aff-0000-4000-8000-{n:012d}")
+
+
+def staff_email(n):
+    return f"st{n:03d}@{EMAIL_DOMAIN}"
+
+
+def membership_id(n):
+    return uuid.UUID(f"1a7e3e3b-0000-4000-8000-{n:012d}")
+
+
+def ticket_id(n):
+    return uuid.UUID(f"1a7e71c7-0000-4000-8000-{n:012d}")
+
+
+def qr_secret(salt, ticket):
+    """Per-ticket HMAC key of the dynamic QR; tt05 derives the same value from the salt."""
+    return hashlib.sha256(f"{salt}{ticket}".encode()).hexdigest()[:40]
 
 
 def category_id(k):
@@ -122,6 +150,7 @@ class Plan:
             self.events.append((i, "book" if i <= BOOK_EVENTS else "read"))
         self.events.append((TT04_INDEX, "scarce"))
         self.events.append((TT02_INDEX, "room"))
+        self.events.append((TT05_INDEX, "checkin"))
 
     def ticket_count(self, i, kind):
         return 1 if kind != "read" else 1 + i % 3
@@ -130,7 +159,8 @@ class Plan:
         return 1 if kind != "read" else 1 + i % 2
 
     def stock(self, kind):
-        return {"book": BOOK_STOCK, "scarce": SCARCE_STOCK, "room": BOOK_STOCK}.get(kind, 1000)
+        return {"book": BOOK_STOCK, "scarce": SCARCE_STOCK, "room": BOOK_STOCK,
+                "checkin": CHECKIN_TICKETS}.get(kind, 1000)
 
     def price(self, i, n):
         return 100000 + (i % 12) * 50000 + n * 50000
@@ -139,7 +169,8 @@ class Plan:
         return self.now + timedelta(days=35 + i % 60 + n, hours=12)
 
     def name(self, i, kind):
-        label = {"scarce": "TT04 scarce", "room": "TT02 waiting room"}.get(kind, KINDS[i % 4])
+        label = {"scarce": "TT04 scarce", "room": "TT02 waiting room",
+                 "checkin": "TT05 check-in"}.get(kind, KINDS[i % 4])
         return f"Loadtest {label} concert {i:06d}"
 
     def slug(self, i):
@@ -187,11 +218,15 @@ class Plan:
         docs = []
         for n in range(self.session_count(i, kind)):
             start = self.session_start(i, n)
+            opens, closes = start - timedelta(hours=2), start + timedelta(minutes=30)
+            if kind == "checkin":
+                # Gates open now and stay open for the whole test window.
+                start = self.now + timedelta(hours=6)
+                opens, closes = self.now - timedelta(minutes=10), self.now + timedelta(hours=8)
             docs.append({
                 "_id": str(session_id(i, n)), "eventId": binary(event_id(i)), "sessionNo": n + 1,
                 "startsAt": start, "endsAt": start + timedelta(hours=2),
-                "checkinOpensAt": start - timedelta(hours=2),
-                "checkinClosesAt": start + timedelta(minutes=30), "seatMapId": None,
+                "checkinOpensAt": opens, "checkinClosesAt": closes, "seatMapId": None,
                 "status": "SCHEDULED", "cancellation": None, "deletedAt": None,
                 "createdAt": self.now, "updatedAt": self.now,
                 "_class": "com.tickeasy.catalog.model.entity.EventSession",
@@ -235,7 +270,7 @@ class Plan:
         }
 
 
-def manifest(plan):
+def manifest(plan, qr_salt):
     """What the k6 scripts read: ids of everything they call, no secrets."""
     by_kind = {}
     for i, kind in plan.events:
@@ -253,6 +288,9 @@ def manifest(plan):
         "scarce": {"sessionId": str(session_id(TT04_INDEX)), "ticketTypeId": str(ticket_type_id(TT04_INDEX)),
                    "stock": SCARCE_STOCK},
         "room": {"sessionId": str(session_id(TT02_INDEX)), "ticketTypeId": str(ticket_type_id(TT02_INDEX))},
+        "checkin": {"eventId": str(event_id(TT05_INDEX)), "sessionId": str(session_id(TT05_INDEX)),
+                    "tickets": CHECKIN_TICKETS, "qrSalt": qr_salt},
+        "staff": STAFF,
         "accounts": ACCOUNTS,
         "emailPattern": f"lt{{n:05d}}@{EMAIL_DOMAIN}",
         "voucherCode": VOUCHER_CODE,
@@ -282,7 +320,7 @@ def seed():
             event_sessions = plan.session_docs(i, kind)
             events.append(event)
             sessions.extend(event_sessions)
-            if kind != "read":
+            if kind in SOLD_KINDS:
                 outbox.append(plan.outbox_doc(event, event_sessions))
         db.events.insert_many(events)
         db.event_sessions.insert_many(sessions)
@@ -309,12 +347,51 @@ def seed():
             (VOUCHER_ID, VOUCHER_CODE, plan.sale_start, plan.sale_end,
              [str(category_id(k)) for k in range(4)]))
 
-    print("MANIFEST " + json.dumps(manifest(plan)), flush=True)
+    qr_salt = seed_checkin(plan, password_hash)
+    print("MANIFEST " + json.dumps(manifest(plan, qr_salt)), flush=True)
     wait_for_booking(plan)
 
 
+def seed_checkin(plan, password_hash):
+    """TT05: an organization whose check-in staff are assigned to the event, and issued tickets."""
+    log(f"Identity: organization, {STAFF} check-in staff assigned to the TT05 event")
+    with pg("identity") as conn, conn.cursor() as cur:
+        cur.execute("SELECT id FROM roles WHERE code = 'CHECKIN_STAFF' AND org_id IS NULL")
+        role = cur.fetchone()[0]
+        cur.executemany(
+            "INSERT INTO accounts (id, email, password_hash, display_name, status, terms_accepted_at,"
+            " terms_version, created_at, updated_at) VALUES (%s, %s, %s, %s, 'ACTIVE', now(), 'v1', now(), now())",
+            [(staff_id(n), staff_email(n), password_hash, f"Loadtest staff {n:03d}") for n in range(1, STAFF + 1)])
+        cur.execute(
+            "INSERT INTO organizations (id, owner_account_id, display_name, legal_name, org_type,"
+            " verification_status, status, created_at, updated_at)"
+            " VALUES (%s, %s, 'Loadtest organization', 'Loadtest organization', 'COMPANY', 'APPROVED',"
+            " 'ACTIVE', now(), now())", (ORG_ID, staff_id(1)))
+        cur.executemany(
+            "INSERT INTO organization_memberships (id, org_id, account_id, role_id, is_representative,"
+            " status, joined_at) VALUES (%s, %s, %s, %s, false, 'ACTIVE', now())",
+            [(membership_id(n), ORG_ID, staff_id(n), role) for n in range(1, STAFF + 1)])
+        cur.executemany(
+            "INSERT INTO event_staff_assignments (membership_id, event_id, assigned_at) VALUES (%s, %s, now())",
+            [(membership_id(n), event_id(TT05_INDEX)) for n in range(1, STAFF + 1)])
+
+    log(f"Ticketing: {CHECKIN_TICKETS} valid tickets for the TT05 session")
+    salt = secrets.token_hex(16)
+    sid, eid = session_id(TT05_INDEX), event_id(TT05_INDEX)
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        with cur.copy(
+            "COPY tickets (id, order_id, order_item_id, event_id, session_id, ticket_class_name,"
+            " customer_name, customer_phone, customer_email, qr_secret_hash, status, issued_at) FROM STDIN"
+        ) as copy:
+            for n in range(1, CHECKIN_TICKETS + 1):
+                t = ticket_id(n)
+                copy.write_row((t, t, t, eid, sid, "Vé hạng 1", f"Loadtest guest {n}", "0912345678",
+                                f"guest{n}@{EMAIL_DOMAIN}", qr_secret(salt, t), "VALID", plan.now))
+    return salt
+
+
 def wait_for_booking(plan, timeout=300):
-    expected = [str(session_id(i)) for i, kind in plan.events if kind != "read"]
+    expected = [str(session_id(i)) for i, kind in plan.events if kind in SOLD_KINDS]
     r = redis_client()
     deadline = time.time() + timeout
     while True:
@@ -335,7 +412,7 @@ def wait_for_booking(plan, timeout=300):
 
 def status():
     db = mongo()
-    test_events = [e["_id"] for e in db.events.find({"orgId": binary(ORG_ID)}, {"_id": 1})]
+    test_events = [binary(e["_id"]) for e in db.events.find({"orgId": binary(ORG_ID)}, {"_id": 1})]
     log(f"mongo events: {len(test_events)}")
     log(f"mongo event_sessions: {db.event_sessions.count_documents({'eventId': {'$in': test_events}})}")
     ids = [str(e.as_uuid()) for e in test_events]
@@ -344,7 +421,12 @@ def status():
         f"not yet published: {db.catalog_outbox_messages.count_documents({**outbox, 'status': {'$ne': 'PUBLISHED'}})}")
     with pg("identity") as conn, conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM accounts WHERE email LIKE %s", (f"%@{EMAIL_DOMAIN}",))
-        log(f"identity accounts: {cur.fetchone()[0]}")
+        log(f"identity accounts (buyers + staff): {cur.fetchone()[0]}")
+        cur.execute("SELECT count(*) FROM organization_memberships WHERE org_id = %s", (ORG_ID,))
+        log(f"identity load-test memberships: {cur.fetchone()[0]}")
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM tickets WHERE session_id = %s", (str(session_id(TT05_INDEX)),))
+        log(f"ticketing TT05 tickets: {cur.fetchone()[0]}")
     with pg("booking") as conn, conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM catalog_events WHERE org_id = %s", (ORG_ID,))
         log(f"booking catalog_events: {cur.fetchone()[0]}")
@@ -376,6 +458,24 @@ def reconcile():
         "oversold": in_orders > SCARCE_STOCK or (left_ga is not None and int(left_ga) < 0),
     }
     print("RECONCILE " + json.dumps(report), flush=True)
+
+
+def checkin():
+    """TT05: every valid ticket checked in at most once."""
+    sid = str(session_id(TT05_INDEX))
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        cur.execute("SELECT status, count(*) FROM tickets WHERE session_id = %s GROUP BY status", (sid,))
+        tickets = dict(cur.fetchall())
+        cur.execute(
+            "SELECT s.result, count(*) FROM checkin_scans s JOIN tickets t ON t.id = s.ticket_id"
+            " WHERE t.session_id = %s GROUP BY s.result", (sid,))
+        scans = dict(cur.fetchall())
+        cur.execute(
+            "SELECT count(*) FROM (SELECT s.ticket_id FROM checkin_scans s JOIN tickets t ON t.id = s.ticket_id"
+            " WHERE t.session_id = %s AND s.result = 'ACCEPTED' GROUP BY s.ticket_id HAVING count(*) > 1) d", (sid,))
+        double = cur.fetchone()[0]
+    print("CHECKIN " + json.dumps({"ticketsByStatus": tickets, "scansByResult": scans,
+                                   "ticketsAcceptedTwice": double}), flush=True)
 
 
 # --- cleanup ----------------------------------------------------------------------------------
@@ -410,9 +510,29 @@ def cleanup():
         cur.execute("DELETE FROM notifications WHERE recipient_account_id = ANY(%s::uuid[])", (account_ids,))
         log(f"Notification: {cur.rowcount} notification records")
 
+    sid = str(session_id(TT05_INDEX))
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM checkin_scans WHERE ticket_id IN (SELECT id FROM tickets WHERE session_id = %s)",
+                    (sid,))
+        log(f"Ticketing: {cur.rowcount} check-in scans")
+        cur.execute("DELETE FROM outbox_events WHERE status = 'PUBLISHED' AND (aggregate_id = %s OR aggregate_id IN"
+                    " (SELECT id::text FROM tickets WHERE session_id = %s))", (sid, sid))
+        log(f"Ticketing: {cur.rowcount} published check-in events")
+        cur.execute("DELETE FROM tickets WHERE session_id = %s", (sid,))
+        log(f"Ticketing: {cur.rowcount} tickets")
+    with pg("analytics") as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM session_checkin_stats WHERE session_id = %s", (sid,))
+        log(f"Analytics: {cur.rowcount} check-in stats")
+
+    staff_ids = [str(staff_id(n)) for n in range(1, STAFF + 1)]
     with pg("identity") as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM event_staff_assignments WHERE membership_id IN"
+                    " (SELECT id FROM organization_memberships WHERE org_id = %s)", (ORG_ID,))
+        cur.execute("DELETE FROM organization_memberships WHERE org_id = %s", (ORG_ID,))
+        cur.execute("DELETE FROM organizations WHERE id = %s", (ORG_ID,))
+        log(f"Identity: organization {cur.rowcount}")
         cur.execute("DELETE FROM accounts WHERE id = ANY(%s::uuid[]) AND email LIKE %s",
-                    (account_ids, f"%@{EMAIL_DOMAIN}"))
+                    (account_ids + staff_ids, f"%@{EMAIL_DOMAIN}"))
         log(f"Identity: {cur.rowcount} accounts")
 
     r = redis_client()
@@ -439,7 +559,8 @@ def cleanup():
 
 if __name__ == "__main__":
     action = sys.argv[1] if len(sys.argv) > 1 else ""
-    actions = {"seed": seed, "status": status, "reconcile": reconcile, "cleanup": cleanup}
+    actions = {"seed": seed, "status": status, "reconcile": reconcile, "checkin": checkin,
+               "cleanup": cleanup}
     if action not in actions:
-        sys.exit("usage: seed.py seed|status|reconcile|cleanup")
+        sys.exit("usage: seed.py seed|status|reconcile|checkin|cleanup")
     actions[action]()
