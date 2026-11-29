@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { orgEventPath } from "@/config/org-routes";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
-import { useOrgPromotions } from "@/hooks/use-org-promotions";
+import { useOrgPromotions, useOrgVoucher } from "@/hooks/use-org-promotions";
 import { useVoucherEditor } from "@/hooks/use-voucher-editor";
 import type { OrgPromotionsDto, OrgVoucherDto, VoucherValues } from "@/types/org-promotions";
 import { useProfileEvent } from "../event-profile/event-profile-context";
@@ -17,9 +17,11 @@ import { VoucherExample } from "./voucher-example";
 
 /** Dedicated create/edit route retains the surrounding event identity and active tab. */
 export function VoucherEditorScreen({ voucherId = null }: { voucherId?: string | null }) {
-  const event = useProfileEvent(); const query = useOrgPromotions(event.id); const t = usePromotionsCopy();
+  const event = useProfileEvent(); const query = useOrgPromotions(event.id); const voucher = useOrgVoucher(event.id, voucherId); const t = usePromotionsCopy();
   if (!query.data) return <PromotionsState loading={query.isPending} retry={() => void query.refetch()} retrying={query.isFetching} />;
-  const data = query.data.data; const initial = voucherId ? data.vouchers.find((item) => item.id === voucherId) : null;
+  // The edit route reads its voucher from Booking rather than trusting the list loaded earlier.
+  if (voucherId && voucher.data === undefined) return <PromotionsState loading={voucher.isPending} retry={() => void voucher.refetch()} retrying={voucher.isFetching} />;
+  const data = query.data.data; const initial = voucherId ? voucher.data : null;
   if ((voucherId && !initial) || ["CANCELLED", "COMPLETED"].includes(event.state) || !data.ticket_classes.length) return <div className="flex flex-col items-start gap-lg"><h2 className="text-headline-md">{t.editTitle}</h2><p>{voucherId && !initial ? t.notFound : !data.ticket_classes.length ? t.noClasses : t.readOnly}</p><Link href={orgEventPath(event.id, "promotions")} className="inline-flex min-h-tap-min items-center underline underline-offset-4">{t.back}</Link></div>;
   return <VoucherEditorForm key={`${event.id}-${voucherId ?? "new"}`} data={data} initial={initial ?? null} />;
 }
