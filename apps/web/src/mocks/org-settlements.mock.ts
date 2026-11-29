@@ -58,6 +58,8 @@ function makeSettlement(period: typeof PERIODS[number]): OrgSettlementDto {
       id: "7c738f28-50d2-48fb-a060-111111111107", amount: 1_548_000,
       reason: "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",
       status: scenario === "debt-paid" ? "PAID" : "UNPAID",
+      paid_amount: scenario === "debt-paid" ? 1_548_000 : 0,
+      remaining_amount: scenario === "debt-paid" ? 0 : 1_548_000,
       settled_at: scenario === "debt-paid" ? "2026-10-23T04:00:00Z" : null,
       note: "Bù phí thanh toán và phí hoàn tiền sau khi hoàn 100% cho người mua.",
     } : null,
