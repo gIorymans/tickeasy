@@ -16,6 +16,7 @@ export const ADMIN_ROUTES = {
   categories: "/admin/categories",
   featuredEvents: "/admin/featured-events",
   promotions: "/admin/promotions",
+  eventsOnSale: "/admin/events-on-sale",
   feeRates: "/admin/fee-rates",
   systemParameters: "/admin/system-parameters",
   dashboard: "/admin/dashboard",
@@ -49,7 +50,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   },
   { key: "money", items: ["settlements", "debts"] },
   { key: "partners", items: ["organizations", "users"] },
-  { key: "content", items: ["categories", "featuredEvents", "promotions"] },
+  { key: "content", items: ["eventsOnSale", "categories", "featuredEvents", "promotions"] },
   { key: "config", items: ["feeRates", "systemParameters"] },
 ];
 

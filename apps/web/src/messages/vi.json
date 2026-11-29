@@ -851,7 +851,8 @@
     "promotionNew": "Tạo mã giảm giá",
     "promotionEdit": "Sửa mã giảm giá",
     "refundRequests": "Yêu cầu hoàn tiền",
-    "refundRequestReview": "Duyệt yêu cầu hoàn tiền"
+    "refundRequestReview": "Duyệt yêu cầu hoàn tiền",
+    "eventsOnSale": "Sự kiện"
   },
   "AdminPending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
@@ -2798,7 +2799,8 @@
     "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức.",
     "successRejected": "Sự kiện đã bị từ chối.",
     "successReleased": "Đã trả sự kiện về hàng đợi.",
-    "successClaimed": "Đã nhận xử lý sự kiện."
+    "successClaimed": "Đã nhận xử lý sự kiện.",
+    "backToEventsOnSale": "Về sự kiện đang bán"
   },
   "AdminSettlements": {
     "title": "Danh sách quyết toán",
@@ -4430,6 +4432,38 @@
       "financeConfig": "Chưa có cấu hình phí nền tảng nên chưa thể duyệt. Kiểm tra mục Tỷ lệ phí.",
       "forbidden": "Tài khoản không có quyền thực hiện thao tác này.",
       "generic": "Chưa thực hiện được thao tác. Thử lại sau ít phút."
+    }
+  },
+  "AdminEventsOnSale": {
+    "summary": "{onSale, number} sự kiện đang bán, {upcoming, number} chuẩn bị bán, {paused, number} tạm dừng bán",
+    "tabsLabel": "Lọc sự kiện theo trạng thái bán",
+    "searchLabel": "Tìm sự kiện",
+    "searchPlaceholder": "Tên hoặc slug sự kiện",
+    "searchSubmit": "Tìm",
+    "clearSearch": "Xóa tìm kiếm",
+    "caption": "Danh sách sự kiện đã đăng",
+    "columns": {
+      "event": "Sự kiện",
+      "organization": "Ban tổ chức",
+      "venue": "Địa điểm",
+      "nextSession": "Suất tiếp theo",
+      "saleEnd": "Đóng bán",
+      "price": "Giá vé",
+      "status": "Trạng thái",
+      "saleStart": "Mở bán"
+    },
+    "upcomingSessions": "{count, plural, =0 {Không còn suất sắp diễn} other {# suất sắp diễn}}",
+    "filteredEmpty": "Không có sự kiện khớp với từ khóa.",
+    "error": "Chưa tải được danh sách sự kiện.",
+    "states": {
+      "ON_SALE": "Đang bán",
+      "UPCOMING": "Chuẩn bị bán",
+      "SALE_PAUSED": "Tạm dừng bán"
+    },
+    "empty": {
+      "ON_SALE": "Chưa có sự kiện nào đang bán.",
+      "UPCOMING": "Không có sự kiện nào đã duyệt mà chưa đến giờ mở bán.",
+      "SALE_PAUSED": "Không có sự kiện nào đang tạm dừng bán."
     }
   }
 }

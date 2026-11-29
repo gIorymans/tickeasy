@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
@@ -44,6 +44,7 @@ import { useCurrentPlatformStaff } from "@/hooks/use-admin-session";
 import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { EventReviewDetailDto } from "@/types/admin";
+import { EVENT_REVIEW_FROM_PARAM, EVENTS_ON_SALE_SOURCE } from "./event-review-source";
 import { EventChangeDiff } from "./event-change-diff";
 import { WaitingRoomSection } from "./waiting-room-control";
 
@@ -78,10 +79,22 @@ const REJECT_CHANGE_REASONS: ConfirmReasonOption[] = [
  *    chức năng kiểm soát rủi ro gỡ banner/mô tả vi phạm kèm hộp thoại xác nhận bắt buộc lý do.
  * 3. review_type === "NEW_EVENT": Duyệt sự kiện mới với cấu trúc xem trước và checklist 4 tiêu chí.
  */
+/**
+ * Where the back link leads: the events on sale list when the event was opened from it, the
+ * review queue otherwise.
+ */
+function useBackLink(): { href: string; labelKey: "backToQueue" | "backToEventsOnSale" } {
+  const searchParams = useSearchParams();
+  return searchParams?.get(EVENT_REVIEW_FROM_PARAM) === EVENTS_ON_SALE_SOURCE
+    ? { href: ADMIN_ROUTES.eventsOnSale, labelKey: "backToEventsOnSale" }
+    : { href: ADMIN_ROUTES.eventReviews, labelKey: "backToQueue" };
+}
+
 export function EventReviewWorkspace({ id: propId }: { id?: string } = {}) {
   const params = useParams<{ eventId: string }>();
   const id = propId ?? params?.eventId ?? "";
   const t = useTranslations("AdminEventReviewDetail");
+  const back = useBackLink();
   const eventQuery = useEventReview(id);
 
   if (eventQuery.isPending) {
@@ -121,8 +134,8 @@ export function EventReviewWorkspace({ id: propId }: { id?: string } = {}) {
           tone="warning"
           message={t("errorNotFound")}
           action={
-            <Link href={ADMIN_ROUTES.eventReviews} className={adminButtonVariants({ variant: "secondary" })}>
-              {t("backToQueue")}
+            <Link href={back.href} className={adminButtonVariants({ variant: "secondary" })}>
+              {t(back.labelKey)}
             </Link>
           }
         />
@@ -144,6 +157,7 @@ function EventReviewWorkspaceContent({
   event: EventReviewDetailDto;
 }) {
   const t = useTranslations("AdminEventReviewDetail");
+  const back = useBackLink();
   const tStatus = useTranslations("AdminStatus.eventReview");
   const tTypes = useTranslations("AdminEventReviews.types");
   const tImportant = useTranslations("AdminEventReviewDetail.importantChange");
@@ -287,11 +301,11 @@ function EventReviewWorkspaceContent({
       {/* Back navigation link */}
       <div>
         <Link
-          href={ADMIN_ROUTES.eventReviews}
+          href={back.href}
           className="inline-flex items-center gap-1.5 text-admin-body-sm text-admin-ink-muted transition-colors hover:text-admin-ink focus:outline-2 focus:outline-admin-info"
         >
           <ArrowLeft aria-hidden size={16} strokeWidth={1.75} />
-          <span>{t("backToQueue")}</span>
+          <span>{t(back.labelKey)}</span>
         </Link>
       </div>
 
