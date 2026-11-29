@@ -1,0 +1,32 @@
+{
+  "from": "2026-11-01",
+  "to": "2026-11-29",
+  "previousFrom": "2026-10-03",
+  "previousTo": "2026-10-31",
+  "currency": "VND",
+  "totalGmv": 12500000000,
+  "previousTotalGmv": 10800000000,
+  "totalPlatformFeeRevenue": 600000000,
+  "points": [
+    {
+      "date": "2026-11-01",
+      "previousDate": "2026-10-03",
+      "gmv": 420000000,
+      "previousGmv": 380000000,
+      "platformFeeRevenue": 20160000,
+      "totalOrders": 110,
+      "ticketsSold": 620,
+      "ticketsRefunded": 8
+    },
+    {
+      "date": "2026-11-02",
+      "previousDate": "2026-10-04",
+      "gmv": 455000000,
+      "previousGmv": 401000000,
+      "platformFeeRevenue": 21840000,
+      "totalOrders": 118,
+      "ticketsSold": 655,
+      "ticketsRefunded": 6
+    }
+  ]
+}
