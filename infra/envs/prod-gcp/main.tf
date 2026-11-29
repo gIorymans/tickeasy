@@ -6,6 +6,7 @@ locals {
   profiles = {
     off = {
       running         = false
+      k6              = false
       burst_max_nodes = 0
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
@@ -17,6 +18,7 @@ locals {
     }
     small = {
       running         = true
+      k6              = false
       burst_max_nodes = 0
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
@@ -28,6 +30,7 @@ locals {
     }
     peak = {
       running         = true
+      k6              = true
       burst_max_nodes = 4
       pg_tier         = "db-custom-4-16384"
       pg_max_conn     = 400
@@ -168,6 +171,29 @@ module "vm_signoz" {
   tailscale_auth_key = module.tailscale.auth_key
   tailscale_hostname = "tickeasy-prod-signoz"
   tailscale_tag      = module.tailscale.tag
+}
+
+# Load generator of ADR-0004 section 11, only in profile peak. Its traffic leaves through Cloud
+# NAT, whose IP the load balancer firewall lets in next to Cloudflare's ranges.
+module "vm_k6" {
+  source = "../../modules/gcp/vm"
+  count  = local.p.k6 ? 1 : 0
+
+  name           = "k6"
+  project_id     = var.project_id
+  zone           = var.zone
+  subnet_id      = module.network.subnet_id
+  machine_type   = "e2-highcpu-4"
+  disk_size_gb   = 20
+  boot_disk_type = "pd-standard" # results only; keeps the VM out of the regional SSD quota
+
+  files = { "compose.yaml" = file("${path.module}/vm/k6-compose.yaml") }
+  compose_env = {
+    DOMAIN = var.domain
+    LB_IP  = module.network.lb_ip
+  }
+
+  iap_ssh = true # operators: gcloud compute ssh tickeasy-k6 --tunnel-through-iap
 }
 
 # --- MongoDB (VM `mongo`, data on a disk kept in every profile) -----------------------------
