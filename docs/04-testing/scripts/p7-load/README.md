@@ -10,10 +10,11 @@
 | TT02 | `tt02-waiting-room.js` | NFR02: p95 < 500 ms | Vào phòng chờ rồi đọc vị trí; `RATE` request/giây = `RATE/2` người/giây, mỗi người một tài khoản |
 | TT03 | `tt03-checkout.js` | NFR02: p95 < 500 ms mỗi bước | Giữ chỗ → người nhận → áp mã → tạo đơn; `RATE` request/giây = `RATE/4` lượt mua/giây, mỗi lượt một cặp (tài khoản, sự kiện) chưa dùng |
 | TT04 | `tt04-stock.js` | NFR03: không bán vượt | 1.000 người cùng lúc giữ 1 vé của suất diễn có 50 vé, rồi đối soát |
+| TT05 | `tt05-checkin.js` | NFR04: p95 < 1 giây | Quét QR động online từ 20 thiết bị (20 tài khoản soát vé) trên một suất diễn, `RATE` lượt quét/giây; rồi kiểm tra không vé nào được nhận vào hai lần |
 
 Không đo trong đợt này:
 
-- **TT05 (NFR04):** chưa có API check-in.
+- **Quét offline của TT05:** việc quét offline diễn ra trên thiết bị, không đi qua server; đo trên Scanner App.
 - **CAPTCHA:** chưa được hiện thực.
 - **Bước thanh toán:** cổng thanh toán nằm ngoài hệ thống.
 
@@ -28,7 +29,7 @@ Một lượt chạy đạt khi:
 
 | File | Việc |
 |---|---|
-| `seed-job.sh` + `seed.py` | Seed, xem trạng thái, đối soát TT04 và dọn dữ liệu; chạy trong cụm |
+| `seed-job.sh` + `seed.py` | Seed, xem trạng thái, đối soát TT04, kiểm tra TT05 và dọn dữ liệu; chạy trong cụm |
 | `values-loadtest.yaml` | Cấu hình tạm trong lúc đo: tắt rate limit, token sống 4 giờ |
 | `k6vm.sh` | Đẩy script lên VM `k6`, đăng nhập, chạy một lượt, kéo kết quả về |
 | `lib.js`, `login.js`, `tt0*.js` | Kịch bản k6 |
@@ -39,6 +40,7 @@ Dữ liệu seed được đánh dấu bằng tiền tố id `1a7e…`, tổ ch�
 - 1 suất 50 vé cho TT04;
 - 1 suất có phòng chờ cho TT02;
 - 5.000 tài khoản người mua;
+- TT05: một tổ chức test, 20 tài khoản soát vé được phân công cho sự kiện TT05, 50.000 vé hợp lệ, suất diễn mở cổng check-in từ lúc seed đến 8 giờ sau;
 - mã `LOADTEST10` (giảm 10%, chỉ áp cho các danh mục test).
 
 Trong lúc đo, các sự kiện test hiện trên trang chủ.
@@ -79,10 +81,10 @@ bash deploy/helm/deploy.sh gcp "$tag" -f $P/values-loadtest.yaml
 
 ```bash
 bash $P/k6vm.sh push
-bash $P/k6vm.sh login             # 5.000 lượt đăng nhập, ghi /work/tokens.json; token sống 4 giờ
+bash $P/k6vm.sh login             # 5.000 người mua + 20 nhân viên soát vé, ghi /work/tokens.json; token sống 4 giờ
 ```
 
-Token hết hạn sau 4 giờ. Nếu đợt đo kéo dài hơn thì chạy `login` lại.
+Token hết hạn sau 4 giờ. Nếu đợt đo kéo dài hơn thì chạy `login` lại. Cổng check-in của TT05 đóng sau 8 giờ kể từ lúc seed.
 
 ### 5. Chạy thử ở tải thấp
 
@@ -90,6 +92,7 @@ Token hết hạn sau 4 giờ. Nếu đợt đo kéo dài hơn thì chạy `logi
 bash $P/k6vm.sh run smoke-tt01 tt01-read.js -e ENDPOINT=detail -e RATE=5 -e DURATION=10
 bash $P/k6vm.sh run smoke-tt02 tt02-waiting-room.js -e RATE=4 -e DURATION=10
 bash $P/k6vm.sh run smoke-tt03 tt03-checkout.js -e RATE=4 -e DURATION=10
+bash $P/k6vm.sh run smoke-tt05 tt05-checkin.js -e RATE=5 -e DURATION=10
 ```
 
 Mọi check phải đạt 100% thì mới chạy thật.
@@ -107,7 +110,11 @@ run_levels() {  # $1 nhãn, $2 script, các tham số còn lại truyền cho k6
 for ep in list suggestions detail; do run_levels "tt01-$ep" tt01-read.js -e ENDPOINT=$ep; done
 run_levels tt02 tt02-waiting-room.js
 run_levels tt03 tt03-checkout.js
+run_levels tt05 tt05-checkin.js
+bash $P/seed-job.sh checkin       # lưu dòng CHECKIN vào báo cáo
 ```
+
+TT05: 50.000 lượt quét đầu được nhận vào (`ACCEPTED`), các lượt sau là vé đã vào rồi (`ALREADY_CHECKED_IN`); cả hai đều là câu trả lời đúng. Đạt khi p95 < 1 giây, `tt05_unexpected` = 0 và trong `CHECKIN`, `ticketsAcceptedTwice` = 0.
 
 TT03 tạo khoảng 114.000 đơn chờ thanh toán. Seed có 200.000 cặp (tài khoản, sự kiện), nên chạy lại hết một lượt vẫn đủ. Khi hết cặp, k6 tự dừng và báo phải seed lại.
 
@@ -136,7 +143,7 @@ Khi chuyển profile, VM `k6` và VM `signoz` bị xóa, nên kết quả trên 
    - `metrics.json.gz`: dữ liệu thô từng request, dùng để vẽ p95 theo từng bậc RPS;
    - `k6.log`.
 2. **SigNoz** (qua Tailscale, chọn khung giờ của từng kịch bản), chụp:
-   - **Services:** p95 và RPS của `api-gateway`, `catalog-service`, `booking-service`. Lấy p95 từ metrics, **không lấy từ trace**: ở `peak` trace chỉ lấy mẫu 10%.
+   - **Services:** p95 và RPS của `api-gateway`, `catalog-service`, `booking-service`, `ticketing-service` và `identity-service` (TT05 gọi Identity ở mỗi lượt quét). Lấy p95 từ metrics, **không lấy từ trace**: ở `peak` trace chỉ lấy mẫu 10%.
    - **Traces:** 1–2 flame graph của request chậm nhất mỗi kịch bản.
    - **JVM:** heap, GC, CPU của các service nóng.
 3. **Cloud Monitoring** (console GCP, cùng khung giờ), chụp:
@@ -144,7 +151,7 @@ Khi chuyển profile, VM `k6` và VM `signoz` bị xóa, nên kết quả trên 
    - Memorystore: CPU và số lệnh mỗi giây;
    - GKE: CPU từng node, số pod của từng Deployment (HPA);
    - VM `data` và `mongo`: CPU.
-4. **TT04:** các dòng `RECONCILE`.
+4. **TT04 và TT05:** các dòng `RECONCILE` và `CHECKIN`.
 5. **Môi trường:**
    - `kubectl -n tickeasy get deploy,hpa -o wide` (số bản sao, image tag);
    - commit đang chạy;
@@ -179,8 +186,9 @@ Dùng workflow **Infra**. Chỉ làm bước này khi bước 8 đã xong.
 | TT02 | khoảng 12 phút |
 | TT03 | khoảng 12 phút |
 | TT04 | khoảng 25 phút (3 lần, cách nhau 11 phút) |
+| TT05 | khoảng 12 phút |
 | Seed, chạy thử, thu kết quả | khoảng 45 phút |
-| **Tổng** | **khoảng 2,5 giờ ở `peak`, tức khoảng ₫125.000** |
+| **Tổng** | **khoảng 2,5–3 giờ ở `peak`, tức khoảng ₫125.000–150.000** |
 
 ## Đã kiểm chứng
 
@@ -193,5 +201,7 @@ Ngày 2026-11-29, trên production ở `small`, với 5 sự kiện, 2 suất di
 - TT04: giữ được 3/3;
 - `reconcile`: số liệu khớp;
 - `cleanup`: mọi số đếm về 0.
+
+Phần TT05 (cùng ngày, 2 nhân viên, 20 vé): seed tổ chức, phân công và vé chạy được; token nhân viên mang vai trò `CHECKIN_STAFF` và tổ chức test. Phép quét chạy thử sau khi bản có API check-in được deploy.
 
 Đường dẫn webhook phòng chờ bị Cloudflare chặn khi gọi từ máy ngoài IP NAT. Đây là đúng thiết kế; VM `k6` đi qua IP NAT nên không bị chặn.

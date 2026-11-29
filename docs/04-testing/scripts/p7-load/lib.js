@@ -19,6 +19,11 @@ export function loadTokens() {
   return new SharedArray('tokens', () => JSON.parse(open(tokensPath)).tokens);
 }
 
+/** Access tokens of the check-in staff accounts, one per scanning device. */
+export function loadStaffTokens() {
+  return new SharedArray('staffTokens', () => JSON.parse(open(tokensPath)).staffTokens || []);
+}
+
 /**
  * Open model: `rate` iterations per second whatever the response time, as buyers at a sale do
  * not wait for each other. VUs grow up to maxVUs when responses slow down; a dropped iteration
