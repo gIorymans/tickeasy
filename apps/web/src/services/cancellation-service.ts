@@ -1,6 +1,11 @@
-import { API_PATHS, IS_MOCK_API } from "@/config/api";
+import { API_PATHS, isMockApiDomain } from "@/config/api";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
+import { readContract } from "@/lib/api/contract";
+import {
+  toCancellationQuoteDtoFromApi,
+  toOrderCancellationDtoFromApi,
+} from "@/lib/tickets/cancellation-map";
 import {
   mockCreateCancellationLatencyMs,
   mockCreateOrderCancellation,
@@ -9,6 +14,10 @@ import {
 } from "@/mocks/cancellation.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
 import type { CancellationQuoteDto, OrderCancellationDto } from "@/types/ticket";
+import {
+  cancellationQuoteApiSchema,
+  orderCancellationApiSchema,
+} from "@/types/cancellation-api";
 
 /** Header carrying the idempotency key of a request that must not run twice. */
 const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
@@ -24,10 +33,14 @@ function orderPath(orderId: string, suffix: string): string {
  * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404), `CLIENT_NETWORK_ERROR`, or any gateway failure
  */
 export async function fetchCancellationQuote(orderId: string, signal?: AbortSignal): Promise<CancellationQuoteDto> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(() => mockGetCancellationQuote(orderId), signal)
-    : await apiRequest<CancellationQuoteDto>(orderPath(orderId, "cancellation-quote"), { signal });
-  return response.data;
+  if (isMockApiDomain("cancellations")) {
+    const response = await withMockLatency(() => mockGetCancellationQuote(orderId), signal);
+    return response.data;
+  }
+  const response = await apiRequest<unknown>(orderPath(orderId, "cancellation-quote"), { signal });
+  return toCancellationQuoteDtoFromApi(
+    readContract(cancellationQuoteApiSchema, response.data, "cancellation-quote"),
+  );
 }
 
 /**
@@ -37,10 +50,14 @@ export async function fetchCancellationQuote(orderId: string, signal?: AbortSign
  */
 export async function fetchOrderCancellation(orderId: string, signal?: AbortSignal): Promise<OrderCancellationDto | null> {
   try {
-    const response = IS_MOCK_API
-      ? await withMockLatency(() => mockGetOrderCancellation(orderId), signal)
-      : await apiRequest<OrderCancellationDto>(orderPath(orderId, "cancellation"), { signal });
-    return response.data;
+    if (isMockApiDomain("cancellations")) {
+      const response = await withMockLatency(() => mockGetOrderCancellation(orderId), signal);
+      return response.data;
+    }
+    const response = await apiRequest<unknown>(orderPath(orderId, "cancellation"), { signal });
+    return toOrderCancellationDtoFromApi(
+      readContract(orderCancellationApiSchema, response.data, "cancellation"),
+    );
   } catch (error) {
     if (isApiError(error) && error.code === API_ERROR_CODES.cancellationNotFound) return null;
     throw error;
@@ -56,16 +73,20 @@ export async function fetchOrderCancellation(orderId: string, signal?: AbortSign
  *   `BOOKING_CANCELLATION_EXISTS` (409), `CLIENT_NETWORK_ERROR`, or any gateway failure
  */
 export async function createOrderCancellation(orderId: string, idempotencyKey: string): Promise<OrderCancellationDto> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(
-        () => mockCreateOrderCancellation(orderId, idempotencyKey),
-        undefined,
-        mockCreateCancellationLatencyMs(),
-      )
-    : await apiRequest<OrderCancellationDto>(orderPath(orderId, "cancellations"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
-        body: JSON.stringify({}),
-      });
-  return response.data;
+  if (isMockApiDomain("cancellations")) {
+    const response = await withMockLatency(
+      () => mockCreateOrderCancellation(orderId, idempotencyKey),
+      undefined,
+      mockCreateCancellationLatencyMs(),
+    );
+    return response.data;
+  }
+  const response = await apiRequest<unknown>(orderPath(orderId, "cancellations"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+    body: JSON.stringify({}),
+  });
+  return toOrderCancellationDtoFromApi(
+    readContract(orderCancellationApiSchema, response.data, "cancellations"),
+  );
 }

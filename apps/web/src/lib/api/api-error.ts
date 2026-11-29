@@ -144,6 +144,32 @@ export const API_ERROR_CODES = {
   ticketNotFound: "TICKET_NOT_FOUND",
   /** Ticket detail or QR credential: the ticket belongs to another account (dynamic-qr-flow.md 1.1). */
   ticketAccessDenied: "TICKET_ACCESS_DENIED",
+  checkinAccessDenied: "CHECKIN_ACCESS_DENIED",
+  checkinSessionUnavailable: "CHECKIN_SESSION_UNAVAILABLE",
+  checkinScanIdInvalid: "CHECKIN_SCAN_ID_INVALID",
+  checkinBatchTooLarge: "CHECKIN_BATCH_TOO_LARGE",
+  checkinTicketIdRequired: "CHECKIN_TICKET_ID_REQUIRED",
+  ticketIdentityUnavailable: "TICKET_IDENTITY_UNAVAILABLE",
+  ticketExportNotFound: "TICKET_EXPORT_NOT_FOUND",
+  ticketExportStorageUnavailable: "TICKET_EXPORT_STORAGE_UNAVAILABLE",
+  ticketExportFailed: "TICKET_EXPORT_FAILED",
+  bookingTicketingUnavailable: "BOOKING_TICKETING_UNAVAILABLE",
+  refundBatchNotFound: "BOOKING_REFUND_BATCH_NOT_FOUND",
+  refundBatchItemNotFound: "BOOKING_REFUND_BATCH_ITEM_NOT_FOUND",
+  refundItemNotRetryable: "BOOKING_REFUND_ITEM_NOT_RETRYABLE",
+  settlementNotApprovable: "ANALYTICS_SETTLEMENT_NOT_APPROVABLE",
+  settlementHasPendingRefunds: "ANALYTICS_SETTLEMENT_HAS_PENDING_REFUNDS",
+  settlementPayoutNotAllowed: "ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED",
+  settlementPayoutExceedsDue: "ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE",
+  settlementPayoutRefTaken: "ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN",
+  settlementHoldNotFound: "ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND",
+  settlementHoldAlreadyReleased: "ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED",
+  settlementExportUnavailable: "ANALYTICS_SETTLEMENT_EXPORT_UNAVAILABLE",
+  debtPaymentNotFound: "ANALYTICS_DEBT_PAYMENT_NOT_FOUND",
+  debtPaymentNotPending: "ANALYTICS_DEBT_PAYMENT_NOT_PENDING",
+  debtRejectReasonRequired: "ANALYTICS_DEBT_PAYMENT_REJECT_REASON_REQUIRED",
+  analyticsBookingUnavailable: "ANALYTICS_BOOKING_UNAVAILABLE",
+  analyticsCatalogUnavailable: "ANALYTICS_CATALOG_UNAVAILABLE",
   /** The settlement does not exist, belongs to another organization, or is not prepared yet. */
   settlementNotFound: "ANALYTICS_SETTLEMENT_NOT_FOUND",
   /** Debt payment: a transfer for this debt is still waiting for verification. */
@@ -158,6 +184,7 @@ export const API_ERROR_CODES = {
   debtPaymentProofInvalid: "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
+  contractMismatch: "CLIENT_CONTRACT_MISMATCH",
 } as const;
 
 /** Raised for any non-2xx gateway response or transport failure. */

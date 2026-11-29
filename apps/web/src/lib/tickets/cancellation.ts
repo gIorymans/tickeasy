@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/i18n/routing";
+import { BLOCKED_REASONS } from "@/lib/tickets/cancellation-map";
 import type {
   CancellationBlockedReason,
   CancellationQuote,
@@ -69,13 +70,6 @@ export function toOrderCancellation(dto: OrderCancellationDto): OrderCancellatio
 export function isActiveCancellation(dto: OrderCancellationDto | null | undefined): dto is OrderCancellationDto {
   return dto !== null && dto !== undefined && dto.status !== "REJECTED";
 }
-
-const BLOCKED_REASONS: readonly CancellationBlockedReason[] = [
-  "NON_REFUNDABLE",
-  "PAST_LAST_TIER",
-  "TICKET_CHECKED_IN",
-  "CANCELLATION_IN_PROGRESS",
-];
 
 /** `details[0].blocked_reason` of a `BOOKING_CANCELLATION_REJECTED` answer, when it is a known one. */
 export function rejectedReason(details: unknown[]): CancellationBlockedReason | null {
