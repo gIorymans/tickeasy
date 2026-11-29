@@ -144,6 +144,18 @@ export const API_ERROR_CODES = {
   ticketNotFound: "TICKET_NOT_FOUND",
   /** Ticket detail or QR credential: the ticket belongs to another account (dynamic-qr-flow.md 1.1). */
   ticketAccessDenied: "TICKET_ACCESS_DENIED",
+  /** The settlement does not exist, belongs to another organization, or is not prepared yet. */
+  settlementNotFound: "ANALYTICS_SETTLEMENT_NOT_FOUND",
+  /** Debt payment: a transfer for this debt is still waiting for verification. */
+  debtPaymentPending: "ANALYTICS_DEBT_PAYMENT_PENDING",
+  /** Debt payment: the debt was paid in full after the page loaded. */
+  debtAlreadyPaid: "ANALYTICS_DEBT_ALREADY_PAID",
+  /** Debt payment: the amount must equal the remaining debt. */
+  debtPaymentAmountMismatch: "ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH",
+  /** Debt payment: the bank transaction reference was already reported. */
+  debtPaymentBankRefTaken: "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN",
+  /** Debt payment: the proof is not a PNG, JPEG or PDF file, or is too large. */
+  debtPaymentProofInvalid: "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID",
   network: "CLIENT_NETWORK_ERROR",
   invalidResponse: "CLIENT_INVALID_RESPONSE",
 } as const;

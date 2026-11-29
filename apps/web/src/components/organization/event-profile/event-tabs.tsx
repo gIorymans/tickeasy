@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Container } from "@/components/layout/container";
 import { EVENT_TAB_KEYS, eventTabFromPath, orgEventPath, type EventTabKey } from "@/config/org-routes";
+import { useOrgEventHasSettlement } from "@/hooks/use-org-settlements";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import type { OrgEvent } from "@/types/organization";
@@ -16,8 +17,9 @@ import { useOrgWorkspace } from "../org-workspace-context";
  */
 export function useVisibleEventTabs(event: OrgEvent): EventTabKey[] {
   const { can } = useOrgWorkspace();
+  const hasSettlement = useOrgEventHasSettlement(event.id);
   return EVENT_TAB_KEYS.filter(
-    (tab) => tab !== "settlement" || (can("viewFinance") && event.hasSettlement),
+    (tab) => tab !== "settlement" || (can("viewFinance") && (event.hasSettlement || hasSettlement)),
   );
 }
 

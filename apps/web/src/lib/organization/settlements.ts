@@ -31,10 +31,9 @@ export function settlementGroups(settlement: OrgSettlementDto) {
   });
 }
 
-/** Only confirmed full debt repayments reduce the outstanding amount. */
+/** Only payments Tickeasy verified reduce the outstanding amount (Analytics `paidAmount`). */
 export function debtAmounts(debt: OrgSettlementDto["debt"]) {
-  const paid = debt?.status === "PAID" ? debt.amount : 0;
-  return { paid, remaining: (debt?.amount ?? 0) - paid };
+  return { paid: debt?.paid_amount ?? 0, remaining: debt?.remaining_amount ?? 0 };
 }
 
 /** Successful payouts are immutable analytics records. */

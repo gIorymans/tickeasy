@@ -4,6 +4,7 @@ import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { debtAmounts, maskedSettlementAccount, payoutAmounts } from "@/lib/organization/settlements";
 import type { OrgSettlementDto } from "@/types/org-settlements";
 import { DataTable } from "../ui/data-table";
+import { DebtPayments } from "./debt-payments";
 import { StatusTag } from "../ui/status-tag";
 
 export function SettlementHistory({ settlement }: { settlement: OrgSettlementDto }) {
@@ -38,6 +39,7 @@ export function SettlementDebt({ settlement }: { settlement: OrgSettlementDto })
       ["Số tiền công nợ", debt.amount], ["Đã trả", amounts.paid], ["Còn lại", amounts.remaining],
     ].map(([label, value]) => <div key={label}><dt className="text-ink-muted">{label}</dt><dd className="mt-xs text-price-md tabular-nums">{f.formatMoney(Number(value))}</dd></div>)}</dl>
     {debt.settled_at && <p className="text-body-sm text-ink-muted">Đã xác nhận thanh toán lúc <time dateTime={debt.settled_at}>{f.formatTableDateTime(debt.settled_at)}</time>.</p>}
-    <p className="text-body-sm text-ink-muted">Công nợ còn lại sau bù trừ trong cùng sự kiện. Việc thu hồi được xử lý ngoài hệ thống theo hợp đồng; không tự động cấn trừ vào sự kiện khác.</p>
+    <p className="text-body-sm text-ink-muted">Công nợ còn lại sau bù trừ trong cùng sự kiện, không tự động cấn trừ vào sự kiện khác. Công nợ chỉ giảm sau khi Tickeasy xác minh lần chuyển khoản.</p>
+    <DebtPayments debt={debt} />
   </section>;
 }
