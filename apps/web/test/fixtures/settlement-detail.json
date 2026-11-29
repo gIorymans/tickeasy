@@ -1,0 +1,111 @@
+{
+  "id": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+  "eventId": "8d1f4b62-7c2a-4a09-9a63-0f4a1d5e7b11",
+  "orgId": "2f7c9a10-6d3b-4c8e-8f21-9b6d0e4a3c55",
+  "status": "APPROVED",
+  "currency": "VND",
+  "grossAmount": 14500000000,
+  "discountAmount": 350000000,
+  "organizerDiscountAmount": 250000000,
+  "platformDiscountAmount": 100000000,
+  "platformSubsidyAmount": 100000000,
+  "platformFeeAmount": 725000000,
+  "gatewayFeeAmount": 217500000,
+  "refundedAmount": 100000000,
+  "organizerReceivableAmount": 13407500000,
+  "organizerLiabilityAmount": 0,
+  "orgNetAmount": 13407500000,
+  "debtAmount": 0,
+  "paidAmount": 0,
+  "remainingPayoutAmount": 13407500000,
+  "approvedBy": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+  "approvedAt": "2026-11-28T03:15:00Z",
+  "calculatedAt": "2026-11-26T02:00:00Z",
+  "payoutDueAt": "2026-11-29T02:00:00Z",
+  "onHoldReason": null,
+  "createdAt": "2026-11-23T02:00:00Z",
+  "lines": [
+    {
+      "id": "2b1c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c01",
+      "itemType": "TICKET_SALE",
+      "sessionId": "6a7b8c9d-0e1f-4a2b-3c4d-5e6f7a8b9c02",
+      "sessionName": "Đêm 1",
+      "sessionStartAt": "2026-11-20T12:00:00Z",
+      "ticketClassId": "7b8c9d0e-1f2a-4b3c-4d5e-6f7a8b9c0d03",
+      "ticketClassName": "VIP",
+      "quantity": 1200,
+      "unitPrice": 3500000,
+      "amount": 4200000000,
+      "description": null
+    },
+    {
+      "id": "3c2d4e5f-6071-4b8c-9d0e-1f2a3b4c5d04",
+      "itemType": "PLATFORM_FEE",
+      "sessionId": null,
+      "sessionName": null,
+      "sessionStartAt": null,
+      "ticketClassId": null,
+      "ticketClassName": null,
+      "quantity": null,
+      "unitPrice": null,
+      "amount": -725000000,
+      "description": "Platform fee"
+    }
+  ],
+  "holds": [
+    {
+      "id": "4d3e5f60-7182-4c9d-0e1f-2a3b4c5d6e05",
+      "settlementId": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+      "reasonType": "MANUAL_REVIEW",
+      "referenceId": null,
+      "status": "RELEASED",
+      "note": "Reconciliation finished",
+      "createdBy": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+      "createdAt": "2026-11-27T04:00:00Z",
+      "releasedAt": "2026-11-27T09:30:00Z"
+    }
+  ],
+  "payouts": [
+    {
+      "id": "5e4f6071-8293-4d0e-1f2a-3b4c5d6e7f06",
+      "settlementId": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+      "amount": 3000000000,
+      "currency": "VND",
+      "bankCode": "VCB",
+      "bankAccountHolder": "CONG TY TNHH AM NHAC VIET",
+      "bankTransRef": "FT261027883391",
+      "proofFileKey": "settlements/proof-01.pdf",
+      "paidAt": "2026-11-27T06:00:00Z",
+      "recordedBy": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+      "recordedAt": "2026-11-27T06:05:00Z",
+      "note": "First installment"
+    }
+  ],
+  "approvalRevocations": [
+    {
+      "id": "6f506172-93a4-4e1f-2a3b-4c5d6e7f8007",
+      "approvedBy": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+      "approvedAt": "2026-11-28T03:15:00Z",
+      "revokedAt": "2026-11-28T05:00:00Z",
+      "revokeReason": "ADMIN_HOLD_MANUAL_REVIEW",
+      "refundRequestId": null
+    }
+  ],
+  "notes": [
+    {
+      "id": "70516283-a4b5-4f2a-3b4c-5d6e7f809108",
+      "settlementId": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+      "authorId": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+      "content": "Figures reconciled with the ticket report.",
+      "createdAt": "2026-11-28T05:10:00Z"
+    },
+    {
+      "id": "81627394-b5c6-4a3b-4c5d-6e7f80910a09",
+      "settlementId": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+      "authorId": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
+      "content": "Approved for payout.",
+      "createdAt": "2026-11-28T06:10:00Z"
+    }
+  ],
+  "debt": null
+}

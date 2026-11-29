@@ -41,6 +41,9 @@ export const QUERY_KEYS = {
   adminFeeRates: ["admin", "fee-rates"] as const,
   adminSystemParameterOverview: ["admin", "system-parameters", "overview"] as const,
   adminDashboard: (period: string, from: string, to: string) => ["admin", "dashboard", period, from, to] as const,
+  adminRefundBatch: (id: string) => ["admin", "refund-batch", id] as const,
+  adminRefundBatchByRequest: (refundRequestId: string) =>
+    ["admin", "refund-batch", "request", refundRequestId] as const,
   adminAuditLog: (recordId: string) => ["admin", "audit-log", recordId] as const,
   organizerApplication: ["organizer", "application"] as const,
   banks: ["banks"] as const,

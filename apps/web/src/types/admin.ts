@@ -361,6 +361,9 @@ export interface DebtPaymentRecordDto {
   note?: string | null;
   document_url?: string | null;
   created_at: string;
+  status?: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+  verified_at?: string | null;
+  rejected_reason?: string | null;
 }
 
 /** One row in the debts table (TASK 12). */

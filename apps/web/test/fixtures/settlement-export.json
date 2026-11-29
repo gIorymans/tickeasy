@@ -1,0 +1,9 @@
+{
+  "exportId": "927384a5-c6d7-4b4c-5d6e-7f80910a1b0a",
+  "status": "COMPLETED",
+  "fileName": "settlements-927384a5.csv",
+  "rowCount": 24,
+  "downloadUrl": "http://tickeasy-dev:9000/tickeasy-analytics-private/settlements-927384a5.csv?X-Amz-Signature=abc",
+  "createdAt": "2026-11-29T02:00:00Z",
+  "completedAt": "2026-11-29T02:00:01Z"
+}

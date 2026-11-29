@@ -94,6 +94,10 @@ export function adminSettlementPath(settlementId: string): string {
   return `${ADMIN_ROUTES.settlements}/${encodeURIComponent(settlementId)}`;
 }
 
+export function adminRefundBatchPath(refundBatchId: string): string {
+  return `/admin/refund-batches/${encodeURIComponent(refundBatchId)}`;
+}
+
 /** @param debtId debt id (TASK 12) */
 export function adminDebtPath(debtId: string): string {
   return `${ADMIN_ROUTES.debts}/${encodeURIComponent(debtId)}`;

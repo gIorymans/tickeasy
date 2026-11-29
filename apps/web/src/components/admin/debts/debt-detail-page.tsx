@@ -26,6 +26,7 @@ import {
   ADMIN_CONTROL_HEIGHT_CLASS,
 } from "@/components/admin/ui/admin-button-variants";
 import { AdminAuditLog } from "@/components/admin/ui/admin-audit-log";
+import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_OVERLAY_ROOT_CLASS } from "@/components/admin/ui/admin-overlay";
@@ -34,8 +35,14 @@ import {
   adminEventReviewPath,
   adminSettlementPath,
 } from "@/config/admin-routes";
+import { isMockApiDomain } from "@/config/api";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
-import { useDebtDetail, useRecordDebtPayment } from "@/hooks/use-admin-debts";
+import {
+  useDebtDetail,
+  useRecordDebtPayment,
+  useRejectDebtPayment,
+  useVerifyDebtPayment,
+} from "@/hooks/use-admin-debts";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { DebtDetailDto, DebtPaymentRecordDto } from "@/types/admin";
@@ -63,6 +70,10 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
 
   const debtQuery = useDebtDetail(id);
   const recordMutation = useRecordDebtPayment();
+  const verifyMutation = useVerifyDebtPayment();
+  const rejectMutation = useRejectDebtPayment();
+  const [rejectTarget, setRejectTarget] = useState<DebtPaymentRecordDto | null>(null);
+  const [paymentActionError, setPaymentActionError] = useState<string | null>(null);
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -406,6 +417,8 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
           </div>
         </section>
 
+        {paymentActionError && <AdminNotice tone="danger" message={paymentActionError} />}
+
         {/* Payment History Table */}
         <section
           aria-labelledby="payment-history-heading"
@@ -482,7 +495,49 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
                         <AdminDateTime value={p.transferred_at || p.paid_at} />
                       </td>
                       <td className="py-admin-sm px-admin-md text-admin-body-sm text-admin-ink-muted">
-                        {p.note || "-"}
+                        <span className="block">{p.note || "-"}</span>
+                        {p.status === "VERIFIED" && (
+                          <span className="mt-1 inline-flex rounded-full bg-admin-success-surface px-2 py-0.5 text-admin-label-sm font-semibold text-admin-success">
+                            {t("paymentHistory.verified")}
+                          </span>
+                        )}
+                        {p.status === "REJECTED" && (
+                          <span className="mt-1 block text-admin-label-sm font-semibold text-admin-danger">
+                            {t("paymentHistory.rejected", { reason: p.rejected_reason ?? "-" })}
+                          </span>
+                        )}
+                        {p.status === "PENDING_VERIFICATION" && (
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setPaymentActionError(null);
+                                try {
+                                  await verifyMutation.mutateAsync({ debtId: debt.id, paymentId: p.id });
+                                  showToast(t("paymentHistory.verifySuccess"));
+                                } catch (error) {
+                                  setPaymentActionError(
+                                    error instanceof Error ? error.message : t("paymentHistory.actionError"),
+                                  );
+                                }
+                              }}
+                              disabled={verifyMutation.isPending}
+                              className={adminButtonVariants({ variant: "primary" })}
+                            >
+                              {t("paymentHistory.verify")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentActionError(null);
+                                setRejectTarget(p);
+                              }}
+                              className={adminButtonVariants({ variant: "danger-outline" })}
+                            >
+                              {t("paymentHistory.reject")}
+                            </button>
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -531,6 +586,27 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
           }}
         />
       )}
+
+      <AdminConfirmDialog
+        isOpen={rejectTarget !== null}
+        onClose={() => setRejectTarget(null)}
+        title={t("paymentHistory.rejectTitle")}
+        consequences={[t("paymentHistory.rejectBody")]}
+        note={{ label: t("paymentHistory.rejectReason"), required: true }}
+        confirmLabel={t("paymentHistory.reject")}
+        pendingLabel={t("paymentHistory.rejecting")}
+        tone="danger"
+        onConfirm={async ({ note }) => {
+          if (!rejectTarget) return;
+          await rejectMutation.mutateAsync({
+            debtId: debt.id,
+            paymentId: rejectTarget.id,
+            reason: note,
+          });
+          setRejectTarget(null);
+          showToast(t("paymentHistory.rejectSuccess"));
+        }}
+      />
     </AdminPage>
   );
 }
@@ -565,6 +641,7 @@ function DebtPaymentDetailModal({
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const isSubmitting = useRef(false);
@@ -602,6 +679,10 @@ function DebtPaymentDetailModal({
       setErrorMessage(t("missingRef"));
       return;
     }
+    if (!isMockApiDomain("admin-debts") && !proof) {
+      setErrorMessage(t("missingProof"));
+      return;
+    }
     const paidAtMs = new Date(transferredAt).getTime();
     if (!transferredAt || Number.isNaN(paidAtMs) || paidAtMs > Date.now()) {
       setErrorMessage(t("invalidPaidAt"));
@@ -623,6 +704,7 @@ function DebtPaymentDetailModal({
           reference_code: refCode.trim(),
           paid_at: new Date(transferredAt).toISOString(),
           note: note.trim() || undefined,
+          ...(proof ? { proof } : {}),
         },
       });
 
@@ -868,6 +950,22 @@ function DebtPaymentDetailModal({
                   placeholder={t("notePlaceholder")}
                   className="rounded-admin-sm border border-admin-border-strong bg-admin-surface p-admin-md text-admin-body-md text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pay-detail-proof" className="text-admin-label-md text-admin-ink font-medium">
+                  {t("proofLabel")}{" "}
+                  {!isMockApiDomain("admin-debts") && <span className="text-admin-danger">*</span>}
+                </label>
+                <input
+                  id="pay-detail-proof"
+                  name="proof"
+                  type="file"
+                  accept="image/png,image/jpeg,application/pdf"
+                  onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                  className="rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md py-2 text-admin-body-md text-admin-ink file:mr-3 file:rounded-admin-sm file:border-0 file:bg-admin-surface-sunken file:px-3 file:py-1.5 file:text-admin-label-md file:text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
+                />
+                <span className="text-admin-body-sm text-admin-ink-subtle">{t("proofHelper")}</span>
               </div>
 
               <div className="mt-admin-md flex justify-end gap-admin-sm">

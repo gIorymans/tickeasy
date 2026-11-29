@@ -11,8 +11,9 @@ import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
 import { DetailField, DetailFields, DetailSection, DetailTable, type DetailColumn } from "@/components/admin/ui/admin-detail-section";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
-import { ADMIN_ROUTES } from "@/config/admin-routes";
+import { ADMIN_ROUTES, adminRefundBatchPath } from "@/config/admin-routes";
 import { useAdminRefundRequest, useDecideRefundRequest } from "@/hooks/use-admin-refund-requests";
+import { useRefundBatchByRequest } from "@/hooks/use-admin-refund-batches";
 import { Link } from "@/i18n/navigation";
 import { isApiError } from "@/lib/api/api-error";
 import type { RefundRequestDto } from "@/types/refund-requests";
@@ -48,8 +49,10 @@ export function RefundRequestReviewPage() {
 
 function RefundRequestReview({ request }: { request: RefundRequestDto }) {
   const t = useTranslations("AdminRefundRequests");
+  const tBatch = useTranslations("AdminRefundBatches");
   const locale = useLocale();
   const decide = useDecideRefundRequest(request.refundRequestId);
+  const batchQuery = useRefundBatchByRequest(request.refundRequestId);
   const [dialog, setDialog] = useState<"approve" | "reject" | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const eventName = refundEventName(request, locale) ?? t("unknownEvent");
@@ -119,6 +122,28 @@ function RefundRequestReview({ request }: { request: RefundRequestDto }) {
           <p className="text-admin-body-md text-admin-ink-muted">{t("noSettlement")}</p>
         )}
       </DetailSection>
+
+      {batchQuery.data && (
+        <DetailSection title={t("refundBatch.title")}>
+          <div className="flex flex-wrap items-center justify-between gap-admin-md">
+            <p className="text-admin-body-md text-admin-ink">
+              {t("refundBatch.progress", {
+                succeeded: batchQuery.data.succeededItems,
+                total: batchQuery.data.totalItems,
+              })}
+              <span className="mt-1 block text-admin-body-sm text-admin-ink-muted">
+                {t("refundBatch.status", { status: tBatch(`status.${batchQuery.data.status}`) })}
+              </span>
+            </p>
+            <Link
+              href={adminRefundBatchPath(batchQuery.data.refundBatchId)}
+              className={adminButtonVariants({ variant: "secondary" })}
+            >
+              {t("refundBatch.view")}
+            </Link>
+          </div>
+        </DetailSection>
+      )}
 
       <DetailSection title={t("sections.decision")}>
         {pending ? (
