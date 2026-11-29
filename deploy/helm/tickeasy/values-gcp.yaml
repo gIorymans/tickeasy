@@ -8,3 +8,11 @@ secretStore:
   provider:
     gcpsm:
       projectID: tickeasy-prod-515715
+
+components:
+  api-gateway:
+    env:
+      # Who may set X-Forwarded-For: Traefik's pods (pods_cidr of infra/modules/gcp/network) and
+      # Cloudflare, which Traefik trusts in turn (deploy.sh). Without it every anonymous client
+      # shares the rate-limit bucket of the Traefik pod.
+      RATE_LIMIT_TRUSTED_PROXIES: '10.20.0.0/16,{{ join "," .Values.infra.cloudflareCidrs }}'

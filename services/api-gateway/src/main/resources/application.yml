@@ -1,5 +1,9 @@
 server:
   port: 8080
+  # Spring Boot turns on NATIVE on Kubernetes, which makes the remote address the leftmost
+  # X-Forwarded-For entry: written by the client, so any value picked a fresh rate-limit bucket.
+  # The rate limiter reads the header itself, from trusted proxies only (ClientIpResolver).
+  forward-headers-strategy: none
 
 spring:
   application:
@@ -189,6 +193,9 @@ tickeasy:
           path: /api/v1/internal/waiting-room/trigger
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:true}
+      # Comma-separated CIDRs allowed to set X-Forwarded-For (Traefik's pods, Cloudflare); empty
+      # keys anonymous requests by the connection address, as in dev where nothing sits in front.
+      trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:}
       # Applied to requests matching none of the policy paths below.
       default-policy: default
       policies:
