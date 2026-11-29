@@ -15,18 +15,34 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Validated
 @RestController
 @RequestMapping("/api/v1/admin/refund-batches")
 @RequiredArgsConstructor
 public class AdminRefundBatchController {
 
   private final RefundBatchService refundBatchService;
+
+  @GetMapping
+  @RequireRole(UserRole.PLATFORM_ADMIN)
+  public ResponseEntity<ApiResponse<RefundBatchProgressResponse>> getRefundBatchByRequest(
+      @RequestParam @Pattern(regexp = Patterns.UUID, message = "BOOKING_REFUND_BATCH_NOT_FOUND")
+          String refundRequestId) {
+    UserContextHolder.require();
+    RefundBatchProgressResponse response =
+        refundBatchService.getRefundBatchByRefundRequestId(UUID.fromString(refundRequestId));
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(ApiResponse.success(response));
+  }
 
   @GetMapping("/{refundBatchId}")
   @RequireRole(UserRole.PLATFORM_ADMIN)
