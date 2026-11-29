@@ -65,6 +65,14 @@ resource "google_compute_router_nat" "this" {
   nat_ips                            = [google_compute_address.nat.self_link]
   source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
 
+  # Ports grow per VM on demand. The fixed default (64 per VM and destination) dropped the k6
+  # VM's connections to the load balancer at a few requests per second (2026-11-29): a load test
+  # holds one connection per virtual user. One NAT IP has ~64k ports for every VM together.
+  enable_dynamic_port_allocation      = true
+  enable_endpoint_independent_mapping = false
+  min_ports_per_vm                    = var.nat_min_ports_per_vm
+  max_ports_per_vm                    = var.nat_max_ports_per_vm
+
   log_config {
     enable = true
     filter = "ERRORS_ONLY"

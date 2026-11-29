@@ -66,3 +66,15 @@ variable "cloudflare_ipv4_cidrs" {
     "131.0.72.0/22",
   ]
 }
+
+variable "nat_min_ports_per_vm" {
+  description = "Cloud NAT ports each VM starts with (power of two)."
+  type        = number
+  default     = 64
+}
+
+variable "nat_max_ports_per_vm" {
+  description = "Cloud NAT ports a VM may grow to with dynamic allocation (power of two); the k6 VM needs one per open connection."
+  type        = number
+  default     = 16384
+}
