@@ -7,8 +7,9 @@
 #   k6vm.sh pull                         every result folder to .tools/p7-load/results/
 #
 # Each run writes summary.json (numbers for the report), report.html (charts) and
-# metrics.json.gz (every request, for charts across runs). tt03 runs get OFFSET automatically so
-# no two purchases reuse an (account, event) pair.
+# metrics.json.gz (every request, for charts across runs). tt03 and tt05 runs get OFFSET
+# automatically: no two purchases reuse an (account, event) pair, and scans go on through the
+# tickets instead of starting over.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -51,8 +52,11 @@ case "${1:-}" in
     while [ $# -gt 0 ]; do
       case "$1" in -e) env_pairs+=("$2"); shift 2 ;; *) extra+=("$1"); shift ;; esac
     done
-    if [ "$script" = tt03-checkout.js ]; then
-      offset="$(ssh_vm "cat /opt/tickeasy/work/state/tt03-offset 2>/dev/null || echo 0" | tr -d '\r')"
+    # tt03 and tt05 continue where the previous run of the same script stopped.
+    state=""
+    case "$script" in tt03-checkout.js|tt05-checkin.js) state="/opt/tickeasy/work/state/${script%%-*}-offset" ;; esac
+    if [ -n "$state" ]; then
+      offset="$(ssh_vm "cat $state 2>/dev/null || echo 0" | tr -d '\r')"
       env_pairs+=("OFFSET=$offset")
     fi
     if [ "$script" = tt02-waiting-room.js ]; then
@@ -65,9 +69,9 @@ case "${1:-}" in
       K6_WEB_DASHBOARD_EXPORT=$dir/report.html k6 run --summary-export=$dir/summary.json \
       --out json=$dir/metrics.json.gz ${extra[*]:-} $script 2>&1 | tee $dir/k6.log; \
       printf '%s\n' ${env_pairs[*]%%=*} > $dir/env-names.txt" "${env_pairs[@]}" || status=$?
-    if [ "$script" = tt03-checkout.js ]; then
+    if [ -n "$state" ]; then
       ssh_vm "python3 -c \"import json;s=json.load(open('/opt/tickeasy/work/results/$run_id/summary.json'));\
-print($offset+int(s['metrics']['iterations']['count']))\" | sudo tee /opt/tickeasy/work/state/tt03-offset"
+print($offset+int(s['metrics']['iterations']['count']))\" | sudo tee $state"
     fi
     exit "${status:-0}"
     ;;
