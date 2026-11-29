@@ -68,9 +68,9 @@ variable "cloudflare_ipv4_cidrs" {
 }
 
 variable "nat_min_ports_per_vm" {
-  description = "Cloud NAT ports each VM starts with (power of two)."
+  description = "Cloud NAT ports each VM starts with (power of two). 2048 covers the k6 VM's 1,000 connections opened in the same second; ports added on demand arrive too late for such a burst."
   type        = number
-  default     = 64
+  default     = 2048
 }
 
 variable "nat_max_ports_per_vm" {

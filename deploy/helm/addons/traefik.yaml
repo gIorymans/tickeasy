@@ -2,15 +2,44 @@
 # passthrough NLB on the static IP of infra/envs/prod-<cloud>; deploy.sh adds that IP and the
 # Cloudflare ranges whose X-Forwarded-* headers Traefik trusts.
 
+# Two replicas on different nodes, so a restart or a node drain does not cut every request.
+# 256Mi was OOMKilled 19 times between 750 and 1,000 requests/s in the phase 7 load test
+# (2026-11-29): memory grows with open connections. Traefik stays on base nodes; it may use the
+# burst pool only when base has no room.
 deployment:
-  replicas: 1
+  replicas: 2
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
 
 resources:
   requests:
-    cpu: 100m
-    memory: 128Mi
-  limits:
+    cpu: 200m
     memory: 256Mi
+  limits:
+    memory: 1Gi
+
+tolerations:
+  - key: tickeasy.io/burst
+    operator: Exists
+    effect: NoSchedule
+
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: cloud.google.com/gke-nodepool
+              operator: In
+              values: [base]
 
 ingressClass:
   enabled: true

@@ -120,7 +120,7 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 - **Thành phần có từ 2 bản sao:** PodDisruptionBudget `minAvailable: 1`, trải bản sao trên nhiều node.
 - **HPA:** theo CPU, ngưỡng 70%.
 - **Kết nối PostgreSQL:** Hikari `maximum-pool-size` = 8 mỗi instance. Luôn giữ: tổng (số bản sao tối đa × 8) ≤ 80% `max_connections` của profile.
-- **Node pool `burst`:** có taint và chỉ nhận các service Spring Boot (không giữ dữ liệu); Web App luôn ở `base`. Các service vẫn ưu tiên `base`, chỉ sang `burst` khi `base` hết chỗ (sửa 2026-11-29: `peak` chạy 2 bản sao cho Identity, Ticketing, Analytics, Notification mà 2 node `base` không đủ CPU).
+- **Node pool `burst`:** có taint và chỉ nhận các service Spring Boot (không giữ dữ liệu) cùng Traefik; Web App luôn ở `base`. Các service vẫn ưu tiên `base`, chỉ sang `burst` khi `base` hết chỗ (sửa 2026-11-29: `peak` chạy 2 bản sao cho Identity, Ticketing, Analytics, Notification mà 2 node `base` không đủ CPU). Traefik chạy 2 bản sao trên 2 node khác nhau, giới hạn 1 GiB bộ nhớ (sửa 2026-11-29: 1 bản 256 MiB bị OOMKilled ở 750–1.000 request/giây khi đo giai đoạn 7).
 - **Cấu hình và bí mật:** bí mật đọc từ External Secrets; cấu hình khác truyền qua biến môi trường trong values của Helm.
 
 Các con số trong mục 4 và 5 được chỉnh lại theo kết quả đo tải.
