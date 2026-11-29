@@ -17,18 +17,34 @@ export interface SettlementLineDto {
   description: string | null;
 }
 
-/** Gateway projection of analytics settlements and catalog event snapshots. */
+export type OrgDebtReason = "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION" | "BUYER_CANCELLATION_FEE_SHORTFALL";
+
+/** Organizer debt of one settlement; only verified payments count towards `paid_amount`. */
+export interface OrgSettlementDebtDto {
+  id: string;
+  amount: number;
+  reason: OrgDebtReason;
+  status: "UNPAID" | "PAID";
+  paid_amount: number;
+  remaining_amount: number;
+  settled_at: string | null;
+  note: string | null;
+}
+
+/** Workspace projection of an Analytics settlement joined with the Catalog event it belongs to. */
 export interface OrgSettlementDto {
   id: string;
   event_id: string;
   event_name: string;
   status: OrgSettlementStatus;
   currency: "VND";
+  /** End of the last session that was not cancelled (milestone D); null when every session was cancelled. */
   last_session_ends_at: string | null;
   calculated_at: string | null;
   finalized_at: string | null;
   payout_due_at: string | null;
-  fee_rate_bp: number;
+  /** Null while Analytics does not expose the platform fee rate of the settlement. */
+  fee_rate_bp: number | null;
   gross_amount: number;
   org_net_amount: number;
   organizer_receivable_amount: number;
@@ -46,12 +62,29 @@ export interface OrgSettlementDto {
     masked_account_number: string;
     bank_trans_ref: string;
   }[];
-  debt: {
-    id: string;
-    amount: number;
-    reason: "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION" | "BUYER_CANCELLATION_FEE_SHORTFALL";
-    status: "UNPAID" | "PAID";
-    settled_at: string | null;
-    note: string | null;
-  } | null;
+  debt: OrgSettlementDebtDto | null;
+}
+
+export type OrgDebtPaymentStatus = "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+
+/** A transfer the organizer reported for a debt; it reduces the debt only once VERIFIED. */
+export interface OrgDebtPaymentDto {
+  id: string;
+  amount: number;
+  bank_trans_ref: string;
+  paid_at: string;
+  status: OrgDebtPaymentStatus;
+  rejected_reason: string | null;
+  note: string | null;
+  recorded_at: string | null;
+  verified_at: string | null;
+}
+
+export interface OrgDebtPaymentInput {
+  amount: number;
+  bankTransRef: string;
+  /** ISO 8601 instant of the bank transfer. */
+  paidAt: string;
+  note: string;
+  proof: File;
 }

@@ -21,7 +21,7 @@ export function SettlementLedger({ settlement }: { settlement: OrgSettlementDto 
         </tr></thead>
         <tbody>{settlementGroups(settlement).map((group, index) => <Fragment key={group.label}>
           <tr className="border-b border-border">
-            <th scope="row" className={itemClass}><span className="text-label-md">{group.label}{index === 2 ? ` (${f.formatRateBp(settlement.fee_rate_bp)})` : ""}</span>
+            <th scope="row" className={itemClass}><span className="text-label-md">{group.label}{index === 2 && settlement.fee_rate_bp !== null ? ` (${f.formatRateBp(settlement.fee_rate_bp)})` : ""}</span>
               {group.lines.some((line) => line.description) && <span className="mt-xs block text-body-sm text-ink-muted">{group.lines.map((line) => line.description).filter(Boolean).join(" ")}</span>}
             </th>
             <td className="px-md text-right">—</td><td className="px-md text-right">—</td>

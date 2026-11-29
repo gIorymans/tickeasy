@@ -136,8 +136,10 @@ export const API_PATHS = {
   orgEvents: "/api/v1/organizations/current/events",
   /** Seat-map templates of the organization in the access token; one is read at `${orgSeatMaps}/{id}`. */
   orgSeatMaps: "/api/v1/organizations/current/seat-maps",
-  /** Analytics statement projection; mocked until the Gateway REST contract is available. */
+  /** Analytics settlements of the current organization; one is read at `${orgSettlements}/{id}` and its lines at `/statement`. */
   orgSettlements: "/api/v1/organizations/current/settlements",
+  /** Analytics debts of the current organization; transfers are reported at `${orgDebts}/{id}/payments` (multipart). */
+  orgDebts: "/api/v1/organizations/current/debts",
   /**
    * Organizer registration (business rules 3.1-3.4). Not yet specified in docs/03-architecture;
    * served by mocks until the gateway contract exists.

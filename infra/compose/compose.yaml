@@ -162,6 +162,27 @@ services:
       retries: 10
       start_period: 10s
 
+  # Fake SMTP server that keeps every email in an inbox UI instead of delivering it.
+  # Opt-in: `docker compose --profile mail up -d mailpit`; Notification then needs
+  # MAIL_ENABLED=true, MAIL_HOST=localhost, MAIL_PORT=1025.
+  mailpit:
+    <<: *restart
+    image: axllent/mailpit:v1.27
+    profiles: ["mail"]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "1000"
+    ports:
+      - "${BIND_ADDR}:1025:1025"
+      - "${BIND_ADDR}:8025:8025"
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 # Named volumes managed by Docker. On the server, cloud-init points Docker's
 # data-root at the dedicated data disk, so every volume lives on that disk.
 volumes:
