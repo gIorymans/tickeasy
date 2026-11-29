@@ -203,6 +203,8 @@ export const API_PATHS = {
   adminDebts: "/api/v1/admin/debts",
   /** Transfers reported on a debt: `POST ${adminDebtPayments}/{paymentId}/verify|rejections`. */
   adminDebtPayments: "/api/v1/admin/debt-payments",
+  /** Catalog fee rates: `${adminFeeRates}/default` (`GET`, `PUT`) and `${adminFeeRates}/overrides` (`GET`, `POST`, `PUT|DELETE /{id}`). */
+  adminFeeRates: "/api/v1/admin/fee-rates",
   /**
    * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
    * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;
