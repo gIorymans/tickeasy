@@ -34,6 +34,8 @@ public interface RefundBatchService {
 
   RefundBatchProgressResponse getRefundBatch(UUID refundBatchId);
 
+  RefundBatchProgressResponse getRefundBatchByRefundRequestId(UUID refundRequestId);
+
   RefundBatchItemResponse retryActionRequiredItem(
       UUID refundBatchId, UUID itemId, UUID adminAccountId);
 }
