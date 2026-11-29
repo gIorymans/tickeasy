@@ -189,6 +189,9 @@ tickeasy:
           path: /api/v1/internal/waiting-room/trigger
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:true}
+      # Comma-separated CIDRs allowed to set X-Forwarded-For (Traefik's pods, Cloudflare); empty
+      # keys anonymous requests by the connection address, as in dev where nothing sits in front.
+      trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:}
       # Applied to requests matching none of the policy paths below.
       default-policy: default
       policies:

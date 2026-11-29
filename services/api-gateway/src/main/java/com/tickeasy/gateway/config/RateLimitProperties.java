@@ -17,6 +17,21 @@ public class RateLimitProperties {
 
   private Map<String, Policy> policies = new LinkedHashMap<>();
 
+  /**
+   * Proxies (CIDR ranges or addresses) allowed to set {@code X-Forwarded-For}, e.g. the pod range
+   * of the cluster where Traefik runs, and the CDN in front of it. Empty keys by the connection
+   * address.
+   */
+  private List<String> trustedProxies = new ArrayList<>();
+
+  public List<String> getTrustedProxies() {
+    return trustedProxies;
+  }
+
+  public void setTrustedProxies(List<String> trustedProxies) {
+    this.trustedProxies = trustedProxies;
+  }
+
   public boolean isEnabled() {
     return enabled;
   }
