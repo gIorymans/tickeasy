@@ -404,14 +404,15 @@ public class CheckinServiceImpl implements CheckinService {
     CheckinPermission permission = unwrapFuture(permissionFuture);
     SessionSchedule session = unwrapFuture(sessionFuture);
 
-    boolean allowed = permission.allowed();
-    if (!allowed
-        && session.organizationId() != null
+    boolean allowed;
+    if (session.organizationId() != null
         && !Objects.equals(initialOrgId, session.organizationId())) {
       allowed =
           checkinAccessPort
               .checkEventCheckinPermission(actor.getUserId(), eventId, session.organizationId())
               .allowed();
+    } else {
+      allowed = permission.allowed();
     }
     return new SessionAccessResult(session, allowed);
   }
