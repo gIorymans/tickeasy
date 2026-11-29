@@ -520,7 +520,7 @@ export const MOCK_SETTLEMENT_EVENTS = Array.from(
 export async function mockListSettlements(
   query: SettlementListQuery,
   signal?: AbortSignal
-): Promise<ApiResponse<{ items: SettlementRowDto[]; meta: SettlementListMeta }>> {
+): Promise<ApiResponse<{ items: SettlementRowDto[]; meta: SettlementListMeta; filter_options: { organizers: { id: string; name: string }[]; events: { id: string; name: string }[] } }>> {
   if (signal?.aborted) {
     throw new DOMException("Aborted", "AbortError");
   }
@@ -624,6 +624,7 @@ export async function mockListSettlements(
 
   const payload = {
     items,
+    filter_options: { organizers: MOCK_SETTLEMENT_ORGANIZERS, events: MOCK_SETTLEMENT_EVENTS },
     meta: {
       total,
       counts_by_status,
