@@ -195,6 +195,15 @@ export const API_PATHS = {
   /** Analytics dashboard: `${adminDashboard}/summary|gmv|top-events?from=&to=` (yyyy-MM-dd). */
   adminDashboard: "/api/v1/admin/dashboard",
   /**
+   * Analytics settlements: `GET ?status=&orgId=&eventId=&keyword=&page=&size=&sort=`, `${adminSettlements}/{id}`,
+   * `POST .../approve|holds|payouts|notes`, `DELETE .../holds/{holdId}`.
+   */
+  adminSettlements: "/api/v1/admin/settlements",
+  /** Analytics debts: `GET ?status=&orgId=&eventId=`, `${adminDebts}/{id}`, `POST .../payments` (multipart). */
+  adminDebts: "/api/v1/admin/debts",
+  /** Transfers reported on a debt: `POST ${adminDebtPayments}/{paymentId}/verify|rejections`. */
+  adminDebtPayments: "/api/v1/admin/debt-payments",
+  /**
    * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
    * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;
    * `POST ${adminVouchers}/{id}/pause|activate` changes its state; `GET ${adminVouchers}/{id}/usages`
@@ -221,10 +230,7 @@ export const API_PATHS = {
   adminDashboardSummary: "/api/v1/admin/dashboard/summary",
   adminDashboardGmv: "/api/v1/admin/dashboard/gmv",
   adminDashboardTopEvents: "/api/v1/admin/dashboard/top-events",
-  adminSettlements: "/api/v1/admin/settlements",
   adminSettlementExports: "/api/v1/admin/settlement-exports",
-  adminDebts: "/api/v1/admin/debts",
-  adminDebtPayments: "/api/v1/admin/debt-payments",
   adminRefundBatches: "/api/v1/admin/refund-batches",
   /** Fee rates and overrides (API 24-29). */
   adminFeeRatesDefault: "/api/v1/admin/fee-rates/default",

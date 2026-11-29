@@ -2846,6 +2846,9 @@
       "cancelledTip": "This debt has been cancelled; no repayments can be added."
     },
     "dialogs": {
+      "missingProof": "Please attach the transfer receipt.",
+      "proofLabel": "Transfer receipt",
+      "proofHint": "JPG or PNG image, or a PDF of the bank transaction.",
       "recordTitle": "Record debt repayment",
       "recordSubtitle": "Support flexible installment payments or full 100% debt settlement.",
       "modeLabel": "Repayment type",
