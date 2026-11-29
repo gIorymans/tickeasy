@@ -1,0 +1,34 @@
+# VM `k6` of ADR-0004 section 11: load generator, only in profile peak.
+# Started by the startup script of infra/modules/gcp/vm; values come from .env next to it.
+#
+# The container idles; a test is one `k6 run` inside it (docs/04-testing/scripts/load/README.md):
+#   gcloud compute ssh tickeasy-k6 --zone asia-southeast1-a --tunnel-through-iap
+#   sudo docker exec tickeasy-k6-1 k6 run /work/scripts/<script>.js
+# /work lives on the VM disk (/opt/tickeasy/work), so copy results off before profile peak ends.
+#
+# The domain names resolve to the load balancer itself: traffic leaves through Cloud NAT, whose
+# IP the firewall lets in, and skips Cloudflare (its bot protection would block a load test and
+# its latency is not the system's). Traefik serves the Cloudflare origin certificate, which
+# public CAs do not sign, so the scripts set insecureSkipTLSVerify.
+
+services:
+  k6:
+    image: grafana/k6:2.3.0
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
+    working_dir: /work
+    user: "0:0"
+    volumes:
+      - ./work:/work
+    extra_hosts:
+      - "${DOMAIN}:${LB_IP}"
+      - "api.${DOMAIN}:${LB_IP}"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "2"

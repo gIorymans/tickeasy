@@ -1,0 +1,12 @@
+# Temporary overrides for the phase 7 load test only (README.md step 3); never leave them on.
+#   bash deploy/helm/deploy.sh gcp <running tag> -f docs/04-testing/scripts/p7-load/values-loadtest.yaml
+# Removing them is the same command without -f.
+components:
+  api-gateway:
+    env:
+      # k6 sends everything from one NAT IP; the limiter would answer most requests with 429.
+      RATE_LIMIT_ENABLED: "false"
+  identity:
+    env:
+      # One login per account before the runs; a run lasts longer than the usual 15 minutes.
+      JWT_EXPIRATION_MS: "14400000"
