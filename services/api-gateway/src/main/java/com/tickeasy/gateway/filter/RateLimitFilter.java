@@ -3,8 +3,8 @@ package com.tickeasy.gateway.filter;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.gateway.config.RateLimitProperties;
+import com.tickeasy.gateway.ratelimit.ClientIpResolver;
 import com.tickeasy.gateway.ratelimit.RedisTokenBucketRateLimiter;
-import java.net.InetSocketAddress;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,11 +38,13 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
   private final RedisTokenBucketRateLimiter rateLimiter;
   private final RateLimitProperties properties;
+  private final ClientIpResolver clientIpResolver;
   private final Map<String, List<PathPattern>> policyPaths;
 
   public RateLimitFilter(RedisTokenBucketRateLimiter rateLimiter, RateLimitProperties properties) {
     this.rateLimiter = rateLimiter;
     this.properties = properties;
+    this.clientIpResolver = new ClientIpResolver(properties.getTrustedProxies());
     if (properties.isEnabled()) {
       validate(properties);
     }
@@ -110,22 +112,15 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     return properties.getDefaultPolicy();
   }
 
-  private static String resolveSubject(
-      ServerWebExchange exchange, RateLimitProperties.KeyType keyType) {
+  private String resolveSubject(ServerWebExchange exchange, RateLimitProperties.KeyType keyType) {
     if (keyType == RateLimitProperties.KeyType.USER) {
       String userId = exchange.getAttribute(JwtAuthenticationFilter.USER_ID_ATTRIBUTE);
       if (userId != null) {
         return "user:" + userId;
       }
     }
-    // X-Forwarded-For is not trusted: the gateway is the edge and clients could forge it to get a
-    // fresh bucket per request.
-    InetSocketAddress remoteAddress = exchange.getRequest().getRemoteAddress();
-    String ip =
-        remoteAddress != null && remoteAddress.getAddress() != null
-            ? remoteAddress.getAddress().getHostAddress()
-            : "unknown";
-    return "ip:" + ip;
+    // X-Forwarded-For counts only when set by a trusted proxy; see ClientIpResolver.
+    return "ip:" + clientIpResolver.resolve(exchange.getRequest());
   }
 
   private static void validate(RateLimitProperties properties) {
