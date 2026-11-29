@@ -1,4 +1,5 @@
 import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
 import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
@@ -71,6 +72,24 @@ export async function loadOrgPromotions(eventId: string, signal?: AbortSignal): 
     return { data: { ...context, vouchers }, meta: {} };
   }
   return withMockLatency(() => mockGetPromotions(eventId), signal, readMockCookie(MOCK_PROMOTIONS_COOKIE) === "loading" ? 8_000 : 300);
+}
+
+/**
+ * Read one voucher of the event fresh from Booking, so an edit link opened directly or after another
+ * organizer's change starts from the stored values.
+ * @returns null when the voucher was deleted or belongs to another event or organization
+ * @throws ApiError when Booking fails for any other reason
+ */
+export async function loadOrgVoucher(eventId: string, voucherId: string, signal?: AbortSignal): Promise<OrgVoucherDto | null> {
+  if (!IS_VOUCHERS_REAL) {
+    return withMockLatency(() => mockListVouchers(eventId).find((voucher) => voucher.id === voucherId) ?? null, signal);
+  }
+  try {
+    return toVoucher((await apiRequest<OrgVoucherApiDto>(voucherPath(eventId, voucherId), { signal })).data);
+  } catch (cause) {
+    if (isApiError(cause) && (cause.code === API_ERROR_CODES.orgVoucherNotFound || cause.status === 404)) return null;
+    throw cause;
+  }
 }
 
 /**
