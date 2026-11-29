@@ -15,6 +15,7 @@ import {
   type EventReviewListQuery,
 } from "@/mocks/admin-event-reviews.mock";
 import { withMockLatency } from "@/mocks/mock-utils";
+import { decideAdminChangeRequest, fetchAdminChangeRequestReview, fetchAdminChangeRequestReviews, isChangeRequestId } from "@/services/admin-event-change-request-service";
 import { decideEventSubmission, fetchEventSubmission, fetchEventSubmissions } from "@/services/admin-event-submission-service";
 import { removeAdminEventContent } from "@/services/admin-catalog-content-service";
 import type {
@@ -77,22 +78,24 @@ export async function updateCatalogSystemParameters(request: UpdateCatalogSystem
 
 /**
  * One page of the event reviews queue with the tab counts (TASK 07).
+ * A change request is a separate catalog resource, so its tab reads that queue instead.
  * @throws ApiError when the call failed
  */
 export async function fetchEventReviews(query: EventReviewListQuery, signal?: AbortSignal) {
   if (isMockApiDomain("admin-event-reviews")) return withMockLatency(() => mockListEventReviews(query), signal);
+  if (query.status === "CHANGE_SUBMITTED") return fetchAdminChangeRequestReviews(query, signal);
   return fetchEventSubmissions(query, signal);
 }
 
 /**
  * Single event review row/detail for the quick-look drawer or review screen.
+ * An ObjectId is a change request, an event id is a UUID.
  * @throws ApiError when the call failed
  */
 export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewDetailDto | null> {
-  const response = isMockApiDomain("admin-event-reviews")
-    ? await withMockLatency(() => mockGetEventReview(id), signal)
-    : { data: await fetchEventSubmission(id, signal), meta: {} };
-  return response.data;
+  if (isMockApiDomain("admin-event-reviews")) return (await withMockLatency(() => mockGetEventReview(id), signal)).data;
+  if (isChangeRequestId(id)) return fetchAdminChangeRequestReview(id, signal);
+  return fetchEventSubmission(id, signal);
 }
 
 /**
@@ -102,6 +105,10 @@ export async function fetchEventReview(id: string, signal?: AbortSignal): Promis
 export async function decideEventReview(id: string, decision: ApplicationDecision): Promise<void> {
   if (isMockApiDomain("admin-event-reviews")) {
     await withMockLatency(() => mockDecideEventReview(id, decision));
+    return;
+  }
+  if (isChangeRequestId(id)) {
+    await decideAdminChangeRequest(id, decision);
     return;
   }
   await decideEventSubmission(id, decision);

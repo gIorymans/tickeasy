@@ -9,6 +9,7 @@ import { API_PATHS, isMockApiDomain } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
+import { fetchChangeRequestPendingCount } from "@/services/admin-event-change-request-service";
 import { fetchEventSubmissionPendingCount } from "@/services/admin-event-submission-service";
 import type {
   AdminEventSubmissionSummaryResponse,
@@ -124,7 +125,12 @@ export async function fetchAdminQueueCounts(signal?: AbortSignal): Promise<Queue
   // A Catalog failure only hides the event review badge; the Identity queues still show.
   const eventReviews = isMockApiDomain("admin-event-reviews")
     ? Promise.resolve(null)
-    : fetchEventSubmissionPendingCount(signal).catch(() => null);
+    : Promise.all([
+      fetchEventSubmissionPendingCount(signal).catch(() => null),
+      fetchChangeRequestPendingCount(signal).catch(() => null),
+    ]).then(([submissions, changeRequests]) => submissions === null && changeRequests === null
+      ? null
+      : (submissions ?? 0) + (changeRequests ?? 0));
   const [dto, eventPending] = await Promise.all([
     identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal }),
     eventReviews,
