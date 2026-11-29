@@ -2,7 +2,7 @@ import { API_PATHS, isMockApiDomain, WAITING_ROOM_UPDATE_MS } from "@/config/api
 import { apiEventStream, apiRequest } from "@/lib/api/client";
 import { withMockLatency } from "@/mocks/mock-utils";
 import { mockGetWaitingRoomEntry, mockJoinWaitingRoom } from "@/mocks/waiting-room.mock";
-import type { WaitingRoomEntry, WaitingRoomEntryDto } from "@/types/waiting-room";
+import type { WaitingRoomEntry, WaitingRoomEntryDto, WaitingRoomMode, WaitingRoomSessionDto } from "@/types/waiting-room";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -94,4 +94,53 @@ export async function followWaitingRoomEntry(params: {
     if (entry.status !== "WAITING") return;
     await withMockLatency(() => undefined, signal, WAITING_ROOM_UPDATE_MS);
   }
+}
+
+/** Path of one session's waiting room on the gateway's admin API. */
+function adminSessionPath(sessionId: string): string {
+  return `${API_PATHS.adminWaitingRoomSessions}/${encodeURIComponent(sessionId)}`;
+}
+
+/**
+ * Reads the waiting room of one session (platform admin): the mode last set (`AUTO` when no admin
+ * changed it), whether buyers are queued now and the queue length. The gateway keeps the mode per
+ * session, so it carries over when the event's sale opens.
+ * @throws ApiError `ERR_WAITING_ROOM_ADMIN_REQUIRED` (403), `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400),
+ *   `ERR_WAITING_ROOM_UNAVAILABLE` (503)
+ */
+export async function getWaitingRoomState(sessionId: string, signal?: AbortSignal): Promise<WaitingRoomSessionDto> {
+  if (isQueueMocked()) {
+    return withMockLatency(
+      () => ({ sessionId, mode: "AUTO" as const, enabled: false, queueLength: 0, activeSessionAlerts: 0, activeGlobalAlerts: 0, remainingTickets: null }),
+      signal,
+    );
+  }
+  return (await apiRequest<WaitingRoomSessionDto>(adminSessionPath(sessionId), { signal })).data;
+}
+
+/**
+ * Switches the waiting room of one session (platform admin): `ON` queues every new buyer, `OFF`
+ * admits them at once, `AUTO` follows the SigNoz alerts again. Buyers already queued keep draining
+ * in batches either way.
+ * @returns the session's waiting room state after the command
+ * @throws ApiError `ERR_WAITING_ROOM_ADMIN_REQUIRED` (403), `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400),
+ *   `ERR_WAITING_ROOM_UNAVAILABLE` (503)
+ */
+export async function setWaitingRoomMode(sessionId: string, mode: WaitingRoomMode): Promise<WaitingRoomSessionDto> {
+  if (isQueueMocked()) {
+    return withMockLatency(() => ({
+      sessionId,
+      mode,
+      enabled: mode === "ON",
+      queueLength: 0,
+      activeSessionAlerts: 0,
+      activeGlobalAlerts: 0,
+      remainingTickets: null,
+    }));
+  }
+  const { data } = await apiRequest<WaitingRoomSessionDto>(
+    `${adminSessionPath(sessionId)}/toggle`,
+    { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ mode }) },
+  );
+  return data;
 }

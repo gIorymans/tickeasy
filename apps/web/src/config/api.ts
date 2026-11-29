@@ -105,6 +105,11 @@ export const API_PATHS = {
    */
   waitingRoomEntries: "/api/v1/waiting-room-entries",
   /**
+   * Admin waiting room of one session: `GET ${adminWaitingRoomSessions}/{sessionId}` reads its mode and
+   * state, `POST .../toggle` with `{ mode }` changes the mode.
+   */
+  adminWaitingRoomSessions: "/api/v1/admin/waiting-room/sessions",
+  /**
    * Booking step 1 (FR22, FR23). Not yet specified in docs/03-architecture; served by mocks until
    * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
    * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
