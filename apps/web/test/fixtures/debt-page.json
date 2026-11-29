@@ -1,0 +1,36 @@
+{
+  "content": [
+    {
+      "id": "a1728394-b5c6-4a3b-4c5d-6e7f80910a0b",
+      "settlementId": "1c4d7b23-5a9e-4f0b-8c31-7e2d6b0f4c02",
+      "orgId": "5a2b8c41-3e6f-4d9c-bf10-7c8a2e9d1b33",
+      "eventId": "1c5e8a34-9b7d-4f2a-8c61-3d9e0b2f4a77",
+      "amount": 320000000,
+      "currency": "VND",
+      "reason": "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",
+      "status": "UNPAID",
+      "verifiedAmount": 0,
+      "remainingAmount": 320000000,
+      "createdAt": "2026-11-09T02:00:00Z",
+      "settledAt": null
+    },
+    {
+      "id": "b2839405-c6d7-4b4c-5d6e-7f80910a1b0c",
+      "settlementId": "0b3f6a12-4c8d-4e9a-b7f2-6d1e5a9c3b01",
+      "orgId": "2f7c9a10-6d3b-4c8e-8f21-9b6d0e4a3c55",
+      "eventId": "8d1f4b62-7c2a-4a09-9a63-0f4a1d5e7b11",
+      "amount": 150000000,
+      "currency": "VND",
+      "reason": "BUYER_CANCELLATION_FEE_SHORTFALL",
+      "status": "PAID",
+      "verifiedAmount": 150000000,
+      "remainingAmount": 0,
+      "createdAt": "2026-11-17T02:00:00Z",
+      "settledAt": "2026-11-24T02:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 25,
+  "totalElements": 2,
+  "totalPages": 1
+}

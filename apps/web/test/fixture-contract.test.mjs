@@ -10,6 +10,17 @@ import {
   attendeePageApiSchema,
 } from "../src/types/org-attendees-api.ts";
 import {
+  dashboardGmvApiSchema,
+  dashboardSummaryApiSchema,
+  dashboardTopEventsApiSchema,
+  debtDetailApiSchema,
+  debtPageApiSchema,
+  refundBatchProgressApiSchema,
+  settlementDetailApiSchema,
+  settlementExportApiSchema,
+  settlementPageApiSchema,
+} from "../src/types/admin-api.ts";
+import {
   catalogEventApiSchema,
   catalogTicketTypeApiSchema,
   checkinStatsApiSchema,
@@ -31,6 +42,15 @@ const fixtures = [
   ["overview-report", overviewReportApiSchema],
   ["sales-daily", salesDailyApiSchema],
   ["checkin-stats", checkinStatsApiSchema],
+  ["dashboard-summary", dashboardSummaryApiSchema],
+  ["dashboard-gmv", dashboardGmvApiSchema],
+  ["dashboard-top-events", dashboardTopEventsApiSchema],
+  ["settlement-page", settlementPageApiSchema],
+  ["settlement-detail", settlementDetailApiSchema],
+  ["settlement-export", settlementExportApiSchema],
+  ["debt-page", debtPageApiSchema],
+  ["debt-detail", debtDetailApiSchema],
+  ["refund-batch", refundBatchProgressApiSchema],
 ];
 
 test("every captured fixture satisfies the contract the app reads", () => {
@@ -56,4 +76,22 @@ test("a price sent as a string is refused", () => {
   const types = load("catalog-ticket-types");
   const broken = types.map((ticketType) => ({ ...ticketType, price: "600000" }));
   assert.equal(catalogTicketTypeApiSchema.array().safeParse(broken).success, false);
+});
+
+test("a settlement amount sent as a string is refused", () => {
+  const page = load("settlement-page");
+  const broken = {
+    ...page,
+    content: [{ ...page.content[0], orgNetAmount: "13775000000" }],
+  };
+  assert.equal(settlementPageApiSchema.safeParse(broken).success, false);
+});
+
+test("an unknown refund item status is refused", () => {
+  const batch = load("refund-batch");
+  const broken = {
+    ...batch,
+    items: [{ ...batch.items[0], status: "REFUNDED" }],
+  };
+  assert.equal(refundBatchProgressApiSchema.safeParse(broken).success, false);
 });

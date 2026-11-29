@@ -847,7 +847,8 @@
     "promotionNew": "Tạo mã giảm giá",
     "promotionEdit": "Sửa mã giảm giá",
     "refundRequests": "Yêu cầu hoàn tiền",
-    "refundRequestReview": "Duyệt yêu cầu hoàn tiền"
+    "refundRequestReview": "Duyệt yêu cầu hoàn tiền",
+    "refundBatch": "Tiến độ lô hoàn tiền"
   },
   "AdminPending": {
     "body": "Màn hình này đang được xây dựng và chưa sử dụng được."
@@ -3016,6 +3017,16 @@
       "copySuccess": "Đã sao chép mã quyết toán vào bộ nhớ tạm.",
       "actionError": "Đã có lỗi xảy ra. Vui lòng thử lại."
     },
+    "errors": {
+      "generic": "Không thực hiện được thao tác. Vui lòng thử lại.",
+      "pendingRefunds": "Chưa thể duyệt: sự kiện còn yêu cầu hoàn tiền hoặc hủy đơn đang chờ xử lý.",
+      "notApprovable": "Quyết toán không ở trạng thái có thể duyệt hoặc vẫn còn khoản tạm giữ đang hoạt động.",
+      "exceedsDue": "Số tiền giải ngân vượt quá số còn phải trả.",
+      "refTaken": "Mã tham chiếu ngân hàng đã được dùng cho một giao dịch khác.",
+      "payoutNotAllowed": "Quyết toán chưa được duyệt hoặc đang bị tạm giữ nên chưa thể giải ngân.",
+      "noActiveHold": "Quyết toán không còn khoản tạm giữ nào đang hoạt động.",
+      "holdReleased": "Khoản tạm giữ này đã được gỡ trước đó."
+    },
     "notFound": "Không tìm thấy quyết toán yêu cầu.",
     "loading": "Đang tải chi tiết quyết toán...",
     "errorLoading": "Chưa tải được thông tin quyết toán. Vui lòng thử lại."
@@ -3137,7 +3148,18 @@
       "colDocument": "Chứng từ / Ghi chú",
       "empty": "Chưa có đợt thanh toán nào được ghi nhận cho khoản công nợ này.",
       "viewDocument": "Xem chứng từ",
-      "noDocument": "Không có chứng từ"
+      "noDocument": "Không có chứng từ",
+      "verified": "Đã xác nhận",
+      "rejected": "Đã từ chối: {reason}",
+      "verify": "Xác nhận",
+      "reject": "Từ chối",
+      "rejecting": "Đang từ chối...",
+      "rejectTitle": "Từ chối khoản thanh toán công nợ",
+      "rejectBody": "Khoản thanh toán sẽ bị từ chối và công nợ giữ nguyên trạng thái chưa thu.",
+      "rejectReason": "Lý do từ chối",
+      "verifySuccess": "Đã xác nhận khoản thanh toán.",
+      "rejectSuccess": "Đã từ chối khoản thanh toán.",
+      "actionError": "Không thực hiện được thao tác xác nhận/từ chối."
     },
     "actions": {
       "panelTitle": "Thao tác công nợ",
@@ -3184,6 +3206,9 @@
       "docUrlPlaceholder": "https://...",
       "noteLabel": "Ghi chú đợt thanh toán",
       "notePlaceholder": "Ví dụ: Thanh toán đợt 1 tiền hoàn vé MoMo...",
+      "proofLabel": "Chứng từ chuyển khoản (PNG, JPEG hoặc PDF)",
+      "proofHelper": "Bắt buộc khi ghi nhận với API thật. Tối đa 10 MB.",
+      "missingProof": "Vui lòng chọn tệp chứng từ chuyển khoản.",
       "invalidAmount": "Số tiền trả phải lớn hơn 0 và không vượt quá số nợ còn lại ({remaining}).",
       "missingRef": "Vui lòng nhập mã tham chiếu giao dịch ngân hàng.",
       "invalidPaidAt": "Thời điểm thanh toán không hợp lệ hoặc ở tương lai."
@@ -3196,6 +3221,61 @@
     "notFound": "Không tìm thấy hồ sơ công nợ yêu cầu.",
     "loading": "Đang tải chi tiết công nợ...",
     "errorLoading": "Chưa tải được thông tin công nợ. Vui lòng thử lại."
+  },
+  "AdminRefundBatches": {
+    "title": "Tiến độ lô hoàn tiền",
+    "backToSettlements": "Quay lại quyết toán",
+    "loading": "Đang tải tiến độ lô hoàn tiền...",
+    "loadError": "Chưa tải được lô hoàn tiền. Kiểm tra mã lô và thử lại.",
+    "retry": "Thử lại",
+    "retryItem": "Thử lại",
+    "retrying": "Đang thử lại...",
+    "retryError": "Không thử lại được khoản hoàn tiền này. Chỉ item ở trạng thái cần xử lý mới thử lại được.",
+    "mockUnavailable": "Màn hình lô hoàn tiền chỉ chạy với API thật. Bật admin-refund-batches trong NEXT_PUBLIC_API_REAL_DOMAINS.",
+    "reasonType": "Lý do hoàn tiền",
+    "itemsCount": "{count} khoản",
+    "emptyItems": "Lô hoàn tiền chưa có khoản nào.",
+    "sections": {
+      "progress": "Tiến độ lô hoàn tiền",
+      "items": "Các khoản hoàn tiền"
+    },
+    "fields": {
+      "total": "Tổng số khoản",
+      "succeeded": "Đã hoàn thành",
+      "actionRequired": "Cần xử lý",
+      "processing": "Đang xử lý",
+      "pending": "Đang chờ",
+      "targetAmount": "Tổng tiền cần hoàn",
+      "succeededAmount": "Đã hoàn thành",
+      "startedAt": "Bắt đầu",
+      "completedAt": "Hoàn tất"
+    },
+    "columns": {
+      "order": "Đơn hàng",
+      "session": "Suất diễn",
+      "status": "Trạng thái",
+      "target": "Cần hoàn",
+      "refund": "Đã hoàn",
+      "attempts": "Lần thử / thủ công",
+      "reason": "Lý do cần xử lý",
+      "action": "Thao tác"
+    },
+    "status": {
+      "PREPARING": "Đang chuẩn bị",
+      "AWAITING_FUNDING": "Chờ nguồn tiền",
+      "PROCESSING": "Đang xử lý",
+      "ACTION_REQUIRED": "Cần xử lý",
+      "COMPLETED": "Hoàn tất"
+    },
+    "itemStatus": {
+      "PENDING": "Đang chờ",
+      "WAITING_EXISTING_REFUND": "Chờ hoàn tiền cũ",
+      "PROCESSING": "Đang xử lý",
+      "WAITING_PROVIDER_CONFIRMATION": "Chờ cổng xác nhận",
+      "RETRY_SCHEDULED": "Hẹn thử lại",
+      "ACTION_REQUIRED": "Cần xử lý",
+      "SUCCEEDED": "Đã hoàn tiền"
+    }
   },
   "AdminOrganizations": {
     "summary": "{active, number} tổ chức hoạt động, {suspended, number} tạm khóa",
@@ -4339,6 +4419,12 @@
       "sessions": "Suất diễn trong phạm vi",
       "settlement": "Quyết toán",
       "decision": "Quyết định"
+    },
+    "refundBatch": {
+      "title": "Lô hoàn tiền",
+      "view": "Xem lô hoàn tiền",
+      "progress": "Đã hoàn {succeeded}/{total} khoản",
+      "status": "Trạng thái lô: {status}"
     },
     "fields": {
       "event": "Sự kiện",

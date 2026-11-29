@@ -25,9 +25,10 @@ import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminSettlementPath } from "@/config/admin-routes";
+import { isMockApiDomain } from "@/config/api";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
-import { useSettlements } from "@/hooks/use-admin-settlements";
+import { useSettlementExport, useSettlements } from "@/hooks/use-admin-settlements";
 import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
 import { SETTLEMENT_TONE } from "@/lib/admin/status";
@@ -106,6 +107,7 @@ export function SettlementsPage() {
   const [preview, setPreview] = useState<SettlementRowDto | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const exportAll = useSettlementExport();
 
   // Debounced search input state
   const filterQ = list.filters.q ?? "";
@@ -187,6 +189,31 @@ export function SettlementsPage() {
     setTimeout(() => {
       setToastMessage(null);
     }, 4500);
+  };
+
+  const handleExportAll = () => {
+    if (isMockApiDomain("admin-settlements")) {
+      handleExportCsv(rows);
+      return;
+    }
+    exportAll.mutate(
+      {
+        status: list.tab,
+        organizer: list.filters.organizer || null,
+        event: list.filters.event || null,
+        keyword: list.filters.q || null,
+      },
+      {
+        onSuccess: () => {
+          setToastMessage(t("csvSuccess"));
+          setTimeout(() => setToastMessage(null), 4500);
+        },
+        onError: (error) => {
+          setToastMessage(error instanceof Error ? error.message : t("errorMessage"));
+          setTimeout(() => setToastMessage(null), 4500);
+        },
+      },
+    );
   };
 
   const tableState: AdminTableState = query.isPending
@@ -477,7 +504,8 @@ export function SettlementsPage() {
           <div className="ml-auto">
             <button
               type="button"
-              onClick={() => handleExportCsv(rows)}
+              onClick={handleExportAll}
+              disabled={exportAll.isPending}
               className={adminButtonVariants({ variant: "secondary" })}
             >
               {t("exportCsvAll")}

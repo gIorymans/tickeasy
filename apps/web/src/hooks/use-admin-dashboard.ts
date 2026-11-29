@@ -1,8 +1,10 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { isMockApiDomain } from "@/config/api";
 import type { DayRange } from "@/lib/admin/dashboard-period";
 import { mockGetDashboardOverview } from "@/mocks/admin-dashboard.mock";
+import { loadAdminDashboard } from "@/services/admin-dashboard-service";
 import type { DashboardPeriod } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
@@ -17,7 +19,10 @@ export function useDashboardOverview(period: DashboardPeriod, range: DayRange | 
     queryKey: QUERY_KEYS.adminDashboard(period, range?.from ?? "", range?.to ?? ""),
     queryFn: async ({ signal }) => {
       if (!range) throw new Error("No period");
-      return (await mockGetDashboardOverview(period, range, signal)).data;
+      if (isMockApiDomain("admin-dashboard")) {
+        return (await mockGetDashboardOverview(period, range, signal)).data;
+      }
+      return loadAdminDashboard(range, signal);
     },
     enabled: range !== null,
     placeholderData: keepPreviousData,
