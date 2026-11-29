@@ -851,7 +851,8 @@
     "promotionNew": "New promotion code",
     "promotionEdit": "Edit promotion code",
     "refundRequests": "Refund requests",
-    "refundRequestReview": "Review refund request"
+    "refundRequestReview": "Review refund request",
+    "eventsOnSale": "Events on sale"
   },
   "AdminPending": {
     "body": "This screen is being built and is not available yet."
@@ -2468,7 +2469,8 @@
     "successRequestedInfo": "Supplement request sent to the organizer.",
     "successRejected": "Event review has been rejected.",
     "successReleased": "Event returned to queue.",
-    "successClaimed": "Claimed event review."
+    "successClaimed": "Claimed event review.",
+    "backToEventsOnSale": "Back to events on sale"
   },
   "AdminSettlements": {
     "title": "Settlements",
@@ -4430,6 +4432,38 @@
       "financeConfig": "No platform fee configuration yet, so the request cannot be approved. Check Fee rates.",
       "forbidden": "Your account cannot perform this action.",
       "generic": "The action could not be completed. Try again in a few minutes."
+    }
+  },
+  "AdminEventsOnSale": {
+    "summary": "{onSale, number} on sale, {upcoming, number} about to open, {paused, number} with sales paused",
+    "tabsLabel": "Filter events by sale state",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Event name or slug",
+    "searchSubmit": "Search",
+    "clearSearch": "Clear search",
+    "caption": "Published events",
+    "columns": {
+      "event": "Event",
+      "organization": "Organizer",
+      "venue": "Venue",
+      "nextSession": "Next session",
+      "saleEnd": "Sale ends",
+      "price": "Ticket price",
+      "status": "Status",
+      "saleStart": "Sale opens"
+    },
+    "upcomingSessions": "{count, plural, =0 {No upcoming session} one {# upcoming session} other {# upcoming sessions}}",
+    "filteredEmpty": "No event matches the keyword.",
+    "error": "Could not load the events.",
+    "states": {
+      "ON_SALE": "On sale",
+      "UPCOMING": "Opening soon",
+      "SALE_PAUSED": "Sales paused"
+    },
+    "empty": {
+      "ON_SALE": "No event is on sale yet.",
+      "UPCOMING": "No approved event is waiting for its sale to open.",
+      "SALE_PAUSED": "No event has sales paused."
     }
   }
 }

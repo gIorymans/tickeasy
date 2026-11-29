@@ -187,6 +187,8 @@ export const API_PATHS = {
   adminOrganizations: "/api/v1/admin/organizations",
   /** Accounts (Identity). `GET ?status=&q=&sort=&page=&size=`, `${adminAccounts}/{id}`, `POST .../lock|unlock`. */
   adminAccounts: "/api/v1/admin/accounts",
+  /** Catalog published events for admins: `GET ?saleState=ON_SALE|SALE_PAUSED&q=&orgId=&page=&size=`. */
+  adminEvents: "/api/v1/admin/events",
   /** Analytics dashboard: `${adminDashboard}/summary|gmv|top-events?from=&to=` (yyyy-MM-dd). */
   adminDashboard: "/api/v1/admin/dashboard",
   /**

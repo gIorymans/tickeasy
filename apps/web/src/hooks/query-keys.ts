@@ -39,6 +39,8 @@ export const QUERY_KEYS = {
   adminUser: (id: string) => ["admin", "user", id] as const,
   adminCategories: ["admin", "categories"] as const,
   adminWaitingRoom: (sessionId: string) => ["admin", "waiting-room", sessionId] as const,
+  /** @param queryKey serialized list query */
+  adminEvents: (queryKey: string) => ["admin", "events", queryKey] as const,
   adminFeaturedEvents: ["admin", "featured-events"] as const,
   adminFeaturableEvents: (term: string) => ["admin", "featurable-events", term] as const,
   adminPromotions: (queryKey: string) => ["admin", "promotions", queryKey] as const,
