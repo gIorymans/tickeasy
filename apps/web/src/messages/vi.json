@@ -3154,6 +3154,9 @@
       "cancelledTip": "Khoản nợ này đã bị bãi bỏ, không ghi nhận thêm thanh toán."
     },
     "dialogs": {
+      "missingProof": "Vui lòng đính kèm chứng từ chuyển khoản.",
+      "proofLabel": "Chứng từ chuyển khoản",
+      "proofHint": "Ảnh JPG, PNG hoặc file PDF của giao dịch ngân hàng.",
       "recordTitle": "Ghi nhận thanh toán công nợ",
       "recordSubtitle": "Hỗ trợ ban tổ chức thanh toán theo từng đợt linh hoạt hoặc tất toán toàn bộ dứt điểm.",
       "modeLabel": "Hình thức thanh toán",

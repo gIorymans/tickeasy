@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { isMockApiDomain } from "@/config/api";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Coins, Download, Eye, RotateCcw, Search, X } from "lucide-react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
@@ -33,16 +34,15 @@ import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import {
-  MOCK_DEBT_ORGANIZERS,
-  MOCK_DEBT_REASONS,
-} from "@/mocks/admin-debts.mock";
 import type {
   DebtDetailDto,
   DebtRowDto,
   DebtSortKey,
   DebtStatus,
 } from "@/types/admin";
+
+/** Reason filter options; labels come from `reasons.<id>`. */
+const DEBT_REASON_OPTIONS = [{ id: "EVENT_CANCELLATION" }, { id: "ADJUSTMENT" }, { id: "OTHER" }] as const;
 
 const TABS: readonly DebtStatus[] = [
   "UNPAID",
@@ -498,7 +498,7 @@ export function DebtsPage() {
               )}
             >
               <option value="">{t("filters.reasonAll")}</option>
-              {MOCK_DEBT_REASONS.map((r) => (
+              {DEBT_REASON_OPTIONS.map((r) => (
                 <option key={r.id} value={r.id}>
                   {t(`reasons.${r.id}`)}
                 </option>
@@ -524,7 +524,7 @@ export function DebtsPage() {
               )}
             >
               <option value="">{t("filters.organizerAll")}</option>
-              {MOCK_DEBT_ORGANIZERS.map((org) => (
+              {(query.data?.filter_options.organizers ?? []).map((org) => (
                 <option key={org.id} value={org.id}>
                   {org.name}
                 </option>
@@ -786,6 +786,7 @@ function DebtPaymentModal({
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const isSubmitting = useRef(false);
@@ -825,6 +826,10 @@ function DebtPaymentModal({
       setErrorMessage("Vui lòng nhập mã tham chiếu giao dịch chuyển khoản.");
       return;
     }
+    if (!proof && !isMockApiDomain("admin-settlements")) {
+      setErrorMessage(tDialog("missingProof"));
+      return;
+    }
     const paidAtMs = new Date(transferredAt).getTime();
     if (!transferredAt || Number.isNaN(paidAtMs) || paidAtMs > Date.now()) {
       setErrorMessage(tDialog("invalidPaidAt"));
@@ -846,6 +851,7 @@ function DebtPaymentModal({
           reference_code: refCode.trim(),
           paid_at: new Date(transferredAt).toISOString(),
           note: note.trim() || undefined,
+          proof,
         },
       });
 
@@ -1080,6 +1086,25 @@ function DebtPaymentModal({
                   placeholder="Ghi chú đợt thanh toán..."
                   className="rounded-admin-sm border border-admin-border-strong bg-admin-surface p-admin-md text-admin-body-md text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
                 />
+              </div>
+
+              {/* Transfer receipt */}
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pay-note-proof" className="text-admin-label-md text-admin-ink font-medium">
+                  {tDialog("proofLabel")}
+                </label>
+                <input
+                  id="pay-note-proof"
+                  name="proof"
+                  type="file"
+                  accept="image/jpeg,image/png,application/pdf"
+                  onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                  aria-describedby="pay-note-proof-hint"
+                  className="text-admin-body-md text-admin-ink file:mr-admin-md file:rounded-admin-sm file:border file:border-admin-border-strong file:bg-admin-surface file:px-admin-md file:py-1 file:text-admin-body-md"
+                />
+                <p id="pay-note-proof-hint" className="text-admin-body-sm text-admin-ink-muted">
+                  {tDialog("proofHint")}
+                </p>
               </div>
 
               <div className="mt-admin-md flex justify-end gap-admin-sm">

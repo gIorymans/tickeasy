@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { isMockApiDomain } from "@/config/api";
 import { useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -565,6 +566,7 @@ function DebtPaymentDetailModal({
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const isSubmitting = useRef(false);
@@ -602,6 +604,10 @@ function DebtPaymentDetailModal({
       setErrorMessage(t("missingRef"));
       return;
     }
+    if (!proof && !isMockApiDomain("admin-settlements")) {
+      setErrorMessage(t("missingProof"));
+      return;
+    }
     const paidAtMs = new Date(transferredAt).getTime();
     if (!transferredAt || Number.isNaN(paidAtMs) || paidAtMs > Date.now()) {
       setErrorMessage(t("invalidPaidAt"));
@@ -623,6 +629,7 @@ function DebtPaymentDetailModal({
           reference_code: refCode.trim(),
           paid_at: new Date(transferredAt).toISOString(),
           note: note.trim() || undefined,
+          proof,
         },
       });
 
@@ -868,6 +875,25 @@ function DebtPaymentDetailModal({
                   placeholder={t("notePlaceholder")}
                   className="rounded-admin-sm border border-admin-border-strong bg-admin-surface p-admin-md text-admin-body-md text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
                 />
+              </div>
+
+              {/* Transfer receipt */}
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pay-detail-note-proof" className="text-admin-label-md text-admin-ink font-medium">
+                  {t("proofLabel")}
+                </label>
+                <input
+                  id="pay-detail-note-proof"
+                  name="proof"
+                  type="file"
+                  accept="image/jpeg,image/png,application/pdf"
+                  onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                  aria-describedby="pay-detail-note-proof-hint"
+                  className="text-admin-body-md text-admin-ink file:mr-admin-md file:rounded-admin-sm file:border file:border-admin-border-strong file:bg-admin-surface file:px-admin-md file:py-1 file:text-admin-body-md"
+                />
+                <p id="pay-detail-note-proof-hint" className="text-admin-body-sm text-admin-ink-muted">
+                  {t("proofHint")}
+                </p>
               </div>
 
               <div className="mt-admin-md flex justify-end gap-admin-sm">

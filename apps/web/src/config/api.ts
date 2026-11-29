@@ -47,7 +47,9 @@ export type ApiDomain =
   /** Platform admin: event approval queue, detail and decisions (Catalog). */
   | "admin-event-reviews"
   /** Platform admin: dashboard figures, GMV line and top events (Analytics). */
-  | "admin-dashboard";
+  | "admin-dashboard"
+  /** Platform admin: settlements and organizer debts (Analytics). */
+  | "admin-settlements";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
@@ -180,6 +182,15 @@ export const API_PATHS = {
   adminAccounts: "/api/v1/admin/accounts",
   /** Analytics dashboard: `${adminDashboard}/summary|gmv|top-events?from=&to=` (yyyy-MM-dd). */
   adminDashboard: "/api/v1/admin/dashboard",
+  /**
+   * Analytics settlements: `GET ?status=&orgId=&eventId=&keyword=&page=&size=&sort=`, `${adminSettlements}/{id}`,
+   * `POST .../approve|holds|payouts|notes`, `DELETE .../holds/{holdId}`.
+   */
+  adminSettlements: "/api/v1/admin/settlements",
+  /** Analytics debts: `GET ?status=&orgId=&eventId=`, `${adminDebts}/{id}`, `POST .../payments` (multipart). */
+  adminDebts: "/api/v1/admin/debts",
+  /** Transfers reported on a debt: `POST ${adminDebtPayments}/{paymentId}/verify|rejections`. */
+  adminDebtPayments: "/api/v1/admin/debt-payments",
   /**
    * Platform vouchers on Booking (TASK 17). `GET ?status=&keyword=&page=&size=&sortBy=&sortDirection=`
    * pages the list; `${adminVouchers}/{id}` is read with `GET` and changed with `PATCH`;
