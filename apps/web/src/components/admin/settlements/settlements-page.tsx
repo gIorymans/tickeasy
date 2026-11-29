@@ -33,10 +33,6 @@ import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
 import { SETTLEMENT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import {
-  MOCK_SETTLEMENT_EVENTS,
-  MOCK_SETTLEMENT_ORGANIZERS,
-} from "@/mocks/admin-settlements.mock";
 import type {
   SettlementRowDto,
   SettlementSortKey,
@@ -414,7 +410,7 @@ export function SettlementsPage() {
             )}
           >
             <option value="">{t("filters.organizerAll")}</option>
-            {MOCK_SETTLEMENT_ORGANIZERS.map((org) => (
+            {(query.data?.filter_options?.organizers ?? []).map((org) => (
               <option key={org.id} value={org.id}>
                 {org.name}
               </option>
@@ -437,7 +433,7 @@ export function SettlementsPage() {
             )}
           >
             <option value="">{t("filters.eventAll")}</option>
-            {MOCK_SETTLEMENT_EVENTS.map((evt) => (
+            {(query.data?.filter_options?.events ?? []).map((evt) => (
               <option key={evt.id} value={evt.id}>
                 {evt.name}
               </option>

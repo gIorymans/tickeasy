@@ -24,13 +24,19 @@ import {
   releaseAdminSettlementHold,
 } from "@/services/admin-finance-service";
 import { downloadFileFromUrl } from "@/lib/organization/attendees-csv";
-import type { SettlementDetailDto } from "@/types/admin";
+import type { SettlementDetailDto, SettlementListMeta, SettlementRowDto } from "@/types/admin";
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
 
+/** Organizers and events for the filters; only the mock lists them, the real API leaves them empty. */
+interface SettlementFilterOptions {
+  organizers: { id: string; name: string }[];
+  events: { id: string; name: string }[];
+}
+
 /** One page of the settlements queue (TASK 10). */
 export function useSettlements(query: SettlementListQuery) {
-  return useQuery({
+  return useQuery<{ items: SettlementRowDto[]; meta: SettlementListMeta; filter_options?: SettlementFilterOptions }>({
     queryKey: QUERY_KEYS.adminSettlements(JSON.stringify(query)),
     queryFn: async ({ signal }) => {
       if (!isMockApiDomain("admin-settlements")) {
