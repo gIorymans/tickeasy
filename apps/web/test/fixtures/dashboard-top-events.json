@@ -1,0 +1,33 @@
+{
+  "from": "2026-11-01",
+  "to": "2026-11-29",
+  "sortBy": "gmv",
+  "limit": 10,
+  "currency": "VND",
+  "items": [
+    {
+      "eventId": "8d1f4b62-7c2a-4a09-9a63-0f4a1d5e7b11",
+      "organizationId": "2f7c9a10-6d3b-4c8e-8f21-9b6d0e4a3c55",
+      "eventNameVi": "Đại nhạc hội mùa đông",
+      "eventNameEn": "Winter music gala",
+      "gmv": 4200000000,
+      "netAmount": 3990000000,
+      "refundedAmount": 120000000,
+      "ticketsSold": 6400,
+      "ticketsRefunded": 200,
+      "platformFeeAmount": 201600000
+    },
+    {
+      "eventId": "1c5e8a34-9b7d-4f2a-8c61-3d9e0b2f4a77",
+      "organizationId": "5a2b8c41-3e6f-4d9c-bf10-7c8a2e9d1b33",
+      "eventNameVi": "Hội thảo công nghệ",
+      "eventNameEn": null,
+      "gmv": 1980000000,
+      "netAmount": 1881000000,
+      "refundedAmount": 0,
+      "ticketsSold": 2200,
+      "ticketsRefunded": 0,
+      "platformFeeAmount": 95040000
+    }
+  ]
+}

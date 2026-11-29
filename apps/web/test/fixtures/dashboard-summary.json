@@ -1,0 +1,25 @@
+{
+  "from": "2026-11-01",
+  "to": "2026-11-29",
+  "previousFrom": "2026-10-03",
+  "previousTo": "2026-10-31",
+  "currency": "VND",
+  "current": {
+    "gmv": 12500000000,
+    "platformFeeRevenue": 600000000,
+    "totalOrders": 3200,
+    "ticketsSold": 18000,
+    "ticketsRefunded": 240,
+    "newOrganizersCount": 12,
+    "newEventsCount": 45
+  },
+  "previous": {
+    "gmv": 10800000000,
+    "platformFeeRevenue": 518400000,
+    "totalOrders": 2950,
+    "ticketsSold": 16000,
+    "ticketsRefunded": 180,
+    "newOrganizersCount": 9,
+    "newEventsCount": 38
+  }
+}

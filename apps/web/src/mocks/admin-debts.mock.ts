@@ -57,6 +57,7 @@ export interface RecordDebtPaymentPayload {
   paid_at?: string;
   note?: string | null;
   document_url?: string | null;
+  proof?: File;
 }
 
 const INITIAL_DEBTS: DebtDetailDto[] = [

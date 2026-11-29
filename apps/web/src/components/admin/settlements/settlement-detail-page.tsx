@@ -46,6 +46,7 @@ import {
   useUpdateSettlementNotes,
 } from "@/hooks/use-admin-settlements";
 import { SETTLEMENT_TONE } from "@/lib/admin/status";
+import { isApiError } from "@/lib/api/api-error";
 import { cn } from "@/lib/cn";
 import type { SettlementDetailDto } from "@/types/admin";
 
@@ -150,6 +151,28 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       setToastMessage(t("accountantNotes.savedSuccess"));
     } catch {
       setToastMessage(t("toast.actionError"));
+    }
+  };
+
+  const describeError = (error: unknown) => {
+    if (!isApiError(error)) return t("errors.generic");
+    switch (error.code) {
+      case "ANALYTICS_SETTLEMENT_HAS_PENDING_REFUNDS":
+        return t("errors.pendingRefunds");
+      case "ANALYTICS_SETTLEMENT_NOT_APPROVABLE":
+        return t("errors.notApprovable");
+      case "ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE":
+        return t("errors.exceedsDue");
+      case "ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN":
+        return t("errors.refTaken");
+      case "ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED":
+        return t("errors.payoutNotAllowed");
+      case "ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND":
+        return t("errors.noActiveHold");
+      case "ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED":
+        return t("errors.holdReleased");
+      default:
+        return error.message;
     }
   };
 
@@ -992,6 +1015,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         confirmLabel={t("dialogs.approveConfirm")}
         pendingLabel={t("dialogs.approveProcessing")}
         tone="primary"
+        describeError={describeError}
         onConfirm={async () => {
           await approveMutation.mutateAsync(settlement.id);
           setIsApproveOpen(false);
@@ -1012,6 +1036,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         confirmLabel={t("dialogs.holdConfirm")}
         pendingLabel={t("dialogs.holdProcessing")}
         tone="danger"
+        describeError={describeError}
         onConfirm={async (input) => {
           await holdMutation.mutateAsync({
             id: settlement.id,
@@ -1035,6 +1060,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         confirmLabel={t("dialogs.releaseConfirm")}
         pendingLabel={t("dialogs.releaseProcessing")}
         tone="primary"
+        describeError={describeError}
         onConfirm={async (input) => {
           await releaseHoldMutation.mutateAsync({
             id: settlement.id,

@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/*.test.mjs\"",
     "smoke:org": "node scripts/smoke-org-web-api.mjs",
+    "smoke:admin": "node scripts/smoke-admin-web-api.mjs",
     "verify": "npm run typecheck && npm run lint && npm test",
     "design:lint": "designmd lint ../../docs/08-uidesign/DESIGN.md",
     "design:export": "designmd export --format css-tailwind ../../docs/08-uidesign/DESIGN.md > src/styles/theme.css",
