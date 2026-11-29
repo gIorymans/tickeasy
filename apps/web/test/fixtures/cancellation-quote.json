@@ -1,0 +1,39 @@
+{
+  "orderId": "0f0e7f2a-1111-4a5b-9c3d-1a2b3c4d5e6f",
+  "isCancellable": true,
+  "blockedReason": null,
+  "refundBaseAmount": 1200000,
+  "refundRateBp": 7000,
+  "refundAmount": 840000,
+  "retainedAmount": 360000,
+  "appliedMinHoursBeforeSession": 336,
+  "nextTier": {
+    "startsAt": "2026-12-05T10:00:00Z",
+    "refundRateBp": 5000
+  },
+  "voucher": {
+    "code": "SALE10",
+    "discountAmount": 100000
+  },
+  "tickets": [
+    {
+      "orderItemId": "1a2b3c4d-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketTypeId": "2b3c4d5e-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "VIP",
+      "seatLabel": "A12",
+      "paidPrice": 600000,
+      "ticketId": "3c4d5e6f-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketStatus": "VALID"
+    },
+    {
+      "orderItemId": "1a2b3c4d-0002-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketTypeId": null,
+      "ticketClassName": "Standard",
+      "seatLabel": null,
+      "paidPrice": 600000,
+      "ticketId": null,
+      "ticketStatus": "VALID"
+    }
+  ],
+  "evaluatedAt": "2026-11-29T08:00:00Z"
+}

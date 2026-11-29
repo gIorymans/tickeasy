@@ -45,7 +45,14 @@ export type ApiDomain =
   /** Platform admin: accounts list, detail, lock and unlock (Identity). */
   | "admin-accounts"
   /** Platform admin: event approval queue, detail and decisions (Catalog). */
-  | "admin-event-reviews";
+  | "admin-event-reviews"
+  | "cancellations"
+  | "org-attendees"
+  | "org-reports"
+  | "admin-dashboard"
+  | "admin-settlements"
+  | "admin-debts"
+  | "admin-refund-batches";
 
 const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
 
@@ -200,6 +207,14 @@ export const API_PATHS = {
    * `POST .../rejections` decide it. The organizer side lives under `${orgEvents}/{eventId}`.
    */
   adminRefundRequests: "/api/v1/admin/refund-requests",
+  adminDashboardSummary: "/api/v1/admin/dashboard/summary",
+  adminDashboardGmv: "/api/v1/admin/dashboard/gmv",
+  adminDashboardTopEvents: "/api/v1/admin/dashboard/top-events",
+  adminSettlements: "/api/v1/admin/settlements",
+  adminSettlementExports: "/api/v1/admin/settlement-exports",
+  adminDebts: "/api/v1/admin/debts",
+  adminDebtPayments: "/api/v1/admin/debt-payments",
+  adminRefundBatches: "/api/v1/admin/refund-batches",
 } as const;
 
 /** How often the unread notification badge is refreshed. */
@@ -283,3 +298,7 @@ export const CANCELLATION_POLL_MS = 4_000;
 
 /** Step length of the dynamic QR code when the credential does not say (dynamic-qr-flow.md 1.1). */
 export const QR_DEFAULT_STEP_SECONDS = 30;
+
+export const ATTENDEE_EXPORT_POLL_MS = 1_500;
+
+export const ATTENDEE_EXPORT_TIMEOUT_MS = 60_000;

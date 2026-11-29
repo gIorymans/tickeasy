@@ -1,0 +1,21 @@
+{
+  "eventId": "a3b4c5d6-0001-4a5b-9c3d-1a2b3c4d5e6f",
+  "totalTickets": 420,
+  "checkedInTickets": 130,
+  "checkinRatePercent": 30.95,
+  "sessions": [
+    {
+      "sessionId": "8192a3b4-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionNo": 1,
+      "status": "SCHEDULED",
+      "startsAt": "2026-12-20T12:00:00Z",
+      "endsAt": "2026-12-20T14:00:00Z",
+      "checkinOpensAt": "2026-12-20T10:00:00Z",
+      "checkinClosesAt": "2026-12-20T15:00:00Z",
+      "totalTickets": 200,
+      "checkedInTickets": 120,
+      "checkinRatePercent": 60,
+      "updatedAt": "2026-11-29T07:59:00Z"
+    }
+  ]
+}

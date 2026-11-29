@@ -1,0 +1,130 @@
+{
+  "eventId": "a3b4c5d6-0001-4a5b-9c3d-1a2b3c4d5e6f",
+  "currency": "VND",
+  "salesFrom": "2026-11-20",
+  "salesThrough": "2026-11-21",
+  "updatedAt": "2026-11-29T08:00:00Z",
+  "serverTime": "2026-11-29T08:00:05Z",
+  "summary": {
+    "totalTicketsSold": 430,
+    "totalTicketsRefunded": 5,
+    "grossAmount": 166500000,
+    "refundedAmount": 1500000,
+    "netAmount": 165000000,
+    "totalIssuedTickets": 425,
+    "totalCheckedInTickets": 130,
+    "checkinRatePercent": 30.6
+  },
+  "ticketClasses": [
+    {
+      "ticketClassId": "2b3c4d5e-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "VIP",
+      "ticketsSold": 120,
+      "ticketsRefunded": 0,
+      "grossAmount": 72000000,
+      "refundedAmount": 0,
+      "netAmount": 72000000
+    },
+    {
+      "ticketClassId": "b4c5d6e7-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "Standard",
+      "ticketsSold": 300,
+      "ticketsRefunded": 5,
+      "grossAmount": 90000000,
+      "refundedAmount": 1500000,
+      "netAmount": 88500000
+    },
+    {
+      "ticketClassId": "c5d6e7f8-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "Balcony",
+      "ticketsSold": 10,
+      "ticketsRefunded": 0,
+      "grossAmount": 4500000,
+      "refundedAmount": 0,
+      "netAmount": 4500000
+    }
+  ],
+  "dailySales": [
+    {
+      "ticketClassId": "2b3c4d5e-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "VIP",
+      "salesDate": "2026-11-20",
+      "ticketsSold": 60,
+      "ticketsRefunded": 0,
+      "grossAmount": 36000000,
+      "refundedAmount": 0,
+      "netAmount": 36000000
+    },
+    {
+      "ticketClassId": "2b3c4d5e-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "VIP",
+      "salesDate": "2026-11-21",
+      "ticketsSold": 60,
+      "ticketsRefunded": 0,
+      "grossAmount": 36000000,
+      "refundedAmount": 0,
+      "netAmount": 36000000
+    },
+    {
+      "ticketClassId": "b4c5d6e7-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "Standard",
+      "salesDate": "2026-11-20",
+      "ticketsSold": 150,
+      "ticketsRefunded": 5,
+      "grossAmount": 45000000,
+      "refundedAmount": 1500000,
+      "netAmount": 43500000
+    },
+    {
+      "ticketClassId": "b4c5d6e7-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "Standard",
+      "salesDate": "2026-11-21",
+      "ticketsSold": 150,
+      "ticketsRefunded": 0,
+      "grossAmount": 45000000,
+      "refundedAmount": 0,
+      "netAmount": 45000000
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "8192a3b4-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionNo": 1,
+      "status": "SCHEDULED",
+      "startsAt": "2026-12-20T12:00:00Z",
+      "endsAt": "2026-12-20T14:00:00Z",
+      "checkinOpensAt": "2026-12-20T10:00:00Z",
+      "checkinClosesAt": "2026-12-20T15:00:00Z",
+      "totalTickets": 200,
+      "checkedInTickets": 120,
+      "checkinRatePercent": 60,
+      "updatedAt": "2026-11-29T07:59:00Z"
+    },
+    {
+      "sessionId": "92a3b4c5-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionNo": 2,
+      "status": "COMPLETED",
+      "startsAt": "2026-12-21T12:00:00Z",
+      "endsAt": "2026-12-21T14:00:00Z",
+      "checkinOpensAt": null,
+      "checkinClosesAt": null,
+      "totalTickets": 220,
+      "checkedInTickets": 10,
+      "checkinRatePercent": 4.5,
+      "updatedAt": null
+    },
+    {
+      "sessionId": "a3b4c5d6-0009-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionNo": 0,
+      "status": null,
+      "startsAt": null,
+      "endsAt": null,
+      "checkinOpensAt": null,
+      "checkinClosesAt": null,
+      "totalTickets": 5,
+      "checkedInTickets": 5,
+      "checkinRatePercent": 100,
+      "updatedAt": "2026-11-29T06:00:00Z"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useOrgWorkspace } from "@/components/organization/org-workspace-context";
-import { downloadAttendeeCsv } from "@/lib/organization/attendees-csv";
+import { downloadAttendeeCsv, downloadFileFromUrl } from "@/lib/organization/attendees-csv";
 import {
     exportOrgAttendees,
     loadOrgAttendees,
@@ -53,13 +53,17 @@ export function useOrgAttendees(eventId: string, initialSessionId: string) {
             formatRow: (ticket: OrgAttendeeDto) => string[];
         }) => {
             const response = await exportOrgAttendees(eventId, filters);
-            downloadAttendeeCsv(
-                `nguoi-tham-du-${eventId}-${filters.sessionId}.csv`,
-                headers,
-                response.data,
-                formatRow,
-            );
-            return response.data.length;
+            if (response.downloadUrl) {
+                downloadFileFromUrl(response.fileName, response.downloadUrl);
+            } else if (response.rows) {
+                downloadAttendeeCsv(
+                    response.fileName,
+                    headers,
+                    response.rows,
+                    formatRow,
+                );
+            }
+            return response.rowCount;
         },
     });
     function updateFilter<Key extends keyof OrgAttendeeFilters>(

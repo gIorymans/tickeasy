@@ -1,0 +1,23 @@
+{
+  "eventId": "a3b4c5d6-0001-4a5b-9c3d-1a2b3c4d5e6f",
+  "from": "2026-11-20",
+  "to": "2026-11-21",
+  "currency": "VND",
+  "totalTicketsSold": 420,
+  "totalTicketsRefunded": 5,
+  "totalGrossAmount": 162000000,
+  "totalRefundedAmount": 1500000,
+  "totalNetAmount": 160500000,
+  "items": [
+    {
+      "ticketClassId": "2b3c4d5e-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "ticketClassName": "VIP",
+      "salesDate": "2026-11-20",
+      "ticketsSold": 60,
+      "ticketsRefunded": 0,
+      "grossAmount": 36000000,
+      "refundedAmount": 0,
+      "netAmount": 36000000
+    }
+  ]
+}
