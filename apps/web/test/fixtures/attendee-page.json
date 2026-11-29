@@ -1,0 +1,35 @@
+{
+  "content": [
+    {
+      "id": "6f708192-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "orderId": "708192a3-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionId": "8192a3b4-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "customerName": "Nguyen Van A",
+      "customerPhoneMasked": "090***123",
+      "customerEmailMasked": null,
+      "ticketClassName": "VIP",
+      "seatLabel": "A12",
+      "status": "CHECKED_IN",
+      "checkedInAt": "2026-11-29T07:10:00Z",
+      "issuedAt": "2026-11-01T03:00:00Z"
+    },
+    {
+      "id": "6f708192-0002-4a5b-9c3d-1a2b3c4d5e6f",
+      "orderId": "708192a3-0002-4a5b-9c3d-1a2b3c4d5e6f",
+      "sessionId": "8192a3b4-0001-4a5b-9c3d-1a2b3c4d5e6f",
+      "customerName": null,
+      "customerPhoneMasked": null,
+      "customerEmailMasked": "n***1@example.com",
+      "ticketClassName": null,
+      "seatLabel": null,
+      "status": "VALID",
+      "checkedInAt": null,
+      "issuedAt": "2026-11-01T03:00:01Z"
+    }
+  ],
+  "page": 0,
+  "size": 50,
+  "totalElements": 120,
+  "totalPages": 3,
+  "ticketClasses": ["VIP", "Standard"]
+}

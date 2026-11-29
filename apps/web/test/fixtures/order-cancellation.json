@@ -1,0 +1,18 @@
+{
+  "id": "4d5e6f70-0001-4a5b-9c3d-1a2b3c4d5e6f",
+  "orderId": "0f0e7f2a-1111-4a5b-9c3d-1a2b3c4d5e6f",
+  "status": "PROCESSING",
+  "orderStatus": "CANCELLATION_PENDING",
+  "refundStatus": "PENDING",
+  "reason": "Change of plans",
+  "appliedMinHoursBeforeSession": 336,
+  "refundRateBp": 7000,
+  "refundBaseAmount": 1200000,
+  "refundAmount": 840000,
+  "retainedAmount": 360000,
+  "paymentRefundId": "5e6f7081-0001-4a5b-9c3d-1a2b3c4d5e6f",
+  "failureCode": null,
+  "requestedAt": "2026-11-29T08:05:00Z",
+  "completedAt": null,
+  "updatedAt": "2026-11-29T08:05:02Z"
+}
