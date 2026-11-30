@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Administrator endpoints for managing the event change request review queue. */
 @RestController
 @RequestMapping(AdminEventChangeRequestController.BASE_PATH)
 @RequiredArgsConstructor
@@ -35,7 +34,6 @@ public class AdminEventChangeRequestController {
 
   private final EventChangeRequestService changeRequests;
 
-  /** Lists event change requests matching filtering and pagination criteria. */
   @GetMapping
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<PageResponse<EventChangeRequestResponse>>> list(
@@ -45,7 +43,6 @@ public class AdminEventChangeRequestController {
         ApiResponse.success(changeRequests.listForAdmin(admin.getUserId(), query)));
   }
 
-  /** Retrieves detailed information for a specific event change request. */
   @GetMapping("/{requestId}")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<EventChangeRequestResponse>> getDetail(
@@ -56,7 +53,6 @@ public class AdminEventChangeRequestController {
     return ResponseEntity.ok(ApiResponse.success(changeRequests.getDetailForAdmin(requestId)));
   }
 
-  /** Claims a pending event change request for review. */
   @PostMapping("/{requestId}/claim")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<EventChangeRequestResponse>> claim(
@@ -68,7 +64,17 @@ public class AdminEventChangeRequestController {
         ApiResponse.success(changeRequests.claim(admin.getUserId(), requestId)));
   }
 
-  /** Approves an event change request, applying diffs and enqueuing outbox event. */
+  @PostMapping("/{requestId}/release")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
+  public ResponseEntity<ApiResponse<EventChangeRequestResponse>> release(
+      @PathVariable
+          @Pattern(regexp = Patterns.OBJECT_ID, message = "CATALOG_CHANGE_REQUEST_ID_INVALID")
+          String requestId) {
+    UserContext admin = UserContextHolder.require();
+    return ResponseEntity.ok(
+        ApiResponse.success(changeRequests.release(admin.getUserId(), requestId)));
+  }
+
   @PostMapping("/{requestId}/approve")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<EventChangeRequestResponse>> approve(
@@ -81,7 +87,6 @@ public class AdminEventChangeRequestController {
         ApiResponse.success(changeRequests.approve(admin.getUserId(), requestId, request)));
   }
 
-  /** Rejects an event change request with a mandatory reason. */
   @PostMapping("/{requestId}/reject")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<EventChangeRequestResponse>> reject(

@@ -50,7 +50,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implementation of event change request management for organizers and platform administrators. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -74,7 +73,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
   @Override
   public EventChangeRequestResponse create(
       UUID organizationId, UUID actorId, UUID eventId, CreateEventChangeRequest request) {
-    // Event managers may request changes to the events assigned to them.
     Event event = eventAccessLoader.load(organizationId, actorId, eventId, true);
 
     if (event.getStatus() != EventStatus.APPROVED && event.getStatus() != EventStatus.PUBLISHED) {
@@ -91,7 +89,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
 
     Map<String, EventChangeRequest.FieldDiff> requestedChanges = new LinkedHashMap<>();
 
-    // 1. Localized name change check
     if (request.getName() != null) {
       Category.LocalizedString newName = localizedTextMapper.toEntity(request.getName());
       if (isLocalizedDifferent(event.getName(), newName)) {
@@ -99,7 +96,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
       }
     }
 
-    // 2. Category change check
     if (request.getCategoryId() != null) {
       ObjectId categoryObjectId = parseObjectId(request.getCategoryId());
       Category category =
@@ -116,7 +112,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
       }
     }
 
-    // 3. Venue change check
     if (request.getVenue() != null) {
       Event.Venue newVenue = eventMapper.toVenue(request.getVenue());
       if (isVenueDifferent(event.getVenue(), newVenue)) {
@@ -124,7 +119,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
       }
     }
 
-    // 4. Sales window change check
     if (request.getSaleStartAt() != null || request.getSaleEndAt() != null) {
       Instant effectiveSaleStartAt =
           request.getSaleStartAt() != null ? request.getSaleStartAt() : event.getSaleStartAt();
@@ -151,7 +145,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
       }
     }
 
-    // 5. Sessions schedule change check
     if (request.getSessions() != null && !request.getSessions().isEmpty()) {
       List<CreateEventChangeRequest.SessionChangeItem> oldSessions = new ArrayList<>();
       List<CreateEventChangeRequest.SessionChangeItem> newSessions = new ArrayList<>();
@@ -378,6 +371,48 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
   }
 
   @Override
+  public EventChangeRequestResponse release(UUID adminId, String requestId) {
+    ObjectId objectId = parseObjectId(requestId);
+    EventChangeRequest cr =
+        eventChangeRequestRepository
+            .findById(objectId)
+            .orElseThrow(() -> new EventException(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_FOUND));
+
+    validateAssignedAdmin(cr, adminId);
+
+    Query query =
+        Query.query(
+            Criteria.where("_id")
+                .is(cr.getId())
+                .and("status")
+                .is(EventChangeRequest.Status.IN_REVIEW)
+                .and("assignedAdminId")
+                .is(adminId)
+                .and("revision")
+                .is(cr.getRevision()));
+
+    Update update =
+        new Update()
+            .set("status", EventChangeRequest.Status.PENDING)
+            .set("assignedAdminId", null)
+            .set("claimedAt", null)
+            .inc("revision", 1L);
+
+    EventChangeRequest updated =
+        mongoTemplate.findAndModify(
+            query,
+            update,
+            FindAndModifyOptions.options().returnNew(true),
+            EventChangeRequest.class);
+
+    if (updated == null) {
+      throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
+    }
+
+    return EventChangeRequestResponse.fromEntity(updated);
+  }
+
+  @Override
   @Transactional
   public EventChangeRequestResponse approve(
       UUID adminId, String requestId, ApproveChangeRequest request) {
@@ -438,7 +473,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
         changedFields.add("saleEndAt");
       }
 
-      // Ticket types carry the event window and follow every approved change of it.
       if (requestedChanges.containsKey("saleStartAt")
           || requestedChanges.containsKey("saleEndAt")) {
         Instant start =
@@ -629,7 +663,6 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
     }
   }
 
-  /** Session ids are canonical UUID strings; the stored form is lowercase. */
   private String parseSessionId(String id) {
     if (id == null || !id.matches(Patterns.UUID)) {
       throw new EventException(ErrorCode.CATALOG_SESSION_ID_INVALID);

@@ -111,7 +111,8 @@ class AdminSystemParameterServiceImplTest {
             entry("maxTicketsPerOrderDefault", 10),
             entry("waitingRoomThreshold", 5_000),
             entry("checkinWindowBeforeMinutes", 120),
-            entry("checkinWindowAfterMinutes", 60));
+            entry("checkinWindowAfterMinutes", 60),
+            entry("eventReviewSlaBusinessDays", 2));
   }
 
   @Test
