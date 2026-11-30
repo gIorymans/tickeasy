@@ -1,6 +1,7 @@
 package com.tickeasy.catalog.model.enums;
 
 import com.tickeasy.catalog.model.entity.PlatformConfig;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,12 +17,20 @@ public enum PlatformSystemParameterGroup {
       true,
       List.of(
           new Definition(
-              "buyerCancellationMaxRefundRateBp",
+              Keys.REFUND_CEILING,
               0,
               10_000,
               8_000,
               PlatformConfig::getBuyerCancellationMaxRefundRateBp,
-              PlatformConfig::setBuyerCancellationMaxRefundRateBp))),
+              PlatformConfig::setBuyerCancellationMaxRefundRateBp))) {
+    @Override
+    public void applyDerivedChanges(
+        PlatformConfig config, Map<String, Integer> changed, Instant occurredAt) {
+      if (changed.containsKey(Keys.REFUND_CEILING)) {
+        config.setRefundPolicyConfigVersion(occurredAt.toString());
+      }
+    }
+  },
   OPERATIONS(
       "operations",
       "SYSTEM_PARAMETERS",
@@ -98,6 +107,9 @@ public enum PlatformSystemParameterGroup {
     return definitions.get(key);
   }
 
+  public void applyDerivedChanges(
+      PlatformConfig config, Map<String, Integer> changed, Instant occurredAt) {}
+
   public static Optional<PlatformSystemParameterGroup> fromCode(String code) {
     for (PlatformSystemParameterGroup group : values()) {
       if (group.code.equals(code)) {
@@ -126,5 +138,9 @@ public enum PlatformSystemParameterGroup {
     public void writeTo(PlatformConfig config, Integer value) {
       setter.accept(config, value);
     }
+  }
+
+  private static final class Keys {
+    static final String REFUND_CEILING = "buyerCancellationMaxRefundRateBp";
   }
 }

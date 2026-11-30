@@ -55,7 +55,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implementation of administrative event approval and review workflows. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -217,13 +216,20 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
     FeeSource feeSource = event.getFeeSource();
     Instant firstApprovedAt = event.getFirstApprovedAt();
     Instant feeLockedAt = event.getFeeLockedAt();
+    boolean firstApproval = firstApprovedAt == null;
+    PlatformConfig financeConfig = null;
 
-    if (firstApprovedAt == null) {
+    if (firstApproval) {
       ResolvedFee resolved = feeResolutionService.resolveEffectiveFee(event, now);
       feeRateBp = resolved.feeRateBp();
       feeSource = resolved.feeSource();
       firstApprovedAt = now;
       feeLockedAt = now;
+      if (event.getRefundPolicy() != null) {
+        financeConfig = requireFinanceConfig();
+        requireRefundRatesWithinCeiling(
+            event.getRefundPolicy(), financeConfig.getBuyerCancellationMaxRefundRateBp());
+      }
     }
 
     String reviewNote =
@@ -259,7 +265,9 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
             .set("feeLockedAt", feeLockedAt)
             .set("updatedAt", now)
             .inc("revision", 1L);
-    // The policy can only change before the first approval, so its immutable version is fixed here.
+    if (firstApproval && financeConfig != null) {
+      update.set("refundPolicy.configVersion", financeConfig.getRefundPolicyConfigVersion());
+    }
     if (event.getRefundPolicy() != null && event.getRefundPolicy().getVersion() == null) {
       update.set("refundPolicy.version", FIRST_REFUND_POLICY_VERSION);
     }
@@ -346,6 +354,27 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
     if (approval.getStatus() != ApprovalStatus.IN_REVIEW
         || !adminId.equals(approval.getAssignedAdminId())) {
       throw new EventException(ErrorCode.CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU);
+    }
+  }
+
+  private PlatformConfig requireFinanceConfig() {
+    PlatformConfig config = platformConfigRepository.findByKey(FINANCE_DEFAULTS_KEY).orElse(null);
+    if (config == null
+        || config.getBuyerCancellationMaxRefundRateBp() == null
+        || config.getRefundPolicyConfigVersion() == null) {
+      throw new EventException(ErrorCode.CATALOG_FINANCE_CONFIG_UNAVAILABLE);
+    }
+    return config;
+  }
+
+  private void requireRefundRatesWithinCeiling(Event.RefundPolicy policy, int ceiling) {
+    if (policy.getTiers() == null) {
+      return;
+    }
+    for (Event.RefundTier tier : policy.getTiers()) {
+      if (tier.getRefundRateBp() != null && tier.getRefundRateBp() > ceiling) {
+        throw new EventException(ErrorCode.CATALOG_REFUND_POLICY_RATE_INVALID);
+      }
     }
   }
 
@@ -471,10 +500,6 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         venue.getMaxCapacity());
   }
 
-  /**
-   * Builds the {@code EVENT_APPROVED} v1 snapshot from the approved event, following
-   * event-approved.v1.schema.json so Booking can rebuild its read model without calling Catalog.
-   */
   private EventApprovedPayload buildApprovedPayload(
       Event event,
       List<EventSession> sessions,
@@ -513,15 +538,11 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         toSessions(event, sessions));
   }
 
-  /**
-   * Booking and Ticketing render either language, so a missing translation carries the original.
-   */
   private static EventApprovedPayload.LocalizedText toText(Category.LocalizedString text) {
     LocalizedText filled = LocalizedTextMapper.withFallback(text);
     return filled == null ? null : new EventApprovedPayload.LocalizedText(filled.vi(), filled.en());
   }
 
-  /** GeoJSON stores [lng, lat]. */
   private static EventApprovedPayload.VenueLocation toLocation(Event.GeoPoint point) {
     if (point == null || point.getCoordinates() == null || point.getCoordinates().size() < 2) {
       return null;
@@ -550,7 +571,6 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         policy.getType(), policy.getVersion(), policy.getConfigVersion(), tiers);
   }
 
-  /** Ticket types sell within the event window, so each one is sent with the event's. */
   private static List<EventApprovedPayload.TicketType> toTicketTypes(Event event) {
     if (event.getTicketClasses() == null) {
       return List.of();
@@ -603,10 +623,6 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         groupDiscounts);
   }
 
-  /**
-   * Zones and numbered seats come from the session seat map; a session without one sells the event
-   * custom zones as general admission.
-   */
   private List<EventApprovedPayload.Session> toSessions(Event event, List<EventSession> sessions) {
     if (sessions == null) {
       return List.of();
@@ -667,7 +683,6 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         .toList();
   }
 
-  /** A seat without a label is shown by its id, as the seat map editor does. */
   private static List<EventApprovedPayload.Seat> toSeats(List<Seat> seats) {
     if (seats == null) {
       return List.of();

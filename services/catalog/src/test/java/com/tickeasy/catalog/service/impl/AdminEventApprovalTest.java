@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,7 +61,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.UpdateDefinition;
 
-public class AdminEventApprovalTest {
+public abstract class AdminEventApprovalTest {
 
   protected static final UUID EVENT_ID = UUID.randomUUID();
   protected static final UUID ORG_ID = UUID.randomUUID();
@@ -187,7 +188,38 @@ public class AdminEventApprovalTest {
         .build();
   }
 
-  // ---- 1. getDetail Tests ----
+  protected void addSession() {
+    fakeSessionRepo.sessions.add(
+        EventSession.builder()
+            .id(UUID.randomUUID().toString())
+            .eventId(EVENT_ID)
+            .sessionNo(1)
+            .startsAt(NOW.plusSeconds(86400 * 10))
+            .endsAt(NOW.plusSeconds(86400 * 10 + 7200))
+            .status(EventSessionStatus.SCHEDULED)
+            .build());
+  }
+
+  protected static Event.RefundTier refundTier(int minHoursBeforeSession, int refundRateBp) {
+    return Event.RefundTier.builder()
+        .minHoursBeforeSession(minHoursBeforeSession)
+        .refundRateBp(refundRateBp)
+        .build();
+  }
+
+  protected static PlatformConfig financeConfig(int ceiling, String configVersion) {
+    return PlatformConfig.builder()
+        .key("FINANCE_DEFAULTS")
+        .defaultFeeRateBp(500)
+        .gatewayPaymentFeeRateBp(200)
+        .buyerCancellationMaxRefundRateBp(ceiling)
+        .refundPolicyConfigVersion(configVersion)
+        .build();
+  }
+
+  protected Document updatedSet() {
+    return (Document) mongoTemplate.lastUpdate.getUpdateObject().get("$set");
+  }
 
   @Test
   @DisplayName("getDetail: returns comprehensive submission details when event exists")
@@ -241,8 +273,6 @@ public class AdminEventApprovalTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_EVENT_NOT_FOUND);
   }
-
-  // ---- 2. claim Tests ----
 
   @Test
   @DisplayName("claim: successfully transitions PENDING -> IN_REVIEW and assigns admin")
@@ -298,8 +328,6 @@ public class AdminEventApprovalTest {
         .isEqualTo(ErrorCode.CATALOG_EVENT_SUBMISSION_NOT_PENDING);
   }
 
-  // ---- 3. release Tests ----
-
   @Test
   @DisplayName("release: successfully transitions IN_REVIEW -> PENDING when claimed by same admin")
   void release_whenClaimedByAdmin_shouldTransitionToPending() {
@@ -330,8 +358,6 @@ public class AdminEventApprovalTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU);
   }
-
-  // ---- 4. approve Tests ----
 
   @Test
   @DisplayName("approve: locks fee, enqueues EVENT_APPROVED outbox, and evicts cache")
@@ -384,6 +410,7 @@ public class AdminEventApprovalTest {
     mongoTemplate.eventToReturnOnFindOne = event;
     mongoTemplate.eventToReturnOnFindAndModify = updated;
 
+    fakeConfigRepo.config = financeConfig(9_000, "rp-v1");
     fakeFeeService.feeToReturn =
         new FeeResolutionService.ResolvedFee(350, FeeSource.ORGANIZATION_OVERRIDE, 200);
 
@@ -392,8 +419,8 @@ public class AdminEventApprovalTest {
 
     assertThat(response.eventStatus()).isEqualTo(EventStatus.APPROVED);
     assertThat(response.approvalStatus()).isEqualTo(ApprovalStatus.APPROVED);
+    assertThat(updatedSet().get("refundPolicy.configVersion")).isEqualTo("rp-v1");
 
-    // Verify outbox message
     assertThat(fakeOutboxWriter.messages).hasSize(1);
     var outboxMsg = fakeOutboxWriter.messages.getFirst();
     assertThat(outboxMsg.eventType()).isEqualTo("EVENT_APPROVED");
@@ -408,7 +435,6 @@ public class AdminEventApprovalTest {
     assertThat(payload.sessions().getFirst().seats()).hasSize(1);
     assertThat(payload.sessions().getFirst().seats().getFirst().label()).isEqualTo("A-1");
 
-    // Verify cache eviction
     assertThat(fakePublicCache.evictedSlugs).contains("summer-concert-2026");
   }
 
@@ -457,7 +483,141 @@ public class AdminEventApprovalTest {
         .isEqualTo(ErrorCode.CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU);
   }
 
-  // ---- 5. reject Tests ----
+  @Test
+  @DisplayName("approve: rejects the first approval when a tier exceeds the current ceiling")
+  void approve_whenFirstApprovalAndTierAboveCeiling_shouldThrowRateInvalid() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    event.getRefundPolicy().setTiers(List.of(refundTier(24, 7_000)));
+    mongoTemplate.eventToReturnOnFindOne = event;
+    addSession();
+    fakeConfigRepo.config = financeConfig(5_000, "rp-v2");
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    assertThatThrownBy(() -> service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_REFUND_POLICY_RATE_INVALID);
+    assertThat(mongoTemplate.lastUpdate).isNull();
+    assertThat(fakeOutboxWriter.messages).isEmpty();
+  }
+
+  @Test
+  @DisplayName("approve: stamps the current refund config version on the first approval")
+  void approve_whenFirstApproval_shouldStampCurrentRefundConfigVersion() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    Event updated = buildSampleEvent(EventStatus.APPROVED, ApprovalStatus.APPROVED);
+    updated.setFirstApprovedAt(NOW);
+    mongoTemplate.eventToReturnOnFindOne = event;
+    mongoTemplate.eventToReturnOnFindAndModify = updated;
+    addSession();
+    fakeConfigRepo.config = financeConfig(9_000, "rp-v2");
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest());
+
+    assertThat(updatedSet().get("refundPolicy.configVersion")).isEqualTo("rp-v2");
+    assertThat(updatedSet()).doesNotContainKey("refundPolicy.version");
+  }
+
+  @Test
+  @DisplayName("approve: an empty tier list still stamps the current refund config version")
+  void approve_whenPolicyHasNoTiers_shouldStampConfigVersion() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    event.getRefundPolicy().setTiers(List.of());
+    Event updated = buildSampleEvent(EventStatus.APPROVED, ApprovalStatus.APPROVED);
+    updated.setFirstApprovedAt(NOW);
+    mongoTemplate.eventToReturnOnFindOne = event;
+    mongoTemplate.eventToReturnOnFindAndModify = updated;
+    addSession();
+    fakeConfigRepo.config = financeConfig(5_000, "rp-v2");
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest());
+
+    assertThat(updatedSet().get("refundPolicy.configVersion")).isEqualTo("rp-v2");
+  }
+
+  @Test
+  @DisplayName("approve: a tier exactly at the ceiling is accepted and stamped")
+  void approve_whenTierEqualsCeiling_shouldApproveWithConfigVersion() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    event.getRefundPolicy().setTiers(List.of(refundTier(24, 5_000)));
+    Event updated = buildSampleEvent(EventStatus.APPROVED, ApprovalStatus.APPROVED);
+    updated.setFirstApprovedAt(NOW);
+    mongoTemplate.eventToReturnOnFindOne = event;
+    mongoTemplate.eventToReturnOnFindAndModify = updated;
+    addSession();
+    fakeConfigRepo.config = financeConfig(5_000, "rp-v2");
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest());
+
+    assertThat(updatedSet().get("refundPolicy.configVersion")).isEqualTo("rp-v2");
+    assertThat(fakeOutboxWriter.messages).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("approve: an event without a refund policy approves without finance config")
+  void approve_whenEventHasNoRefundPolicy_shouldSkipFinanceConfig() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    event.setRefundPolicy(null);
+    Event updated = buildSampleEvent(EventStatus.APPROVED, ApprovalStatus.APPROVED);
+    updated.setRefundPolicy(null);
+    updated.setFirstApprovedAt(NOW);
+    mongoTemplate.eventToReturnOnFindOne = event;
+    mongoTemplate.eventToReturnOnFindAndModify = updated;
+    addSession();
+    fakeConfigRepo.config = null;
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest());
+
+    assertThat(updatedSet()).doesNotContainKey("refundPolicy.configVersion");
+    assertThat(updatedSet()).doesNotContainKey("refundPolicy.version");
+    assertThat(fakeOutboxWriter.messages).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("approve: a re-approval keeps the snapshot and skips the ceiling check")
+  void approve_whenReApproval_shouldKeepConfigVersionAndSkipCeiling() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    event.setFirstApprovedAt(NOW.minusSeconds(86_400));
+    event.getRefundPolicy().setVersion("refund-policy-v1");
+    event.getRefundPolicy().setConfigVersion("rp-v1");
+    event.getRefundPolicy().setTiers(List.of(refundTier(24, 7_000)));
+    Event updated = buildSampleEvent(EventStatus.APPROVED, ApprovalStatus.APPROVED);
+    updated.setFirstApprovedAt(NOW.minusSeconds(86_400));
+    mongoTemplate.eventToReturnOnFindOne = event;
+    mongoTemplate.eventToReturnOnFindAndModify = updated;
+    addSession();
+    fakeConfigRepo.config = financeConfig(5_000, "rp-v2");
+
+    service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest());
+
+    assertThat(updatedSet()).doesNotContainKey("refundPolicy.configVersion");
+    assertThat(updatedSet()).doesNotContainKey("refundPolicy.version");
+  }
+
+  @Test
+  @DisplayName("approve: the first approval fails when the finance config is missing")
+  void approve_whenFinanceConfigMissing_shouldThrowUnavailable() {
+    Event event = buildSampleEvent(EventStatus.PENDING_APPROVAL, ApprovalStatus.IN_REVIEW);
+    mongoTemplate.eventToReturnOnFindOne = event;
+    addSession();
+    fakeConfigRepo.config = null;
+    fakeFeeService.feeToReturn =
+        new FeeResolutionService.ResolvedFee(500, FeeSource.PLATFORM_DEFAULT, 200);
+
+    assertThatThrownBy(() -> service.approve(ADMIN_ID, EVENT_ID, new ApproveSubmissionRequest()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_FINANCE_CONFIG_UNAVAILABLE);
+  }
 
   @Test
   @DisplayName("reject: successfully transitions IN_REVIEW -> REJECTED with mandatory reason")
@@ -490,8 +650,6 @@ public class AdminEventApprovalTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_REJECTION_REASON_REQUIRED);
   }
-
-  // ---- Test Fakes ----
 
   static class FakeMongoTemplate extends MongoTemplate {
     Event eventToReturnOnFindOne;
