@@ -3,6 +3,8 @@ package com.tickeasy.catalog.service.impl;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.CreateFeeRateOverrideRequest;
 import com.tickeasy.catalog.model.dto.event.DefaultFeeRateResponse;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeQuery;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeResponse;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideListQuery;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideResponse;
 import com.tickeasy.catalog.model.dto.event.SystemParametersResponse;
@@ -14,17 +16,21 @@ import com.tickeasy.catalog.model.dto.parameter.UpdateSystemParameterValuesReque
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.FeeRateOverride;
 import com.tickeasy.catalog.model.entity.PlatformConfig;
+import com.tickeasy.catalog.model.entity.PlatformConfigChange;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.FeeRateOverrideRepository;
+import com.tickeasy.catalog.repository.PlatformConfigChangeRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.service.AdminFeeAndParameterService;
 import com.tickeasy.catalog.service.AdminSystemParameterService;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
@@ -41,6 +47,10 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
 
   private static final String FINANCE_DEFAULTS_KEY = "FINANCE_DEFAULTS";
   private static final String OPERATIONS_GROUP = "operations";
+  private static final String FEE_RATE_GROUP = "FEE_RATE";
+  private static final String DEFAULT_FEE_RATE_KEY = "defaultFeeRateBp";
+  private static final String GATEWAY_PAYMENT_FEE_RATE_KEY = "gatewayPaymentFeeRateBp";
+  private static final String OVERRIDE_FEE_RATE_KEY = "feeRateBp";
 
   private static final int MIN_FEE_RATE_BP = 0;
   private static final int MAX_FEE_RATE_BP = 10_000;
@@ -66,6 +76,7 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
   private final FeeRateOverrideRepository feeRateOverrideRepository;
   private final EventRepository eventRepository;
   private final AdminSystemParameterService adminSystemParameterService;
+  private final PlatformConfigChangeRepository platformConfigChangeRepository;
 
   @Override
   public DefaultFeeRateResponse getDefaultFeeRate() {
@@ -80,7 +91,7 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
   }
 
   @Override
-  @Transactional
+  @Transactional("catalogTransactionManager")
   public DefaultFeeRateResponse updateDefaultFeeRate(
       UUID adminId, UpdateDefaultFeeRateRequest request) {
     if (request == null) {
@@ -96,14 +107,46 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
             .findByKey(FINANCE_DEFAULTS_KEY)
             .orElseThrow(() -> new EventException(ErrorCode.CATALOG_FINANCE_CONFIG_UNAVAILABLE));
 
+    Instant occurredAt = Instant.now();
+    List<PlatformConfigChange> changes = new ArrayList<>();
+
+    Integer previousDefaultFeeRateBp = config.getDefaultFeeRateBp();
     config.setDefaultFeeRateBp(request.getDefaultFeeRateBp());
-    if (request.getGatewayPaymentFeeRateBp() != null) {
-      config.setGatewayPaymentFeeRateBp(request.getGatewayPaymentFeeRateBp());
+    if (!Objects.equals(previousDefaultFeeRateBp, request.getDefaultFeeRateBp())) {
+      changes.add(
+          buildFeeRateChange(
+              adminId,
+              PlatformConfigChange.Scope.PLATFORM,
+              null,
+              DEFAULT_FEE_RATE_KEY,
+              previousDefaultFeeRateBp,
+              request.getDefaultFeeRateBp(),
+              null,
+              occurredAt));
     }
+
+    if (request.getGatewayPaymentFeeRateBp() != null) {
+      Integer previousGatewayPaymentFeeRateBp = config.getGatewayPaymentFeeRateBp();
+      config.setGatewayPaymentFeeRateBp(request.getGatewayPaymentFeeRateBp());
+      if (!Objects.equals(previousGatewayPaymentFeeRateBp, request.getGatewayPaymentFeeRateBp())) {
+        changes.add(
+            buildFeeRateChange(
+                adminId,
+                PlatformConfigChange.Scope.PLATFORM,
+                null,
+                GATEWAY_PAYMENT_FEE_RATE_KEY,
+                previousGatewayPaymentFeeRateBp,
+                request.getGatewayPaymentFeeRateBp(),
+                null,
+                occurredAt));
+      }
+    }
+
     config.setUpdatedByUserId(adminId);
-    config.setUpdatedAt(Instant.now());
+    config.setUpdatedAt(occurredAt);
 
     PlatformConfig saved = platformConfigRepository.save(config);
+    platformConfigChangeRepository.saveAll(changes);
     return DefaultFeeRateResponse.fromEntity(saved);
   }
 
@@ -136,7 +179,7 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
   }
 
   @Override
-  @Transactional
+  @Transactional("catalogTransactionManager")
   public FeeRateOverrideResponse createOverride(
       UUID adminId, CreateFeeRateOverrideRequest request) {
     if (request == null || request.getScope() == null || request.getTargetId() == null) {
@@ -174,11 +217,21 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
             .build();
 
     FeeRateOverride saved = feeRateOverrideRepository.save(override);
+    platformConfigChangeRepository.save(
+        buildFeeRateChange(
+            adminId,
+            toHistoryScope(request.getScope()),
+            request.getTargetId(),
+            OVERRIDE_FEE_RATE_KEY,
+            null,
+            saved.getFeeRateBp(),
+            reason,
+            now));
     return FeeRateOverrideResponse.fromEntity(saved);
   }
 
   @Override
-  @Transactional
+  @Transactional("catalogTransactionManager")
   public FeeRateOverrideResponse updateOverride(
       UUID adminId, String overrideId, UpdateFeeRateOverrideRequest request) {
     ObjectId objectId = parseOverrideId(overrideId);
@@ -204,6 +257,7 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
       ensureEventFeeUnlocked(existing.getTargetId());
     }
 
+    Integer previousFeeRateBp = existing.getFeeRateBp();
     existing.setFeeRateBp(request.getFeeRateBp());
     existing.setReason(reason);
     existing.setEffectiveFrom(effectiveFrom);
@@ -212,11 +266,23 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
     existing.setUpdatedAt(now);
 
     FeeRateOverride saved = feeRateOverrideRepository.save(existing);
+    if (!Objects.equals(previousFeeRateBp, saved.getFeeRateBp())) {
+      platformConfigChangeRepository.save(
+          buildFeeRateChange(
+              adminId,
+              toHistoryScope(saved.getScope()),
+              saved.getTargetId(),
+              OVERRIDE_FEE_RATE_KEY,
+              previousFeeRateBp,
+              saved.getFeeRateBp(),
+              reason,
+              now));
+    }
     return FeeRateOverrideResponse.fromEntity(saved);
   }
 
   @Override
-  @Transactional
+  @Transactional("catalogTransactionManager")
   public void deleteOverride(UUID adminId, String overrideId) {
     ObjectId objectId = parseOverrideId(overrideId);
     FeeRateOverride existing =
@@ -233,7 +299,46 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
     existing.setUpdatedBy(adminId);
     existing.setUpdatedAt(now);
 
-    feeRateOverrideRepository.save(existing);
+    FeeRateOverride saved = feeRateOverrideRepository.save(existing);
+    platformConfigChangeRepository.save(
+        buildFeeRateChange(
+            adminId,
+            toHistoryScope(saved.getScope()),
+            saved.getTargetId(),
+            OVERRIDE_FEE_RATE_KEY,
+            saved.getFeeRateBp(),
+            null,
+            null,
+            now));
+  }
+
+  @Override
+  public PageResponse<FeeRateChangeResponse> listFeeRateHistory(FeeRateChangeQuery query) {
+    int page = query != null ? Math.max(0, query.getPage()) : 0;
+    int size = (query != null && query.getSize() >= 1) ? query.getSize() : DEFAULT_PAGE_SIZE;
+    Pageable pageable =
+        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "occurredAt").and(Sort.by("id")));
+
+    PlatformConfigChange.Scope scope = query != null ? query.getScope() : null;
+    UUID targetId = query != null ? query.getTargetId() : null;
+
+    Page<PlatformConfigChange> history;
+    if (scope != null && targetId != null) {
+      history =
+          platformConfigChangeRepository.findByGroupAndScopeAndTargetId(
+              FEE_RATE_GROUP, scope, targetId, pageable);
+    } else if (scope != null) {
+      history = platformConfigChangeRepository.findByGroupAndScope(FEE_RATE_GROUP, scope, pageable);
+    } else if (targetId != null) {
+      history =
+          platformConfigChangeRepository.findByGroupAndTargetId(FEE_RATE_GROUP, targetId, pageable);
+    } else {
+      history = platformConfigChangeRepository.findByGroup(FEE_RATE_GROUP, pageable);
+    }
+
+    List<FeeRateChangeResponse> content =
+        history.getContent().stream().map(FeeRateChangeResponse::fromEntity).toList();
+    return PageResponse.of(content, page, size, history.getTotalElements());
   }
 
   @Override
@@ -258,6 +363,34 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
         adminSystemParameterService.updateGroup(
             adminId, OPERATIONS_GROUP, new UpdateSystemParameterValuesRequest(values));
     return toSystemParametersResponse(updated);
+  }
+
+  private PlatformConfigChange.Scope toHistoryScope(FeeRateOverride.Scope scope) {
+    return PlatformConfigChange.Scope.valueOf(scope.name());
+  }
+
+  private PlatformConfigChange buildFeeRateChange(
+      UUID adminId,
+      PlatformConfigChange.Scope scope,
+      UUID targetId,
+      String key,
+      Integer previousValue,
+      Integer newValue,
+      String note,
+      Instant occurredAt) {
+    return PlatformConfigChange.builder()
+        .id(new ObjectId())
+        .group(FEE_RATE_GROUP)
+        .scope(scope)
+        .targetId(targetId)
+        .key(key)
+        .previousValue(previousValue)
+        .newValue(newValue)
+        .note(note)
+        .actorAccountId(adminId)
+        .actorName(null)
+        .occurredAt(occurredAt)
+        .build();
   }
 
   private void ensureEventFeeUnlocked(UUID eventId) {
