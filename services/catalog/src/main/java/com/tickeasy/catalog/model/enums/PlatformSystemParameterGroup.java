@@ -1,0 +1,130 @@
+package com.tickeasy.catalog.model.enums;
+
+import com.tickeasy.catalog.model.entity.PlatformConfig;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+
+public enum PlatformSystemParameterGroup {
+  FINANCE(
+      "finance",
+      "FINANCE_DEFAULTS",
+      true,
+      List.of(
+          new Definition(
+              "buyerCancellationMaxRefundRateBp",
+              0,
+              10_000,
+              8_000,
+              PlatformConfig::getBuyerCancellationMaxRefundRateBp,
+              PlatformConfig::setBuyerCancellationMaxRefundRateBp))),
+  OPERATIONS(
+      "operations",
+      "SYSTEM_PARAMETERS",
+      false,
+      List.of(
+          new Definition(
+              "reservationTtlSeconds",
+              60,
+              3_600,
+              900,
+              PlatformConfig::getReservationTtlSeconds,
+              PlatformConfig::setReservationTtlSeconds),
+          new Definition(
+              "maxTicketsPerOrderDefault",
+              1,
+              50,
+              10,
+              PlatformConfig::getMaxTicketsPerOrderDefault,
+              PlatformConfig::setMaxTicketsPerOrderDefault),
+          new Definition(
+              "waitingRoomThreshold",
+              100,
+              1_000_000,
+              5_000,
+              PlatformConfig::getWaitingRoomThreshold,
+              PlatformConfig::setWaitingRoomThreshold),
+          new Definition(
+              "checkinWindowBeforeMinutes",
+              15,
+              1_440,
+              120,
+              PlatformConfig::getCheckinWindowBeforeMinutes,
+              PlatformConfig::setCheckinWindowBeforeMinutes),
+          new Definition(
+              "checkinWindowAfterMinutes",
+              0,
+              1_440,
+              60,
+              PlatformConfig::getCheckinWindowAfterMinutes,
+              PlatformConfig::setCheckinWindowAfterMinutes)));
+
+  private final String code;
+  private final String configKey;
+  private final boolean requiresExistingConfig;
+  private final Map<String, Definition> definitions;
+
+  PlatformSystemParameterGroup(
+      String code, String configKey, boolean requiresExistingConfig, List<Definition> definitions) {
+    this.code = code;
+    this.configKey = configKey;
+    this.requiresExistingConfig = requiresExistingConfig;
+    Map<String, Definition> byKey = new LinkedHashMap<>();
+    definitions.forEach(definition -> byKey.put(definition.key(), definition));
+    this.definitions = Collections.unmodifiableMap(byKey);
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public String getConfigKey() {
+    return configKey;
+  }
+
+  public boolean requiresExistingConfig() {
+    return requiresExistingConfig;
+  }
+
+  public List<Definition> getDefinitions() {
+    return List.copyOf(definitions.values());
+  }
+
+  public Definition definition(String key) {
+    return definitions.get(key);
+  }
+
+  public static Optional<PlatformSystemParameterGroup> fromCode(String code) {
+    for (PlatformSystemParameterGroup group : values()) {
+      if (group.code.equals(code)) {
+        return Optional.of(group);
+      }
+    }
+    return Optional.empty();
+  }
+
+  public record Definition(
+      String key,
+      int min,
+      int max,
+      int defaultValue,
+      Function<PlatformConfig, Integer> getter,
+      BiConsumer<PlatformConfig, Integer> setter) {
+
+    public boolean allows(Integer value) {
+      return value != null && value >= min && value <= max;
+    }
+
+    public Integer readFrom(PlatformConfig config) {
+      return config != null ? getter.apply(config) : null;
+    }
+
+    public void writeTo(PlatformConfig config, Integer value) {
+      setter.accept(config, value);
+    }
+  }
+}
