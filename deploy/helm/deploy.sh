@@ -37,11 +37,13 @@ esac
 "$helm" repo add external-secrets https://charts.external-secrets.io --force-update >/dev/null
 "$helm" repo update traefik external-secrets >/dev/null
 
+# 10 minutes: on a new cluster the first pull of the operator image from ghcr.io took 5.5 minutes
+# (2026-11-30).
 echo "==> External Secrets Operator"
 "$helm" upgrade --install external-secrets external-secrets/external-secrets \
   --version 2.15.0 --namespace external-secrets --create-namespace \
   -f "$here/addons/external-secrets.yaml" "${eso_identity[@]}" \
-  --wait --timeout 5m
+  --wait --timeout 10m
 
 echo "==> Traefik"
 "$helm" upgrade --install traefik traefik/traefik \
@@ -50,7 +52,7 @@ echo "==> Traefik"
   --set "service.spec.loadBalancerIP=$(out -raw lb_ip)" \
   --set-json "ports.websecure.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
   --set-json "ports.web.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
-  --wait --timeout 5m
+  --wait --timeout 10m
 
 # The chart is the source of truth: --force-conflicts takes back any field a manual kubectl
 # change took over (kubectl set image, edit, scale). Without it Helm 4's server-side apply stops
