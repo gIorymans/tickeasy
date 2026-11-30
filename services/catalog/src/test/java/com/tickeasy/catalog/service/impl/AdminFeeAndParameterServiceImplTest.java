@@ -7,6 +7,8 @@ import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.CreateFeeRateOverrideRequest;
 import com.tickeasy.catalog.model.dto.event.DefaultFeeRateResponse;
 import com.tickeasy.catalog.model.dto.event.FeePreviewResponse;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeQuery;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeResponse;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideListQuery;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideResponse;
 import com.tickeasy.catalog.model.dto.event.SystemParametersResponse;
@@ -34,17 +36,21 @@ import java.lang.reflect.RecordComponent;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
 
 class AdminFeeAndParameterServiceImplTest {
 
@@ -77,7 +83,11 @@ class AdminFeeAndParameterServiceImplTest {
         new AdminSystemParameterServiceImpl(configProxy, fakeChangeRepo.createProxy());
     service =
         new AdminFeeAndParameterServiceImpl(
-            configProxy, overrideProxy, eventProxy, systemParameterService);
+            configProxy,
+            overrideProxy,
+            eventProxy,
+            systemParameterService,
+            fakeChangeRepo.createProxy());
 
     FeeResolutionService feeResolutionService =
         new FeeResolutionServiceImpl(configProxy, overrideProxy);
@@ -464,6 +474,363 @@ class AdminFeeAndParameterServiceImplTest {
         .isEqualTo(ErrorCode.CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE);
   }
 
+  @Test
+  @DisplayName("updateDefaultFeeRateRecordsOnePlatformHistoryRow")
+  void updateDefaultFeeRateRecordsOnePlatformHistoryRow() {
+    service.updateDefaultFeeRate(
+        ADMIN_ID, UpdateDefaultFeeRateRequest.builder().defaultFeeRateBp(450).build());
+
+    assertThat(fakeChangeRepo.changes).hasSize(1);
+    PlatformConfigChange change = fakeChangeRepo.changes.getFirst();
+    assertThat(change.getGroup()).isEqualTo("FEE_RATE");
+    assertThat(change.getScope()).isEqualTo(PlatformConfigChange.Scope.PLATFORM);
+    assertThat(change.getTargetId()).isNull();
+    assertThat(change.getKey()).isEqualTo("defaultFeeRateBp");
+    assertThat(change.getPreviousValue()).isEqualTo(500);
+    assertThat(change.getNewValue()).isEqualTo(450);
+    assertThat(change.getNote()).isNull();
+    assertThat(change.getActorAccountId()).isEqualTo(ADMIN_ID);
+    assertThat(change.getActorName()).isNull();
+  }
+
+  @Test
+  @DisplayName("savingTheSameDefaultFeeRateWritesNoHistory")
+  void savingTheSameDefaultFeeRateWritesNoHistory() {
+    UpdateDefaultFeeRateRequest request =
+        UpdateDefaultFeeRateRequest.builder().defaultFeeRateBp(450).build();
+
+    service.updateDefaultFeeRate(ADMIN_ID, request);
+    service.updateDefaultFeeRate(ADMIN_ID, request);
+
+    assertThat(fakeChangeRepo.changes).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("changingOnlyTheGatewayFeeWritesOneGatewayHistoryRow")
+  void changingOnlyTheGatewayFeeWritesOneGatewayHistoryRow() {
+    service.updateDefaultFeeRate(
+        ADMIN_ID,
+        UpdateDefaultFeeRateRequest.builder()
+            .defaultFeeRateBp(500)
+            .gatewayPaymentFeeRateBp(250)
+            .build());
+
+    assertThat(fakeChangeRepo.changes).hasSize(1);
+    PlatformConfigChange change = fakeChangeRepo.changes.getFirst();
+    assertThat(change.getScope()).isEqualTo(PlatformConfigChange.Scope.PLATFORM);
+    assertThat(change.getTargetId()).isNull();
+    assertThat(change.getKey()).isEqualTo("gatewayPaymentFeeRateBp");
+    assertThat(change.getPreviousValue()).isEqualTo(200);
+    assertThat(change.getNewValue()).isEqualTo(250);
+  }
+
+  @Test
+  @DisplayName("createOverrideWritesOrganizationHistoryRow")
+  void createOverrideWritesOrganizationHistoryRow() {
+    FeeRateOverrideResponse created =
+        service.createOverride(
+            ADMIN_ID,
+            CreateFeeRateOverrideRequest.builder()
+                .scope(FeeRateOverride.Scope.ORGANIZATION)
+                .targetId(ORG_ID)
+                .feeRateBp(400)
+                .reason("Partner promotion")
+                .effectiveFrom(Instant.now().minusSeconds(60))
+                .build());
+
+    assertThat(created.feeRateBp()).isEqualTo(400);
+    assertThat(fakeChangeRepo.changes).hasSize(1);
+    PlatformConfigChange change = fakeChangeRepo.changes.getFirst();
+    assertThat(change.getGroup()).isEqualTo("FEE_RATE");
+    assertThat(change.getScope()).isEqualTo(PlatformConfigChange.Scope.ORGANIZATION);
+    assertThat(change.getTargetId()).isEqualTo(ORG_ID);
+    assertThat(change.getKey()).isEqualTo("feeRateBp");
+    assertThat(change.getPreviousValue()).isNull();
+    assertThat(change.getNewValue()).isEqualTo(400);
+    assertThat(change.getNote()).isEqualTo("Partner promotion");
+    assertThat(change.getActorAccountId()).isEqualTo(ADMIN_ID);
+  }
+
+  @Test
+  @DisplayName("updateOverrideRecordsRateChangeAndIgnoresReasonOnlyEdit")
+  void updateOverrideRecordsRateChangeAndIgnoresReasonOnlyEdit() {
+    FeeRateOverrideResponse created =
+        service.createOverride(
+            ADMIN_ID,
+            CreateFeeRateOverrideRequest.builder()
+                .scope(FeeRateOverride.Scope.ORGANIZATION)
+                .targetId(ORG_ID)
+                .feeRateBp(400)
+                .reason("Partner promotion")
+                .effectiveFrom(Instant.now().minusSeconds(60))
+                .build());
+
+    service.updateOverride(
+        ADMIN_ID,
+        created.id(),
+        UpdateFeeRateOverrideRequest.builder()
+            .feeRateBp(350)
+            .reason("Partner promotion renewed")
+            .effectiveFrom(Instant.now().minusSeconds(60))
+            .build());
+
+    assertThat(fakeChangeRepo.changes).hasSize(2);
+    PlatformConfigChange changed = fakeChangeRepo.changes.getLast();
+    assertThat(changed.getScope()).isEqualTo(PlatformConfigChange.Scope.ORGANIZATION);
+    assertThat(changed.getTargetId()).isEqualTo(ORG_ID);
+    assertThat(changed.getKey()).isEqualTo("feeRateBp");
+    assertThat(changed.getPreviousValue()).isEqualTo(400);
+    assertThat(changed.getNewValue()).isEqualTo(350);
+    assertThat(changed.getNote()).isEqualTo("Partner promotion renewed");
+
+    service.updateOverride(
+        ADMIN_ID,
+        created.id(),
+        UpdateFeeRateOverrideRequest.builder()
+            .feeRateBp(350)
+            .reason("Reason only edit")
+            .effectiveFrom(Instant.now().minusSeconds(60))
+            .build());
+
+    assertThat(fakeChangeRepo.changes).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("deleteOverrideKeepsHistoryTraceWithNullNewValue")
+  void deleteOverrideKeepsHistoryTraceWithNullNewValue() {
+    FeeRateOverrideResponse created =
+        service.createOverride(
+            ADMIN_ID,
+            CreateFeeRateOverrideRequest.builder()
+                .scope(FeeRateOverride.Scope.ORGANIZATION)
+                .targetId(ORG_ID)
+                .feeRateBp(400)
+                .reason("Partner promotion")
+                .effectiveFrom(Instant.now().minusSeconds(60))
+                .build());
+
+    service.updateOverride(
+        ADMIN_ID,
+        created.id(),
+        UpdateFeeRateOverrideRequest.builder()
+            .feeRateBp(350)
+            .reason("Partner promotion renewed")
+            .effectiveFrom(Instant.now().minusSeconds(60))
+            .build());
+
+    service.deleteOverride(ADMIN_ID, created.id());
+
+    assertThat(fakeChangeRepo.changes).hasSize(3);
+    PlatformConfigChange deleted = fakeChangeRepo.changes.getLast();
+    assertThat(deleted.getScope()).isEqualTo(PlatformConfigChange.Scope.ORGANIZATION);
+    assertThat(deleted.getTargetId()).isEqualTo(ORG_ID);
+    assertThat(deleted.getKey()).isEqualTo("feeRateBp");
+    assertThat(deleted.getPreviousValue()).isEqualTo(350);
+    assertThat(deleted.getNewValue()).isNull();
+    assertThat(deleted.getNote()).isNull();
+
+    PageResponse<FeeRateChangeResponse> history =
+        service.listFeeRateHistory(
+            new FeeRateChangeQuery(PlatformConfigChange.Scope.ORGANIZATION, ORG_ID));
+    assertThat(history.getTotalElements()).isEqualTo(3);
+    assertThat(history.getContent())
+        .anySatisfy(
+            entry -> {
+              assertThat(entry.previousValue()).isEqualTo(350);
+              assertThat(entry.newValue()).isNull();
+              assertThat(entry.note()).isNull();
+            });
+  }
+
+  @Test
+  @DisplayName("invalidGatewayFeeWritesNoHistory")
+  void invalidGatewayFeeWritesNoHistory() {
+    assertThatThrownBy(
+            () ->
+                service.updateDefaultFeeRate(
+                    ADMIN_ID,
+                    UpdateDefaultFeeRateRequest.builder()
+                        .defaultFeeRateBp(450)
+                        .gatewayPaymentFeeRateBp(10_001)
+                        .build()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_FEE_RATE_OUT_OF_RANGE);
+
+    assertThat(fakeChangeRepo.changes).isEmpty();
+    assertThat(fakeConfigRepo.configs.get("FINANCE_DEFAULTS").getDefaultFeeRateBp()).isEqualTo(500);
+  }
+
+  @Test
+  @DisplayName("feeRateHistoryIsNewestFirstAndPaginated")
+  void feeRateHistoryIsNewestFirstAndPaginated() {
+    Instant base = Instant.parse("2026-11-20T10:00:00Z");
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base, PlatformConfigChange.Scope.PLATFORM, null, "defaultFeeRateBp", null, 500, null));
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base.plusSeconds(60),
+            PlatformConfigChange.Scope.PLATFORM,
+            null,
+            "defaultFeeRateBp",
+            500,
+            450,
+            null));
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base.plusSeconds(120),
+            PlatformConfigChange.Scope.ORGANIZATION,
+            ORG_ID,
+            "feeRateBp",
+            null,
+            400,
+            "Partner promotion"));
+
+    FeeRateChangeQuery firstPageQuery = new FeeRateChangeQuery(null, null);
+    firstPageQuery.setPage(0);
+    firstPageQuery.setSize(2);
+    PageResponse<FeeRateChangeResponse> firstPage = service.listFeeRateHistory(firstPageQuery);
+
+    Sort sort = fakeChangeRepo.lastPageable.getSort();
+    assertThat(sort.getOrderFor("occurredAt")).isEqualTo(Sort.Order.desc("occurredAt"));
+    assertThat(sort.getOrderFor("id")).isEqualTo(Sort.Order.asc("id"));
+
+    assertThat(firstPage.getTotalElements()).isEqualTo(3);
+    assertThat(firstPage.getTotalPages()).isEqualTo(2);
+    assertThat(firstPage.getContent()).hasSize(2);
+    assertThat(firstPage.getContent().getFirst().newValue()).isEqualTo(400);
+    assertThat(firstPage.getContent().getFirst().actor().accountId()).isEqualTo(ADMIN_ID);
+    assertThat(firstPage.getContent().getFirst().actor().name()).isNull();
+
+    FeeRateChangeQuery secondPageQuery = new FeeRateChangeQuery(null, null);
+    secondPageQuery.setPage(1);
+    secondPageQuery.setSize(2);
+    PageResponse<FeeRateChangeResponse> secondPage = service.listFeeRateHistory(secondPageQuery);
+
+    assertThat(secondPage.getContent()).hasSize(1);
+    assertThat(secondPage.getContent().getFirst().previousValue()).isNull();
+    assertThat(secondPage.getContent().getFirst().newValue()).isEqualTo(500);
+  }
+
+  @Test
+  @DisplayName("feeRateHistoryFiltersByScopeAndTarget")
+  void feeRateHistoryFiltersByScopeAndTarget() {
+    Instant base = Instant.parse("2026-11-20T10:00:00Z");
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base, PlatformConfigChange.Scope.PLATFORM, null, "defaultFeeRateBp", null, 500, null));
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base.plusSeconds(60),
+            PlatformConfigChange.Scope.ORGANIZATION,
+            ORG_ID,
+            "feeRateBp",
+            null,
+            400,
+            "Partner promotion"));
+    fakeChangeRepo.changes.add(
+        feeChange(
+            base.plusSeconds(120),
+            PlatformConfigChange.Scope.EVENT,
+            EVENT_ID,
+            "feeRateBp",
+            null,
+            250,
+            "Event override"));
+
+    PageResponse<FeeRateChangeResponse> eventHistory =
+        service.listFeeRateHistory(new FeeRateChangeQuery(PlatformConfigChange.Scope.EVENT, null));
+    assertThat(eventHistory.getContent()).hasSize(1);
+    assertThat(eventHistory.getContent().getFirst().targetId()).isEqualTo(EVENT_ID);
+    assertThat(eventHistory.getContent().getFirst().scope())
+        .isEqualTo(PlatformConfigChange.Scope.EVENT);
+
+    PageResponse<FeeRateChangeResponse> organizationHistory =
+        service.listFeeRateHistory(new FeeRateChangeQuery(null, ORG_ID));
+    assertThat(organizationHistory.getContent()).hasSize(1);
+    assertThat(organizationHistory.getContent().getFirst().targetId()).isEqualTo(ORG_ID);
+
+    PageResponse<FeeRateChangeResponse> eventTargetHistory =
+        service.listFeeRateHistory(
+            new FeeRateChangeQuery(PlatformConfigChange.Scope.EVENT, EVENT_ID));
+    assertThat(eventTargetHistory.getContent()).hasSize(1);
+    assertThat(eventTargetHistory.getContent().getFirst().key()).isEqualTo("feeRateBp");
+  }
+
+  @Test
+  @DisplayName("feeRateHistoryIsEmptyBeforeAnyChange")
+  void feeRateHistoryIsEmptyBeforeAnyChange() {
+    PageResponse<FeeRateChangeResponse> history =
+        service.listFeeRateHistory(new FeeRateChangeQuery(null, null));
+
+    assertThat(history.getContent()).isEmpty();
+    assertThat(history.getTotalElements()).isZero();
+    assertThat(history.getTotalPages()).isZero();
+  }
+
+  @Test
+  @DisplayName("feeRateWritesJoinTheCatalogTransaction")
+  void feeRateWritesJoinTheCatalogTransaction() throws NoSuchMethodException {
+    Transactional updateDefault =
+        AdminFeeAndParameterServiceImpl.class
+            .getMethod("updateDefaultFeeRate", UUID.class, UpdateDefaultFeeRateRequest.class)
+            .getAnnotation(Transactional.class);
+    Transactional create =
+        AdminFeeAndParameterServiceImpl.class
+            .getMethod("createOverride", UUID.class, CreateFeeRateOverrideRequest.class)
+            .getAnnotation(Transactional.class);
+    Transactional update =
+        AdminFeeAndParameterServiceImpl.class
+            .getMethod(
+                "updateOverride", UUID.class, String.class, UpdateFeeRateOverrideRequest.class)
+            .getAnnotation(Transactional.class);
+    Transactional delete =
+        AdminFeeAndParameterServiceImpl.class
+            .getMethod("deleteOverride", UUID.class, String.class)
+            .getAnnotation(Transactional.class);
+
+    assertThat(updateDefault.value()).isEqualTo("catalogTransactionManager");
+    assertThat(create.value()).isEqualTo("catalogTransactionManager");
+    assertThat(update.value()).isEqualTo("catalogTransactionManager");
+    assertThat(delete.value()).isEqualTo("catalogTransactionManager");
+  }
+
+  @Test
+  @DisplayName("historyWriteFailurePropagatesSoTheCatalogTransactionRollsBack")
+  void historyWriteFailurePropagatesSoTheCatalogTransactionRollsBack() {
+    fakeChangeRepo.failOnSave = true;
+
+    assertThatThrownBy(
+            () ->
+                service.updateDefaultFeeRate(
+                    ADMIN_ID, UpdateDefaultFeeRateRequest.builder().defaultFeeRateBp(450).build()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("change store unavailable");
+  }
+
+  private PlatformConfigChange feeChange(
+      Instant occurredAt,
+      PlatformConfigChange.Scope scope,
+      UUID targetId,
+      String key,
+      Integer previousValue,
+      Integer newValue,
+      String note) {
+    return PlatformConfigChange.builder()
+        .id(new ObjectId())
+        .group("FEE_RATE")
+        .scope(scope)
+        .targetId(targetId)
+        .key(key)
+        .previousValue(previousValue)
+        .newValue(newValue)
+        .note(note)
+        .actorAccountId(ADMIN_ID)
+        .occurredAt(occurredAt)
+        .build();
+  }
+
   static class FakePlatformConfigRepository {
     Map<String, PlatformConfig> configs = new HashMap<>();
 
@@ -493,6 +860,8 @@ class AdminFeeAndParameterServiceImplTest {
 
   static class FakePlatformConfigChangeRepository {
     List<PlatformConfigChange> changes = new ArrayList<>();
+    Pageable lastPageable;
+    boolean failOnSave;
 
     PlatformConfigChangeRepository createProxy() {
       return (PlatformConfigChangeRepository)
@@ -501,19 +870,81 @@ class AdminFeeAndParameterServiceImplTest {
               new Class<?>[] {PlatformConfigChangeRepository.class},
               (proxy, method, args) -> {
                 String name = method.getName();
+                if ("save".equals(name)) {
+                  failIfConfigured();
+                  PlatformConfigChange change = (PlatformConfigChange) args[0];
+                  if (change.getId() == null) {
+                    change.setId(new ObjectId());
+                  }
+                  changes.add(change);
+                  return change;
+                }
                 if ("saveAll".equals(name)) {
+                  failIfConfigured();
                   List<PlatformConfigChange> saved = new ArrayList<>();
                   for (PlatformConfigChange change : (Iterable<PlatformConfigChange>) args[0]) {
+                    if (change.getId() == null) {
+                      change.setId(new ObjectId());
+                    }
                     changes.add(change);
                     saved.add(change);
                   }
                   return saved;
                 }
                 if ("findByGroup".equals(name)) {
-                  return new PageImpl<>(List.of());
+                  String group = (String) args[0];
+                  return page((Pageable) args[1], change -> group.equals(change.getGroup()));
+                }
+                if ("findByGroupAndScope".equals(name)) {
+                  String group = (String) args[0];
+                  PlatformConfigChange.Scope scope = (PlatformConfigChange.Scope) args[1];
+                  return page(
+                      (Pageable) args[2],
+                      change -> group.equals(change.getGroup()) && scope == change.getScope());
+                }
+                if ("findByGroupAndTargetId".equals(name)) {
+                  String group = (String) args[0];
+                  UUID targetId = (UUID) args[1];
+                  return page(
+                      (Pageable) args[2],
+                      change ->
+                          group.equals(change.getGroup()) && targetId.equals(change.getTargetId()));
+                }
+                if ("findByGroupAndScopeAndTargetId".equals(name)) {
+                  String group = (String) args[0];
+                  PlatformConfigChange.Scope scope = (PlatformConfigChange.Scope) args[1];
+                  UUID targetId = (UUID) args[2];
+                  return page(
+                      (Pageable) args[3],
+                      change ->
+                          group.equals(change.getGroup())
+                              && scope == change.getScope()
+                              && targetId.equals(change.getTargetId()));
                 }
                 return null;
               });
+    }
+
+    private void failIfConfigured() {
+      if (failOnSave) {
+        throw new IllegalStateException("change store unavailable");
+      }
+    }
+
+    private PageImpl<PlatformConfigChange> page(
+        Pageable pageable, Predicate<PlatformConfigChange> filter) {
+      lastPageable = pageable;
+      List<PlatformConfigChange> sorted =
+          changes.stream()
+              .filter(filter)
+              .sorted(
+                  Comparator.comparing(PlatformConfigChange::getOccurredAt)
+                      .reversed()
+                      .thenComparing(change -> change.getId().toHexString()))
+              .toList();
+      int from = (int) Math.min(pageable.getOffset(), sorted.size());
+      int to = Math.min(from + pageable.getPageSize(), sorted.size());
+      return new PageImpl<>(sorted.subList(from, to), pageable, sorted.size());
     }
   }
 
