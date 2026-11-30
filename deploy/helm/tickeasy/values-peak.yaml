@@ -1,5 +1,4 @@
 # Profile peak (ADR-0004 section 4): Gateway, Catalog, Booking 3-6, Payment 2-4, the rest 2 replicas.
-# Ticketing 3-6 since the phase 7 load test (2026-11-29): 2 fixed pods failed at 750 check-ins/s.
 
 tracingSampling: "0.1"
 
@@ -10,10 +9,10 @@ components:
     hpa: { min: 3, max: 6 }
   catalog:
     hpa: { min: 3, max: 6 }
-  # Booking and Ticketing hold a connection for most of a request (stock checks, check-in scans):
-  # 8 per pod queued requests at 1,000 requests/s (phase 7, 2026-11-29). Sum at the HPA maximum,
-  # every service: booking 6x16 + ticketing 6x16 + payment 4x8 + 3 others 2x8 = 272, under 80% of
-  # profile peak's max_connections 400 (infra/envs/prod-gcp).
+  # Booking holds a connection for most of a reservation request: 8 per pod queued requests at
+  # 1,000 requests/s (phase 7, 2026-11-29). Sum at the HPA maximum, every service: booking 6x16 +
+  # payment 4x8 + 4 others 2x8 = 192, under 80% of profile peak's max_connections 400
+  # (infra/envs/prod-gcp).
   booking:
     hpa: { min: 3, max: 6 }
     env:
@@ -23,9 +22,7 @@ components:
   identity:
     replicas: 2
   ticketing:
-    hpa: { min: 3, max: 6 }
-    env:
-      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "16"
+    replicas: 2
   analytics:
     replicas: 2
   notification:
