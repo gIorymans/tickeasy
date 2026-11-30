@@ -25,6 +25,7 @@ import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationInvitationStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.RoleScope;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationInvitationRepository;
 import com.tickeasy.identity.repository.OrganizationMembershipRepository;
@@ -44,10 +45,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
-/**
- * Invitation rules of account-authorization-business.md 5.1: an invitation expires after 7 days,
- * can be revoked, and cannot make an account a member of two organizations.
- */
 class OrganizationInvitationValidationTest {
 
   private static final String TOKEN = "invitation-token";
@@ -100,7 +97,8 @@ class OrganizationInvitationValidationTest {
             roleRepository,
             accountRepository,
             platformStaffRoleRepository,
-            outboxWriter);
+            outboxWriter,
+            valuesReader());
 
     invitee = Account.builder().email(INVITEE_EMAIL).status(AccountStatus.ACTIVE).build();
     invitee.setId(UUID.randomUUID());
@@ -131,7 +129,6 @@ class OrganizationInvitationValidationTest {
       verify(membershipRepository, never()).saveAndFlush(any());
     }
 
-    /** Expiry is computed at read time, even before a job persists EXPIRED. */
     @Test
     void accept_exactlyAtExpiry_isRefused() {
       Instant now = Instant.now();
@@ -197,7 +194,6 @@ class OrganizationInvitationValidationTest {
       verify(membershipRepository, never()).saveAndFlush(any());
     }
 
-    /** Revocation wins over expiry: a revoked link must say so, not "expired". */
     @Test
     void accept_revokedAndExpired_reportsRevoked() {
       givenInvitation(
@@ -284,10 +280,6 @@ class OrganizationInvitationValidationTest {
       verify(outboxWriter, never()).write(any());
     }
 
-    /**
-     * Two invitations accepted at the same moment: the check passes for both, and the partial
-     * unique index on active memberships rejects the second insert.
-     */
     @Test
     void accept_racingAnotherAcceptance_mapsTheUniqueIndexToAccountInOrganization() {
       givenInvitation(OrganizationInvitationStatus.PENDING, Instant.now().plus(Duration.ofDays(5)));
@@ -302,7 +294,6 @@ class OrganizationInvitationValidationTest {
                   "could not execute statement",
                   new ConstraintViolationException(
                       "could not execute statement",
-                      // The message PostgreSQL returns, which the service matches on.
                       new SQLException(
                           "ERROR: duplicate key value violates unique constraint"
                               + " \"ux_memberships_account_active\"",
@@ -394,7 +385,14 @@ class OrganizationInvitationValidationTest {
     return invitation;
   }
 
-  /** An organization manager of {@link #orgId}, the caller of manager-only actions. */
+  private SystemParameterValuesReader valuesReader() {
+    SystemParameterValuesReader reader = mock(SystemParameterValuesReader.class);
+    lenient()
+        .when(reader.readInt(SystemParameterGroup.REVIEW, "invitationExpiryDays"))
+        .thenReturn(7);
+    return reader;
+  }
+
   private UUID givenManager() {
     UUID managerId = UUID.randomUUID();
     OrganizationMembership membership =

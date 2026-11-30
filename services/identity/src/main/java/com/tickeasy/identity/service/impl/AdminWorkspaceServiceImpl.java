@@ -27,7 +27,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Queue counts follow the review SLA of account-authorization-business.md 3.2. */
 @Service
 @RequiredArgsConstructor
 public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
@@ -46,16 +45,12 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
   private final OrganizationChangeRequestRepository changeRequestRepository;
   private final ReviewSlaCalculator slaCalculator;
 
-  /**
-   * PENDING items are unclaimed and REVIEWING items are claimed; both wait for a decision. An item
-   * is overdue once it has waited longer than the SLA since its latest submission. Change requests
-   * have no resubmission yet, so their creation time starts the SLA.
-   */
   @Override
   @Transactional(readOnly = true)
   public AdminQueueCountsResponse getQueueCounts(UUID staffAccountId) {
     platformStaffService.requireActiveStaff(staffAccountId);
-    Instant overdueBefore = slaCalculator.overdueBefore(Instant.now());
+    int slaBusinessDays = slaCalculator.slaBusinessDays();
+    Instant overdueBefore = slaCalculator.overdueBefore(Instant.now(), slaBusinessDays);
 
     long applicationPending =
         organizationRepository.countByVerificationStatusIn(OPEN_APPLICATION_STATUSES);
@@ -77,15 +72,9 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
             applicationPending, applicationUnclaimed, applicationOverdue);
     AdminQueueCountsResponse.QueueCount changeRequests =
         new AdminQueueCountsResponse.QueueCount(changePending, changeUnclaimed, changeOverdue);
-    return new AdminQueueCountsResponse(
-        applications, changeRequests, slaCalculator.slaBusinessDays());
+    return new AdminQueueCountsResponse(applications, changeRequests, slaBusinessDays);
   }
 
-  /**
-   * A UUID term looks up account, organization and change request ids exactly. Any other term
-   * matches emails and organization names by substring and tax codes by prefix. Draft applications
-   * are never returned because they have not been submitted for review.
-   */
   @Override
   @Transactional(readOnly = true)
   public AdminSearchResponse search(UUID staffAccountId, AdminSearchRequest request) {
@@ -175,7 +164,6 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
         changeRequest.getCreatedAt());
   }
 
-  /** Only the canonical 36-character form counts; UUID.fromString also accepts short forms. */
   private Optional<UUID> parseUuid(String term) {
     if (term.length() != 36) {
       return Optional.empty();
@@ -187,7 +175,6 @@ public class AdminWorkspaceServiceImpl implements AdminWorkspaceService {
     }
   }
 
-  /** Escapes LIKE wildcards so the term is matched literally. */
   private String escapeLike(String value) {
     StringBuilder escaped = new StringBuilder(value.length());
     for (char character : value.toCharArray()) {

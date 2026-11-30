@@ -46,14 +46,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * NFR06 role matrix of account-authorization-business.md 6.2 and 6.3, for the rows Identity
- * enforces (organization and staff). Each case calls the real service as one organization role and
- * checks only the authorization gate: DENIED means the call stopped with 403 Forbidden or
- * ORG_REPRESENTATIVE_REQUIRED; ALLOWED means it passed the gate (it may still fail later on data
- * the mocks do not provide, which is not an authorization outcome). The happy paths themselves are
- * covered by {@link OrganizationServiceTest}.
- */
 class OrganizationPermissionMatrixTest {
 
   private enum Caller {
@@ -81,9 +73,7 @@ class OrganizationPermissionMatrixTest {
   private OrganizationMemberService memberService;
   private OrganizationInvitationService invitationService;
 
-  /** Other members of the caller's organization, used as targets of staff actions. */
   private OrganizationMembership otherManager;
-
   private OrganizationMembership eventManager;
   private OrganizationMembership checkinStaff;
 
@@ -144,33 +134,28 @@ class OrganizationPermissionMatrixTest {
             roleRepository,
             accountRepository,
             platformStaffRoleRepository,
-            mock(OutboxWriter.class));
+            mock(OutboxWriter.class),
+            mock(SystemParameterValuesReader.class));
   }
 
   @ParameterizedTest(name = "{0} as {1} -> {2}")
   @CsvSource({
-    // Tổ chức: xem tên, logo, danh sách sự kiện is open to every member (not gated here).
-    // Tổ chức: sửa thông tin hiển thị
     "UPDATE_DISPLAY_INFO, REPRESENTATIVE, ALLOWED",
     "UPDATE_DISPLAY_INFO, ORG_MANAGER,    ALLOWED",
     "UPDATE_DISPLAY_INFO, EVENT_MANAGER,  DENIED",
     "UPDATE_DISPLAY_INFO, CHECKIN_STAFF,  DENIED",
-    // Tổ chức: xem pháp lý và tài khoản nhận tiền
     "VIEW_LEGAL_PROFILE, REPRESENTATIVE, ALLOWED",
     "VIEW_LEGAL_PROFILE, ORG_MANAGER,    ALLOWED",
     "VIEW_LEGAL_PROFILE, EVENT_MANAGER,  DENIED",
     "VIEW_LEGAL_PROFILE, CHECKIN_STAFF,  DENIED",
-    // Tổ chức: yêu cầu đổi pháp lý / tài khoản nhận tiền (Người đại diện)
     "REQUEST_LEGAL_CHANGE, REPRESENTATIVE, ALLOWED",
     "REQUEST_LEGAL_CHANGE, ORG_MANAGER,    DENIED",
     "REQUEST_LEGAL_CHANGE, EVENT_MANAGER,  DENIED",
     "REQUEST_LEGAL_CHANGE, CHECKIN_STAFF,  DENIED",
-    // Nhân sự: xem danh sách thành viên
     "VIEW_MEMBERS, REPRESENTATIVE, ALLOWED",
     "VIEW_MEMBERS, ORG_MANAGER,    ALLOWED",
     "VIEW_MEMBERS, EVENT_MANAGER,  ALLOWED",
     "VIEW_MEMBERS, CHECKIN_STAFF,  DENIED",
-    // Nhân sự: mời, đổi vai trò, gỡ nhân viên
     "INVITE_STAFF, REPRESENTATIVE, ALLOWED",
     "INVITE_STAFF, ORG_MANAGER,    ALLOWED",
     "INVITE_STAFF, EVENT_MANAGER,  DENIED",
@@ -183,7 +168,6 @@ class OrganizationPermissionMatrixTest {
     "REMOVE_STAFF, ORG_MANAGER,    ALLOWED",
     "REMOVE_STAFF, EVENT_MANAGER,  DENIED",
     "REMOVE_STAFF, CHECKIN_STAFF,  DENIED",
-    // Nhân sự: hạ vai trò / gỡ Quản lý tổ chức (Người đại diện)
     "DEMOTE_MANAGER, REPRESENTATIVE, ALLOWED",
     "DEMOTE_MANAGER, ORG_MANAGER,    DENIED",
     "DEMOTE_MANAGER, EVENT_MANAGER,  DENIED",
@@ -192,7 +176,6 @@ class OrganizationPermissionMatrixTest {
     "REMOVE_MANAGER, ORG_MANAGER,    DENIED",
     "REMOVE_MANAGER, EVENT_MANAGER,  DENIED",
     "REMOVE_MANAGER, CHECKIN_STAFF,  DENIED",
-    // Quyền riêng của Người đại diện (6.3): chuyển tư cách, yêu cầu đóng tổ chức
     "TRANSFER_REPRESENTATIVE, REPRESENTATIVE, ALLOWED",
     "TRANSFER_REPRESENTATIVE, ORG_MANAGER,    DENIED",
     "TRANSFER_REPRESENTATIVE, EVENT_MANAGER,  DENIED",
@@ -251,7 +234,6 @@ class OrganizationPermissionMatrixTest {
     }
   }
 
-  /** Only refusals of the authorization gate count as DENIED. */
   private Outcome attempt(Runnable call) {
     try {
       call.run();
@@ -265,7 +247,6 @@ class OrganizationPermissionMatrixTest {
       }
       return Outcome.ALLOWED;
     } catch (RuntimeException exception) {
-      // Data the mocks leave out; the gate already let the call through.
       return Outcome.ALLOWED;
     }
   }

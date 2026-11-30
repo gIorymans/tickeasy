@@ -23,6 +23,7 @@ import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason;
 import com.tickeasy.identity.model.enums.ReviewAssigneeFilter;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.model.mapper.OrganizerSensitiveDataMapper;
 import com.tickeasy.identity.repository.AccountRepository;
@@ -36,6 +37,7 @@ import com.tickeasy.identity.service.OrganizerApplicationChangePolicy;
 import com.tickeasy.identity.service.OrganizerApplicationEventFactory;
 import com.tickeasy.identity.service.PlatformStaffService;
 import com.tickeasy.identity.service.ReviewSlaCalculator;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Duration;
 import java.time.Instant;
@@ -63,10 +65,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Review decisions write the application, the audit entry and, for decisions the applicant must
- * hear about, the outbox event in one transaction, so none of them can exist without the others.
- */
 @Slf4j
 @Service
 public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerApplicationService {
@@ -74,6 +72,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
   private static final String ORG_MANAGER = "ORG_MANAGER";
   private static final String ACTIVE_MEMBERSHIP_CONSTRAINT = "ux_memberships_account_active";
   private static final char LIKE_ESCAPE = '!';
+  private static final String SUPPLEMENT_DEADLINE_DAYS = "supplementDeadlineDays";
   private static final Set<VerificationStatus> OPEN_STATUSES =
       Set.of(VerificationStatus.PENDING, VerificationStatus.REVIEWING);
 
@@ -90,7 +89,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
   private final OrganizerApplicationEventFactory eventFactory;
   private final OutboxWriter outboxWriter;
   private final ReviewSlaCalculator slaCalculator;
-  private final Duration supplementDeadline;
+  private final SystemParameterValuesReader valuesReader;
   private final TransactionTemplate transactionTemplate;
   private final TransactionTemplate readOnlyTransactionTemplate;
 
@@ -107,8 +106,8 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
       OrganizerApplicationEventFactory eventFactory,
       OutboxWriter outboxWriter,
       ReviewSlaCalculator slaCalculator,
+      SystemParameterValuesReader valuesReader,
       PlatformTransactionManager transactionManager,
-      @Value("${tickeasy.admin.supplement-deadline-days:14}") int supplementDeadlineDays,
       @Value("${tickeasy.storage.minio.presigned-url-expiry:15m}") Duration presignedUrlExpiry) {
     this.platformStaffService = platformStaffService;
     this.auditLogService = auditLogService;
@@ -123,7 +122,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     this.eventFactory = eventFactory;
     this.outboxWriter = outboxWriter;
     this.slaCalculator = slaCalculator;
-    this.supplementDeadline = Duration.ofDays(supplementDeadlineDays);
+    this.valuesReader = valuesReader;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
     this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
     this.readOnlyTransactionTemplate.setReadOnly(true);
@@ -167,11 +166,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return toDetail(application, applicant, reviewerNames, Instant.now());
   }
 
-  /**
-   * Runs the claim in its own transaction. When the version check fails, the winning claim may be
-   * the caller's own duplicate request (a double click); a fresh read then answers it like a repeat
-   * claim instead of reporting another admin.
-   */
   @Override
   public AdminOrganizerApplicationSummaryResponse claim(UUID staffAccountId, UUID applicationId) {
     try {
@@ -215,7 +209,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     application.setVerificationStatus(VerificationStatus.REVIEWING);
     application.setClaimedBy(staffAccountId);
     application.setClaimedAt(Instant.now());
-    // A concurrent claim that committed first bumped the version, so this update matches no row.
     saveWithVersionCheck(application, ErrorCode.ADMIN_ORG_APP_ALREADY_CLAIMED);
 
     audit(staffAccountId, AdminAuditAction.CLAIMED, application, null, null);
@@ -239,11 +232,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return toSummary(application);
   }
 
-  /**
-   * The applicant account is locked first so an invitation acceptance cannot slip in between the
-   * membership check and the new membership (account-authorization-business.md 3.1: re-check right
-   * before approval). The partial unique index on active memberships is the last line of defense.
-   */
   @Override
   @Transactional
   public AdminOrganizerApplicationSummaryResponse approve(UUID staffAccountId, UUID applicationId) {
@@ -293,7 +281,10 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     Instant now = Instant.now();
     application.setVerificationStatus(VerificationStatus.NEED_INFO);
     application.setSupplementFields(fields);
-    application.setSupplementDeadlineAt(now.plus(supplementDeadline));
+    application.setSupplementDeadlineAt(
+        now.plus(
+            Duration.ofDays(
+                valuesReader.readInt(SystemParameterGroup.REVIEW, SUPPLEMENT_DEADLINE_DAYS))));
     application.setSupplementRemindedAt(null);
     application.setVerificationNote(note);
     application.setRejectionReason(null);
@@ -324,8 +315,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     Organization application = requireClaimedByCaller(applicationId, staffAccountId);
     Account applicant = requireApplicant(application.getOwnerAccountId());
 
-    // REJECTED is final; leaving the live statuses frees the owner and tax code for a new
-    // application through the partial unique indexes on organizations.
     application.setVerificationStatus(VerificationStatus.REJECTED);
     application.setRejectionReason(reason);
     application.setVerificationNote(note);
@@ -345,7 +334,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return toSummary(application);
   }
 
-  /** Drafts are not submitted yet, so staff never see them. */
   private Organization requireSubmitted(UUID applicationId) {
     return organizationRepository
         .findById(applicationId)
@@ -364,10 +352,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return application;
   }
 
-  /**
-   * Flushes now so a stale version surfaces here as a business error instead of at commit.
-   * Hibernate marks the transaction rollback-only, and the thrown exception rolls it back.
-   */
   private void saveWithVersionCheck(Organization application, ErrorCode conflictCode) {
     try {
       organizationRepository.saveAndFlush(application);
@@ -423,7 +407,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     }
   }
 
-  /** Trims, drops duplicates keeping the order, and rejects names the applicant cannot edit. */
   private List<String> normalizeSupplementFields(List<String> fields) {
     Set<String> normalized = new LinkedHashSet<>();
     for (String field : fields) {
@@ -490,9 +473,7 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
           predicates.add(builder.notEqual(root.get("claimedBy"), staffAccountId));
         }
         case UNASSIGNED -> predicates.add(builder.isNull(root.get("claimedBy")));
-        case ALL -> {
-          // no assignee restriction
-        }
+        case ALL -> {}
       }
       if (query.submittedFrom() != null) {
         predicates.add(
@@ -505,7 +486,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     };
   }
 
-  /** Oldest submission first by default, which is also the order of SLA deadlines. */
   private Sort toSort(String sort) {
     String value = sort == null || sort.isBlank() ? "submittedAt" : sort;
     boolean descending = value.startsWith("-");
@@ -616,7 +596,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
         application.getUpdatedAt());
   }
 
-  /** The SLA runs only while the application waits for a staff decision. */
   private Instant slaDueAt(Organization application) {
     if (!OPEN_STATUSES.contains(application.getVerificationStatus())
         || application.getSubmittedAt() == null) {
@@ -653,7 +632,6 @@ public class AdminOrganizerApplicationServiceImpl implements AdminOrganizerAppli
     return account.getEmail();
   }
 
-  /** Escapes LIKE wildcards so the term is matched literally. */
   private String escapeLike(String value) {
     StringBuilder escaped = new StringBuilder(value.length());
     for (char character : value.toCharArray()) {
