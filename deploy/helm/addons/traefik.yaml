@@ -9,13 +9,24 @@
 deployment:
   replicas: 2
 
+# Replace one pod at a time: with one replica per node and only 2 base nodes (profile small), a
+# surge pod has no node it may run on and the upgrade would wait forever.
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 0
+
 podDisruptionBudget:
   enabled: true
   maxUnavailable: 1
 
+# 100m each: profile small has about 2,050m left for Traefik's neighbours once the GKE system
+# pods are placed, and 2 x 200m left notification Pending (2026-11-30). There is no CPU limit, so
+# under load Traefik still uses the idle cores.
 resources:
   requests:
-    cpu: 200m
+    cpu: 100m
     memory: 256Mi
   limits:
     memory: 1Gi
