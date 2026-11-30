@@ -201,6 +201,45 @@ class AdminSystemParameterServiceImplTest {
   }
 
   @Test
+  @DisplayName("Changing the refund ceiling rotates the refund policy config version")
+  void changingRefundCeilingRotatesConfigVersion() {
+    financeConfig();
+
+    SystemParameterGroupResponse response =
+        service.updateGroup(
+            ADMIN_ID, "finance", request(Map.of("buyerCancellationMaxRefundRateBp", 5_000)));
+
+    assertThat(response.values()).containsEntry("buyerCancellationMaxRefundRateBp", 5_000);
+    PlatformConfig stored = configs.get("FINANCE_DEFAULTS");
+    assertThat(stored.getRefundPolicyConfigVersion()).isNotEqualTo("rp-v1");
+    assertThat(stored.getRefundPolicyConfigVersion()).isEqualTo(response.updatedAt().toString());
+    assertThat(changes).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("Submitting the current refund ceiling keeps the config version")
+  void unchangedRefundCeilingKeepsConfigVersion() {
+    financeConfig();
+
+    service.updateGroup(
+        ADMIN_ID, "finance", request(Map.of("buyerCancellationMaxRefundRateBp", 8_000)));
+
+    assertThat(configs.get("FINANCE_DEFAULTS").getRefundPolicyConfigVersion()).isEqualTo("rp-v1");
+    assertThat(changes).isEmpty();
+  }
+
+  @Test
+  @DisplayName("Operations updates never rotate the refund policy config version")
+  void operationsUpdateKeepsRefundConfigVersion() {
+    financeConfig();
+
+    service.updateGroup(ADMIN_ID, "operations", request(Map.of("reservationTtlSeconds", 1_200)));
+
+    assertThat(configs.get("FINANCE_DEFAULTS").getRefundPolicyConfigVersion()).isEqualTo("rp-v1");
+    assertThat(configs.get("SYSTEM_PARAMETERS").getReservationTtlSeconds()).isEqualTo(1_200);
+  }
+
+  @Test
   @DisplayName("Unknown key answers SYSTEM_PARAMETER_KEY_INVALID and saves nothing")
   void rejectsUnknownKey() {
     assertErrorCode(
