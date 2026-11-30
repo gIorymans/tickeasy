@@ -34,12 +34,6 @@ public class PlatformConfig {
   @Field("refundPolicyConfigVersion")
   private String refundPolicyConfigVersion;
 
-  @Field("settlementAfterDays")
-  private Integer settlementAfterDays;
-
-  @Field("payoutDueDays")
-  private Integer payoutDueDays;
-
   @Field("gatewayPaymentFeeRateBp")
   private Integer gatewayPaymentFeeRateBp;
 

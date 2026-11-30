@@ -30,8 +30,10 @@ import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.enums.FeeSource;
 import com.tickeasy.common.exception.ErrorCode;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.RecordComponent;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,8 +107,6 @@ class AdminFeeAndParameterServiceImplTest {
             .defaultFeeRateBp(500)
             .gatewayPaymentFeeRateBp(200)
             .buyerCancellationMaxRefundRateBp(10000)
-            .settlementAfterDays(5)
-            .payoutDueDays(7)
             .currency("VND")
             .financeConfigVersion("v1")
             .updatedBy(LEGACY_SEED_OBJECT_ID)
@@ -175,6 +175,31 @@ class AdminFeeAndParameterServiceImplTest {
         .isInstanceOf(EventException.class)
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_FINANCE_CONFIG_UNAVAILABLE);
+  }
+
+  @Test
+  @DisplayName("defaultFeeRateNoLongerExposesSettlementScheduleFields")
+  void defaultFeeRateNoLongerExposesSettlementScheduleFields() {
+    DefaultFeeRateResponse response = service.getDefaultFeeRate();
+
+    assertThat(
+            Arrays.stream(DefaultFeeRateResponse.class.getRecordComponents())
+                .map(RecordComponent::getName))
+        .containsExactly(
+            "defaultFeeRateBp",
+            "gatewayPaymentFeeRateBp",
+            "buyerCancellationMaxRefundRateBp",
+            "currency",
+            "financeConfigVersion",
+            "updatedBy",
+            "updatedAt");
+    assertThat(response.defaultFeeRateBp()).isEqualTo(500);
+    assertThat(response.gatewayPaymentFeeRateBp()).isEqualTo(200);
+    assertThat(response.buyerCancellationMaxRefundRateBp()).isEqualTo(10_000);
+    assertThat(response.currency()).isEqualTo("VND");
+    assertThat(response.financeConfigVersion()).isEqualTo("v1");
+    assertThat(response.updatedBy()).isEqualTo(LEGACY_SEED_OBJECT_ID.toHexString());
+    assertThat(response.updatedAt()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
   }
 
   @Test

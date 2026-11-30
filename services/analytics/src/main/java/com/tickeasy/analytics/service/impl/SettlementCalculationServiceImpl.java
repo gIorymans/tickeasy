@@ -20,11 +20,10 @@ import com.tickeasy.analytics.repository.SettlementLineRepository;
 import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
+import com.tickeasy.analytics.service.SettlementParameterValuesReader;
+import com.tickeasy.common.util.BusinessDays;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,7 +41,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class SettlementCalculationServiceImpl implements SettlementCalculationService {
 
   private static final String DEFAULT_CURRENCY = "VND";
-  private static final int PAYOUT_DUE_BUSINESS_DAYS = 15;
   private static final String RECALCULATED_REVOKE_REASON = "SETTLEMENT_RECALCULATED";
 
   private final SettlementRepository settlementRepository;
@@ -58,6 +56,7 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   private final CatalogRefundCheckPort catalogRefundCheckPort;
   private final SettlementOutboxPublisher outboxPublisher;
   private final TransactionTemplate transactionTemplate;
+  private final SettlementParameterValuesReader settlementParameterValuesReader;
   private final Clock clock;
 
   @Override
@@ -100,7 +99,10 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     Instant payoutDueAt =
         latestActiveEndAt == null
             ? null
-            : addBusinessDaysUtc(latestActiveEndAt, PAYOUT_DUE_BUSINESS_DAYS);
+            : BusinessDays.plus(
+                latestActiveEndAt,
+                settlementParameterValuesReader.readInt(
+                    SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS));
     return calculateForEvent(eventId, payoutDueAt);
   }
 
@@ -169,7 +171,7 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     settlement.setOrgNetAmount(orgNetAmount);
     settlement.setDebtAmount(debtAmount);
     settlement.setCalculatedAt(now);
-    if (payoutDueAt != null || existingOpt.isEmpty()) {
+    if (settlement.getPayoutDueAt() == null) {
       settlement.setPayoutDueAt(payoutDueAt);
     }
     if (settlement.getCreatedAt() == null) {
@@ -311,19 +313,6 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
       existing.setReason(reason);
       debtRepository.save(existing);
     }
-  }
-
-  private static Instant addBusinessDaysUtc(Instant start, int businessDays) {
-    ZonedDateTime cursor = start.atZone(ZoneOffset.UTC);
-    int added = 0;
-    while (added < businessDays) {
-      cursor = cursor.plusDays(1);
-      DayOfWeek dow = cursor.getDayOfWeek();
-      if (dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY) {
-        added++;
-      }
-    }
-    return cursor.toInstant();
   }
 
   private static String currencyOf(String currency) {

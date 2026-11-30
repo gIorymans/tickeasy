@@ -1,6 +1,8 @@
 package com.tickeasy.analytics.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.tickeasy.analytics.event.producer.SettlementOutboxPublisher;
 import com.tickeasy.analytics.grpc.BookingSettlementEligibilityPort;
@@ -13,6 +15,7 @@ import com.tickeasy.analytics.model.entity.SettlementApprovalRevocation;
 import com.tickeasy.analytics.model.entity.SettlementFinancialFact;
 import com.tickeasy.analytics.model.entity.SettlementHold;
 import com.tickeasy.analytics.model.entity.SettlementLine;
+import com.tickeasy.analytics.model.entity.SystemParameter;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
 import com.tickeasy.analytics.repository.SettlementApprovalRevocationRepository;
@@ -21,11 +24,15 @@ import com.tickeasy.analytics.repository.SettlementHoldRepository;
 import com.tickeasy.analytics.repository.SettlementLineRepository;
 import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
+import com.tickeasy.analytics.repository.SystemParameterRepository;
+import com.tickeasy.analytics.service.SettlementParameterValuesReader;
 import com.tickeasy.common.outbox.OutboxMessage;
 import com.tickeasy.common.outbox.OutboxWriter;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -48,11 +55,13 @@ class SettlementCalculationServiceTest {
   private static final UUID SESSION_1 = UUID.fromString("33333333-3333-4333-8333-333333333333");
   private static final UUID SESSION_2 = UUID.fromString("33333333-3333-4333-8333-333333333334");
   private static final Instant FIXED_NOW = Instant.parse("2026-11-28T10:00:00Z");
+  private static final Instant FRIDAY_SESSION_END = Instant.parse("2026-11-27T10:00:00Z");
 
   private InMemoryState state;
   private FakeCatalogEventPort catalogEventPort;
   private FakeBookingEligibilityPort bookingEligibilityPort;
   private FakeCatalogRefundCheckPort catalogRefundCheckPort;
+  private SystemParameterRepository parameterRepository;
   private SettlementCalculationServiceImpl service;
 
   @BeforeEach
@@ -61,6 +70,9 @@ class SettlementCalculationServiceTest {
     catalogEventPort = new FakeCatalogEventPort();
     bookingEligibilityPort = new FakeBookingEligibilityPort();
     catalogRefundCheckPort = new FakeCatalogRefundCheckPort();
+    parameterRepository = mock(SystemParameterRepository.class);
+    when(parameterRepository.findByParameterGroup("settlement"))
+        .thenAnswer(ignored -> List.copyOf(state.parameters));
     Clock clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
     SettlementOutboxPublisher outboxPublisher =
         new SettlementOutboxPublisher(state.outboxWriter, clock);
@@ -80,6 +92,7 @@ class SettlementCalculationServiceTest {
             catalogRefundCheckPort,
             outboxPublisher,
             immediateTransactionTemplate(),
+            new SettlementParameterValuesReader(parameterRepository),
             clock);
   }
 
@@ -464,6 +477,108 @@ class SettlementCalculationServiceTest {
     assertThat(cancelledEvent.getPayoutDueAt()).isNull();
   }
 
+  @Test
+  void tryCalculateIfEligibleSetsPayoutDeadlineFifteenBusinessDaysAfterSessionEnd() {
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 15);
+    catalogEventPort.sessions = List.of(endedSession(FRIDAY_SESSION_END));
+
+    Settlement settlement = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(settlement.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+    assertThat(ictDayOfWeek(settlement.getPayoutDueAt())).isEqualTo(DayOfWeek.FRIDAY);
+  }
+
+  @Test
+  void tryCalculateIfEligibleUsesStoredPayoutDeadlineInsteadOfFifteenDays() {
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 10);
+    catalogEventPort.sessions = List.of(endedSession(FRIDAY_SESSION_END));
+
+    Settlement settlement = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(settlement.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-11T10:00:00Z"));
+    assertThat(ictDayOfWeek(settlement.getPayoutDueAt())).isEqualTo(DayOfWeek.FRIDAY);
+  }
+
+  @Test
+  void tryCalculateIfEligibleCountsBusinessDaysInVietnamTimeNotUtc() {
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 15);
+    catalogEventPort.sessions = List.of(endedSession(Instant.parse("2026-11-27T20:00:00Z")));
+
+    Settlement settlement = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(settlement.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-17T20:00:00Z"));
+    assertThat(ictDayOfWeek(settlement.getPayoutDueAt())).isEqualTo(DayOfWeek.FRIDAY);
+  }
+
+  @Test
+  void recalculationKeepsStoredPayoutDeadlineWhenParameterChanges() {
+    Instant storedPayoutDueAt = Instant.parse("2026-12-18T10:00:00Z");
+    state.settlements.add(
+        Settlement.builder()
+            .id(UUID.randomUUID())
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .status(Settlement.Status.CALCULATED)
+            .orgNetAmount(0L)
+            .payoutDueAt(storedPayoutDueAt)
+            .calculatedAt(FIXED_NOW.minusSeconds(86400))
+            .build());
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    catalogEventPort.sessions = List.of(endedSession(FRIDAY_SESSION_END));
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 10);
+
+    Settlement recalculated = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(recalculated.getPayoutDueAt()).isEqualTo(storedPayoutDueAt);
+  }
+
+  @Test
+  void recalculationFillsMissingPayoutDeadlineOnceAndNeverOverwritesIt() {
+    state.settlements.add(
+        Settlement.builder()
+            .id(UUID.randomUUID())
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .status(Settlement.Status.CALCULATED)
+            .orgNetAmount(0L)
+            .payoutDueAt(null)
+            .calculatedAt(FIXED_NOW.minusSeconds(86400))
+            .build());
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    catalogEventPort.sessions = List.of(endedSession(FRIDAY_SESSION_END));
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 15);
+
+    Settlement filled = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+    assertThat(filled.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+
+    state.setParameter(SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS, 10);
+    Settlement kept = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(kept.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+  }
+
+  private static CatalogEventPort.CatalogSessionInfo endedSession(Instant endsAt) {
+    return new CatalogEventPort.CatalogSessionInfo(
+        SESSION_1, 1, "PUBLISHED", endsAt.minusSeconds(7200), endsAt, null, null);
+  }
+
+  private static DayOfWeek ictDayOfWeek(Instant instant) {
+    return LocalDateTime.ofInstant(instant, ZoneOffset.ofHours(7)).getDayOfWeek();
+  }
+
   private void assertLinesMatchBalance(Settlement settlement) {
     long lineSum =
         state.lines.stream()
@@ -639,12 +754,25 @@ class SettlementCalculationServiceTest {
     private final List<SettlementApprovalRevocation> revocations = new ArrayList<>();
     private final List<OrganizerDebt> debts = new ArrayList<>();
     private final List<OrganizerDebtPayment> debtPayments = new ArrayList<>();
+    private final List<SystemParameter> parameters = new ArrayList<>();
     private final List<OutboxMessage> outboxMessages = new ArrayList<>();
     private final OutboxWriter outboxWriter =
         message -> {
           outboxMessages.add(message);
           return UUID.randomUUID();
         };
+
+    private void setParameter(String key, int value) {
+      parameters.removeIf(row -> row.getParameterKey().equals(key));
+      parameters.add(
+          SystemParameter.builder()
+              .id(UUID.randomUUID())
+              .parameterGroup("settlement")
+              .parameterKey(key)
+              .value(value)
+              .updatedAt(FIXED_NOW)
+              .build());
+    }
 
     private SettlementRepository settlementProxy() {
       return (SettlementRepository)

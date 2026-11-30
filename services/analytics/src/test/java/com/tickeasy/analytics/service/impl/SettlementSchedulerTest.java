@@ -9,9 +9,12 @@ import static org.mockito.Mockito.when;
 
 import com.tickeasy.analytics.event.producer.SettlementOutboxPublisher;
 import com.tickeasy.analytics.model.entity.Settlement;
+import com.tickeasy.analytics.model.entity.SystemParameter;
 import com.tickeasy.analytics.repository.SettlementFinancialFactRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
+import com.tickeasy.analytics.repository.SystemParameterRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
+import com.tickeasy.analytics.service.SettlementParameterValuesReader;
 import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.outbox.InboxService;
 import com.tickeasy.common.outbox.OutboxMessage;
@@ -42,6 +45,7 @@ class SettlementSchedulerTest {
   private SettlementFinancialFactRepository factRepository;
   private SettlementRepository settlementRepository;
   private SettlementCalculationService calculationService;
+  private SystemParameterRepository parameterRepository;
   private List<OutboxMessage> outboxMessages;
   private SettlementScheduler scheduler;
 
@@ -50,6 +54,8 @@ class SettlementSchedulerTest {
     factRepository = mock(SettlementFinancialFactRepository.class);
     settlementRepository = mock(SettlementRepository.class);
     calculationService = mock(SettlementCalculationService.class);
+    parameterRepository = mock(SystemParameterRepository.class);
+    when(parameterRepository.findByParameterGroup("settlement")).thenReturn(List.of());
     outboxMessages = new ArrayList<>();
     OutboxWriter outboxWriter =
         message -> {
@@ -66,6 +72,7 @@ class SettlementSchedulerTest {
             outboxPublisher,
             new InMemoryInboxService(),
             immediateTransactionTemplate(),
+            new SettlementParameterValuesReader(parameterRepository),
             clock);
   }
 
@@ -101,7 +108,7 @@ class SettlementSchedulerTest {
             .orgId(UUID.randomUUID())
             .status(Settlement.Status.CALCULATED)
             .orgNetAmount(500_000L)
-            .calculatedAt(FIXED_NOW.minus(Duration.ofDays(3)))
+            .calculatedAt(FIXED_NOW.minus(Duration.ofDays(10)))
             .payoutDueAt(FIXED_NOW.plus(Duration.ofDays(5)))
             .build();
     Settlement approvedPositiveDueD15 =
@@ -145,6 +152,106 @@ class SettlementSchedulerTest {
     assertThat(secondPayload)
         .containsEntry("settlementId", approvedPositiveId)
         .containsEntry("milestone", "D15");
+  }
+
+  @Test
+  void emitDueRemindersUsesZeroDayWindowRightAway() {
+    UUID settlementId = UUID.randomUUID();
+    when(parameterRepository.findByParameterGroup("settlement"))
+        .thenReturn(
+            List.of(
+                parameter(SettlementParameterValuesReader.SETTLEMENT_REMINDER_BUSINESS_DAYS, 0)));
+    when(settlementRepository.findByStatusIn(any()))
+        .thenReturn(
+            List.of(
+                Settlement.builder()
+                    .id(settlementId)
+                    .eventId(UUID.randomUUID())
+                    .orgId(UUID.randomUUID())
+                    .status(Settlement.Status.CALCULATED)
+                    .orgNetAmount(0L)
+                    .calculatedAt(FIXED_NOW)
+                    .build()));
+
+    scheduler.emitDueReminders();
+
+    assertThat(outboxMessages).hasSize(1);
+    assertThat(outboxMessages.get(0).eventType()).isEqualTo("SETTLEMENT_REMINDER");
+    @SuppressWarnings("unchecked")
+    Map<String, Object> payload = (Map<String, Object>) outboxMessages.get(0).payload();
+    assertThat(payload)
+        .containsEntry("settlementId", settlementId)
+        .containsEntry("milestone", "D3");
+  }
+
+  @Test
+  void emitDueRemindersFollowsChangedReminderWindowOnEveryRound() {
+    UUID settlementId = UUID.randomUUID();
+    when(settlementRepository.findByStatusIn(any()))
+        .thenReturn(
+            List.of(
+                Settlement.builder()
+                    .id(settlementId)
+                    .eventId(UUID.randomUUID())
+                    .orgId(UUID.randomUUID())
+                    .status(Settlement.Status.CALCULATED)
+                    .orgNetAmount(0L)
+                    .calculatedAt(FIXED_NOW.minus(Duration.ofDays(4)))
+                    .build()));
+    when(parameterRepository.findByParameterGroup("settlement"))
+        .thenReturn(
+            List.of(
+                parameter(SettlementParameterValuesReader.SETTLEMENT_REMINDER_BUSINESS_DAYS, 5)));
+
+    scheduler.emitDueReminders();
+    assertThat(outboxMessages).isEmpty();
+
+    when(parameterRepository.findByParameterGroup("settlement"))
+        .thenReturn(
+            List.of(
+                parameter(SettlementParameterValuesReader.SETTLEMENT_REMINDER_BUSINESS_DAYS, 3)));
+    scheduler.emitDueReminders();
+    scheduler.emitDueReminders();
+
+    assertThat(outboxMessages).hasSize(1);
+    @SuppressWarnings("unchecked")
+    Map<String, Object> payload = (Map<String, Object>) outboxMessages.get(0).payload();
+    assertThat(payload)
+        .containsEntry("settlementId", settlementId)
+        .containsEntry("milestone", "D3");
+  }
+
+  @Test
+  void emitDueRemindersSkipsMilestoneForSettlementsThatAreNotCalculated() {
+    when(parameterRepository.findByParameterGroup("settlement"))
+        .thenReturn(
+            List.of(
+                parameter(SettlementParameterValuesReader.SETTLEMENT_REMINDER_BUSINESS_DAYS, 0)));
+    when(settlementRepository.findByStatusIn(any()))
+        .thenReturn(
+            List.of(
+                Settlement.builder()
+                    .id(UUID.randomUUID())
+                    .eventId(UUID.randomUUID())
+                    .orgId(UUID.randomUUID())
+                    .status(Settlement.Status.ON_HOLD)
+                    .orgNetAmount(0L)
+                    .calculatedAt(FIXED_NOW.minus(Duration.ofDays(30)))
+                    .build()));
+
+    scheduler.emitDueReminders();
+
+    assertThat(outboxMessages).isEmpty();
+  }
+
+  private static SystemParameter parameter(String key, int value) {
+    return SystemParameter.builder()
+        .id(UUID.randomUUID())
+        .parameterGroup("settlement")
+        .parameterKey(key)
+        .value(value)
+        .updatedAt(FIXED_NOW)
+        .build();
   }
 
   private static TransactionTemplate immediateTransactionTemplate() {
