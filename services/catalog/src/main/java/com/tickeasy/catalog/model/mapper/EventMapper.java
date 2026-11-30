@@ -17,13 +17,11 @@ import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
 
-/** Maps event documents to organization API representations and requests to new documents. */
 @Component
 @RequiredArgsConstructor
 public class EventMapper {
   private final LocalizedTextMapper texts;
 
-  /** Overwrites only the content fields present in the patch; {@code categoryId} is pre-checked. */
   public void applyPatch(Event event, PatchEventRequest patch, ObjectId categoryId) {
     if (patch.getName() != null) {
       event.setName(texts.toEntity(patch.getName()));
@@ -48,7 +46,6 @@ public class EventMapper {
     }
   }
 
-  /** Builds a new draft; lifecycle, ownership and revision are fixed by the server. */
   public Event toNewEvent(
       UUID id,
       UUID organizationId,
@@ -77,7 +74,6 @@ public class EventMapper {
         .build();
   }
 
-  /** Projects only fields visible to every active organization member. */
   public EventSummaryResponse toSummary(Event event, List<EventSession> sessions) {
     EventResponse.Venue venue = toVenueResponse(event.getVenue());
     return new EventSummaryResponse(
@@ -97,7 +93,6 @@ public class EventMapper {
             .toList());
   }
 
-  /** Converts identifiers explicitly rather than serializing BSON objects. */
   public EventResponse toResponse(Event event) {
     return new EventResponse(
         event.getId().toString(),
@@ -176,7 +171,7 @@ public class EventMapper {
         .build();
   }
 
-  private EventResponse.Venue toVenueResponse(Event.Venue venue) {
+  public EventResponse.Venue toVenueResponse(Event.Venue venue) {
     if (venue == null) {
       return null;
     }
