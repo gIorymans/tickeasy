@@ -39,6 +39,8 @@ BOOK_EVENTS = int(os.environ.get("BOOK_EVENTS", "40"))  # TT03: first N of them 
 BOOK_STOCK = int(os.environ.get("BOOK_STOCK", "10000"))  # GA tickets per bookable session
 SCARCE_STOCK = int(os.environ.get("SCARCE_STOCK", "50"))  # TT04
 ACCOUNTS = int(os.environ.get("ACCOUNTS", "5000"))
+# TT05 (check-in) is out of the measured scope since 2026-11-30; CHECKIN=1 seeds its data again.
+CHECKIN = os.environ.get("CHECKIN", "0") == "1"
 STAFF = int(os.environ.get("STAFF", "20"))  # TT05: check-in devices, one staff account each
 CHECKIN_TICKETS = int(os.environ.get("CHECKIN_TICKETS", "50000"))  # TT05: valid tickets
 VOUCHER_CODE = "LOADTEST10"
@@ -150,7 +152,8 @@ class Plan:
             self.events.append((i, "book" if i <= BOOK_EVENTS else "read"))
         self.events.append((TT04_INDEX, "scarce"))
         self.events.append((TT02_INDEX, "room"))
-        self.events.append((TT05_INDEX, "checkin"))
+        if CHECKIN:
+            self.events.append((TT05_INDEX, "checkin"))
 
     def ticket_count(self, i, kind):
         return 1 if kind != "read" else 1 + i % 3
@@ -289,8 +292,8 @@ def manifest(plan, qr_salt):
                    "stock": SCARCE_STOCK},
         "room": {"sessionId": str(session_id(TT02_INDEX)), "ticketTypeId": str(ticket_type_id(TT02_INDEX))},
         "checkin": {"eventId": str(event_id(TT05_INDEX)), "sessionId": str(session_id(TT05_INDEX)),
-                    "tickets": CHECKIN_TICKETS, "qrSalt": qr_salt},
-        "staff": STAFF,
+                    "tickets": CHECKIN_TICKETS, "qrSalt": qr_salt} if CHECKIN else None,
+        "staff": STAFF if CHECKIN else 0,
         "accounts": ACCOUNTS,
         "emailPattern": f"lt{{n:05d}}@{EMAIL_DOMAIN}",
         "voucherCode": VOUCHER_CODE,
@@ -347,7 +350,7 @@ def seed():
             (VOUCHER_ID, VOUCHER_CODE, plan.sale_start, plan.sale_end,
              [str(category_id(k)) for k in range(4)]))
 
-    qr_salt = seed_checkin(plan, password_hash)
+    qr_salt = seed_checkin(plan, password_hash) if CHECKIN else None
     print("MANIFEST " + json.dumps(manifest(plan, qr_salt)), flush=True)
     wait_for_booking(plan)
 
@@ -456,6 +459,9 @@ def reconcile():
         "ordersByStatus": {s: {"orders": n, "tickets": q} for s, n, q in rows},
         "ticketsInLiveOrders": in_orders,
         "oversold": in_orders > SCARCE_STOCK or (left_ga is not None and int(left_ga) < 0),
+        # Holds past their end that the expiry worker has not released yet (stock not back).
+        "expiryBacklog": r.zcount("reservation_expiry", "-inf", int(time.time() * 1000)),
+        "expiryIndexSize": r.zcard("reservation_expiry"),
     }
     print("RECONCILE " + json.dumps(report), flush=True)
 
@@ -476,6 +482,38 @@ def checkin():
         double = cur.fetchone()[0]
     print("CHECKIN " + json.dumps({"ticketsByStatus": tickets, "scansByResult": scans,
                                    "ticketsAcceptedTwice": double}), flush=True)
+
+
+def reset_checkin():
+    """TT05 again: drop the session's tickets and scans, issue fresh ones under a new QR salt."""
+    sid = str(session_id(TT05_INDEX))
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM checkin_scans WHERE ticket_id IN (SELECT id FROM tickets WHERE session_id = %s)",
+                    (sid,))
+        log(f"Ticketing: {cur.rowcount} check-in scans")
+        # A join, not "aggregate_id = x OR aggregate_id IN (subquery)": the OR stops Postgres from
+        # hashing the subquery and the delete ran for over 15 minutes on 420,000 tickets.
+        cur.execute("DELETE FROM outbox_events WHERE status = 'PUBLISHED' AND aggregate_id = %s", (sid,))
+        cur.execute("DELETE FROM outbox_events o USING tickets t WHERE o.status = 'PUBLISHED'"
+                    " AND t.session_id = %s AND o.aggregate_id = t.id::text", (sid,))
+        cur.execute("DELETE FROM tickets WHERE session_id = %s", (sid,))
+        log(f"Ticketing: {cur.rowcount} tickets")
+    with pg("analytics") as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM session_checkin_stats WHERE session_id = %s", (sid,))
+    plan = Plan(datetime.now(timezone.utc).replace(microsecond=0))
+    log(f"Ticketing: {CHECKIN_TICKETS} fresh tickets")
+    salt = secrets.token_hex(16)
+    eid = event_id(TT05_INDEX)
+    with pg("ticketing") as conn, conn.cursor() as cur:
+        with cur.copy(
+            "COPY tickets (id, order_id, order_item_id, event_id, session_id, ticket_class_name,"
+            " customer_name, customer_phone, customer_email, qr_secret_hash, status, issued_at) FROM STDIN"
+        ) as copy:
+            for n in range(1, CHECKIN_TICKETS + 1):
+                t = ticket_id(n)
+                copy.write_row((t, t, t, eid, sid, "Vé hạng 1", f"Loadtest guest {n}", "0912345678",
+                                f"guest{n}@{EMAIL_DOMAIN}", qr_secret(salt, t), "VALID", plan.now))
+    print("MANIFEST " + json.dumps(manifest(plan, salt)), flush=True)
 
 
 # --- cleanup ----------------------------------------------------------------------------------
@@ -515,8 +553,11 @@ def cleanup():
         cur.execute("DELETE FROM checkin_scans WHERE ticket_id IN (SELECT id FROM tickets WHERE session_id = %s)",
                     (sid,))
         log(f"Ticketing: {cur.rowcount} check-in scans")
-        cur.execute("DELETE FROM outbox_events WHERE status = 'PUBLISHED' AND (aggregate_id = %s OR aggregate_id IN"
-                    " (SELECT id::text FROM tickets WHERE session_id = %s))", (sid, sid))
+        # A join, not "aggregate_id = x OR aggregate_id IN (subquery)": the OR stops Postgres from
+        # hashing the subquery and the delete ran for over 15 minutes on 420,000 tickets.
+        cur.execute("DELETE FROM outbox_events WHERE status = 'PUBLISHED' AND aggregate_id = %s", (sid,))
+        cur.execute("DELETE FROM outbox_events o USING tickets t WHERE o.status = 'PUBLISHED'"
+                    " AND t.session_id = %s AND o.aggregate_id = t.id::text", (sid,))
         log(f"Ticketing: {cur.rowcount} published check-in events")
         cur.execute("DELETE FROM tickets WHERE session_id = %s", (sid,))
         log(f"Ticketing: {cur.rowcount} tickets")
@@ -537,9 +578,12 @@ def cleanup():
 
     r = redis_client()
     keys = 0
+    # One pass over the keyspace for every fixture session (ids share a prefix), not one per session:
+    # Redis also holds the runs' reservation keys, and 1,500 full scans took minutes.
+    for key in r.scan_iter("inventory_ga:1a7e5e55-*", count=5000):
+        keys += r.delete(key)
     for sid in session_ids:
-        for key in list(r.scan_iter(f"inventory_ga:{sid}:*")) + [f"inventory_total:{sid}"]:
-            keys += r.delete(key)
+        keys += r.delete(f"inventory_total:{sid}")
     log(f"Redis: {keys} stock keys")
 
     # By id rather than marker: Catalog rewrites whole documents (the outbox relay marking a
@@ -560,7 +604,7 @@ def cleanup():
 if __name__ == "__main__":
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     actions = {"seed": seed, "status": status, "reconcile": reconcile, "checkin": checkin,
-               "cleanup": cleanup}
+               "reset-checkin": reset_checkin, "cleanup": cleanup}
     if action not in actions:
-        sys.exit("usage: seed.py seed|status|reconcile|checkin|cleanup")
+        sys.exit("usage: seed.py seed|status|reconcile|checkin|reset-checkin|cleanup")
     actions[action]()
