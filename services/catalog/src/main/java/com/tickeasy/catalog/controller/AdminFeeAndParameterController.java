@@ -2,6 +2,8 @@ package com.tickeasy.catalog.controller;
 
 import com.tickeasy.catalog.model.dto.event.CreateFeeRateOverrideRequest;
 import com.tickeasy.catalog.model.dto.event.DefaultFeeRateResponse;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeQuery;
+import com.tickeasy.catalog.model.dto.event.FeeRateChangeResponse;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideListQuery;
 import com.tickeasy.catalog.model.dto.event.FeeRateOverrideResponse;
 import com.tickeasy.catalog.model.dto.event.SystemParametersResponse;
@@ -31,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Administrator endpoints for managing platform fee rates, overrides, and system parameters. */
 @RestController
 @RequestMapping(AdminFeeAndParameterController.BASE_PATH)
 @RequiredArgsConstructor
@@ -42,7 +43,6 @@ public class AdminFeeAndParameterController {
 
   private final AdminFeeAndParameterService adminFeeAndParameterService;
 
-  /** Retrieves the platform default commission and payment gateway fee configuration. */
   @GetMapping("/fee-rates/default")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<DefaultFeeRateResponse>> getDefaultFeeRate() {
@@ -51,7 +51,6 @@ public class AdminFeeAndParameterController {
     return ResponseEntity.ok(ApiResponse.success(adminFeeAndParameterService.getDefaultFeeRate()));
   }
 
-  /** Updates the platform default commission and payment gateway fee configuration. */
   @PutMapping("/fee-rates/default")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<DefaultFeeRateResponse>> updateDefaultFeeRate(
@@ -62,7 +61,6 @@ public class AdminFeeAndParameterController {
             adminFeeAndParameterService.updateDefaultFeeRate(admin.getUserId(), request)));
   }
 
-  /** Lists active fee rate overrides with optional scope and target filtering. */
   @GetMapping("/fee-rates/overrides")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<PageResponse<FeeRateOverrideResponse>>> listOverrides(
@@ -72,7 +70,6 @@ public class AdminFeeAndParameterController {
     return ResponseEntity.ok(ApiResponse.success(adminFeeAndParameterService.listOverrides(query)));
   }
 
-  /** Creates a new fee rate override for an organization or an unlocked event. */
   @PostMapping("/fee-rates/overrides")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<FeeRateOverrideResponse>> createOverride(
@@ -84,7 +81,6 @@ public class AdminFeeAndParameterController {
                 adminFeeAndParameterService.createOverride(admin.getUserId(), request)));
   }
 
-  /** Updates an existing fee rate override if the target event has not locked its fee. */
   @PutMapping("/fee-rates/overrides/{overrideId}")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<FeeRateOverrideResponse>> updateOverride(
@@ -98,7 +94,6 @@ public class AdminFeeAndParameterController {
             adminFeeAndParameterService.updateOverride(admin.getUserId(), overrideId, request)));
   }
 
-  /** Soft-deletes an active fee rate override if the target event has not locked its fee. */
   @DeleteMapping("/fee-rates/overrides/{overrideId}")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<Void>> deleteOverride(
@@ -110,7 +105,15 @@ public class AdminFeeAndParameterController {
     return ResponseEntity.ok(ApiResponse.success(null, "Fee rate override deleted"));
   }
 
-  /** Retrieves the platform operational system parameters. */
+  @GetMapping("/fee-rates/history")
+  @RequireRole(UserRole.PLATFORM_ADMIN)
+  public ResponseEntity<ApiResponse<PageResponse<FeeRateChangeResponse>>> listFeeRateHistory(
+      @Valid FeeRateChangeQuery query) {
+    UserContextHolder.require();
+    return ResponseEntity.ok(
+        ApiResponse.success(adminFeeAndParameterService.listFeeRateHistory(query)));
+  }
+
   @GetMapping("/system-parameters")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<SystemParametersResponse>> getSystemParameters() {
@@ -120,7 +123,6 @@ public class AdminFeeAndParameterController {
         ApiResponse.success(adminFeeAndParameterService.getSystemParameters()));
   }
 
-  /** Updates the platform operational system parameters. */
   @PutMapping("/system-parameters")
   @RequireRole(UserRole.PLATFORM_ADMIN)
   public ResponseEntity<ApiResponse<SystemParametersResponse>> updateSystemParameters(

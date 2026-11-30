@@ -28,11 +28,20 @@ public class PlatformConfigChange {
   @Field("key")
   private String key;
 
+  @Field("scope")
+  private Scope scope;
+
+  @Field("targetId")
+  private UUID targetId;
+
   @Field("previousValue")
   private Integer previousValue;
 
   @Field("newValue")
   private Integer newValue;
+
+  @Field("note")
+  private String note;
 
   @Field("actorAccountId")
   private UUID actorAccountId;
@@ -42,4 +51,10 @@ public class PlatformConfigChange {
 
   @Field("occurredAt")
   private Instant occurredAt;
+
+  public enum Scope {
+    PLATFORM,
+    ORGANIZATION,
+    EVENT
+  }
 }
