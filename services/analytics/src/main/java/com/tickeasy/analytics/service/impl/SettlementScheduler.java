@@ -5,10 +5,11 @@ import com.tickeasy.analytics.model.entity.Settlement;
 import com.tickeasy.analytics.repository.SettlementFinancialFactRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
+import com.tickeasy.analytics.service.SettlementParameterValuesReader;
 import com.tickeasy.common.outbox.InboxService;
+import com.tickeasy.common.util.BusinessDays;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,7 +30,6 @@ public class SettlementScheduler {
   private static final String EVENT_TYPE_REMINDER = "SETTLEMENT_REMINDER";
   private static final String MILESTONE_D3 = "D3";
   private static final String MILESTONE_D15 = "D15";
-  private static final Duration D3_DELAY = Duration.ofDays(3);
   private static final List<Settlement.Status> RECALCULABLE_STATUSES =
       List.of(Settlement.Status.CALCULATED, Settlement.Status.ON_HOLD);
   private static final List<Settlement.Status> ACTIVE_REMINDER_STATUSES =
@@ -45,6 +45,7 @@ public class SettlementScheduler {
   private final SettlementOutboxPublisher outboxPublisher;
   private final InboxService inboxService;
   private final TransactionTemplate transactionTemplate;
+  private final SettlementParameterValuesReader settlementParameterValuesReader;
   private final Clock clock;
 
   @Scheduled(
@@ -65,11 +66,14 @@ public class SettlementScheduler {
       fixedDelayString = "${tickeasy.analytics.scheduling.settlement-reminder-delay-ms:3600000}")
   public void emitDueReminders() {
     Instant now = Instant.now(clock);
+    int reminderBusinessDays =
+        settlementParameterValuesReader.readInt(
+            SettlementParameterValuesReader.SETTLEMENT_REMINDER_BUSINESS_DAYS);
     List<Settlement> settlements = settlementRepository.findByStatusIn(ACTIVE_REMINDER_STATUSES);
     for (Settlement settlement : settlements) {
       if (settlement.getStatus() == Settlement.Status.CALCULATED
           && settlement.getCalculatedAt() != null
-          && !settlement.getCalculatedAt().plus(D3_DELAY).isAfter(now)) {
+          && !BusinessDays.plus(settlement.getCalculatedAt(), reminderBusinessDays).isAfter(now)) {
         emitReminderIdempotently(settlement, MILESTONE_D3);
       }
       if (settlement.getOrgNetAmount() > 0L
