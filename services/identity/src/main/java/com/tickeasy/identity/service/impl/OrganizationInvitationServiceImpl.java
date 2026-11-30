@@ -24,6 +24,7 @@ import com.tickeasy.identity.model.enums.AccountStatus;
 import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationInvitationStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationInvitationRepository;
@@ -33,6 +34,7 @@ import com.tickeasy.identity.repository.PlatformStaffRoleRepository;
 import com.tickeasy.identity.repository.RoleRepository;
 import com.tickeasy.identity.security.HashUtils;
 import com.tickeasy.identity.service.OrganizationInvitationService;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -70,6 +72,7 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
       "ux_organization_invitations_pending_email";
   private static final String ACTIVE_MEMBERSHIP_CONSTRAINT = "ux_memberships_account_active";
   private static final int TOKEN_BYTES = 32;
+  private static final String INVITATION_EXPIRY_DAYS = "invitationExpiryDays";
   private static final List<VerificationStatus> IN_PROGRESS_APPLICATION_STATUSES =
       List.of(
           VerificationStatus.DRAFT,
@@ -84,15 +87,9 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
   private final AccountRepository accountRepository;
   private final PlatformStaffRoleRepository platformStaffRoleRepository;
   private final OutboxWriter outboxWriter;
+  private final SystemParameterValuesReader valuesReader;
 
   private final SecureRandom secureRandom = new SecureRandom();
-
-  /**
-   * Default of the {@code invitation_expiry_days} system parameter (account-authorization-business
-   * .md 7.2). Admins set it in system settings; replace this with that value once the system
-   * parameters API exposes it, instead of an environment variable.
-   */
-  private final Duration invitationTtl = Duration.ofDays(7);
 
   @Value("${tickeasy.invitation.web-base-url:http://localhost:3000}")
   private String webBaseUrl = "http://localhost:3000";
@@ -151,7 +148,7 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
             .tokenHash(HashUtils.sha256(token))
             .status(OrganizationInvitationStatus.PENDING)
             .invitedBy(accountId)
-            .expiresAt(now.plus(invitationTtl))
+            .expiresAt(now.plus(invitationTtl()))
             .lastSentAt(now)
             .sendCount(1)
             .build();
@@ -185,7 +182,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     if (invitee.isPresent()) {
       assertAccountCanJoin(invitee.get());
     }
-    // A row already persisted as EXPIRED may have been superseded by a newer invitation.
     if (invitation.getStatus() == OrganizationInvitationStatus.EXPIRED) {
       releaseExpiredPendingSlot(invitation.getOrgId(), invitation.getEmail(), now);
     }
@@ -193,7 +189,7 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     String token = generateToken();
     invitation.setTokenHash(HashUtils.sha256(token));
     invitation.setStatus(OrganizationInvitationStatus.PENDING);
-    invitation.setExpiresAt(now.plus(invitationTtl));
+    invitation.setExpiresAt(now.plus(invitationTtl()));
     invitation.setLastSentAt(now);
     invitation.setSendCount(invitation.getSendCount() + 1);
     savePendingInvitation(invitation);
@@ -230,7 +226,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     Set<UUID> requestedIds = new LinkedHashSet<>(request.invitationIds());
     List<OrganizationInvitation> invitations =
         invitationRepository.findAllByOrgIdAndIdInForUpdate(caller.getOrgId(), requestedIds);
-    // All-or-nothing: one unknown or foreign id aborts the whole revocation.
     if (invitations.size() != requestedIds.size()) {
       throw new BusinessException(ErrorCode.ORG_INVITATION_NOT_FOUND);
     }
@@ -267,7 +262,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     Instant now = Instant.now();
     assertRespondable(invitation, now);
 
-    // Locking the account serializes concurrent acceptances of different invitations.
     Account account =
         accountRepository
             .findByIdForUpdate(accountId)
@@ -334,7 +328,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     return membership;
   }
 
-  /** Invitations of other organizations are reported as not found. */
   private OrganizationInvitation lockOrganizationInvitation(UUID orgId, UUID invitationId) {
     return invitationRepository
         .findByIdAndOrgIdForUpdate(invitationId, orgId)
@@ -347,7 +340,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
         .orElseThrow(() -> new BusinessException(ErrorCode.ORG_INVITATION_NOT_FOUND));
   }
 
-  /** Eligibility rules of account-authorization-business.md 4.1, 4.3 and 5.1. */
   private void assertAccountCanJoin(Account account) {
     if (account.getStatus() == AccountStatus.LOCKED
         || account.getStatus() == AccountStatus.DELETED
@@ -385,7 +377,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     }
   }
 
-  /** Open and expired invitations can be revoked; answered or revoked ones cannot. */
   private void revoke(OrganizationInvitation invitation, UUID accountId, Instant now) {
     OrganizationInvitationStatus status = invitation.getStatus();
     if (status == OrganizationInvitationStatus.REVOKED) {
@@ -400,10 +391,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     invitation.setRevokedAt(now);
   }
 
-  /**
-   * Frees the single open slot per organization and email: an open invitation blocks a new one, an
-   * expired one is persisted as EXPIRED so the partial unique index accepts the new row.
-   */
   private void releaseExpiredPendingSlot(UUID orgId, String email, Instant now) {
     Optional<OrganizationInvitation> existing =
         invitationRepository.findByOrgIdAndEmailAndStatusForUpdate(
@@ -430,7 +417,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     }
   }
 
-  /** Reuses a previous membership row because (org_id, account_id) is unique. */
   private OrganizationMembership joinOrganization(
       OrganizationInvitation invitation, UUID accountId, Instant now) {
     OrganizationMembership membership =
@@ -470,7 +456,6 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
     payload.put("inviterName", displayName(inviter));
     payload.put("invitationUrl", stripTrailingSlash(webBaseUrl) + "/invitations/" + token);
     payload.put("expiresAt", invitation.getExpiresAt().toString());
-    // Null for invitees without an account yet; lets Notification add a web notification.
     String recipientAccountId = recipient.map(account -> account.getId().toString()).orElse(null);
     payload.put("recipientAccountId", recipientAccountId);
 
@@ -581,6 +566,11 @@ public class OrganizationInvitationServiceImpl implements OrganizationInvitation
       return account.getDisplayName();
     }
     return account.getEmail();
+  }
+
+  private Duration invitationTtl() {
+    return Duration.ofDays(
+        valuesReader.readInt(SystemParameterGroup.REVIEW, INVITATION_EXPIRY_DAYS));
   }
 
   private String normalizeEmail(String email) {

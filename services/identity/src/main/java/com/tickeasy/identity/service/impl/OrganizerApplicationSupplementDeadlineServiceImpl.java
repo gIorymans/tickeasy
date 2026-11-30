@@ -5,12 +5,14 @@ import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.Organization;
 import com.tickeasy.identity.model.enums.AdminAuditAction;
 import com.tickeasy.identity.model.enums.AdminAuditTargetType;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationRepository;
 import com.tickeasy.identity.service.AdminAuditLogService;
 import com.tickeasy.identity.service.OrganizerApplicationEventFactory;
 import com.tickeasy.identity.service.OrganizerApplicationSupplementDeadlineService;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -19,32 +21,27 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Each application is handled in its own transaction and re-checked after loading. The optimistic
- * lock on {@code organizations.version} makes a concurrent resubmission, staff action or second
- * service instance win cleanly: the losing update rolls back with its event and is skipped.
- */
 @Slf4j
 @Service
 public class OrganizerApplicationSupplementDeadlineServiceImpl
     implements OrganizerApplicationSupplementDeadlineService {
 
   private static final int BATCH_SIZE = 100;
+  private static final String SUPPLEMENT_REMINDER_DAYS = "supplementReminderDays";
 
   private final OrganizationRepository organizationRepository;
   private final AccountRepository accountRepository;
   private final AdminAuditLogService auditLogService;
   private final OrganizerApplicationEventFactory eventFactory;
   private final OutboxWriter outboxWriter;
+  private final SystemParameterValuesReader valuesReader;
   private final TransactionTemplate transactionTemplate;
-  private final Duration reminderWindow;
 
   public OrganizerApplicationSupplementDeadlineServiceImpl(
       OrganizationRepository organizationRepository,
@@ -52,22 +49,23 @@ public class OrganizerApplicationSupplementDeadlineServiceImpl
       AdminAuditLogService auditLogService,
       OrganizerApplicationEventFactory eventFactory,
       OutboxWriter outboxWriter,
-      PlatformTransactionManager transactionManager,
-      @Value("${tickeasy.admin.supplement-reminder-days:3}") int reminderDays) {
+      SystemParameterValuesReader valuesReader,
+      PlatformTransactionManager transactionManager) {
     this.organizationRepository = organizationRepository;
     this.accountRepository = accountRepository;
     this.auditLogService = auditLogService;
     this.eventFactory = eventFactory;
     this.outboxWriter = outboxWriter;
+    this.valuesReader = valuesReader;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
-    this.reminderWindow = Duration.ofDays(reminderDays);
   }
 
   @Override
   public int sendReminders(Instant now) {
+    int reminderDays = valuesReader.readInt(SystemParameterGroup.REVIEW, SUPPLEMENT_REMINDER_DAYS);
     List<UUID> dueIds =
         organizationRepository.findSupplementReminderDueIds(
-            now, now.plus(reminderWindow), Pageable.ofSize(BATCH_SIZE));
+            now, now.plus(Duration.ofDays(reminderDays)), Pageable.ofSize(BATCH_SIZE));
     int reminded = 0;
     for (UUID applicationId : dueIds) {
       if (runIsolated(applicationId, () -> remind(applicationId, now))) {
@@ -116,7 +114,6 @@ public class OrganizerApplicationSupplementDeadlineServiceImpl
         || application.getSupplementDeadlineAt().isAfter(now)) {
       return false;
     }
-    // Supplement fields and note stay as the record of what was never provided.
     application.setVerificationStatus(VerificationStatus.EXPIRED);
     organizationRepository.saveAndFlush(application);
 
@@ -137,7 +134,6 @@ public class OrganizerApplicationSupplementDeadlineServiceImpl
     return true;
   }
 
-  /** One failing application must not stop the rest of the batch. */
   private boolean runIsolated(UUID applicationId, Supplier<Boolean> action) {
     try {
       return Boolean.TRUE.equals(transactionTemplate.execute(status -> action.get()));

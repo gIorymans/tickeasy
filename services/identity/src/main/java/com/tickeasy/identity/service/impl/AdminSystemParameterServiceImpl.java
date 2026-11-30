@@ -19,6 +19,7 @@ import com.tickeasy.identity.repository.SystemParameterChangeRepository;
 import com.tickeasy.identity.repository.SystemParameterRepository;
 import com.tickeasy.identity.service.AdminSystemParameterService;
 import com.tickeasy.identity.service.PlatformStaffService;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -34,6 +35,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -44,6 +47,7 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
   private final SystemParameterRepository systemParameterRepository;
   private final SystemParameterChangeRepository systemParameterChangeRepository;
   private final AccountRepository accountRepository;
+  private final SystemParameterValuesReader valuesReader;
 
   @Override
   @Transactional(readOnly = true)
@@ -100,6 +104,7 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
     if (!changedRows.isEmpty()) {
       systemParameterRepository.saveAll(changedRows);
       systemParameterChangeRepository.saveAll(changes);
+      invalidateAfterCommit(group);
       return new SystemParameterGroupResponse(
           group.getCode(),
           orderValues(group, merged),
@@ -172,14 +177,9 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
       SystemParameterGroup group,
       Map<String, SystemParameter> rows,
       Map<String, Integer> submitted) {
-    Map<String, Integer> merged = new LinkedHashMap<>();
-    for (SystemParameterGroup.Definition definition : group.getDefinitions()) {
-      SystemParameter row = rows.get(definition.key());
-      merged.put(
-          definition.key(),
-          submitted.getOrDefault(
-              definition.key(), row != null ? row.getValue() : definition.defaultValue()));
-    }
+    Map<String, Integer> merged =
+        new LinkedHashMap<>(SystemParameterValuesReader.merge(group, rows));
+    submitted.forEach(merged::put);
     return merged;
   }
 
@@ -194,21 +194,27 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
 
   private SystemParameterGroupResponse toGroupResponse(
       SystemParameterGroup group, Map<String, SystemParameter> rows) {
-    Map<String, Integer> values = new LinkedHashMap<>();
-    group
-        .getDefinitions()
-        .forEach(
-            definition -> {
-              SystemParameter row = rows.get(definition.key());
-              values.put(
-                  definition.key(), row != null ? row.getValue() : definition.defaultValue());
-            });
+    Map<String, Integer> values = SystemParameterValuesReader.merge(group, rows);
     SystemParameter latest = latest(rows.values());
     return new SystemParameterGroupResponse(
         group.getCode(),
         values,
         latest != null ? latest.getUpdatedAt() : null,
         actorOf(latest != null ? latest.getUpdatedBy() : null));
+  }
+
+  private void invalidateAfterCommit(SystemParameterGroup group) {
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              valuesReader.invalidate(group);
+            }
+          });
+      return;
+    }
+    valuesReader.invalidate(group);
   }
 
   private SystemParameter latest(Iterable<SystemParameter> rows) {
