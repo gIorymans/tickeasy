@@ -25,6 +25,7 @@ import com.tickeasy.identity.model.enums.MembershipStatus;
 import com.tickeasy.identity.model.enums.OrganizationStatus;
 import com.tickeasy.identity.model.enums.OrganizerApplicationRejectionReason;
 import com.tickeasy.identity.model.enums.ReviewAssigneeFilter;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.model.enums.VerificationStatus;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.OrganizationChangeRequestRepository;
@@ -37,6 +38,7 @@ import com.tickeasy.identity.service.OrganizationChangeRequestEventFactory;
 import com.tickeasy.identity.service.OrganizationLegalChangeFields;
 import com.tickeasy.identity.service.PlatformStaffService;
 import com.tickeasy.identity.service.ReviewSlaCalculator;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -53,7 +55,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -64,11 +65,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Review decisions write the change request, the audit entry and, for decisions the representative
- * must hear about, the outbox event in one transaction, so none of them can exist without the
- * others. An approval also writes the organization in that transaction.
- */
 @Slf4j
 @Service
 public class AdminOrganizationChangeRequestServiceImpl
@@ -76,10 +72,10 @@ public class AdminOrganizationChangeRequestServiceImpl
 
   private static final String ORG_MANAGER = "ORG_MANAGER";
   private static final char LIKE_ESCAPE = '!';
+  private static final String SUPPLEMENT_DEADLINE_DAYS = "supplementDeadlineDays";
   private static final Set<ChangeRequestStatus> OPEN_STATUSES =
       Set.of(ChangeRequestStatus.PENDING, ChangeRequestStatus.REVIEWING);
 
-  /** Legal data can change while the organization operates or is suspended, never once closed. */
   private static final Set<OrganizationStatus> CHANGEABLE_ORGANIZATION_STATUSES =
       Set.of(OrganizationStatus.ACTIVE, OrganizationStatus.SUSPENDED);
 
@@ -94,7 +90,7 @@ public class AdminOrganizationChangeRequestServiceImpl
   private final OrganizationChangeRequestEventFactory eventFactory;
   private final OutboxWriter outboxWriter;
   private final ReviewSlaCalculator slaCalculator;
-  private final Duration supplementDeadline;
+  private final SystemParameterValuesReader valuesReader;
   private final TransactionTemplate transactionTemplate;
   private final TransactionTemplate readOnlyTransactionTemplate;
 
@@ -110,8 +106,8 @@ public class AdminOrganizationChangeRequestServiceImpl
       OrganizationChangeRequestEventFactory eventFactory,
       OutboxWriter outboxWriter,
       ReviewSlaCalculator slaCalculator,
-      PlatformTransactionManager transactionManager,
-      @Value("${tickeasy.admin.supplement-deadline-days:14}") int supplementDeadlineDays) {
+      SystemParameterValuesReader valuesReader,
+      PlatformTransactionManager transactionManager) {
     this.platformStaffService = platformStaffService;
     this.auditLogService = auditLogService;
     this.changeRequestRepository = changeRequestRepository;
@@ -123,7 +119,7 @@ public class AdminOrganizationChangeRequestServiceImpl
     this.eventFactory = eventFactory;
     this.outboxWriter = outboxWriter;
     this.slaCalculator = slaCalculator;
-    this.supplementDeadline = Duration.ofDays(supplementDeadlineDays);
+    this.valuesReader = valuesReader;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
     this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
     this.readOnlyTransactionTemplate.setReadOnly(true);
@@ -170,11 +166,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return toDetail(changeRequest, organization, requester, accountNames, Instant.now());
   }
 
-  /**
-   * Runs the claim in its own transaction. When the version check fails, the winning claim may be
-   * the caller's own duplicate request (a double click); a fresh read then answers it like a repeat
-   * claim instead of reporting another admin.
-   */
   @Override
   public AdminOrganizationChangeRequestSummaryResponse claim(
       UUID staffAccountId, UUID changeRequestId) {
@@ -219,7 +210,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     changeRequest.setStatus(ChangeRequestStatus.REVIEWING);
     changeRequest.setClaimedBy(staffAccountId);
     changeRequest.setClaimedAt(Instant.now());
-    // A concurrent claim that committed first bumped the version, so this update matches no row.
     saveWithVersionCheck(changeRequest, ErrorCode.ADMIN_ORG_CHANGE_ALREADY_CLAIMED);
 
     audit(staffAccountId, AdminAuditAction.CLAIMED, changeRequest, null, null);
@@ -245,12 +235,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return toSummary(changeRequest);
   }
 
-  /**
-   * The organization row is locked so a profile edit or another approval cannot interleave with the
-   * copy of the proposed data. The requester must still be the active representative: only the
-   * representative may change legal data (account-authorization-business.md 3.5), and a request
-   * left behind by a former representative must not take effect.
-   */
   @Override
   @Transactional
   public AdminOrganizationChangeRequestSummaryResponse approve(
@@ -331,7 +315,10 @@ public class AdminOrganizationChangeRequestServiceImpl
     Instant now = Instant.now();
     changeRequest.setStatus(ChangeRequestStatus.NEED_INFO);
     changeRequest.setSupplementFields(fields);
-    changeRequest.setSupplementDeadlineAt(now.plus(supplementDeadline));
+    changeRequest.setSupplementDeadlineAt(
+        now.plus(
+            Duration.ofDays(
+                valuesReader.readInt(SystemParameterGroup.REVIEW, SUPPLEMENT_DEADLINE_DAYS))));
     changeRequest.setNote(note);
     changeRequest.setRejectionReason(null);
     changeRequest.setReviewedBy(staffAccountId);
@@ -391,7 +378,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return toSummary(changeRequest, organization, loadAccountNames(List.of(changeRequest)), now);
   }
 
-  /** Closure requests share the table but follow another flow, so they are not found here. */
   private OrganizationChangeRequest requireLegalChange(UUID changeRequestId) {
     return changeRequestRepository
         .findById(changeRequestId)
@@ -411,7 +397,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return changeRequest;
   }
 
-  /** The foreign key guarantees the row; a missing one is a data error, not a business case. */
   private Organization requireOrganization(UUID organizationId) {
     return organizationRepository
         .findById(organizationId)
@@ -457,7 +442,6 @@ public class AdminOrganizationChangeRequestServiceImpl
         && membership.isRepresentative();
   }
 
-  /** Every active ORG_MANAGER must hear about a new payout account. */
   private List<String> activeManagerEmails(UUID organizationId) {
     Role managerRole =
         roleRepository
@@ -479,10 +463,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return List.copyOf(emails);
   }
 
-  /**
-   * Flushes now so a stale version surfaces here as a business error instead of at commit.
-   * Hibernate marks the transaction rollback-only, and the thrown exception rolls it back.
-   */
   private void saveWithVersionCheck(
       OrganizationChangeRequest changeRequest, ErrorCode conflictCode) {
     try {
@@ -492,7 +472,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     }
   }
 
-  /** Trims, drops duplicates keeping the order, and rejects names the representative cannot fix. */
   private List<String> normalizeSupplementFields(List<String> fields) {
     Set<String> normalized = new LinkedHashSet<>();
     for (String field : fields) {
@@ -566,9 +545,7 @@ public class AdminOrganizationChangeRequestServiceImpl
           predicates.add(builder.notEqual(root.get("claimedBy"), staffAccountId));
         }
         case UNASSIGNED -> predicates.add(builder.isNull(root.get("claimedBy")));
-        case ALL -> {
-          // no assignee restriction
-        }
+        case ALL -> {}
       }
       if (query.submittedFrom() != null) {
         predicates.add(builder.greaterThanOrEqualTo(root.get("createdAt"), query.submittedFrom()));
@@ -580,7 +557,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     };
   }
 
-  /** Oldest submission first by default, which is also the order of SLA deadlines. */
   private Sort toSort(String sort) {
     boolean descending = sort != null && sort.startsWith("-");
     Sort.Order order = descending ? Sort.Order.desc("createdAt") : Sort.Order.asc("createdAt");
@@ -599,7 +575,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return organizations;
   }
 
-  /** Display names of requesters and reviewers. */
   private Map<UUID, String> loadAccountNames(List<OrganizationChangeRequest> requests) {
     Set<UUID> accountIds = new HashSet<>();
     for (OrganizationChangeRequest changeRequest : requests) {
@@ -712,10 +687,6 @@ public class AdminOrganizationChangeRequestServiceImpl
         changeRequest.getUpdatedAt());
   }
 
-  /**
-   * Once approved, the proposal equals the organization's data, so the fields recorded at approval
-   * are the answer; open and refused requests compare with the data in effect today.
-   */
   private List<String> changedFields(
       OrganizationChangeRequest changeRequest, Organization organization) {
     if (changeRequest.getStatus() == ChangeRequestStatus.APPROVED) {
@@ -729,7 +700,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return legalChangeFields.changedFields(organization, changeRequest.getPayload());
   }
 
-  /** The SLA runs only while the request waits for a staff decision. */
   private Instant slaDueAt(OrganizationChangeRequest changeRequest) {
     if (!OPEN_STATUSES.contains(changeRequest.getStatus())
         || changeRequest.getCreatedAt() == null) {
@@ -738,7 +708,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return slaCalculator.dueAt(changeRequest.getCreatedAt());
   }
 
-  /** Document ids accepted by the admin document view for ORGANIZATION_CHANGE_REQUEST records. */
   private List<String> documentTypes(Map<String, Object> payload) {
     List<String> types = new ArrayList<>();
     if (payload == null) {
@@ -780,7 +749,6 @@ public class AdminOrganizationChangeRequestServiceImpl
     return account.getEmail();
   }
 
-  /** Escapes LIKE wildcards so the term is matched literally. */
   private String escapeLike(String value) {
     StringBuilder escaped = new StringBuilder(value.length());
     for (char character : value.toCharArray()) {

@@ -23,10 +23,12 @@ import com.tickeasy.identity.model.dto.response.SystemParameterGroupResponse;
 import com.tickeasy.identity.model.entity.Account;
 import com.tickeasy.identity.model.entity.SystemParameter;
 import com.tickeasy.identity.model.entity.SystemParameterChange;
+import com.tickeasy.identity.model.enums.SystemParameterGroup;
 import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.repository.SystemParameterChangeRepository;
 import com.tickeasy.identity.repository.SystemParameterRepository;
 import com.tickeasy.identity.service.PlatformStaffService;
+import com.tickeasy.identity.service.SystemParameterValuesReader;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -42,6 +44,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AdminSystemParameterServiceImplTest {
 
@@ -56,6 +60,7 @@ class AdminSystemParameterServiceImplTest {
   private SystemParameterRepository systemParameterRepository;
   private SystemParameterChangeRepository changeRepository;
   private AccountRepository accountRepository;
+  private SystemParameterValuesReader valuesReader;
   private AdminSystemParameterServiceImpl service;
 
   @BeforeEach
@@ -122,9 +127,15 @@ class AdminSystemParameterServiceImplTest {
               return found;
             });
 
+    valuesReader = new SystemParameterValuesReader(systemParameterRepository);
+
     service =
         new AdminSystemParameterServiceImpl(
-            platformStaffService, systemParameterRepository, changeRepository, accountRepository);
+            platformStaffService,
+            systemParameterRepository,
+            changeRepository,
+            accountRepository,
+            valuesReader);
   }
 
   @Test
@@ -250,6 +261,53 @@ class AdminSystemParameterServiceImplTest {
             "review",
             request(Map.of("supplementDeadlineDays", 5, "supplementReminderDays", 4)));
     assertThat(valid.values()).containsEntry("supplementReminderDays", 4);
+  }
+
+  @Test
+  @DisplayName("Saving a group refreshes the values business services read next")
+  void updateGroupRefreshesCachedValues() {
+    assertThat(
+            valuesReader.readInt(
+                SystemParameterGroup.REVIEW, "organizerApplicationSlaBusinessDays"))
+        .isEqualTo(2);
+
+    service.updateGroup(
+        STAFF_ID, "review", request(Map.of("organizerApplicationSlaBusinessDays", 3)));
+
+    assertThat(
+            valuesReader.readInt(
+                SystemParameterGroup.REVIEW, "organizerApplicationSlaBusinessDays"))
+        .isEqualTo(3);
+  }
+
+  @Test
+  @DisplayName("Saving a group keeps the cached values until the transaction commits")
+  void updateGroupRefreshesCacheOnlyAfterCommit() {
+    TransactionSynchronizationManager.initSynchronization();
+    try {
+      assertThat(
+              valuesReader.readInt(
+                  SystemParameterGroup.REVIEW, "organizerApplicationSlaBusinessDays"))
+          .isEqualTo(2);
+
+      service.updateGroup(
+          STAFF_ID, "review", request(Map.of("organizerApplicationSlaBusinessDays", 3)));
+
+      assertThat(
+              valuesReader.readInt(
+                  SystemParameterGroup.REVIEW, "organizerApplicationSlaBusinessDays"))
+          .isEqualTo(2);
+
+      TransactionSynchronizationManager.getSynchronizations()
+          .forEach(TransactionSynchronization::afterCommit);
+
+      assertThat(
+              valuesReader.readInt(
+                  SystemParameterGroup.REVIEW, "organizerApplicationSlaBusinessDays"))
+          .isEqualTo(3);
+    } finally {
+      TransactionSynchronizationManager.clearSynchronization();
+    }
   }
 
   @Test

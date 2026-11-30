@@ -50,11 +50,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.transaction.PlatformTransactionManager;
 
-/**
- * NFR06 for platform staff (account-authorization-business.md 7.1): only active accounts holding a
- * PLATFORM-scope role reach the admin workspace, and every review action checks it before reading
- * or writing any record.
- */
 class PlatformStaffAccessTest {
 
   @Nested
@@ -97,7 +92,6 @@ class PlatformStaffAccessTest {
       assertThat(service.isActiveStaff(accountId)).isFalse();
     }
 
-    /** An organization manager's role row must never open the admin workspace. */
     @Test
     void organizationScopedRole_isRefused() {
       givenAccount(AccountStatus.ACTIVE);
@@ -149,7 +143,6 @@ class PlatformStaffAccessTest {
     }
   }
 
-  /** Every review action of both admin queues refuses a non-staff caller before touching data. */
   @Nested
   class ReviewActionsCheckStaffFirst {
 
@@ -192,8 +185,8 @@ class PlatformStaffAccessTest {
               mock(OrganizerApplicationEventFactory.class),
               outboxWriter,
               mock(ReviewSlaCalculator.class),
+              mock(SystemParameterValuesReader.class),
               transactionManager,
-              14,
               Duration.ofMinutes(15));
       changeRequests =
           new AdminOrganizationChangeRequestServiceImpl(
@@ -208,8 +201,8 @@ class PlatformStaffAccessTest {
               mock(OrganizationChangeRequestEventFactory.class),
               outboxWriter,
               mock(ReviewSlaCalculator.class),
-              transactionManager,
-              14);
+              mock(SystemParameterValuesReader.class),
+              transactionManager);
     }
 
     static Stream<Arguments> actions() {
