@@ -12,7 +12,7 @@
 | `01-requirement/` | Yêu cầu chức năng (FR01-FR38) và phi chức năng (NFR01-NFR07) | Có |
 | `02-business/` | Quy tắc nghiệp vụ theo nhóm | Có |
 | `03-architecture/` | Kiến trúc tổng thể và thiết kế luồng (sequence) | Đang viết |
-| `04-testing/` | Tài liệu kiểm thử | Trống |
+| `04-testing/` | Nợ kỹ thuật của hạ tầng kiểm thử | Có |
 | `05-deployment/` | Triển khai, runbook | Có |
 | `06-adr/` | Quyết định kiến trúc (ADR) | Có |
 
@@ -34,5 +34,11 @@
 | `system-architecture.md` | Sơ đồ kiến trúc tổng thể |
 | `flow-design-task.md` | Danh sách các flow cần thiết kế |
 | `ticket-reservation-flow.md` | Flow giữ chỗ và đặt vé |
+
+**1.3. Tài liệu kiểm thử (`04-testing/`)**
+
+| File | Phạm vi |
+|---|---|
+| `technical-debt.md` | Nợ kỹ thuật của hạ tầng kiểm thử và cổng chất lượng, kèm cách tái hiện và hướng sửa |
 
 ---
