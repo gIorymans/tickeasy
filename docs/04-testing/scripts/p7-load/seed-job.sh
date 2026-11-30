@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs seed.py inside the production cluster (README.md, step 2).
 #
-#   docs/04-testing/scripts/p7-load/seed-job.sh seed|status|reconcile|checkin|cleanup [out-dir]
+#   docs/04-testing/scripts/p7-load/seed-job.sh seed|status|reconcile|checkin|reset-checkin|cleanup [out-dir]
 #
 # Needs kubectl on the production cluster. The pod reads every password from the secrets the
 # services already use, so none passes through this machine. The password of the load-test
@@ -9,7 +9,7 @@
 # saves the manifest the k6 scripts need to <out-dir>/manifest.json (default .tools/p7-load).
 set -euo pipefail
 
-action="${1:?usage: seed-job.sh seed|status|reconcile|checkin|cleanup [out-dir]}"
+action="${1:?usage: seed-job.sh seed|status|reconcile|checkin|reset-checkin|cleanup [out-dir]}"
 out="${2:-.tools/p7-load}"
 here="$(cd "$(dirname "$0")" && pwd)"
 ns=tickeasy

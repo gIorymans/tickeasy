@@ -4,7 +4,8 @@
 #   k6vm.sh push                         scripts + manifest to the VM (/opt/tickeasy/work)
 #   k6vm.sh login                        log every seeded account in -> /work/tokens.json
 #   k6vm.sh run <label> <script> [-e K=V ...]   one k6 run, results in /work/results/<run-id>/
-#   k6vm.sh pull                         every result folder to .tools/p7-load/results/
+#   k6vm.sh pull [--light]               every result folder to .tools/p7-load/results/
+#                                        (--light leaves metrics.json.gz, ~500 MB, on the VM)
 #
 # Each run writes summary.json (numbers for the report), report.html (charts) and
 # metrics.json.gz (every request, for charts across runs). tt03 and tt05 runs get OFFSET
@@ -77,7 +78,9 @@ print($offset+int(s['metrics']['iterations']['count']))\" | sudo tee $state"
     ;;
   pull)
     mkdir -p "$out/results"
-    ssh_vm "sudo tar -C /opt/tickeasy/work -czf /tmp/p7-results.tgz results state && sudo chmod 644 /tmp/p7-results.tgz"
+    exclude=""
+    [ "${2:-}" = --light ] && exclude="--exclude=metrics.json.gz"
+    ssh_vm "sudo tar -C /opt/tickeasy/work $exclude -czf /tmp/p7-results.tgz results state && sudo chmod 644 /tmp/p7-results.tgz"
     gcloud compute scp "$vm:/tmp/p7-results.tgz" "$out/results.tgz" --zone "$zone" --tunnel-through-iap --quiet
     tar -xzf "$out/results.tgz" -C "$out" && rm "$out/results.tgz"
     ls "$out/results"
