@@ -109,7 +109,7 @@ module "storage" {
   private_buckets = ["identity-private", "analytics-private"]
 }
 
-# --- VMs (operator access: Tailscale for signoz, SSH through IAP for the others) ---
+# --- VMs (operator access: SSH through IAP; signoz also on Tailscale for its UI) ---
 
 module "tailscale" {
   source = "../../modules/common/tailscale"
@@ -171,6 +171,10 @@ module "vm_signoz" {
   tailscale_auth_key = module.tailscale.auth_key
   tailscale_hostname = "tickeasy-prod-signoz"
   tailscale_tag      = module.tailscale.tag
+
+  # Collector logs and ClickHouse queries need a shell, and Tailscale SSH admits only the tailnet
+  # owner (phase 7, 2026-11-29): gcloud compute ssh tickeasy-signoz --tunnel-through-iap
+  iap_ssh = true
 }
 
 # Load generator of ADR-0004 section 11, only in profile peak. Its traffic leaves through Cloud

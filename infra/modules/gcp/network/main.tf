@@ -128,7 +128,7 @@ resource "google_compute_firewall" "allow_internal" {
   }
 }
 
-# SSH through IAP TCP forwarding to the VMs tagged iap-ssh (VMs without Tailscale).
+# SSH through IAP TCP forwarding to the VMs tagged iap-ssh.
 resource "google_compute_firewall" "allow_iap_ssh" {
   name      = "${var.name}-allow-iap-ssh"
   network   = google_compute_network.this.name
