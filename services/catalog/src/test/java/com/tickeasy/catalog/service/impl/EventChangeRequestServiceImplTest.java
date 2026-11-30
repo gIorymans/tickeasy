@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -131,8 +132,6 @@ public class EventChangeRequestServiceImplTest {
     mongoTemplate.eventToReturnOnFindOne = currentEvent;
   }
 
-  // ---- 1. Spec Test: createRejectsWhenEventNotApprovedOrPublished ----
-
   @Test
   @DisplayName(
       "create: rejects when event is neither APPROVED nor PUBLISHED (CATALOG_EVENT_STATUS_NOT_EDITABLE)")
@@ -158,8 +157,6 @@ public class EventChangeRequestServiceImplTest {
           .isEqualTo(ErrorCode.CATALOG_EVENT_STATUS_NOT_EDITABLE);
     }
   }
-
-  // ---- 2. Spec Test: createRejectsWhenAnotherChangeRequestIsAlreadyPendingOrInReview ----
 
   @Test
   @DisplayName("create: rejects when another change request is already PENDING or IN_REVIEW")
@@ -192,19 +189,15 @@ public class EventChangeRequestServiceImplTest {
         .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_ALREADY_PENDING);
   }
 
-  // ---- 3. Spec Test: createCapturesOldAndNewValuesInFieldDiffMap ----
-
   @Test
   @DisplayName("create: captures old and new values in requestedChanges map")
   void createCapturesOldAndNewValuesInFieldDiffMap() {
     currentEvent.setStatus(EventStatus.APPROVED);
 
-    // Setup Category
     ObjectId newCategoryId = new ObjectId();
     Category category = Category.builder().id(newCategoryId).isActive(true).build();
     fakeCategoryRepo.categories.put(newCategoryId, category);
 
-    // Setup Session
     String sessionId = UUID.randomUUID().toString();
     EventSession existingSession =
         EventSession.builder()
@@ -218,7 +211,6 @@ public class EventChangeRequestServiceImplTest {
             .build();
     fakeSessionRepo.sessions.add(existingSession);
 
-    // Prepare CreateEventChangeRequest modifying all allowed fields
     Instant newSaleStartAt = currentEvent.getSaleStartAt().plus(1, ChronoUnit.DAYS);
     Instant newSaleEndAt = currentEvent.getSaleEndAt().plus(2, ChronoUnit.DAYS);
     Instant newSessionStart = NOW.plus(12, ChronoUnit.DAYS);
@@ -279,8 +271,6 @@ public class EventChangeRequestServiceImplTest {
     assertThat(diffs.get("sessions").newValue()).isNotNull();
   }
 
-  // ---- 4. Spec Test: cancelSucceedsWhenPendingAndFailsWhenInReview ----
-
   @Test
   @DisplayName("cancel: succeeds when PENDING and fails when IN_REVIEW")
   void cancelSucceedsWhenPendingAndFailsWhenInReview() {
@@ -311,23 +301,18 @@ public class EventChangeRequestServiceImplTest {
     assertThat(response.status()).isEqualTo(EventChangeRequest.Status.CANCELLED);
     assertThat(response.revision()).isEqualTo(1L);
 
-    // Now test failure when status is IN_REVIEW
     cr.setStatus(EventChangeRequest.Status.IN_REVIEW);
     assertThatThrownBy(() -> service.cancel(ORG_ID, ACTOR_ID, EVENT_ID, crId.toHexString()))
         .isInstanceOf(EventException.class)
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_PENDING);
 
-    // Also fails when already APPROVED
     cr.setStatus(EventChangeRequest.Status.APPROVED);
     assertThatThrownBy(() -> service.cancel(ORG_ID, ACTOR_ID, EVENT_ID, crId.toHexString()))
         .isInstanceOf(EventException.class)
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_PENDING);
   }
-
-  // ---- 5. Spec Test:
-  // adminApproveAppliesDiffIncrementsEventRevisionPreservesLockedFeeWritesOutboxAndEvictsCache ----
 
   @Test
   @DisplayName(
@@ -366,7 +351,6 @@ public class EventChangeRequestServiceImplTest {
             .build();
     fakeChangeRequestRepo.requests.add(cr);
 
-    // Event before approval has locked fees
     Integer initialFeeRate = currentEvent.getFeeRateBp();
     FeeSource initialFeeSource = currentEvent.getFeeSource();
     Instant initialFirstApprovedAt = currentEvent.getFirstApprovedAt();
@@ -401,14 +385,12 @@ public class EventChangeRequestServiceImplTest {
     assertThat(response.reviewNote()).isEqualTo("Chấp thuận gia hạn mở bán.");
     assertThat(response.revision()).isEqualTo(2L);
 
-    // Verify locked fees are 100% PRESERVED
     assertThat(updatedEvent.getFeeRateBp()).isEqualTo(initialFeeRate);
     assertThat(updatedEvent.getFeeSource()).isEqualTo(initialFeeSource);
     assertThat(updatedEvent.getFirstApprovedAt()).isEqualTo(initialFirstApprovedAt);
     assertThat(updatedEvent.getFeeLockedAt()).isEqualTo(initialFeeLockedAt);
     assertThat(updatedEvent.getRevision()).isEqualTo(currentEvent.getRevision() + 1);
 
-    // Verify Outbox EVENT_CHANGE_APPROVED message enqueued
     assertThat(fakeOutboxWriter.messages).hasSize(1);
     FakeMongoOutboxWriter.EnqueuedMessage outboxMsg = fakeOutboxWriter.messages.getFirst();
     assertThat(outboxMsg.aggregateEventId()).isEqualTo(EVENT_ID);
@@ -423,11 +405,8 @@ public class EventChangeRequestServiceImplTest {
     assertThat(payload.saleEndAt()).isEqualTo(newSaleEndAt);
     assertThat(payload.sessions()).hasSize(1);
 
-    // Verify Redis Cache Eviction
     assertThat(fakePublicCache.evictedSlugs).contains(updatedEvent.getSlug());
   }
-
-  // ---- 6. Extra Edge Case: Empty Diff & Validation Tests ----
 
   @Test
   @DisplayName("create: throws CATALOG_CHANGE_REQUEST_EMPTY_DIFF when no fields differ")
@@ -477,8 +456,6 @@ public class EventChangeRequestServiceImplTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_EVENT_SALE_WINDOW_REQUIRED);
   }
-
-  // ---- 7. Admin Claim Tests ----
 
   @Test
   @DisplayName("claim: successfully transitions PENDING -> IN_REVIEW")
@@ -530,8 +507,6 @@ public class EventChangeRequestServiceImplTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED);
   }
-
-  // ---- 8. Admin Reject Tests ----
 
   @Test
   @DisplayName("reject: successfully transitions IN_REVIEW -> REJECTED with mandatory reason")
@@ -602,7 +577,141 @@ public class EventChangeRequestServiceImplTest {
         .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU);
   }
 
-  // ---- 9. Admin List & Detail Tests ----
+  @Test
+  @DisplayName("release: moves IN_REVIEW back to PENDING and clears the assignee")
+  void release_whenAssignedAdmin_shouldReturnToPending() {
+    ObjectId crId = new ObjectId();
+    EventChangeRequest cr =
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.IN_REVIEW)
+            .assignedAdminId(ADMIN_ID)
+            .claimedAt(NOW)
+            .revision(1L)
+            .build();
+    fakeChangeRequestRepo.requests.add(cr);
+
+    EventChangeRequest released =
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.PENDING)
+            .revision(2L)
+            .build();
+    mongoTemplate.crToReturnOnFindAndModify = released;
+
+    EventChangeRequestResponse response = service.release(ADMIN_ID, crId.toHexString());
+
+    assertThat(response.status()).isEqualTo(EventChangeRequest.Status.PENDING);
+    assertThat(response.assignedAdminId()).isNull();
+    assertThat(response.claimedAt()).isNull();
+    assertThat(response.revision()).isEqualTo(2L);
+
+    assertThat(mongoTemplate.lastFindAndModifyClass).isEqualTo(EventChangeRequest.class);
+    assertThat(mongoTemplate.lastFindAndModifyQuery.getQueryObject())
+        .containsEntry("_id", crId)
+        .containsEntry("status", EventChangeRequest.Status.IN_REVIEW)
+        .containsEntry("assignedAdminId", ADMIN_ID)
+        .containsEntry("revision", 1L);
+
+    Document set = (Document) mongoTemplate.lastFindAndModifyUpdate.getUpdateObject().get("$set");
+    assertThat(set).containsEntry("status", EventChangeRequest.Status.PENDING);
+    assertThat(set.containsKey("assignedAdminId")).isTrue();
+    assertThat(set.get("assignedAdminId")).isNull();
+    assertThat(set.containsKey("claimedAt")).isTrue();
+    assertThat(set.get("claimedAt")).isNull();
+    Document inc = (Document) mongoTemplate.lastFindAndModifyUpdate.getUpdateObject().get("$inc");
+    assertThat(inc).containsEntry("revision", 1L);
+  }
+
+  @Test
+  @DisplayName(
+      "release: throws CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU when another admin holds it")
+  void release_whenOtherAdminHolds_shouldThrowNotAssigned() {
+    ObjectId crId = new ObjectId();
+    fakeChangeRequestRepo.requests.add(
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.IN_REVIEW)
+            .assignedAdminId(OTHER_ADMIN_ID)
+            .revision(1L)
+            .build());
+
+    assertThatThrownBy(() -> service.release(ADMIN_ID, crId.toHexString()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU);
+  }
+
+  @Test
+  @DisplayName("release: throws CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU when nobody claimed it")
+  void release_whenPending_shouldThrowNotAssigned() {
+    ObjectId crId = new ObjectId();
+    fakeChangeRequestRepo.requests.add(
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.PENDING)
+            .revision(0L)
+            .build());
+
+    assertThatThrownBy(() -> service.release(ADMIN_ID, crId.toHexString()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU);
+  }
+
+  @Test
+  @DisplayName(
+      "release: throws CATALOG_CHANGE_REQUEST_NOT_PENDING when the request is already decided")
+  void release_whenAlreadyDecided_shouldThrowNotPending() {
+    ObjectId crId = new ObjectId();
+    fakeChangeRequestRepo.requests.add(
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.APPROVED)
+            .assignedAdminId(ADMIN_ID)
+            .revision(3L)
+            .build());
+
+    assertThatThrownBy(() -> service.release(ADMIN_ID, crId.toHexString()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_PENDING);
+  }
+
+  @Test
+  @DisplayName(
+      "release: throws CATALOG_EVENT_CONCURRENT_UPDATE when the guarded write matches nothing")
+  void release_whenRevisionChanged_shouldThrowConcurrentUpdate() {
+    ObjectId crId = new ObjectId();
+    fakeChangeRequestRepo.requests.add(
+        EventChangeRequest.builder()
+            .id(crId)
+            .eventId(EVENT_ID)
+            .status(EventChangeRequest.Status.IN_REVIEW)
+            .assignedAdminId(ADMIN_ID)
+            .revision(1L)
+            .build());
+    mongoTemplate.crToReturnOnFindAndModify = null;
+
+    assertThatThrownBy(() -> service.release(ADMIN_ID, crId.toHexString()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
+  }
+
+  @Test
+  @DisplayName("release: throws CATALOG_CHANGE_REQUEST_NOT_FOUND when the request does not exist")
+  void release_whenMissing_shouldThrowNotFound() {
+    assertThatThrownBy(() -> service.release(ADMIN_ID, new ObjectId().toHexString()))
+        .isInstanceOf(EventException.class)
+        .extracting(ex -> ((EventException) ex).getErrorCode())
+        .isEqualTo(ErrorCode.CATALOG_CHANGE_REQUEST_NOT_FOUND);
+  }
 
   @Test
   @DisplayName("listForAdmin: supports filtering and pagination")
@@ -631,8 +740,6 @@ public class EventChangeRequestServiceImplTest {
     assertThat(page.getTotalElements()).isEqualTo(1);
     assertThat(page.getContent().getFirst().id()).isEqualTo(crId1.toHexString());
   }
-
-  // ---- Helpers & Test Stubs ----
 
   private Event buildSampleApprovedEvent() {
     return Event.builder()
@@ -680,6 +787,9 @@ public class EventChangeRequestServiceImplTest {
     Event eventToReturnOnFindOne;
     Event eventToReturnOnFindAndModify;
     EventChangeRequest crToReturnOnFindAndModify;
+    Class<?> lastFindAndModifyClass;
+    Query lastFindAndModifyQuery;
+    UpdateDefinition lastFindAndModifyUpdate;
     List<EventChangeRequest> changeRequestsToReturnOnFind = new ArrayList<>();
     long totalCountToReturn = 0;
 
@@ -713,6 +823,9 @@ public class EventChangeRequestServiceImplTest {
     @SuppressWarnings("unchecked")
     public <T> T findAndModify(
         Query query, UpdateDefinition update, FindAndModifyOptions options, Class<T> entityClass) {
+      lastFindAndModifyClass = entityClass;
+      lastFindAndModifyQuery = query;
+      lastFindAndModifyUpdate = update;
       if (Event.class.equals(entityClass)) {
         return (T) eventToReturnOnFindAndModify;
       }

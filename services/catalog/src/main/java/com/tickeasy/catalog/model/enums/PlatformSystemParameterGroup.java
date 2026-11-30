@@ -70,7 +70,14 @@ public enum PlatformSystemParameterGroup {
               1_440,
               60,
               PlatformConfig::getCheckinWindowAfterMinutes,
-              PlatformConfig::setCheckinWindowAfterMinutes)));
+              PlatformConfig::setCheckinWindowAfterMinutes),
+          new Definition(
+              "eventReviewSlaBusinessDays",
+              1,
+              10,
+              2,
+              PlatformConfig::getEventReviewSlaBusinessDays,
+              PlatformConfig::setEventReviewSlaBusinessDays)));
 
   private final String code;
   private final String configKey;
