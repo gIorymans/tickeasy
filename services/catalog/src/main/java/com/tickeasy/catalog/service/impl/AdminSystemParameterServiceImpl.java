@@ -59,7 +59,7 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
       config = PlatformConfig.builder().id(new ObjectId()).key(group.getConfigKey()).build();
     }
 
-    boolean changed = false;
+    Map<String, Integer> changedValues = new LinkedHashMap<>();
     List<PlatformConfigChange> changes = new ArrayList<>();
     Instant occurredAt = Instant.now();
     for (Map.Entry<String, Integer> entry : submitted.entrySet()) {
@@ -69,7 +69,7 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
         continue;
       }
       definition.writeTo(config, entry.getValue());
-      changed = true;
+      changedValues.put(entry.getKey(), entry.getValue());
       changes.add(
           PlatformConfigChange.builder()
               .id(new ObjectId())
@@ -83,7 +83,8 @@ public class AdminSystemParameterServiceImpl implements AdminSystemParameterServ
               .build());
     }
 
-    if (changed) {
+    if (!changedValues.isEmpty()) {
+      group.applyDerivedChanges(config, changedValues, occurredAt);
       config.setUpdatedByUserId(adminId);
       config.setUpdatedAt(occurredAt);
       platformConfigRepository.save(config);
