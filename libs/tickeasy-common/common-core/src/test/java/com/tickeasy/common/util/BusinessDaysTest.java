@@ -27,6 +27,17 @@ class BusinessDaysTest {
   }
 
   @Test
+  @DisplayName("Friday plus three business days lands on the following Wednesday")
+  void fridayPlusThreeBusinessDaysLandsOnWednesday() {
+    Instant friday = LocalDateTime.of(2025, 11, 21, 10, 0).toInstant(ZoneOffset.ofHours(7));
+
+    Instant result = BusinessDays.plus(friday, 3);
+
+    assertThat(result)
+        .isEqualTo(LocalDateTime.of(2025, 11, 26, 10, 0).toInstant(ZoneOffset.ofHours(7)));
+  }
+
+  @Test
   @DisplayName("Negative shift walks back over the weekend")
   void subtractsAcrossWeekend() {
     assertThat(BusinessDays.minus(MONDAY_10H_ICT, 1)).isEqualTo(FRIDAY_10H_ICT);

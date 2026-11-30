@@ -2,8 +2,6 @@
   "key": "FINANCE_DEFAULTS",
   "buyerCancellationMaxRefundRateBp": 8000,
   "refundPolicyConfigVersion": "v1",
-  "settlementAfterDays": 3,
-  "payoutDueDays": 15,
   "financeConfigVersion": "v1",
   "currency": "VND"
 }
