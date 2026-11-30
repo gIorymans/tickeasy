@@ -67,6 +67,9 @@ public class PlatformConfig {
   @Field("checkinWindowAfterMinutes")
   private Integer checkinWindowAfterMinutes;
 
+  @Field("eventReviewSlaBusinessDays")
+  private Integer eventReviewSlaBusinessDays;
+
   @LastModifiedDate
   @Field("updatedAt")
   private Instant updatedAt;

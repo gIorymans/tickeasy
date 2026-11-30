@@ -147,6 +147,7 @@ spring:
                   /api/v1/organizations/current/seat-maps/**,
                   /api/v1/organizations/current/events/**,
                   /api/v1/admin/event-submissions/**,
+                  /api/v1/admin/event-review-counts,
                   /api/v1/admin/event-change-requests/**,
                   /api/v1/admin/events/**,
                   /api/v1/admin/fee-rates/**,
