@@ -38,7 +38,7 @@ env_json="[
   $(secret PG_PASSWORD_TICKETING ticketing-secrets POSTGRES_PASSWORD),
   $(secret PG_PASSWORD_ANALYTICS analytics-secrets POSTGRES_PASSWORD),
   $(secret LOADTEST_PASSWORD loadtest-accounts PASSWORD)"
-for var in READ_EVENTS BOOK_EVENTS BOOK_STOCK SCARCE_STOCK ACCOUNTS STAFF CHECKIN_TICKETS; do
+for var in READ_EVENTS BOOK_EVENTS BOOK_STOCK SCARCE_STOCK ACCOUNTS CHECKIN STAFF CHECKIN_TICKETS; do
   if [ -n "${!var:-}" ]; then env_json="$env_json, {\"name\":\"$var\",\"value\":\"${!var}\"}"; fi
 done
 env_json="$env_json]"

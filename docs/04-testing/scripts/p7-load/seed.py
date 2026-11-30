@@ -39,6 +39,8 @@ BOOK_EVENTS = int(os.environ.get("BOOK_EVENTS", "40"))  # TT03: first N of them 
 BOOK_STOCK = int(os.environ.get("BOOK_STOCK", "10000"))  # GA tickets per bookable session
 SCARCE_STOCK = int(os.environ.get("SCARCE_STOCK", "50"))  # TT04
 ACCOUNTS = int(os.environ.get("ACCOUNTS", "5000"))
+# TT05 (check-in) is out of the measured scope since 2026-11-30; CHECKIN=1 seeds its data again.
+CHECKIN = os.environ.get("CHECKIN", "0") == "1"
 STAFF = int(os.environ.get("STAFF", "20"))  # TT05: check-in devices, one staff account each
 CHECKIN_TICKETS = int(os.environ.get("CHECKIN_TICKETS", "50000"))  # TT05: valid tickets
 VOUCHER_CODE = "LOADTEST10"
@@ -150,7 +152,8 @@ class Plan:
             self.events.append((i, "book" if i <= BOOK_EVENTS else "read"))
         self.events.append((TT04_INDEX, "scarce"))
         self.events.append((TT02_INDEX, "room"))
-        self.events.append((TT05_INDEX, "checkin"))
+        if CHECKIN:
+            self.events.append((TT05_INDEX, "checkin"))
 
     def ticket_count(self, i, kind):
         return 1 if kind != "read" else 1 + i % 3
@@ -289,8 +292,8 @@ def manifest(plan, qr_salt):
                    "stock": SCARCE_STOCK},
         "room": {"sessionId": str(session_id(TT02_INDEX)), "ticketTypeId": str(ticket_type_id(TT02_INDEX))},
         "checkin": {"eventId": str(event_id(TT05_INDEX)), "sessionId": str(session_id(TT05_INDEX)),
-                    "tickets": CHECKIN_TICKETS, "qrSalt": qr_salt},
-        "staff": STAFF,
+                    "tickets": CHECKIN_TICKETS, "qrSalt": qr_salt} if CHECKIN else None,
+        "staff": STAFF if CHECKIN else 0,
         "accounts": ACCOUNTS,
         "emailPattern": f"lt{{n:05d}}@{EMAIL_DOMAIN}",
         "voucherCode": VOUCHER_CODE,
@@ -347,7 +350,7 @@ def seed():
             (VOUCHER_ID, VOUCHER_CODE, plan.sale_start, plan.sale_end,
              [str(category_id(k)) for k in range(4)]))
 
-    qr_salt = seed_checkin(plan, password_hash)
+    qr_salt = seed_checkin(plan, password_hash) if CHECKIN else None
     print("MANIFEST " + json.dumps(manifest(plan, qr_salt)), flush=True)
     wait_for_booking(plan)
 

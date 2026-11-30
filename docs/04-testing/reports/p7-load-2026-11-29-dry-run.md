@@ -70,10 +70,10 @@ Lượt 1 (12:27–14:31 UTC) chạy đủ các mức 100, 250, 500, 750 và 1.0
 |---|---|
 | 3. Worker trả giữ chỗ | Đã sửa trong code: mỗi pod Booking giành lô riêng (lease 1 phút trong Redis) và xử lý liên tục tới khi hết việc tồn (tối đa 10 giây mỗi lượt). Bỏ cấu hình tạm trong `values-loadtest.yaml` |
 | 4. Trace | Chưa rõ nguyên nhân trên prod; đã khoanh vùng (bên dưới). Thêm `trace-check.sh` làm cửa kiểm tra ở `small` trước khi bật `peak`, và bật IAP SSH cho VM `signoz` |
-| 5. Ticketing | `peak`: HPA 3–6, pool DB 16. Mọi service: probe timeout 3 giây, liveness chịu 5 lần lỗi |
-| 6. Booking | `peak`: pool DB 16. Tổng kết nối ở mức HPA tối đa là 272, dưới 80% của 400 |
+| 5. Ticketing | Không còn cần cho đợt đo: TT05 bỏ khỏi phạm vi (2026-11-30), Ticketing giữ 2 bản như ADR-0004. Vẫn áp dụng cho mọi service: probe timeout 3 giây, liveness chịu 5 lần lỗi |
+| 6. Booking | `peak`: pool DB 16. Tổng kết nối ở mức HPA tối đa là 192, dưới 80% của 400 |
 | 7. Traefik trên Spot | Không đổi. Muốn ép về `base` phải dùng PriorityClass chiếm chỗ pod khác, mà ở `small` pod bị chiếm sẽ Pending |
-| Script, README | `reset-checkin`, `expiryBacklog`, `pull --light`, thứ tự chạy mới, TT05 seed 460.000 vé |
+| Script, README | `reset-checkin`, `expiryBacklog`, `pull --light`, thứ tự chạy mới; TT05 bỏ khỏi runbook, seed của nó chỉ chạy khi `CHECKIN=1` |
 
 Khoanh vùng lỗi trace (mục 4):
 
