@@ -85,6 +85,11 @@ probes:
   livenessPath: /actuator/health/liveness
   # Slow first start on a small node (JIT, Flyway): up to 6 minutes before liveness applies.
   startupFailureThreshold: 36
+  # Probes share Tomcat's threads with requests, so a busy pod answers late. With the default 1 s
+  # timeout and 3 failures, Ticketing pods were killed 4 times each at 750 check-ins/s (phase 7,
+  # 2026-11-29) and the restarts cascaded. A pod is restarted now only after ~100 s of silence.
+  timeoutSeconds: 3
+  livenessFailureThreshold: 5
 
 autoscaling:
   targetCPUUtilizationPercentage: 70

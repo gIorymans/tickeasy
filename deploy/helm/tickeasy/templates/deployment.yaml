@@ -91,13 +91,15 @@ spec:
               path: {{ $.Values.probes.readinessPath }}
               port: http
             periodSeconds: 10
+            timeoutSeconds: {{ $.Values.probes.timeoutSeconds }}
             failureThreshold: 3
           livenessProbe:
             httpGet:
               path: {{ $.Values.probes.livenessPath }}
               port: http
             periodSeconds: 20
-            failureThreshold: 3
+            timeoutSeconds: {{ $.Values.probes.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.livenessFailureThreshold }}
           lifecycle:
             # Lets the Service drop the endpoint before Spring stops accepting requests.
             preStop:
