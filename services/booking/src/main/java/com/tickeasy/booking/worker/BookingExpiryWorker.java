@@ -28,12 +28,17 @@ import org.springframework.stereotype.Component;
  * </ul>
  *
  * Every step is idempotent and guarded by Redis scripts or a row lock, so several Booking instances
- * may run the worker at once.
+ * may run the worker at once. Each instance claims its own batches (a lease in Redis), so adding
+ * instances adds throughput, and a run keeps claiming while batches come back full, so a backlog
+ * drains at the speed of the work rather than one batch per {@code expiry-worker-delay}.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class BookingExpiryWorker {
+
+  /** Unpaid orders read per claimed one, so instances find unclaimed orders past the others'. */
+  private static final int ORDER_CANDIDATES_PER_CLAIM = 4;
 
   private final ReservationRedisRepository reservationRepository;
   private final OrderRepository orderRepository;
@@ -45,18 +50,28 @@ public class BookingExpiryWorker {
       initialDelayString = "${tickeasy.booking.order.expiry-worker-delay:15s}",
       fixedDelayString = "${tickeasy.booking.order.expiry-worker-delay:15s}")
   public void run() {
-    releaseExpiredReservations();
-    expireUnpaidOrders();
+    int batchSize = properties.getExpiryBatchSize();
+    Instant deadline = Instant.now().plus(properties.getExpiryRunBudget());
+    while (releaseExpiredReservations() >= batchSize && Instant.now().isBefore(deadline)) {
+      // Keep draining while full batches are claimed.
+    }
+    while (expireUnpaidOrders() >= batchSize && Instant.now().isBefore(deadline)) {
+      // Keep draining while full batches are claimed.
+    }
   }
 
-  private void releaseExpiredReservations() {
+  /**
+   * @return number of reservations claimed
+   */
+  int releaseExpiredReservations() {
     List<UUID> reservationIds;
     try {
       reservationIds =
-          reservationRepository.findExpiredIds(Instant.now(), properties.getExpiryBatchSize());
+          reservationRepository.claimExpiredIds(
+              Instant.now(), properties.getExpiryBatchSize(), properties.getExpiryClaimLease());
     } catch (RuntimeException ex) {
       log.error("Could not read expired reservations; retrying on the next run", ex);
-      return;
+      return 0;
     }
     for (UUID reservationId : reservationIds) {
       try {
@@ -65,9 +80,14 @@ public class BookingExpiryWorker {
         log.error("Could not release expired reservation {}", reservationId, ex);
       }
     }
+    return reservationIds.size();
   }
 
-  private void expireUnpaidOrders() {
+  /**
+   * @return number of orders claimed
+   */
+  int expireUnpaidOrders() {
+    int batchSize = properties.getExpiryBatchSize();
     Instant expiredBefore = Instant.now().minus(properties.getPaymentGrace());
     List<UUID> orderIds;
     try {
@@ -75,13 +95,22 @@ public class BookingExpiryWorker {
           orderRepository.findIdsByStatusAndExpiresAtBefore(
               Order.Status.PENDING_PAYMENT,
               expiredBefore,
-              PageRequest.of(0, properties.getExpiryBatchSize()));
+              PageRequest.of(0, batchSize * ORDER_CANDIDATES_PER_CLAIM));
     } catch (RuntimeException ex) {
       log.error("Could not read expired orders; retrying on the next run", ex);
-      return;
+      return 0;
     }
+    int claimed = 0;
     for (UUID orderId : orderIds) {
+      if (claimed >= batchSize) {
+        break;
+      }
       try {
+        // Claimed one by one right before the work, so the lease covers only this order.
+        if (!reservationRepository.claimOrderExpiry(orderId, properties.getExpiryClaimLease())) {
+          continue;
+        }
+        claimed++;
         // Asked outside the transaction; a race with a payment result is settled by the row lock.
         OrderPaymentStatus paymentStatus = paymentSessionAdapter.getOrderPaymentStatus(orderId);
         orderPaymentService.expireOrder(orderId, paymentStatus);
@@ -89,5 +118,6 @@ public class BookingExpiryWorker {
         log.error("Could not expire order {}; retrying on the next run", orderId, ex);
       }
     }
+    return claimed;
   }
 }

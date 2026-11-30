@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -32,6 +31,22 @@ import org.springframework.stereotype.Repository;
 public class ReservationRedisRepository {
 
   public static final String EXPIRY_INDEX_KEY = "reservation_expiry";
+
+  private static final String ORDER_EXPIRY_CLAIM_PREFIX = "order_expiry_claim:";
+
+  // KEYS: 1 expiry index. ARGV: 1 now ms, 2 limit, 3 lease end ms.
+  // Read and re-score in one script, so two instances never claim the same member.
+  private static final RedisScript<List> CLAIM_EXPIRED_SCRIPT =
+      new DefaultRedisScript<>(
+          """
+          local ids = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', ARGV[1], 'LIMIT', 0,
+            tonumber(ARGV[2]))
+          for i = 1, #ids do
+            redis.call('ZADD', KEYS[1], 'XX', ARGV[3], ids[i])
+          end
+          return ids
+          """,
+          List.class);
 
   /** Result of a hold attempt; {@code itemIndex} is 0-based in the seat or GA list sent. */
   public record HoldResult(HoldOutcome outcome, int itemIndex, long remaining, String activeId) {}
@@ -877,20 +892,38 @@ public class ReservationRedisRepository {
     return RestoreOutcome.valueOf(result);
   }
 
-  /** Reservations whose hold, or the hold of their order, ended at or before {@code now}. */
-  public List<UUID> findExpiredIds(Instant now, int limit) {
-    Set<String> members =
-        redisTemplate
-            .opsForZSet()
-            .rangeByScore(EXPIRY_INDEX_KEY, Double.NEGATIVE_INFINITY, now.toEpochMilli(), 0, limit);
+  /**
+   * Claims up to {@code limit} reservations whose hold, or the hold of their order, ended at or
+   * before {@code now}: their score moves to {@code now + lease}, so the other Booking instances
+   * claim different ones. Handling a reservation removes it from the index; one left behind by a
+   * stopped instance is due again when the lease ends.
+   */
+  public List<UUID> claimExpiredIds(Instant now, int limit, Duration lease) {
+    List<?> members =
+        redisTemplate.execute(
+            CLAIM_EXPIRED_SCRIPT,
+            List.of(EXPIRY_INDEX_KEY),
+            String.valueOf(now.toEpochMilli()),
+            String.valueOf(limit),
+            String.valueOf(now.plus(lease).toEpochMilli()));
     List<UUID> ids = new ArrayList<>();
     if (members == null) {
       return ids;
     }
-    for (String member : members) {
-      ids.add(UUID.fromString(member));
+    for (Object member : members) {
+      ids.add(UUID.fromString(member.toString()));
     }
     return ids;
+  }
+
+  /**
+   * Claims one unpaid order for the expiry worker of this instance until the lease ends.
+   *
+   * @return false when another instance holds the claim
+   */
+  public boolean claimOrderExpiry(UUID orderId, Duration lease) {
+    return Boolean.TRUE.equals(
+        redisTemplate.opsForValue().setIfAbsent(ORDER_EXPIRY_CLAIM_PREFIX + orderId, "1", lease));
   }
 
   /** Stops watching a reservation that needs no more work from the expiry worker. */

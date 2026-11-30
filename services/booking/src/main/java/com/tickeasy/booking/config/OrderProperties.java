@@ -27,6 +27,18 @@ public class OrderProperties {
   /** Pause between two runs of the expiry worker. */
   private Duration expiryWorkerDelay = Duration.ofSeconds(15);
 
-  /** Reservations or orders handled per worker run. */
+  /**
+   * Reservations or orders one Booking instance claims at a time. A run keeps claiming batches
+   * while they come back full, so this bounds a single step, not the throughput.
+   */
   private int expiryBatchSize = 50;
+
+  /**
+   * How long a claimed reservation or order stays out of the other instances' reach. Work left by
+   * an instance that stopped mid-batch is picked up again once the lease ends.
+   */
+  private Duration expiryClaimLease = Duration.ofMinutes(1);
+
+  /** Longest a run keeps draining a backlog before it yields to the next scheduled run. */
+  private Duration expiryRunBudget = Duration.ofSeconds(10);
 }
