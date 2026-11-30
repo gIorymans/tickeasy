@@ -9,6 +9,8 @@ import com.tickeasy.catalog.model.dto.event.SystemParametersResponse;
 import com.tickeasy.catalog.model.dto.event.UpdateDefaultFeeRateRequest;
 import com.tickeasy.catalog.model.dto.event.UpdateFeeRateOverrideRequest;
 import com.tickeasy.catalog.model.dto.event.UpdateSystemParametersRequest;
+import com.tickeasy.catalog.model.dto.parameter.SystemParameterGroupResponse;
+import com.tickeasy.catalog.model.dto.parameter.UpdateSystemParameterValuesRequest;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.FeeRateOverride;
 import com.tickeasy.catalog.model.entity.PlatformConfig;
@@ -16,10 +18,13 @@ import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.FeeRateOverrideRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.service.AdminFeeAndParameterService;
+import com.tickeasy.catalog.service.AdminSystemParameterService;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
@@ -30,42 +35,37 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implementation of platform fee rate management, overrides, and operational system parameters. */
 @Service
 @RequiredArgsConstructor
 public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterService {
 
   private static final String FINANCE_DEFAULTS_KEY = "FINANCE_DEFAULTS";
-  private static final String SYSTEM_PARAMETERS_KEY = "SYSTEM_PARAMETERS";
+  private static final String OPERATIONS_GROUP = "operations";
 
   private static final int MIN_FEE_RATE_BP = 0;
   private static final int MAX_FEE_RATE_BP = 10_000;
   private static final int MAX_REASON_LENGTH = 500;
   private static final int DEFAULT_PAGE_SIZE = 20;
 
-  private static final int DEFAULT_RESERVATION_TTL_SECONDS = 900;
   private static final int MIN_RESERVATION_TTL_SECONDS = 60;
   private static final int MAX_RESERVATION_TTL_SECONDS = 3_600;
 
-  private static final int DEFAULT_MAX_TICKETS_PER_ORDER = 10;
   private static final int MIN_MAX_TICKETS_PER_ORDER = 1;
   private static final int MAX_MAX_TICKETS_PER_ORDER = 50;
 
-  private static final int DEFAULT_WAITING_ROOM_THRESHOLD = 5_000;
   private static final int MIN_WAITING_ROOM_THRESHOLD = 100;
   private static final int MAX_WAITING_ROOM_THRESHOLD = 1_000_000;
 
-  private static final int DEFAULT_CHECKIN_WINDOW_BEFORE_MINUTES = 120;
   private static final int MIN_CHECKIN_WINDOW_BEFORE_MINUTES = 15;
   private static final int MAX_CHECKIN_WINDOW_BEFORE_MINUTES = 1_440;
 
-  private static final int DEFAULT_CHECKIN_WINDOW_AFTER_MINUTES = 60;
   private static final int MIN_CHECKIN_WINDOW_AFTER_MINUTES = 0;
   private static final int MAX_CHECKIN_WINDOW_AFTER_MINUTES = 1_440;
 
   private final PlatformConfigRepository platformConfigRepository;
   private final FeeRateOverrideRepository feeRateOverrideRepository;
   private final EventRepository eventRepository;
+  private final AdminSystemParameterService adminSystemParameterService;
 
   @Override
   public DefaultFeeRateResponse getDefaultFeeRate() {
@@ -238,8 +238,7 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
 
   @Override
   public SystemParametersResponse getSystemParameters() {
-    PlatformConfig config = platformConfigRepository.findByKey(SYSTEM_PARAMETERS_KEY).orElse(null);
-    return toSystemParametersResponse(config);
+    return toSystemParametersResponse(adminSystemParameterService.getGroup(OPERATIONS_GROUP));
   }
 
   @Override
@@ -248,23 +247,17 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
       UUID adminId, UpdateSystemParametersRequest request) {
     validateSystemParameters(request);
 
-    PlatformConfig config =
-        platformConfigRepository
-            .findByKey(SYSTEM_PARAMETERS_KEY)
-            .orElseGet(
-                () ->
-                    PlatformConfig.builder().id(new ObjectId()).key(SYSTEM_PARAMETERS_KEY).build());
+    Map<String, Integer> values = new LinkedHashMap<>();
+    values.put("reservationTtlSeconds", request.getReservationTtlSeconds());
+    values.put("maxTicketsPerOrderDefault", request.getMaxTicketsPerOrderDefault());
+    values.put("waitingRoomThreshold", request.getWaitingRoomThreshold());
+    values.put("checkinWindowBeforeMinutes", request.getCheckinWindowBeforeMinutes());
+    values.put("checkinWindowAfterMinutes", request.getCheckinWindowAfterMinutes());
 
-    config.setReservationTtlSeconds(request.getReservationTtlSeconds());
-    config.setMaxTicketsPerOrderDefault(request.getMaxTicketsPerOrderDefault());
-    config.setWaitingRoomThreshold(request.getWaitingRoomThreshold());
-    config.setCheckinWindowBeforeMinutes(request.getCheckinWindowBeforeMinutes());
-    config.setCheckinWindowAfterMinutes(request.getCheckinWindowAfterMinutes());
-    config.setUpdatedByUserId(adminId);
-    config.setUpdatedAt(Instant.now());
-
-    PlatformConfig saved = platformConfigRepository.save(config);
-    return toSystemParametersResponse(saved);
+    SystemParameterGroupResponse updated =
+        adminSystemParameterService.updateGroup(
+            adminId, OPERATIONS_GROUP, new UpdateSystemParameterValuesRequest(values));
+    return toSystemParametersResponse(updated);
   }
 
   private void ensureEventFeeUnlocked(UUID eventId) {
@@ -335,38 +328,15 @@ public class AdminFeeAndParameterServiceImpl implements AdminFeeAndParameterServ
     }
   }
 
-  private SystemParametersResponse toSystemParametersResponse(PlatformConfig config) {
-    if (config == null) {
-      return new SystemParametersResponse(
-          DEFAULT_RESERVATION_TTL_SECONDS,
-          DEFAULT_MAX_TICKETS_PER_ORDER,
-          DEFAULT_WAITING_ROOM_THRESHOLD,
-          DEFAULT_CHECKIN_WINDOW_BEFORE_MINUTES,
-          DEFAULT_CHECKIN_WINDOW_AFTER_MINUTES,
-          null,
-          null);
-    }
-    String updatedBy =
-        config.getUpdatedByUserId() != null
-            ? config.getUpdatedByUserId().toString()
-            : (config.getUpdatedBy() != null ? config.getUpdatedBy().toHexString() : null);
+  private SystemParametersResponse toSystemParametersResponse(SystemParameterGroupResponse group) {
+    Map<String, Integer> values = group.values();
     return new SystemParametersResponse(
-        config.getReservationTtlSeconds() != null
-            ? config.getReservationTtlSeconds()
-            : DEFAULT_RESERVATION_TTL_SECONDS,
-        config.getMaxTicketsPerOrderDefault() != null
-            ? config.getMaxTicketsPerOrderDefault()
-            : DEFAULT_MAX_TICKETS_PER_ORDER,
-        config.getWaitingRoomThreshold() != null
-            ? config.getWaitingRoomThreshold()
-            : DEFAULT_WAITING_ROOM_THRESHOLD,
-        config.getCheckinWindowBeforeMinutes() != null
-            ? config.getCheckinWindowBeforeMinutes()
-            : DEFAULT_CHECKIN_WINDOW_BEFORE_MINUTES,
-        config.getCheckinWindowAfterMinutes() != null
-            ? config.getCheckinWindowAfterMinutes()
-            : DEFAULT_CHECKIN_WINDOW_AFTER_MINUTES,
-        updatedBy,
-        config.getUpdatedAt());
+        values.get("reservationTtlSeconds"),
+        values.get("maxTicketsPerOrderDefault"),
+        values.get("waitingRoomThreshold"),
+        values.get("checkinWindowBeforeMinutes"),
+        values.get("checkinWindowAfterMinutes"),
+        group.updatedBy() != null ? group.updatedBy().accountId().toString() : null,
+        group.updatedAt());
   }
 }
