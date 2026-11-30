@@ -1,0 +1,57 @@
+package com.tickeasy.identity.controller;
+
+import com.tickeasy.common.context.UserContextHolder;
+import com.tickeasy.common.dto.ApiResponse;
+import com.tickeasy.common.dto.PageRequest;
+import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.identity.model.dto.request.UpdateSystemParameterValuesRequest;
+import com.tickeasy.identity.model.dto.response.SystemParameterChangeResponse;
+import com.tickeasy.identity.model.dto.response.SystemParameterGroupResponse;
+import com.tickeasy.identity.service.AdminSystemParameterService;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/admin/system-parameters")
+@RequiredArgsConstructor
+public class AdminSystemParameterController {
+
+  private final AdminSystemParameterService adminSystemParameterService;
+
+  @GetMapping("/{group}")
+  public ResponseEntity<ApiResponse<SystemParameterGroupResponse>> getGroup(
+      @PathVariable String group) {
+    SystemParameterGroupResponse response =
+        adminSystemParameterService.getGroup(currentAccountId(), group);
+    return ResponseEntity.ok(ApiResponse.success(response));
+  }
+
+  @PutMapping("/{group}")
+  public ResponseEntity<ApiResponse<SystemParameterGroupResponse>> updateGroup(
+      @PathVariable String group,
+      @Valid @RequestBody(required = false) UpdateSystemParameterValuesRequest request) {
+    SystemParameterGroupResponse response =
+        adminSystemParameterService.updateGroup(currentAccountId(), group, request);
+    return ResponseEntity.ok(ApiResponse.success(response));
+  }
+
+  @GetMapping("/{group}/history")
+  public ResponseEntity<ApiResponse<PageResponse<SystemParameterChangeResponse>>> listHistory(
+      @PathVariable String group, @Valid PageRequest pageRequest) {
+    PageResponse<SystemParameterChangeResponse> response =
+        adminSystemParameterService.listHistory(currentAccountId(), group, pageRequest);
+    return ResponseEntity.ok(ApiResponse.success(response));
+  }
+
+  private UUID currentAccountId() {
+    return UserContextHolder.require().getUserId();
+  }
+}

@@ -14,7 +14,6 @@ public enum ErrorCode {
   ORGANIZATION_REQUIRED(
       "ERR_ORGANIZATION_REQUIRED", 403, "No active organization for the current account"),
   RATE_LIMIT_EXCEEDED("ERR_RATE_LIMIT_EXCEEDED", 429, "Too many requests, please retry later"),
-  // Waiting Room Error Codes
   WAITING_ROOM_SESSION_ID_INVALID(
       "ERR_WAITING_ROOM_SESSION_ID_INVALID",
       400,
@@ -41,7 +40,6 @@ public enum ErrorCode {
   MALFORMED_REQUEST(
       "ERR_MALFORMED_REQUEST", 400, "Request body is missing, not valid JSON or has a wrong type"),
 
-  // Voucher Error Codes
   VOUCHER_NOT_FOUND(
       "ERR_VOUCHER_NOT_FOUND", 404, "Voucher does not exist or belongs to another organization"),
   VOUCHER_EVENT_ID_INVALID("ERR_VOUCHER_EVENT_ID_INVALID", 400, "eventId must be a canonical UUID"),
@@ -79,7 +77,6 @@ public enum ErrorCode {
       409,
       "The voucher cannot change to this status from its current status"),
 
-  // Idempotency Error Codes
   IDEMPOTENCY_KEY_REQUIRED(
       "ERR_IDEMPOTENCY_KEY_REQUIRED", 400, "Idempotency-Key header is required"),
   IDEMPOTENCY_KEY_INVALID("ERR_IDEMPOTENCY_KEY_INVALID", 400, "Idempotency-Key header is invalid"),
@@ -92,7 +89,6 @@ public enum ErrorCode {
       409,
       "A request with the same Idempotency-Key is still being processed"),
 
-  // Request errors raised before a handler runs; each cause has its own code.
   REQUEST_BODY_INVALID(
       "ERR_REQUEST_BODY_INVALID",
       400,
@@ -111,7 +107,6 @@ public enum ErrorCode {
   REQUEST_PART_REQUIRED("ERR_REQUEST_PART_REQUIRED", 400, "A required multipart part is missing"),
   UPLOAD_TOO_LARGE("ERR_UPLOAD_TOO_LARGE", 400, "Uploaded file exceeds the size limit"),
 
-  // Catalog errors: public codes are stable identifiers for client handling.
   CATALOG_SESSION_ID_INVALID(
       "CATALOG_SESSION_ID_INVALID", 400, "Session ID must be a valid ObjectId"),
   CATALOG_SESSION_NOT_FOUND("CATALOG_SESSION_NOT_FOUND", 404, "Session not found"),
@@ -462,7 +457,6 @@ public enum ErrorCode {
   CATALOG_FAQ_QUESTION_REQUIRED("CATALOG_FAQ_QUESTION_REQUIRED", 400, "FAQ question is required"),
   CATALOG_FAQ_ANSWER_REQUIRED("CATALOG_FAQ_ANSWER_REQUIRED", 400, "FAQ answer is required"),
 
-  // Ticketing service
   TICKET_ID_INVALID("TICKET_ID_INVALID", 400, "Ticket ID must be a canonical UUID"),
   TICKET_TIMEFRAME_INVALID("TICKET_TIMEFRAME_INVALID", 400, "timeframe must be UPCOMING or PAST"),
   TICKET_NOT_FOUND("TICKET_NOT_FOUND", 404, "Ticket not found"),
@@ -474,7 +468,6 @@ public enum ErrorCode {
   TICKET_SESSION_NOT_FOUND(
       "TICKET_SESSION_NOT_FOUND", 404, "Session of the ticket no longer exists in Catalog"),
 
-  // Booking service: session booking context, seats and reservations (holds).
   BOOKING_SESSION_ID_INVALID(
       "BOOKING_SESSION_ID_INVALID", 400, "Session ID must be a canonical UUID"),
   BOOKING_SESSION_NOT_FOUND("BOOKING_SESSION_NOT_FOUND", 404, "Session not found"),
@@ -540,7 +533,6 @@ public enum ErrorCode {
       503,
       "Ticket inventory of this session is not ready, please retry"),
 
-  // Booking service: checkout of a reservation (recipient, voucher and price summary).
   BOOKING_RESERVATION_EXPIRED(
       "BOOKING_RESERVATION_EXPIRED", 409, "The hold has expired; select the tickets again"),
   BOOKING_RESERVATION_RELEASED(
@@ -593,7 +585,6 @@ public enum ErrorCode {
   BOOKING_VOUCHER_FREE_ORDER(
       "BOOKING_VOUCHER_FREE_ORDER", 400, "Vouchers do not apply to free tickets"),
 
-  // Booking service: orders created from a reservation and their payment sessions.
   BOOKING_ORDER_ID_INVALID("BOOKING_ORDER_ID_INVALID", 400, "Order ID must be a canonical UUID"),
   BOOKING_ORDER_NOT_FOUND("BOOKING_ORDER_NOT_FOUND", 404, "Order not found"),
   BOOKING_ORDER_STATUS_INVALID(
@@ -631,7 +622,6 @@ public enum ErrorCode {
   BOOKING_PAYMENT_UNAVAILABLE(
       "BOOKING_PAYMENT_UNAVAILABLE", 503, "Payment cannot be reached right now, please retry"),
 
-  // Payment service
   PAYMENT_ORDER_ID_INVALID("PAYMENT_ORDER_ID_INVALID", 400, "orderId must be a canonical UUID"),
   PAYMENT_BUYER_ACCOUNT_ID_INVALID(
       "PAYMENT_BUYER_ACCOUNT_ID_INVALID", 400, "buyerAccountId must be a canonical UUID"),
@@ -673,7 +663,6 @@ public enum ErrorCode {
   PAYMENT_CALLBACK_SIGNATURE_INVALID(
       "PAYMENT_CALLBACK_SIGNATURE_INVALID", 400, "Payment callback signature is invalid"),
 
-  // Admin category management.
   CATALOG_CATEGORY_ID_INVALID(
       "CATALOG_CATEGORY_ID_INVALID", 400, "Category ID must be a valid ObjectId"),
   CATALOG_CATEGORY_NOT_FOUND("CATALOG_CATEGORY_NOT_FOUND", 404, "Category not found"),
@@ -710,7 +699,6 @@ public enum ErrorCode {
   CATALOG_CATEGORY_CONCURRENT_UPDATE(
       "CATALOG_CATEGORY_CONCURRENT_UPDATE", 409, "Categories changed; reload and retry"),
 
-  // Admin featured events.
   CATALOG_FEATURED_EVENT_NOT_PUBLISHED(
       "CATALOG_FEATURED_EVENT_NOT_PUBLISHED", 409, "Only published events can be featured"),
   CATALOG_FEATURED_EVENT_ALREADY_EXISTS(
@@ -730,12 +718,10 @@ public enum ErrorCode {
   CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE(
       "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE", 409, "Featured events changed; reload and retry"),
 
-  // Pagination: both bounds of each parameter share one code.
   INVALID_PAGE_INDEX("ERR_PAGE_INDEX", 400, "Page index must not be less than zero"),
   INVALID_PAGE_SIZE("ERR_PAGE_SIZE", 400, "Page size must be between 1 and 100"),
   INVALID_PAGE_SORT("ERR_PAGE_SORT", 400, "sortBy or sortDirection is not supported"),
 
-  // Analytics: organizer settlements and debts.
   ANALYTICS_IDENTITY_UNAVAILABLE(
       "ANALYTICS_IDENTITY_UNAVAILABLE", 503, "Organization access cannot be verified right now"),
   ANALYTICS_SETTLEMENT_ID_INVALID(
@@ -798,7 +784,6 @@ public enum ErrorCode {
       400,
       "proof is required and must be a PNG, JPEG or PDF file of at most 10 MB"),
 
-  // Identity service
   AUTH_EMAIL_ALREADY_EXISTS("AUTH_EMAIL_ALREADY_EXISTS", 409, "Email is already registered"),
   AUTH_INVALID_CREDENTIALS("AUTH_INVALID_CREDENTIALS", 401, "Invalid email or password"),
   AUTH_ACCOUNT_LOCKED("AUTH_ACCOUNT_LOCKED", 403, "Account is locked"),
@@ -1036,7 +1021,6 @@ public enum ErrorCode {
       400,
       "reason must be TAX_CODE_INVALID, FORGED_DOCUMENT, RISK_CRITERIA, IMPERSONATION or OTHER"),
 
-  // Identity Sprint 3: admin organization management
   ADMIN_ORG_NOT_FOUND("ADMIN_ORG_NOT_FOUND", 404, "Organization not found"),
   ADMIN_ORG_SEARCH_QUERY_INVALID(
       "ADMIN_ORG_SEARCH_QUERY_INVALID", 400, "q must not exceed 100 characters"),
@@ -1076,7 +1060,6 @@ public enum ErrorCode {
       409,
       "Another change was saved to this organization first; reload and try again"),
 
-  // Identity Sprint 3: event staff assignment and admin accounts
   ORG_EVENT_STAFF_MEMBER_ID_INVALID(
       "ORG_EVENT_STAFF_MEMBER_ID_INVALID", 400, "memberId is required and must be a UUID"),
   ORG_EVENT_STAFF_NOT_FOUND(
@@ -1113,7 +1096,6 @@ public enum ErrorCode {
   ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED(
       "ADMIN_ACCOUNT_PLATFORM_STAFF_PROTECTED", 403, "Platform staff accounts cannot be locked"),
 
-  // Catalog Sprint 2
   CATALOG_EVENT_STATUS_NOT_EDITABLE(
       "CATALOG_EVENT_STATUS_NOT_EDITABLE", 409, "Event status does not allow this operation"),
   CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL(
@@ -1271,7 +1253,6 @@ public enum ErrorCode {
   CATALOG_BOOKING_UNAVAILABLE(
       "CATALOG_BOOKING_UNAVAILABLE", 503, "Sales figures cannot be read right now, please retry"),
 
-  // Notification service
   NOTIFICATION_ID_INVALID(
       "NOTIFICATION_ID_INVALID", 400, "Notification ID must be a canonical UUID"),
   NOTIFICATION_NOT_FOUND("NOTIFICATION_NOT_FOUND", 404, "Notification not found"),
@@ -1331,7 +1312,6 @@ public enum ErrorCode {
       409,
       "Broadcast already started or finished and can no longer be cancelled"),
 
-  // Ticketing: check-in and attendee exports
   CHECKIN_ACCESS_DENIED(
       "CHECKIN_ACCESS_DENIED", 403, "Account has no check-in permission for this event"),
   CHECKIN_SESSION_UNAVAILABLE(
@@ -1347,7 +1327,6 @@ public enum ErrorCode {
   TICKET_EXPORT_STORAGE_UNAVAILABLE(
       "TICKET_EXPORT_STORAGE_UNAVAILABLE", 503, "Export file storage is unavailable"),
 
-  // Booking: buyer cancellations and refund batches
   BOOKING_CANCELLATION_NOT_FOUND(
       "BOOKING_CANCELLATION_NOT_FOUND", 404, "Order does not have a cancellation"),
   BOOKING_CANCELLATION_REJECTED(
@@ -1366,7 +1345,6 @@ public enum ErrorCode {
   BOOKING_REFUND_ITEM_NOT_RETRYABLE(
       "BOOKING_REFUND_ITEM_NOT_RETRYABLE", 409, "Only ACTION_REQUIRED refund items can be retried"),
 
-  // Analytics: admin settlements and debts
   ANALYTICS_SETTLEMENT_NOT_APPROVABLE(
       "ANALYTICS_SETTLEMENT_NOT_APPROVABLE",
       409,
@@ -1404,7 +1382,14 @@ public enum ErrorCode {
   ANALYTICS_BOOKING_UNAVAILABLE(
       "ANALYTICS_BOOKING_UNAVAILABLE", 503, "Booking refund status cannot be verified right now"),
   ANALYTICS_CATALOG_UNAVAILABLE(
-      "ANALYTICS_CATALOG_UNAVAILABLE", 503, "Catalog refund status cannot be verified right now");
+      "ANALYTICS_CATALOG_UNAVAILABLE", 503, "Catalog refund status cannot be verified right now"),
+
+  SYSTEM_PARAMETER_KEY_INVALID(
+      "SYSTEM_PARAMETER_KEY_INVALID", 400, "System parameter key is not supported for this group"),
+  SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE(
+      "SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE",
+      400,
+      "System parameter value is missing or out of the allowed range");
 
   private final String code;
   private final int status;
@@ -1416,7 +1401,6 @@ public enum ErrorCode {
     this.message = message;
   }
 
-  /** Resolves a Bean Validation message, which must be the name of a constant, to its code. */
   public static Optional<ErrorCode> fromName(String name) {
     for (ErrorCode errorCode : values()) {
       if (errorCode.name().equals(name)) {

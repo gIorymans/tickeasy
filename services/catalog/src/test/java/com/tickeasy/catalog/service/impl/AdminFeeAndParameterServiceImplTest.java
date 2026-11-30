@@ -17,9 +17,12 @@ import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.FeeRateOverride;
 import com.tickeasy.catalog.model.entity.PlatformConfig;
+import com.tickeasy.catalog.model.entity.PlatformConfigChange;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.FeeRateOverrideRepository;
+import com.tickeasy.catalog.repository.PlatformConfigChangeRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
+import com.tickeasy.catalog.service.AdminSystemParameterService;
 import com.tickeasy.catalog.service.FeeResolutionService;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.common.dto.PageResponse;
@@ -50,6 +53,7 @@ class AdminFeeAndParameterServiceImplTest {
   private static final ObjectId LEGACY_SEED_OBJECT_ID = new ObjectId("000000000000000000000000");
 
   private FakePlatformConfigRepository fakeConfigRepo;
+  private FakePlatformConfigChangeRepository fakeChangeRepo;
   private FakeFeeRateOverrideRepository fakeOverrideRepo;
   private FakeEventRepository fakeEventRepo;
   private AdminFeeAndParameterServiceImpl service;
@@ -59,6 +63,7 @@ class AdminFeeAndParameterServiceImplTest {
   @BeforeEach
   void setUp() {
     fakeConfigRepo = new FakePlatformConfigRepository();
+    fakeChangeRepo = new FakePlatformConfigChangeRepository();
     fakeOverrideRepo = new FakeFeeRateOverrideRepository();
     fakeEventRepo = new FakeEventRepository();
 
@@ -66,7 +71,11 @@ class AdminFeeAndParameterServiceImplTest {
     FeeRateOverrideRepository overrideProxy = fakeOverrideRepo.createProxy();
     EventRepository eventProxy = fakeEventRepo.createProxy();
 
-    service = new AdminFeeAndParameterServiceImpl(configProxy, overrideProxy, eventProxy);
+    AdminSystemParameterService systemParameterService =
+        new AdminSystemParameterServiceImpl(configProxy, fakeChangeRepo.createProxy());
+    service =
+        new AdminFeeAndParameterServiceImpl(
+            configProxy, overrideProxy, eventProxy, systemParameterService);
 
     FeeResolutionService feeResolutionService =
         new FeeResolutionServiceImpl(configProxy, overrideProxy);
@@ -123,13 +132,11 @@ class AdminFeeAndParameterServiceImplTest {
   @Test
   @DisplayName("updateDefaultFeeRateUpdatesFinanceDefaultsAndPreservesBackwardCompatibleUpdatedBy")
   void updateDefaultFeeRateUpdatesFinanceDefaultsAndPreservesBackwardCompatibleUpdatedBy() {
-    // 1. Before any admin update, updatedBy falls back to legacy ObjectId hex string
     DefaultFeeRateResponse initial = service.getDefaultFeeRate();
     assertThat(initial.defaultFeeRateBp()).isEqualTo(500);
     assertThat(initial.gatewayPaymentFeeRateBp()).isEqualTo(200);
     assertThat(initial.updatedBy()).isEqualTo(LEGACY_SEED_OBJECT_ID.toHexString());
 
-    // 2. Update default fee rate and gateway fee rate
     UpdateDefaultFeeRateRequest updateRequest =
         UpdateDefaultFeeRateRequest.builder()
             .defaultFeeRateBp(450)
@@ -142,12 +149,10 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(updated.updatedBy()).isEqualTo(ADMIN_ID.toString());
     assertThat(updated.updatedAt()).isNotNull();
 
-    // Verify PlatformConfig entity preserves legacy ObjectId field while setting updatedByUserId
     PlatformConfig persisted = fakeConfigRepo.configs.get("FINANCE_DEFAULTS");
     assertThat(persisted.getUpdatedBy()).isEqualTo(LEGACY_SEED_OBJECT_ID);
     assertThat(persisted.getUpdatedByUserId()).isEqualTo(ADMIN_ID);
 
-    // 3. Reject out-of-range fee rates
     assertThatThrownBy(
             () ->
                 service.updateDefaultFeeRate(
@@ -165,7 +170,6 @@ class AdminFeeAndParameterServiceImplTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_FEE_RATE_OUT_OF_RANGE);
 
-    // 4. Reject when FINANCE_DEFAULTS document is missing
     fakeConfigRepo.configs.remove("FINANCE_DEFAULTS");
     assertThatThrownBy(() -> service.getDefaultFeeRate())
         .isInstanceOf(EventException.class)
@@ -178,7 +182,6 @@ class AdminFeeAndParameterServiceImplTest {
   void createOverrideRejectsWhenEffectiveToIsNotAfterEffectiveFrom() {
     Instant from = Instant.parse("2026-06-01T00:00:00Z");
 
-    // Equal timestamps must be rejected
     CreateFeeRateOverrideRequest equalDatesRequest =
         CreateFeeRateOverrideRequest.builder()
             .scope(FeeRateOverride.Scope.ORGANIZATION)
@@ -194,7 +197,6 @@ class AdminFeeAndParameterServiceImplTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_INVALID_EFFECTIVE_DATE_RANGE);
 
-    // effectiveTo before effectiveFrom must be rejected
     CreateFeeRateOverrideRequest invertedDatesRequest =
         CreateFeeRateOverrideRequest.builder()
             .scope(FeeRateOverride.Scope.ORGANIZATION)
@@ -229,20 +231,17 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(created.targetId()).isEqualTo(ORG_ID);
     assertThat(created.feeRateBp()).isEqualTo(350);
 
-    // Duplicate active override for same (scope, targetId) must be rejected with 409
     assertThatThrownBy(() -> service.createOverride(ADMIN_ID, request))
         .isInstanceOf(EventException.class)
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE);
 
-    // List active overrides
     FeeRateOverrideListQuery query =
         new FeeRateOverrideListQuery(FeeRateOverride.Scope.ORGANIZATION, ORG_ID);
     PageResponse<FeeRateOverrideResponse> page = service.listOverrides(query);
     assertThat(page.getContent()).hasSize(1);
     assertThat(page.getContent().getFirst().id()).isEqualTo(created.id());
 
-    // Soft-deleting the active override allows creating a new override for the same target
     service.deleteOverride(ADMIN_ID, created.id());
     assertThat(service.listOverrides(query).getContent()).isEmpty();
 
@@ -253,7 +252,6 @@ class AdminFeeAndParameterServiceImplTest {
   @Test
   @DisplayName("createUpdateAndDeleteEventOverrideRejectWhenEventFeeIsAlreadyLocked")
   void createUpdateAndDeleteEventOverrideRejectWhenEventFeeIsAlreadyLocked() {
-    // 1. While event is unlocked, creating and updating an EVENT override succeeds
     CreateFeeRateOverrideRequest createRequest =
         CreateFeeRateOverrideRequest.builder()
             .scope(FeeRateOverride.Scope.EVENT)
@@ -277,13 +275,11 @@ class AdminFeeAndParameterServiceImplTest {
         service.updateOverride(ADMIN_ID, override.id(), updateRequest);
     assertThat(updatedOverride.feeRateBp()).isEqualTo(200);
 
-    // 2. Lock the event fee (simulating first approval)
     currentEvent.setFirstApprovedAt(Instant.now());
     currentEvent.setFeeLockedAt(Instant.now());
     currentEvent.setFeeRateBp(200);
     currentEvent.setFeeSource(FeeSource.EVENT_OVERRIDE);
 
-    // 3. Updating or deleting the override of a locked event must throw 409
     assertThatThrownBy(() -> service.updateOverride(ADMIN_ID, override.id(), updateRequest))
         .isInstanceOf(EventException.class)
         .extracting(ex -> ((EventException) ex).getErrorCode())
@@ -294,7 +290,6 @@ class AdminFeeAndParameterServiceImplTest {
         .extracting(ex -> ((EventException) ex).getErrorCode())
         .isEqualTo(ErrorCode.CATALOG_EVENT_FEE_ALREADY_LOCKED);
 
-    // 4. Creating an override on another locked event must also throw 409
     UUID secondLockedEventId = UUID.randomUUID();
     fakeEventRepo.events.put(
         secondLockedEventId,
@@ -325,7 +320,6 @@ class AdminFeeAndParameterServiceImplTest {
   @Test
   @DisplayName("feePreviewReflectsOrganizationAndEventOverridesBeforeLockAndIgnoresThemAfterLock")
   void feePreviewReflectsOrganizationAndEventOverridesBeforeLockAndIgnoresThemAfterLock() {
-    // 1. Default fee rate (500 bp = 5%, gateway 200 bp = 2%) on 500,000 VND ticket
     FeePreviewResponse defaultPreview = feePreviewService.preview(ORG_ID, MANAGER_ID, EVENT_ID);
     assertThat(defaultPreview.platformFeeRateBp()).isEqualTo(500);
     assertThat(defaultPreview.platformFeeSource()).isEqualTo(FeeSource.PLATFORM_DEFAULT);
@@ -334,7 +328,6 @@ class AdminFeeAndParameterServiceImplTest {
         .isEqualTo(25_000L);
     assertThat(defaultPreview.ticketTypes().getFirst().listPrice().netAmount()).isEqualTo(465_000L);
 
-    // 2. Add ORGANIZATION override (350 bp = 3.5%)
     service.createOverride(
         ADMIN_ID,
         CreateFeeRateOverrideRequest.builder()
@@ -352,7 +345,6 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(orgPreview.ticketTypes().getFirst().listPrice().platformFee()).isEqualTo(17_500L);
     assertThat(orgPreview.ticketTypes().getFirst().listPrice().netAmount()).isEqualTo(472_500L);
 
-    // 3. Add EVENT override (250 bp = 2.5%) -> takes precedence over ORGANIZATION_OVERRIDE
     service.createOverride(
         ADMIN_ID,
         CreateFeeRateOverrideRequest.builder()
@@ -370,7 +362,6 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(eventPreview.ticketTypes().getFirst().listPrice().platformFee()).isEqualTo(12_500L);
     assertThat(eventPreview.ticketTypes().getFirst().listPrice().netAmount()).isEqualTo(477_500L);
 
-    // 4. Lock event fee at 250 bp (EVENT_OVERRIDE) and change default fee rate
     currentEvent.setFirstApprovedAt(Instant.now());
     currentEvent.setFeeLockedAt(Instant.now());
     currentEvent.setFeeRateBp(250);
@@ -393,7 +384,6 @@ class AdminFeeAndParameterServiceImplTest {
   @Test
   @DisplayName("updateSystemParametersValidatesRangesAndUpsertsDocument")
   void updateSystemParametersValidatesRangesAndUpsertsDocument() {
-    // 1. Before SYSTEM_PARAMETERS document exists in DB, defaults are returned
     SystemParametersResponse defaults = service.getSystemParameters();
     assertThat(defaults.reservationTtlSeconds()).isEqualTo(900);
     assertThat(defaults.maxTicketsPerOrderDefault()).isEqualTo(10);
@@ -402,7 +392,6 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(defaults.checkinWindowAfterMinutes()).isEqualTo(60);
     assertThat(defaults.updatedBy()).isNull();
 
-    // 2. Upsert valid system parameters
     UpdateSystemParametersRequest validRequest =
         UpdateSystemParametersRequest.builder()
             .reservationTtlSeconds(600)
@@ -421,10 +410,9 @@ class AdminFeeAndParameterServiceImplTest {
     assertThat(updated.updatedBy()).isEqualTo(ADMIN_ID.toString());
     assertThat(updated.updatedAt()).isNotNull();
 
-    // 3. Reject out-of-range parameters
     UpdateSystemParametersRequest invalidTtl =
         UpdateSystemParametersRequest.builder()
-            .reservationTtlSeconds(30) // < 60
+            .reservationTtlSeconds(30)
             .maxTicketsPerOrderDefault(10)
             .waitingRoomThreshold(5000)
             .checkinWindowBeforeMinutes(120)
@@ -440,7 +428,7 @@ class AdminFeeAndParameterServiceImplTest {
         UpdateSystemParametersRequest.builder()
             .reservationTtlSeconds(900)
             .maxTicketsPerOrderDefault(10)
-            .waitingRoomThreshold(50) // < 100
+            .waitingRoomThreshold(50)
             .checkinWindowBeforeMinutes(120)
             .checkinWindowAfterMinutes(60)
             .build();
@@ -472,6 +460,32 @@ class AdminFeeAndParameterServiceImplTest {
                   }
                   configs.put(cfg.getKey(), cfg);
                   return cfg;
+                }
+                return null;
+              });
+    }
+  }
+
+  static class FakePlatformConfigChangeRepository {
+    List<PlatformConfigChange> changes = new ArrayList<>();
+
+    PlatformConfigChangeRepository createProxy() {
+      return (PlatformConfigChangeRepository)
+          Proxy.newProxyInstance(
+              PlatformConfigChangeRepository.class.getClassLoader(),
+              new Class<?>[] {PlatformConfigChangeRepository.class},
+              (proxy, method, args) -> {
+                String name = method.getName();
+                if ("saveAll".equals(name)) {
+                  List<PlatformConfigChange> saved = new ArrayList<>();
+                  for (PlatformConfigChange change : (Iterable<PlatformConfigChange>) args[0]) {
+                    changes.add(change);
+                    saved.add(change);
+                  }
+                  return saved;
+                }
+                if ("findByGroup".equals(name)) {
+                  return new PageImpl<>(List.of());
                 }
                 return null;
               });
