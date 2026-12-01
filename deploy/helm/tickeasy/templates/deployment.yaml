@@ -1,39 +1,66 @@
 {{- range $name, $c := .Values.components }}
 {{- if ne $c.enabled false }}
-{{- $ctx := dict "root" $ "name" $name }}
 {{- $isJava := include "tickeasy.isJava" $c }}
 {{- $env := include "tickeasy.env" (dict "root" $ "component" $c) | fromYaml }}
 {{- $secrets := include "tickeasy.secrets" (dict "root" $ "component" $c) | fromYaml }}
 {{- /* A plain value would win over envFrom; the secret takes its place. */}}
 {{- range $k, $_ := $secrets }}{{ $_ := unset $env $k }}{{ end }}
 {{- $resources := $c.resources | default $.Values.java.resources }}
+{{- /*
+  Two Deployments may serve one Service (ADR-0004 section 4):
+    main  <name>       on nodes Google does not reclaim (placement.onDemandPools), so the
+                       component keeps serving when Spot nodes go;
+    spot  <name>-spot  only when the component sets `spot`: extra replicas on the burst pool,
+                       never two on one node, so losing a node loses one replica at most.
+  The main selector stays the one it always had (a Deployment selector cannot change); it also
+  matches the spot pods, which is harmless: each ReplicaSet is owned by its Deployment.
+*/}}
+{{- $tiers := list "main" }}
+{{- if $c.spot }}{{ $tiers = append $tiers "spot" }}{{ end }}
+{{- range $tier := $tiers }}
+{{- $spot := eq $tier "spot" }}
+{{- $ctx := dict "root" $ "name" $name }}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ $name }}
+  name: {{ $spot | ternary (printf "%s-spot" $name) $name }}
   labels:
     {{- include "tickeasy.labels" $ctx | nindent 4 }}
+    tickeasy.io/tier: {{ $tier }}
 spec:
-  {{- if not $c.hpa }}
+  {{- if $spot }}
+  {{- if not $c.spot.hpa }}
+  replicas: {{ $c.spot.replicas | default 1 }}
+  {{- end }}
+  {{- else if not $c.hpa }}
   replicas: {{ $c.replicas | default 1 }}
   {{- end }}
   revisionHistoryLimit: 5
   selector:
     matchLabels:
       {{- include "tickeasy.selectorLabels" $ctx | nindent 6 }}
+      {{- if $spot }}
+      tickeasy.io/tier: spot
+      {{- end }}
   strategy:
     type: RollingUpdate
     rollingUpdate:
+      {{- if $spot }}
+      # One replica per burst node: at the pool's ceiling a surge pod has nowhere to go.
+      maxUnavailable: 1
+      maxSurge: 0
+      {{- else }}
       {{- toYaml $.Values.rollingUpdate | nindent 6 }}
+      {{- end }}
   template:
     metadata:
       labels:
         {{- include "tickeasy.labels" $ctx | nindent 8 }}
+        tickeasy.io/tier: {{ $tier }}
     spec:
       terminationGracePeriodSeconds: 45
-      {{- if $c.burst }}
-      # May land on the Spot pool, but fills the on-demand pool first.
+      {{- if $spot }}
       tolerations:
         - key: {{ $.Values.burstTaint.key }}
           operator: Equal
@@ -41,21 +68,45 @@ spec:
           effect: NoSchedule
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: tickeasy.io/pool
+                    operator: In
+                    values: [burst]
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  {{- include "tickeasy.selectorLabels" $ctx | nindent 18 }}
+                  tickeasy.io/tier: spot
+      {{- else }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: tickeasy.io/pool
+                    operator: In
+                    values: {{ toJson $.Values.placement.onDemandPools }}
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
                 matchExpressions:
                   - key: tickeasy.io/pool
                     operator: In
-                    values: [base]
-      {{- end }}
+                    values: [{{ $.Values.placement.preferredPool }}]
+      # Replicas of a main Deployment (web, or profile small's HPA) on different nodes.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
               {{- include "tickeasy.selectorLabels" $ctx | nindent 14 }}
+              tickeasy.io/tier: main
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: "{{ $.Values.image.registry }}/{{ $name }}:{{ $.Values.image.tag }}"
@@ -117,5 +168,6 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 20
           {{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
