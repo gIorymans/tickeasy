@@ -190,16 +190,24 @@ jobs:
             helm uninstall "${release%%:*}" --namespace "${release##*:}" --wait --ignore-not-found
           done
 
-      - name: Apply
+      # small <-> peak moves every pod between the on-demand pools (base in small, core in peak).
+      # Step 1 applies the new profile with both pools at full size; step 2 upgrades the release,
+      # whose new pods start on their pool before the old ones stop; step 3 empties the old pool,
+      # draining whatever is left (system pods) one node at a time.
+      - name: Apply, keeping both on-demand pools (step 1 of 3)
+        if: env.TARGET != 'off' && steps.release.outputs.tag != ''
         working-directory: ${{ env.STACK }}
-        run: tofu apply -no-color -auto-approve -var "profile=$TARGET"
+        run: tofu apply -no-color -auto-approve -var "profile=$TARGET" -var on_demand_handover=true
 
-      # small <-> peak: the release takes the new profile's replicas, HPA and node pool.
-      - name: Upgrade the release to the new profile
+      - name: Upgrade the release to the new profile (step 2 of 3)
         if: env.TARGET != 'off' && steps.release.outputs.tag != ''
         run: |
           bash deploy/helm/deploy.sh gcp "${{ steps.release.outputs.tag }}"
           bash deploy/helm/data-check.sh gcp verify
+
+      - name: Apply (step 3 of 3 when switching between small and peak)
+        working-directory: ${{ env.STACK }}
+        run: tofu apply -no-color -auto-approve -var "profile=$TARGET"
 
       # From off there is no release: CD deploys the latest commit of main, backend first.
       - name: Start CD

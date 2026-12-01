@@ -93,11 +93,19 @@ probes:
 
 autoscaling:
   targetCPUUtilizationPercentage: 70
-  scaleUpStabilizationSeconds: 180
+  # Was 180 s: in the phase 7 load test (2026-11-30) Booking ran at 85-160% of its CPU request
+  # for 17 minutes and the HPA never added a pod; a long window keeps the lowest recommendation
+  # of a load that swings, so it is shorter now.
+  scaleUpStabilizationSeconds: 60
 
-# Taint of the Spot node pool; only components with `burst: true` tolerate it. Every stateless
-# service has it: with the base pool fixed at 2 nodes, the second replicas of profile peak only
-# fit on burst nodes (2026-11-29). Stateful parts (databases, Kafka) never run in the cluster.
+# Node pools (label tickeasy.io/pool) a main Deployment may run on: nodes Google does not
+# reclaim. Profile small has only `base`; profile peak moves everything to `core` (ADR-0004).
+placement:
+  onDemandPools: [base, core]
+  preferredPool: base
+
+# Taint of the Spot node pool; only the `<name>-spot` Deployments (components that set `spot`)
+# tolerate it. Stateful parts (databases, Kafka) never run in the cluster.
 burstTaint:
   key: tickeasy.io/burst
   value: "true"
@@ -127,7 +135,6 @@ components:
 
   api-gateway:
     httpPort: 8080
-    burst: true
     replicas: 1
     env:
       IDENTITY_SERVICE_URL: http://identity:8081
@@ -146,7 +153,6 @@ components:
     httpPort: 8081
     grpcPort: 9091
     database: identity
-    burst: true
     replicas: 1
     env:
       WEB_BASE_URL: "https://{{ .Values.infra.domain }}"
@@ -171,7 +177,6 @@ components:
   catalog:
     httpPort: 8082
     grpcPort: 9092
-    burst: true
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
@@ -203,7 +208,6 @@ components:
     httpPort: 8083
     grpcPort: 9093
     database: booking
-    burst: true
     replicas: 1
     env:
       PAYMENT_GRPC_TARGET: payment:9094
@@ -213,7 +217,6 @@ components:
     httpPort: 8084
     grpcPort: 9094
     database: payment
-    burst: true
     replicas: 1
     env:
       ZALOPAY_ENABLED: "{{ .Values.infra.integrations.zalopay }}"
@@ -229,7 +232,6 @@ components:
     httpPort: 8085
     grpcPort: 9095
     database: ticketing
-    burst: true
     replicas: 1
     env:
       BOOKING_GRPC_TARGET: booking:9093
@@ -243,7 +245,6 @@ components:
     httpPort: 8086
     grpcPort: 9096
     database: analytics
-    burst: true
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091
@@ -260,7 +261,6 @@ components:
     httpPort: 8087
     grpcPort: 9097
     database: notification
-    burst: true
     replicas: 1
     env:
       IDENTITY_GRPC_TARGET: identity:9091

@@ -42,7 +42,11 @@ helm.sh/chart: {{ .root.Chart.Name }}-{{ .root.Chart.Version }}
 {{- toYaml $s -}}
 {{- end }}
 
-{{/* Lowest replica count a component runs with (HPA minimum or fixed replicas). */}}
+{{/* Lowest replica count a component runs with: main plus spot, each its HPA minimum or fixed. */}}
 {{- define "tickeasy.minReplicas" -}}
-{{- if .hpa }}{{ .hpa.min }}{{ else }}{{ .replicas | default 1 }}{{ end -}}
+{{- $main := 0 -}}
+{{- if .hpa }}{{ $main = int .hpa.min }}{{ else }}{{ $main = int (.replicas | default 1) }}{{ end -}}
+{{- $spot := 0 -}}
+{{- if .spot }}{{ if .spot.hpa }}{{ $spot = int .spot.hpa.min }}{{ else }}{{ $spot = int (.spot.replicas | default 1) }}{{ end }}{{ end -}}
+{{ add $main $spot }}
 {{- end }}

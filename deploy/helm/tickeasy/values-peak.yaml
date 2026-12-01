@@ -1,29 +1,41 @@
-# Profile peak (ADR-0004 section 4): Gateway, Catalog, Booking 3-6, Payment 2-4, the rest 2 replicas.
+# Profile peak (ADR-0004 section 4). Every component keeps one replica on the on-demand `core`
+# pool, which Google never reclaims; the purchase path adds replicas on the Spot `burst` pool,
+# one per node. In the phase 7 load test (2026-11-30) the 3 Booking and the 3 Catalog replicas
+# each sat on a single Spot node, and Spot nodes were reclaimed the next morning.
+#
+#   component                    core   burst (spot)        total
+#   api-gateway, catalog, booking   1   2-4 (HPA)            3-5
+#   payment                         1   1-3 (HPA)            2-4
+#   identity                        1   1                    2
+#   ticketing, analytics,           1   -                    1   (Kafka work waits, nothing lost)
+#   notification
+#   web                             2   -                    2
 
 tracingSampling: "0.1"
+
+placement:
+  preferredPool: core
 
 components:
   web:
     replicas: 2
   api-gateway:
-    hpa: { min: 3, max: 6 }
+    spot:
+      hpa: { min: 2, max: 4 }
   catalog:
-    hpa: { min: 3, max: 6 }
-  # Booking holds a connection for most of a reservation request: 8 per pod queued requests at
-  # 1,000 requests/s (phase 7, 2026-11-29). Sum at the HPA maximum, every service: booking 6x16 +
-  # payment 4x8 + 4 others 2x8 = 192, under 80% of profile peak's max_connections 400
+    spot:
+      hpa: { min: 2, max: 4 }
+  # Pool size: (main 1 + spot 4) x 16 + payment 4 x 8 + identity 2 x 8 + 3 others x 8 = 152
+  # connections at the HPA ceilings, under 80% of profile peak's max_connections 400
   # (infra/envs/prod-gcp).
   booking:
-    hpa: { min: 3, max: 6 }
+    spot:
+      hpa: { min: 2, max: 4 }
     env:
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "16"
   payment:
-    hpa: { min: 2, max: 4 }
+    spot:
+      hpa: { min: 1, max: 3 }
   identity:
-    replicas: 2
-  ticketing:
-    replicas: 2
-  analytics:
-    replicas: 2
-  notification:
-    replicas: 2
+    spot:
+      replicas: 1
