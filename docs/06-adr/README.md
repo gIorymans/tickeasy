@@ -13,6 +13,7 @@
 | 0003 | [Đồng bộ chỉ mục tìm kiếm sự kiện bằng MongoDB Change Stream](0003-catalog-search-sync-cdc.md) | Accepted | 2026-11-01 |
 | 0004 | [Hạ tầng production và quy trình triển khai liên tục](0004-production-deployment.md) | Accepted | 2026-11-24 |
 | 0005 | [Dựng lại tồn kho vé của Booking khi Redis mất dữ liệu](0005-booking-inventory-rebuild.md) | Proposed | 2026-11-28 |
+| 0006 | [Không để Booking ghi ngược bản sao đọc khi đặt vé](0006-booking-jsonb-dirty-write.md) | Accepted | 2026-12-01 |
 
 ---
 
