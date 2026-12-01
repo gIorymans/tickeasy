@@ -1,0 +1,150 @@
+### ============================================================================
+### TICKEASY — IDENTITY: SYSTEM PARAMETERS (group REVIEW)
+### ============================================================================
+### Chạy qua Gateway. Token phải thuộc tài khoản PLATFORM_ADMIN đang hoạt động.
+### Thứ tự: 1 → 2 → 3 → 4, các case lỗi 5 → 8 chạy độc lập.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@adminUserId = 0195f8b0-0000-7000-8000-000000000099
+
+### 1. Xem nhóm review (DB rỗng vẫn trả giá trị mặc định, updatedBy null)
+GET {{baseUrl}}/api/v1/admin/system-parameters/review
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 2. Sửa 1 key (partial) — chỉ key này đổi và sinh 1 dòng lịch sử
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "supplementDeadlineDays": 21
+  }
+}
+
+### 3. Sửa nhiều key — N dòng lịch sử cùng một occurredAt
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "supplementDeadlineDays": 20,
+    "supplementReminderDays": 5,
+    "organizerApplicationSlaBusinessDays": 3
+  }
+}
+
+### 4. Lịch sử nhóm review (mới nhất trước, phân trang)
+GET {{baseUrl}}/api/v1/admin/system-parameters/review/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 5. [400 SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE] invitationExpiryDays = 31
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "invitationExpiryDays": 31
+  }
+}
+
+### 6. [400 SYSTEM_PARAMETER_KEY_INVALID] key lạ
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "unknownKey": 1
+  }
+}
+
+### 7. [400 SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE] values rỗng
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {}
+}
+
+### 8. [400] reminder không nhỏ hơn deadline sau khi merge
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "supplementDeadlineDays": 5,
+    "supplementReminderDays": 5
+  }
+}
+
+### 9. [404] nhóm không tồn tại
+GET {{baseUrl}}/api/v1/admin/system-parameters/unknown
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 10. [403 IDENTITY_PLATFORM_STAFF_REQUIRED] token không phải platform staff
+GET {{baseUrl}}/api/v1/admin/system-parameters/review
+Authorization: Bearer replace_with_regular_user_token
+X-User-Id: 0195f8b0-0000-7000-8000-000000000001
+X-User-Role: ROLE_USER
+
+### 11. C3: đổi SLA xử lý hồ sơ 2 → 3 ngày làm việc
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "organizerApplicationSlaBusinessDays": 3
+  }
+}
+
+### 12. Đọc lại số đếm hàng đợi: slaBusinessDays = 3, overdue tính lại theo ngưỡng mới
+GET {{baseUrl}}/api/v1/admin/queue-counts
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 13. Đọc lại một hồ sơ đang chờ: slaDueAt dời thêm 1 ngày làm việc so với trước khi đổi
+### Thay {{applicationId}} bằng id lấy từ màn duyệt hồ sơ (GET /api/v1/admin/organizer-applications)
+GET {{baseUrl}}/api/v1/admin/organizer-applications/{{applicationId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 14. Đặt lại SLA = 2 để trả môi trường về mặc định
+PUT {{baseUrl}}/api/v1/admin/system-parameters/review
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "organizerApplicationSlaBusinessDays": 2
+  }
+}

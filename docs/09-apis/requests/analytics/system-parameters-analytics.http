@@ -1,0 +1,169 @@
+### ============================================================================
+### TICKEASY — ANALYTICS: SYSTEM PARAMETERS (group SETTLEMENT)
+### ============================================================================
+### Chạy qua Gateway. Token phải có role PLATFORM_ADMIN.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@adminUserId = 0195f8b0-0000-7000-8000-000000000099
+
+### 1. Xem nhóm settlement (mặc định 3 và 15, updatedBy null)
+GET {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 2. Sửa 1 key (partial)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "settlementReminderBusinessDays": 5
+  }
+}
+
+### 3. Sửa cả 2 key — 2 dòng lịch sử cùng occurredAt
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "settlementReminderBusinessDays": 4,
+    "payoutDeadlineBusinessDays": 20
+  }
+}
+
+### 4. Lịch sử nhóm settlement
+GET {{baseUrl}}/api/v1/admin/system-parameters/settlement/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 5. [400 SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE] payoutDeadlineBusinessDays = 61
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "payoutDeadlineBusinessDays": 61
+  }
+}
+
+### 6. [400 SYSTEM_PARAMETER_KEY_INVALID] key lạ
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "settlementReminderDays": 3
+  }
+}
+
+### 7. [400] body rỗng hoàn toàn
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{}
+
+### 8. [403] token không phải platform admin
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer replace_with_regular_user_token
+X-User-Id: 0195f8b0-0000-7000-8000-000000000001
+X-User-Role: ROLE_USER
+
+{
+  "values": {
+    "payoutDeadlineBusinessDays": 20
+  }
+}
+
+### ============================================================================
+### PHẦN B — ẢNH HƯỞNG LÊN QUYẾT TOÁN (snapshot)
+### ============================================================================
+@settlementId = replace_with_settlement_id
+
+### 9. Đặt hạn giải ngân 15 (chuẩn bị: quyết toán lập ra phải có payoutDueAt theo 15 ngày làm việc)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "payoutDeadlineBusinessDays": 15
+  }
+}
+
+### 10. Đổi hạn giải ngân 15 → 10 (chờ scheduler lập quyết toán cho sự kiện mới)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "payoutDeadlineBusinessDays": 10
+  }
+}
+
+### 11. Đọc lại nhóm settlement — payoutDeadlineBusinessDays = 10
+GET {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 12. Quyết toán đã lập TRƯỚC khi đổi (id ở @settlementId) — payoutDueAt giữ nguyên theo 15
+GET {{baseUrl}}/api/v1/admin/settlements/{{settlementId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 13. Danh sách quyết toán — so payoutDueAt của bản ghi cũ và bản ghi lập sau khi đổi
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 14. Catalog: GET fee-rates/default KHÔNG còn settlementAfterDays / payoutDueDays
+GET {{baseUrl}}/api/v1/admin/fee-rates/default
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 15. Đặt lại hạn giải ngân 15 và nhắc D+3 (dọn trạng thái)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/settlement
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "settlementReminderBusinessDays": 3,
+    "payoutDeadlineBusinessDays": 15
+  }
+}
+
+### 16. Lịch sử sau khi đổi hạn giải ngân — mỗi lần đổi 1 dòng
+GET {{baseUrl}}/api/v1/admin/system-parameters/settlement/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN

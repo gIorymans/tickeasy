@@ -16,6 +16,8 @@
 | `organization_memberships` | Xác định tư cách thành viên, chức vụ và trạng thái của nhân sự trong ban tổ chức |
 | `platform_staff_roles` | Phân quyền cho nhân sự quản trị nền tảng Tickeasy |
 | `event_staff_assignments` | Phân công nhân viên ban tổ chức phụ trách hoặc soát vé theo từng sự kiện |
+| `system_parameters` | Tham số hệ thống nhóm duyệt hồ sơ & nhân sự (`review`) do admin cấu hình |
+| `system_parameter_changes` | Nhật ký append-only lịch sử thay đổi tham số hệ thống của Identity |
 
 ---
 
@@ -147,6 +149,33 @@ Phân công nhân sự BTC vào từng sự kiện cụ thể mà họ được 
 | `event_id` | uuid | Có | Khóa chính, tham chiếu sự kiện từ Catalog Service |
 | `assigned_by` | uuid | Không | Khóa ngoại |
 | `assigned_at` | timestamptz | Có | Thời điểm phân công |
+
+**2.9. Bảng system_parameters**
+
+Lưu tham số cấu hình nhóm `review` của Identity Service (`organizerApplicationSlaBusinessDays=2`, `supplementDeadlineDays=14`, `supplementReminderDays=3`, `invitationExpiryDays=7`). Cặp (`param_group`, `param_key`) là duy nhất.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `param_group` | varchar(40) | Có | Mã nhóm tham số (`review`) |
+| `param_key` | varchar(80) | Có | Tên tham số (camelCase khớp DTO API) |
+| `param_value` | int | Có | Giá trị nguyên hiện hành |
+| `updated_by` | uuid | Không | Khóa ngoại `accounts(id)` — admin cập nhật gần nhất |
+| `updated_at` | timestamptz | Có | Thời điểm cập nhật gần nhất |
+
+**2.10. Bảng system_parameter_changes**
+
+Nhật ký bất biến (append-only) ghi lại từng thay đổi tham số hệ thống của Identity, đánh index `(param_group, occurred_at DESC)`.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `param_group` | varchar(40) | Có | Mã nhóm tham số |
+| `param_key` | varchar(80) | Có | Tên tham số thay đổi |
+| `previous_value` | int | Không | Giá trị trước khi đổi |
+| `new_value` | int | Có | Giá trị sau khi đổi |
+| `actor_account_id` | uuid | Không | Khóa ngoại `accounts(id)` — admin thực hiện |
+| `occurred_at` | timestamptz | Có | Thời điểm thay đổi (cùng giá trị cho các key trong 1 lượt lưu) |
 
 ---
 

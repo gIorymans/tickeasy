@@ -20,6 +20,8 @@
 | `event_sales_daily` | Read-Model doanh thu và vé bán theo ngày, theo hạng vé |
 | `session_checkin_stats` | Read-Model tỷ lệ check-in theo suất diễn |
 | `platform_daily_stats` | Read-Model chỉ số kinh doanh toàn sàn theo ngày |
+| `system_parameters` | Tham số hệ thống nhóm quyết toán (`settlement`) do admin cấu hình |
+| `system_parameter_changes` | Nhật ký append-only lịch sử thay đổi tham số quyết toán |
 
 ---
 
@@ -81,6 +83,10 @@ Lưu phiên quyết toán tài chính của từng sự kiện sau khi kết th�
 | `id` | uuid | Có | Khóa chính |
 | `event_id` | uuid | Có | Snapshot ID sự kiện, duy nhất |
 | `org_id` | uuid | Có | Snapshot ID BTC nhận thanh toán |
+| `settlement_number` | varchar(32) | Có | Mã quyết toán dạng `STL-YYYYMM-NNNN` (sinh từ `settlement_number_seq`, duy nhất) |
+| `event_name_vi` | varchar(500) | Không | Snapshot tên sự kiện tiếng Việt tại thời điểm lập quyết toán |
+| `event_name_en` | varchar(500) | Không | Snapshot tên sự kiện tiếng Anh tại thời điểm lập quyết toán |
+| `organizer_name` | varchar(255) | Không | Snapshot tên BTC tại thời điểm lập quyết toán |
 | `status` | varchar(50) | Có | `CALCULATED`, `ON_HOLD`, `APPROVED`, `PARTIALLY_PAID`, `PAID`, `CANCELLED` |
 | `currency` | varchar(10) | Không | Đơn vị tiền tệ, mặc định `VND` |
 | `gross_amount` | bigint | Có | Tổng doanh thu gộp bán vé (P), mặc định 0 |
@@ -271,6 +277,33 @@ Dấu vết bất biến của approval bị thu hồi khi phát sinh yêu cầu
 | `revoked_at` | timestamptz | Có | Thời điểm thu hồi |
 | `revoke_reason` | varchar(255) | Có | Lý do thu hồi, ví dụ `ORGANIZER_REFUND_REQUESTED` |
 | `refund_request_id` | uuid | Không | Yêu cầu hoàn tiền kích hoạt việc thu hồi |
+
+**2.13. Bảng system_parameters**
+
+Lưu tham số cấu hình nhóm `settlement` của Analytics Service (`settlementReminderBusinessDays=3`, `payoutDeadlineBusinessDays=15`). Cặp (`param_group`, `param_key`) là duy nhất.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `param_group` | varchar(40) | Có | Mã nhóm tham số (`settlement`) |
+| `param_key` | varchar(80) | Có | Tên tham số (camelCase khớp DTO API) |
+| `param_value` | int | Có | Giá trị nguyên hiện hành |
+| `updated_by` | uuid | Không | UUID tài khoản admin cập nhật gần nhất (không FK sang Identity) |
+| `updated_at` | timestamptz | Có | Thời điểm cập nhật gần nhất |
+
+**2.14. Bảng system_parameter_changes**
+
+Nhật ký bất biến (append-only) ghi lại lịch sử thay đổi tham số quyết toán, đánh index `(param_group, occurred_at DESC)`.
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `id` | uuid | Có | Khóa chính |
+| `param_group` | varchar(40) | Có | Mã nhóm tham số |
+| `param_key` | varchar(80) | Có | Tên tham số thay đổi |
+| `previous_value` | int | Không | Giá trị trước khi đổi |
+| `new_value` | int | Có | Giá trị sau khi đổi |
+| `actor_account_id` | uuid | Không | UUID tài khoản admin thực hiện |
+| `occurred_at` | timestamptz | Có | Thời điểm thay đổi |
 
 ---
 

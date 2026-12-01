@@ -1,0 +1,228 @@
+### ============================================================================
+### TICKEASY — CATALOG: SYSTEM PARAMETERS (groups FINANCE, OPERATIONS)
+### ============================================================================
+### Chạy qua Gateway. Token phải có role PLATFORM_ADMIN.
+### Nhóm operations dùng chung document SYSTEM_PARAMETERS với endpoint cũ.
+### Nhóm finance yêu cầu FINANCE_DEFAULTS đã tồn tại (bật CATALOG_FINANCE_SEED_ENABLED=true) trước khi chạy.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@adminUserId = 0195f8b0-0000-7000-8000-000000000099
+
+### 1. Xem nhóm finance (mặc định 8000 bp = 80%)
+GET {{baseUrl}}/api/v1/admin/system-parameters/finance
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 2. Sửa trần hoàn khi người mua hủy (8500 bp = 85%)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/finance
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "buyerCancellationMaxRefundRateBp": 8500
+  }
+}
+
+### 3. Lịch sử nhóm finance
+GET {{baseUrl}}/api/v1/admin/system-parameters/finance/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 4. Xem nhóm operations (5 tham số vận hành)
+GET {{baseUrl}}/api/v1/admin/system-parameters/operations
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 5. Sửa 1 tham số vận hành (partial, có lịch sử)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/operations
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "waitingRoomThreshold": 6000
+  }
+}
+
+### 6. Lịch sử nhóm operations
+GET {{baseUrl}}/api/v1/admin/system-parameters/operations/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 7. Alias cũ — GET /system-parameters vẫn trả đúng 5 field phẳng như trước
+GET {{baseUrl}}/api/v1/admin/system-parameters
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 8. Alias cũ — PUT gửi đủ 5 field, shape trả về không đổi
+PUT {{baseUrl}}/api/v1/admin/system-parameters
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "reservationTtlSeconds": 900,
+  "maxTicketsPerOrderDefault": 10,
+  "waitingRoomThreshold": 6000,
+  "checkinWindowBeforeMinutes": 120,
+  "checkinWindowAfterMinutes": 60
+}
+
+### 9. [400 SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE] trần hoàn > 100%
+PUT {{baseUrl}}/api/v1/admin/system-parameters/finance
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "buyerCancellationMaxRefundRateBp": 10001
+  }
+}
+
+### 10. [400 SYSTEM_PARAMETER_KEY_INVALID] key lạ
+PUT {{baseUrl}}/api/v1/admin/system-parameters/operations
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "values": {
+    "checkinWindowMinutes": 60
+  }
+}
+
+### 11. [403] token không phải platform admin
+GET {{baseUrl}}/api/v1/admin/system-parameters/finance
+Authorization: Bearer replace_with_regular_user_token
+X-User-Id: 0195f8b0-0000-7000-8000-000000000001
+X-User-Role: ROLE_USER
+
+### ============================================================================
+### PHẦN B — b2: hạ trần hoàn rồi duyệt sự kiện vượt trần
+### ============================================================================
+### Chuẩn bị trước khi chạy nhóm này:
+### - Một sự kiện DRAFT đã đủ điều kiện gửi duyệt: banner, saleStartAt/saleEndAt,
+###   ít nhất 1 suất diễn và 1 loại vé (xem docs/09-apis/requests/catalog/11..20 và 31).
+### - Token ORG_MANAGER của tổ chức sở hữu sự kiện (claim có orgId) và token PLATFORM_ADMIN.
+### - Trần hoàn đang là 8000 bp (chạy bước B1 để xác nhận trước khi hạ ở B5).
+@orgToken = replace_with_org_manager_token
+@eventId = replace_with_draft_event_id
+
+### B1. Trần hoàn hiện hành (kỳ vọng buyerCancellationMaxRefundRateBp = 8000)
+GET {{baseUrl}}/api/v1/admin/system-parameters/finance
+Authorization: Bearer {{adminToken}}
+
+### B2. BTC lưu chính sách hoàn có tier 7000 bp khi trần còn 8000
+# Kỳ vọng 200. Ghi lại data.configVersion — đây là version lúc BTC lưu.
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
+Content-Type: application/json
+Authorization: Bearer {{orgToken}}
+
+{
+  "type": "TIERED",
+  "description": {
+    "vi": "Hoàn theo thời điểm hủy",
+    "en": "Refund by cancellation time"
+  },
+  "tiers": [
+    { "minHoursBeforeSession": 336, "refundRateBp": 7000 },
+    { "minHoursBeforeSession": 24, "refundRateBp": 0 }
+  ]
+}
+
+### B3. BTC gửi duyệt (kỳ vọng 200, status PENDING_APPROVAL / approval PENDING)
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/submissions
+Authorization: Bearer {{orgToken}}
+
+### B4. Admin nhận duyệt (kỳ vọng 200, approval IN_REVIEW)
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/claim
+Authorization: Bearer {{adminToken}}
+
+### B5. Admin hạ trần còn 5000 bp (kỳ vọng 200, sinh 1 dòng lịch sử 8000 -> 5000)
+# refundPolicyConfigVersion tăng trong DB (không trả trong response); xem B13.
+PUT {{baseUrl}}/api/v1/admin/system-parameters/finance
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "values": {
+    "buyerCancellationMaxRefundRateBp": 5000
+  }
+}
+
+### B6. [400 CATALOG_REFUND_POLICY_RATE_INVALID] duyệt lần đầu khi tier 7000 > trần 5000
+# Kỳ vọng 400; sự kiện vẫn IN_REVIEW, không phát EVENT_APPROVED.
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/approve
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "reviewNote": "Thử duyệt khi chính sách vượt trần"
+}
+
+### B7. Admin trả hồ sơ về hàng đợi để BTC sửa (kỳ vọng 200, approval PENDING)
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/release
+Authorization: Bearer {{adminToken}}
+
+### B8. BTC hủy lượt gửi để sửa chính sách (kỳ vọng 200, event về DRAFT)
+DELETE {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/submissions/current
+Authorization: Bearer {{orgToken}}
+
+### B9. BTC sửa chính sách hoàn về 5000 bp
+# Kỳ vọng 200; data.configVersion phải khác version lưu ở B2 (version đã đổi ở B5)
+# và bằng version hiện hành của nhóm finance.
+PUT {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/refund-policy
+Content-Type: application/json
+Authorization: Bearer {{orgToken}}
+
+{
+  "type": "TIERED",
+  "description": {
+    "vi": "Hoàn tối đa theo trần mới",
+    "en": "Refund within the new ceiling"
+  },
+  "tiers": [
+    { "minHoursBeforeSession": 336, "refundRateBp": 5000 },
+    { "minHoursBeforeSession": 24, "refundRateBp": 0 }
+  ]
+}
+
+### B10. BTC gửi duyệt lại (kỳ vọng 200, approval PENDING)
+POST {{baseUrl}}/api/v1/organizations/current/events/{{eventId}}/submissions
+Authorization: Bearer {{orgToken}}
+
+### B11. Admin nhận duyệt lại (kỳ vọng 200, approval IN_REVIEW)
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/claim
+Authorization: Bearer {{adminToken}}
+
+### B12. Duyệt thành công (kỳ vọng 200)
+# Kiểm tiếp B12b: data.refundPolicy.configVersion = version hiện hành (không phải version B2).
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/approve
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "reviewNote": "Chính sách đã trong trần hiện hành"
+}
+
+### B12b. Chi tiết hồ sơ sau duyệt — đọc data.refundPolicy.configVersion
+GET {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}
+Authorization: Bearer {{adminToken}}
+
+### B13. Lịch sử nhóm finance (kỳ vọng có dòng buyerCancellationMaxRefundRateBp 8000 -> 5000)
+GET {{baseUrl}}/api/v1/admin/system-parameters/finance/history?page=0&size=20
+Authorization: Bearer {{adminToken}}

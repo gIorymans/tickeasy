@@ -388,20 +388,24 @@
 
 ## TASK 19 - SCREEN THAM SỐ HỆ THỐNG
 
-- [X] **1. Duyệt hồ sơ và nhân sự**
+- [X] **1. Duyệt hồ sơ và nhân sự** (Identity — `/api/v1/admin/system-parameters/review`)
 
   - [X] SLA xử lý hồ sơ (mặc định 2 ngày làm việc)
   - [X] Thời hạn bổ sung hồ sơ (14 ngày) và số ngày nhắc trước (3 ngày)
   - [X] Thời hạn lời mời nhân sự (7 ngày)
-- [X] **2. Tài chính**
+- [X] **2. Tài chính** (Catalog — `/api/v1/admin/system-parameters/finance`)
 
   - [X] Tỷ lệ hoàn tối đa trong chính sách hoàn vé (mặc định 80%)
-  - [X] Số ngày làm việc sau mốc D lập quyết toán (D+3) và hạn giải ngân (D+15)
-  - [X] Phí cổng thanh toán giả lập sandbox: tỷ lệ và phí cố định
-- [X] **3. Lưu**
+- [X] **3. Quyết toán** (Analytics — `/api/v1/admin/system-parameters/settlement`)
+
+  - [X] Số ngày làm việc sau mốc D nhắc xử lý quyết toán (D+3) và hạn giải ngân (D+15)
+- [X] **4. Vận hành** (Catalog — `/api/v1/admin/system-parameters/operations`)
+
+  - [X] Thời gian giữ chỗ (900 giây), số vé tối đa/đơn (10), ngưỡng bật phòng chờ ảo (5000), cửa sổ check-in trước/sau giờ diễn (120/60 phút), SLA duyệt sự kiện (2 ngày làm việc)
+- [X] **5. Lưu**
 
   - [X] Mỗi nhóm có giải thích ngắn hệ quả và nút Lưu riêng
-  - [X] Ghi rõ áp dụng từ thời điểm lưu, không thay đổi hồ sơ hay quyết toán đã tạo
+  - [X] Ghi rõ hiệu lực: SLA duyệt hồ sơ & sự kiện áp dụng ngay cho hàng đợi đang chờ; hạn bổ sung, lời mời, trần hoàn (snapshot khi duyệt) và quyết toán chỉ áp dụng cho bản ghi mới
   - [X] Người và thời điểm cập nhật gần nhất; nhật ký thay đổi
 
 ---
