@@ -11,7 +11,8 @@ public final class SettlementCsvFormatter {
 
   private static final String UTF8_BOM = "\uFEFF";
   private static final String HEADER =
-      "settlementId,eventId,orgId,status,currency,grossAmount,discountAmount,"
+      "settlementId,settlementNumber,eventNameVi,eventNameEn,organizerName,eventId,orgId,status,"
+          + "currency,grossAmount,discountAmount,"
           + "platformFeeAmount,gatewayFeeAmount,refundedAmount,organizerReceivableAmount,"
           + "organizerLiabilityAmount,orgNetAmount,debtAmount,paidAmount,remainingPayoutAmount,"
           + "calculatedAt,approvedAt,payoutDueAt,createdAt";
@@ -26,6 +27,14 @@ public final class SettlementCsvFormatter {
       long remaining = Math.max(settlement.getOrgNetAmount() - paidAmount, 0L);
       builder
           .append(csvCell(settlement.getId()))
+          .append(',')
+          .append(csvCell(settlement.getSettlementNumber()))
+          .append(',')
+          .append(csvCell(settlement.getEventNameVi()))
+          .append(',')
+          .append(csvCell(settlement.getEventNameEn()))
+          .append(',')
+          .append(csvCell(settlement.getOrganizerName()))
           .append(',')
           .append(csvCell(settlement.getEventId()))
           .append(',')

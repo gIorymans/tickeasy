@@ -7,8 +7,12 @@ import java.util.UUID;
 
 public record AdminSettlementDetailResponse(
     UUID id,
+    String settlementNumber,
     UUID eventId,
+    String eventNameVi,
+    String eventNameEn,
     UUID orgId,
+    String organizerName,
     String status,
     String currency,
     long grossAmount,

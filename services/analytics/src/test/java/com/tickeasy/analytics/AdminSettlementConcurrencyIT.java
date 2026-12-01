@@ -80,6 +80,7 @@ class AdminSettlementConcurrencyIT {
                 Settlement.builder()
                     .eventId(UUID.randomUUID())
                     .orgId(UUID.randomUUID())
+                    .settlementNumber("STL-202611-9999")
                     .status(Settlement.Status.APPROVED)
                     .currency("VND")
                     .grossAmount(1_000_000L)

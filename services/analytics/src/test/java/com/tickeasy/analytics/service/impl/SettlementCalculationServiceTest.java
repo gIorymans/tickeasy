@@ -8,6 +8,7 @@ import com.tickeasy.analytics.event.producer.SettlementOutboxPublisher;
 import com.tickeasy.analytics.grpc.BookingSettlementEligibilityPort;
 import com.tickeasy.analytics.grpc.CatalogEventPort;
 import com.tickeasy.analytics.grpc.CatalogRefundCheckPort;
+import com.tickeasy.analytics.grpc.OrganizationDirectoryPort;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
@@ -26,6 +27,8 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.repository.SystemParameterRepository;
 import com.tickeasy.analytics.service.SettlementParameterValuesReader;
+import com.tickeasy.analytics.service.support.SettlementNameResolver;
+import com.tickeasy.analytics.service.support.SettlementNumberGenerator;
 import com.tickeasy.common.outbox.OutboxMessage;
 import com.tickeasy.common.outbox.OutboxWriter;
 import java.lang.reflect.Proxy;
@@ -36,6 +39,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,6 +63,7 @@ class SettlementCalculationServiceTest {
 
   private InMemoryState state;
   private FakeCatalogEventPort catalogEventPort;
+  private FakeOrganizationDirectoryPort organizationDirectoryPort;
   private FakeBookingEligibilityPort bookingEligibilityPort;
   private FakeCatalogRefundCheckPort catalogRefundCheckPort;
   private SystemParameterRepository parameterRepository;
@@ -67,7 +72,8 @@ class SettlementCalculationServiceTest {
   @BeforeEach
   void setUp() {
     state = new InMemoryState();
-    catalogEventPort = new FakeCatalogEventPort();
+    catalogEventPort = new FakeCatalogEventPort(state.callOrder);
+    organizationDirectoryPort = new FakeOrganizationDirectoryPort(state.callOrder);
     bookingEligibilityPort = new FakeBookingEligibilityPort();
     catalogRefundCheckPort = new FakeCatalogRefundCheckPort();
     parameterRepository = mock(SystemParameterRepository.class);
@@ -91,8 +97,10 @@ class SettlementCalculationServiceTest {
             bookingEligibilityPort,
             catalogRefundCheckPort,
             outboxPublisher,
-            immediateTransactionTemplate(),
+            immediateTransactionTemplate(state.callOrder),
             new SettlementParameterValuesReader(parameterRepository),
+            new SettlementNumberGenerator(state.settlementProxy()),
+            new SettlementNameResolver(catalogEventPort, organizationDirectoryPort),
             clock);
   }
 
@@ -138,6 +146,229 @@ class SettlementCalculationServiceTest {
         .extracting(OutboxMessage::eventType)
         .containsExactly("SETTLEMENT_CALCULATED");
     assertLinesMatchBalance(settlement);
+  }
+
+  @Test
+  void calculateForEventAssignsSettlementNumberAndSnapshotsNames() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(settlement.getSettlementNumber()).isEqualTo("STL-202611-0001");
+    assertThat(settlement.getEventNameVi()).isEqualTo("Su kien");
+    assertThat(settlement.getEventNameEn()).isEqualTo("Event");
+    assertThat(settlement.getOrganizerName()).isEqualTo("Organizer");
+    assertThat(catalogEventPort.listEventsCalls).isEqualTo(1);
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isEqualTo(1);
+  }
+
+  @Test
+  void recalculationKeepsSnapshotNamesAndSettlementNumber() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    catalogEventPort.nameVi = "Ten moi";
+    catalogEventPort.nameEn = "New name";
+    organizationDirectoryPort.displayName = "New organizer";
+
+    Settlement recalculated = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(recalculated.getSettlementNumber()).isEqualTo(first.getSettlementNumber());
+    assertThat(recalculated.getEventNameVi()).isEqualTo("Su kien");
+    assertThat(recalculated.getEventNameEn()).isEqualTo("Event");
+    assertThat(recalculated.getOrganizerName()).isEqualTo("Organizer");
+    assertThat(catalogEventPort.listEventsCalls).isEqualTo(1);
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isEqualTo(1);
+  }
+
+  @Test
+  void recalculationFillsMissingNamesFromPorts() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    first.setEventNameVi(null);
+    first.setEventNameEn(null);
+    first.setOrganizerName(null);
+    organizationDirectoryPort.available = false;
+
+    Settlement recalculated = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(recalculated.getSettlementNumber()).isEqualTo(first.getSettlementNumber());
+    assertThat(recalculated.getEventNameVi()).isEqualTo("Su kien");
+    assertThat(recalculated.getEventNameEn()).isEqualTo("Event");
+    assertThat(recalculated.getOrganizerName()).isNull();
+  }
+
+  @Test
+  void calculateForEventStillSavesWhenNamePortsAreUnavailable() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    catalogEventPort.namesAvailable = false;
+    organizationDirectoryPort.available = false;
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(settlement.getSettlementNumber()).isEqualTo("STL-202611-0001");
+    assertThat(settlement.getEventNameVi()).isNull();
+    assertThat(settlement.getEventNameEn()).isNull();
+    assertThat(settlement.getOrganizerName()).isNull();
+  }
+
+  @Test
+  void resolvesNamesBeforeHoldingSettlementRowLock() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+
+    service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(state.callOrder).containsSubsequence("catalogNames", "identityNames", "rowLock");
+  }
+
+  @Test
+  void recalculationResolvesMissingNamesBeforeHoldingSettlementRowLock() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    first.setEventNameVi(null);
+    first.setEventNameEn(null);
+    first.setOrganizerName(null);
+    state.callOrder.clear();
+
+    Settlement recalculated = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(state.callOrder).containsSubsequence("catalogNames", "identityNames", "rowLock");
+    assertThat(recalculated.getEventNameVi()).isEqualTo("Su kien");
+    assertThat(recalculated.getOrganizerName()).isEqualTo("Organizer");
+  }
+
+  @Test
+  void paidSettlementSkippedForRecalculationDoesNotResolveNames() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    first.setStatus(Settlement.Status.PAID);
+    first.setEventNameVi(null);
+    int catalogCalls = catalogEventPort.listEventsCalls;
+    int identityCalls = organizationDirectoryPort.findDisplayNameCalls;
+
+    Settlement skipped = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(skipped).isSameAs(first);
+    assertThat(catalogEventPort.listEventsCalls).isEqualTo(catalogCalls);
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isEqualTo(identityCalls);
+  }
+
+  @Test
+  void partiallyPaidSettlementSkippedForRecalculationDoesNotResolveNames() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    first.setStatus(Settlement.Status.PARTIALLY_PAID);
+    first.setEventNameVi(null);
+    int catalogCalls = catalogEventPort.listEventsCalls;
+    int identityCalls = organizationDirectoryPort.findDisplayNameCalls;
+
+    Settlement skipped = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(skipped).isSameAs(first);
+    assertThat(skipped.getEventNameVi()).isNull();
+    assertThat(catalogEventPort.listEventsCalls).isEqualTo(catalogCalls);
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isEqualTo(identityCalls);
+  }
+
+  @Test
+  void resolutionHappensBeforeTheTransactionOpens() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+
+    service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(state.callOrder)
+        .containsSubsequence("catalogNames", "identityNames", "txBegin", "rowLock");
+  }
+
+  @Test
+  void calculateForEventWithResolvedNamesDoesNotCallNamePorts() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+
+    Settlement settlement =
+        service
+            .calculateForEvent(
+                EVENT_ID,
+                null,
+                new SettlementNameResolver.SettlementNames("Pre vi", "Pre en", "Pre org"))
+            .orElseThrow();
+
+    assertThat(settlement.getEventNameVi()).isEqualTo("Pre vi");
+    assertThat(settlement.getEventNameEn()).isEqualTo("Pre en");
+    assertThat(settlement.getOrganizerName()).isEqualTo("Pre org");
+    assertThat(catalogEventPort.listEventsCalls).isZero();
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isZero();
+  }
+
+  @Test
+  void settlementWithRecordedPayoutDoesNotResolveNamesBeforeRecalculation() {
+    UUID orderId = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(orderId, SESSION_1, 1_000_000L, 0L, 0L, 1_000_000L, 0L, 50_000L, 15_000L));
+    Settlement first = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    first.setEventNameVi(null);
+    first.setEventNameEn(null);
+    first.setOrganizerName(null);
+    state.payoutAmount = 100_000L;
+    int catalogCalls = catalogEventPort.listEventsCalls;
+    int identityCalls = organizationDirectoryPort.findDisplayNameCalls;
+
+    Settlement skipped = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(skipped).isSameAs(first);
+    assertThat(catalogEventPort.listEventsCalls).isEqualTo(catalogCalls);
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isEqualTo(identityCalls);
+  }
+
+  @Test
+  void settlementWithPaidDebtDoesNotResolveNamesBeforeRecalculation() {
+    UUID settlementId = UUID.randomUUID();
+    state.settlements.add(
+        Settlement.builder()
+            .id(settlementId)
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .status(Settlement.Status.CALCULATED)
+            .orgNetAmount(0L)
+            .debtAmount(35_000L)
+            .build());
+    state.debts.add(
+        OrganizerDebt.builder()
+            .id(UUID.randomUUID())
+            .settlementId(settlementId)
+            .orgId(ORG_ID)
+            .eventId(EVENT_ID)
+            .amount(35_000L)
+            .currency("VND")
+            .reason(OrganizerDebt.Reason.BUYER_CANCELLATION_FEE_SHORTFALL)
+            .status(OrganizerDebt.Status.PAID)
+            .build());
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+
+    service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(catalogEventPort.listEventsCalls).isZero();
+    assertThat(organizationDirectoryPort.findDisplayNameCalls).isZero();
   }
 
   @Test
@@ -697,11 +928,12 @@ class SettlementCalculationServiceTest {
         .build();
   }
 
-  private static TransactionTemplate immediateTransactionTemplate() {
+  private static TransactionTemplate immediateTransactionTemplate(List<String> callOrder) {
     return new TransactionTemplate(
         new PlatformTransactionManager() {
           @Override
           public TransactionStatus getTransaction(TransactionDefinition definition) {
+            callOrder.add("txBegin");
             return new SimpleTransactionStatus();
           }
 
@@ -714,7 +946,16 @@ class SettlementCalculationServiceTest {
   }
 
   private static final class FakeCatalogEventPort implements CatalogEventPort {
+    private final List<String> callOrder;
     private List<CatalogSessionInfo> sessions = List.of();
+    private String nameVi = "Su kien";
+    private String nameEn = "Event";
+    private boolean namesAvailable = true;
+    private int listEventsCalls;
+
+    private FakeCatalogEventPort(List<String> callOrder) {
+      this.callOrder = callOrder;
+    }
 
     @Override
     public CatalogEventSessions getEventSessions(UUID eventId) {
@@ -723,7 +964,42 @@ class SettlementCalculationServiceTest {
 
     @Override
     public Map<UUID, CatalogEventSummary> listEventsByIds(Collection<UUID> eventIds) {
-      return Map.of();
+      callOrder.add("catalogNames");
+      listEventsCalls++;
+      if (!namesAvailable) {
+        return Map.of();
+      }
+      Map<UUID, CatalogEventSummary> summaries = new HashMap<>();
+      for (UUID eventId : eventIds) {
+        summaries.put(
+            eventId, new CatalogEventSummary(eventId, ORG_ID, nameVi, nameEn, "slug", "APPROVED"));
+      }
+      return summaries;
+    }
+  }
+
+  private static final class FakeOrganizationDirectoryPort implements OrganizationDirectoryPort {
+    private final List<String> callOrder;
+    private String displayName = "Organizer";
+    private boolean available = true;
+    private int findDisplayNameCalls;
+
+    private FakeOrganizationDirectoryPort(List<String> callOrder) {
+      this.callOrder = callOrder;
+    }
+
+    @Override
+    public Map<UUID, String> findDisplayNames(Collection<UUID> organizationIds) {
+      callOrder.add("identityNames");
+      findDisplayNameCalls++;
+      if (!available) {
+        return Map.of();
+      }
+      Map<UUID, String> names = new HashMap<>();
+      for (UUID organizationId : organizationIds) {
+        names.put(organizationId, displayName);
+      }
+      return names;
     }
   }
 
@@ -747,7 +1023,9 @@ class SettlementCalculationServiceTest {
   }
 
   private static final class InMemoryState {
+    private final List<String> callOrder = new ArrayList<>();
     private final List<Settlement> settlements = new ArrayList<>();
+    private long settlementSequence;
     private final List<SettlementFinancialFact> facts = new ArrayList<>();
     private final List<SettlementLine> lines = new ArrayList<>();
     private final List<SettlementHold> holds = new ArrayList<>();
@@ -756,6 +1034,7 @@ class SettlementCalculationServiceTest {
     private final List<OrganizerDebtPayment> debtPayments = new ArrayList<>();
     private final List<SystemParameter> parameters = new ArrayList<>();
     private final List<OutboxMessage> outboxMessages = new ArrayList<>();
+    private long payoutAmount;
     private final OutboxWriter outboxWriter =
         message -> {
           outboxMessages.add(message);
@@ -781,10 +1060,19 @@ class SettlementCalculationServiceTest {
               new Class<?>[] {SettlementRepository.class},
               (proxy, method, args) ->
                   switch (method.getName()) {
-                    case "findByEventIdForUpdate" ->
-                        settlements.stream()
-                            .filter(s -> s.getEventId().equals(args[0]))
-                            .findFirst();
+                    case "findByEventId" -> {
+                      callOrder.add("read");
+                      yield settlements.stream()
+                          .filter(s -> s.getEventId().equals(args[0]))
+                          .findFirst();
+                    }
+                    case "findByEventIdForUpdate" -> {
+                      callOrder.add("rowLock");
+                      yield settlements.stream()
+                          .filter(s -> s.getEventId().equals(args[0]))
+                          .findFirst();
+                    }
+                    case "nextSettlementNumber" -> ++settlementSequence;
                     case "save", "saveAndFlush" -> {
                       Settlement settlement = (Settlement) args[0];
                       if (settlement.getId() == null) {
@@ -864,7 +1152,7 @@ class SettlementCalculationServiceTest {
               new Class<?>[] {SettlementPayoutRepository.class},
               (proxy, method, args) ->
                   switch (method.getName()) {
-                    case "sumAmountBySettlementId" -> 0L;
+                    case "sumAmountBySettlementId" -> payoutAmount;
                     default -> throw new UnsupportedOperationException(method.getName());
                   });
     }

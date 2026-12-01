@@ -137,8 +137,12 @@ class AdminSettlementAndDebtAuthorizationTest {
     AdminSettlementDetailResponse detail =
         new AdminSettlementDetailResponse(
             TARGET_ID,
+            "STL-202611-0001",
             TARGET_ID,
+            "Ten su kien",
+            "Event name",
             ORG_ID,
+            "Organizer",
             "CALCULATED",
             "VND",
             0,
@@ -232,8 +236,12 @@ class AdminSettlementAndDebtAuthorizationTest {
             new AdminDebtDetailResponse(
                 TARGET_ID,
                 TARGET_ID,
+                "STL-202611-0001",
                 ORG_ID,
+                "Organizer",
                 TARGET_ID,
+                "Ten su kien",
+                "Event name",
                 100_000L,
                 "VND",
                 "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",

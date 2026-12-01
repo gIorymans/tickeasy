@@ -4,20 +4,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.tickeasy.analytics.event.producer.SettlementOutboxPublisher;
 import com.tickeasy.analytics.model.dto.debt.AdminDebtDetailResponse;
 import com.tickeasy.analytics.model.dto.debt.AdminDebtPaymentResponse;
+import com.tickeasy.analytics.model.dto.debt.AdminDebtSummaryResponse;
 import com.tickeasy.analytics.model.dto.debt.RecordAdminDebtPaymentRequest;
 import com.tickeasy.analytics.model.dto.debt.RejectDebtPaymentRequest;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
+import com.tickeasy.analytics.model.entity.Settlement;
 import com.tickeasy.analytics.organizer.storage.DebtPaymentProofStorage;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
+import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
 import com.tickeasy.analytics.storage.DebtProofUrlResolver;
+import com.tickeasy.common.dto.PageResponse;
+import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.outbox.OutboxMessage;
@@ -37,9 +44,13 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -59,6 +70,7 @@ class AdminDebtServiceImplTest {
 
   private OrganizerDebtRepository debtRepository;
   private OrganizerDebtPaymentRepository paymentRepository;
+  private SettlementRepository settlementRepository;
   private InMemoryStorage objectStorage;
   private List<OutboxMessage> outboxMessages;
   private AdminDebtServiceImpl service;
@@ -67,6 +79,7 @@ class AdminDebtServiceImplTest {
   void setUp() {
     debtRepository = mock(OrganizerDebtRepository.class);
     paymentRepository = mock(OrganizerDebtPaymentRepository.class);
+    settlementRepository = mock(SettlementRepository.class);
     objectStorage = new InMemoryStorage();
     StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
     beanFactory.addBean("objectStorageService", objectStorage);
@@ -85,6 +98,7 @@ class AdminDebtServiceImplTest {
         new AdminDebtServiceImpl(
             debtRepository,
             paymentRepository,
+            settlementRepository,
             new DebtPaymentProofStorage(storageProvider),
             new SettlementOutboxPublisher(outboxWriter, clock),
             new AdminDebtMapper(new DebtProofUrlResolver(storageProvider, Duration.ofMinutes(15))),
@@ -108,6 +122,36 @@ class AdminDebtServiceImplTest {
     assertThat(detail.payments()).hasSize(1);
     assertThat(detail.payments().get(0).proofUrl())
         .isEqualTo("https://minio.local/" + payment.getProofFileKey());
+  }
+
+  @Test
+  void debtDetailCarriesSettlementNamesAndNumber() {
+    OrganizerDebt debt = unpaidDebt(350_000L);
+    Settlement settlement =
+        Settlement.builder()
+            .id(SETTLEMENT_ID)
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .settlementNumber("STL-202611-0007")
+            .eventNameVi("Ten su kien")
+            .eventNameEn("Event name")
+            .organizerName("Organizer")
+            .status(Settlement.Status.CALCULATED)
+            .currency("VND")
+            .build();
+    when(debtRepository.findById(DEBT_ID)).thenReturn(Optional.of(debt));
+    when(settlementRepository.findById(SETTLEMENT_ID)).thenReturn(Optional.of(settlement));
+    when(paymentRepository.sumAmountByDebtIdAndStatus(
+            DEBT_ID, OrganizerDebtPayment.Status.VERIFIED))
+        .thenReturn(0L);
+    when(paymentRepository.findByDebtIdOrderByRecordedAtDesc(DEBT_ID)).thenReturn(List.of());
+
+    AdminDebtDetailResponse detail = service.get(DEBT_ID);
+
+    assertThat(detail.settlementNumber()).isEqualTo("STL-202611-0007");
+    assertThat(detail.eventNameVi()).isEqualTo("Ten su kien");
+    assertThat(detail.eventNameEn()).isEqualTo("Event name");
+    assertThat(detail.organizerName()).isEqualTo("Organizer");
   }
 
   @Test
@@ -238,6 +282,88 @@ class AdminDebtServiceImplTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(ErrorCode.ANALYTICS_DEBT_PAYMENT_NOT_PENDING);
+  }
+
+  @Test
+  void debtListLoadsSettlementsInOneBatchAndMapsTheirNamesAndNumber() {
+    UUID secondSettlementId = UUID.fromString("77777777-7777-4777-8777-777777777777");
+    OrganizerDebt first = unpaidDebt(100_000L);
+    OrganizerDebt second =
+        OrganizerDebt.builder()
+            .id(UUID.fromString("88888888-8888-4888-8888-888888888888"))
+            .settlementId(secondSettlementId)
+            .orgId(ORG_ID)
+            .eventId(EVENT_ID)
+            .amount(200_000L)
+            .currency("VND")
+            .reason(OrganizerDebt.Reason.BUYER_CANCELLATION_FEE_SHORTFALL)
+            .status(OrganizerDebt.Status.UNPAID)
+            .createdAt(FIXED_NOW.minusSeconds(1800))
+            .build();
+    when(debtRepository.findAll(any(Specification.class), any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(first, second)));
+    when(paymentRepository.sumAmountByDebtIdsAndStatus(any(), any()))
+        .thenReturn(List.<Object[]>of());
+    when(settlementRepository.findAllById(any()))
+        .thenReturn(
+            List.of(
+                settlementRow(SETTLEMENT_ID, "STL-202611-0007", "Ten A", "Name A", "Org A"),
+                settlementRow(secondSettlementId, "STL-202611-0008", "Ten B", "Name B", "Org B")));
+
+    PageResponse<AdminDebtSummaryResponse> page =
+        service.list(null, null, null, new SortablePageRequest());
+
+    assertThat(page.getContent()).hasSize(2);
+    AdminDebtSummaryResponse firstRow = page.getContent().get(0);
+    assertThat(firstRow.settlementNumber()).isEqualTo("STL-202611-0007");
+    assertThat(firstRow.eventNameVi()).isEqualTo("Ten A");
+    assertThat(firstRow.eventNameEn()).isEqualTo("Name A");
+    assertThat(firstRow.organizerName()).isEqualTo("Org A");
+    AdminDebtSummaryResponse secondRow = page.getContent().get(1);
+    assertThat(secondRow.settlementNumber()).isEqualTo("STL-202611-0008");
+    assertThat(secondRow.eventNameVi()).isEqualTo("Ten B");
+    assertThat(secondRow.eventNameEn()).isEqualTo("Name B");
+    assertThat(secondRow.organizerName()).isEqualTo("Org B");
+
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<Iterable<UUID>> idsCaptor = ArgumentCaptor.forClass(Iterable.class);
+    verify(settlementRepository, times(1)).findAllById(idsCaptor.capture());
+    assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(SETTLEMENT_ID, secondSettlementId);
+  }
+
+  @Test
+  void debtListLeavesNamesNullWhenSettlementRowIsMissing() {
+    when(debtRepository.findAll(any(Specification.class), any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(unpaidDebt(100_000L))));
+    when(paymentRepository.sumAmountByDebtIdsAndStatus(any(), any()))
+        .thenReturn(List.<Object[]>of());
+    when(settlementRepository.findAllById(any())).thenReturn(List.of());
+
+    PageResponse<AdminDebtSummaryResponse> page =
+        service.list(null, null, null, new SortablePageRequest());
+
+    assertThat(page.getContent()).hasSize(1);
+    AdminDebtSummaryResponse row = page.getContent().get(0);
+    assertThat(row.settlementId()).isEqualTo(SETTLEMENT_ID);
+    assertThat(row.settlementNumber()).isNull();
+    assertThat(row.eventNameVi()).isNull();
+    assertThat(row.eventNameEn()).isNull();
+    assertThat(row.organizerName()).isNull();
+  }
+
+  private static Settlement settlementRow(
+      UUID settlementId, String number, String nameVi, String nameEn, String organizerName) {
+    return Settlement.builder()
+        .id(settlementId)
+        .eventId(EVENT_ID)
+        .orgId(ORG_ID)
+        .settlementNumber(number)
+        .eventNameVi(nameVi)
+        .eventNameEn(nameEn)
+        .organizerName(organizerName)
+        .status(Settlement.Status.CALCULATED)
+        .currency("VND")
+        .build();
   }
 
   private static OrganizerDebt unpaidDebt(long amount) {

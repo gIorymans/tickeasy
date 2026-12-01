@@ -29,4 +29,7 @@ public interface SettlementRepository
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from Settlement s where s.eventId=:eventId")
   Optional<Settlement> findByEventIdForUpdate(@Param("eventId") UUID eventId);
+
+  @Query(value = "SELECT nextval('settlement_number_seq')", nativeQuery = true)
+  long nextSettlementNumber();
 }

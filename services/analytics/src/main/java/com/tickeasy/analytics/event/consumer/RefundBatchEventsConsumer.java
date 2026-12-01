@@ -13,6 +13,7 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
 import com.tickeasy.analytics.service.SettlementHoldService;
+import com.tickeasy.analytics.service.support.SettlementNameResolver;
 import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.event.KafkaTopics;
 import com.tickeasy.common.exception.BusinessException;
@@ -20,7 +21,6 @@ import com.tickeasy.common.outbox.InboxService;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -80,28 +80,26 @@ public class RefundBatchEventsConsumer {
       inboxService.processOnce(CONSUMER_NAME, envelope, this::handleActionRequired);
       return;
     }
-    AtomicReference<RefundBatchCompletedPayload> completedPayloadRef = new AtomicReference<>();
     AtomicBoolean recalculatedInTx = new AtomicBoolean(false);
+    RefundBatchCompletedPayload payload =
+        payloadReader.readAndValidate(envelope, RefundBatchCompletedPayload.class);
+    UUID eventId = UUID.fromString(payload.catalogEventId());
+    SettlementNameResolver.SettlementNames resolvedNames =
+        settlementCalculationService.resolveMissingNames(eventId);
     boolean processed =
         inboxService.processOnce(
             CONSUMER_NAME,
             envelope,
             env -> {
-              RefundBatchCompletedPayload payload =
-                  payloadReader.readAndValidate(env, RefundBatchCompletedPayload.class);
-              completedPayloadRef.set(payload);
               SettlementHoldService.ReleasedHold released =
                   settlementHoldService.releaseRefundHold(
                       UUID.fromString(payload.refundRequestId()));
               if (released.released()) {
-                settlementCalculationService.calculateForEvent(
-                    UUID.fromString(payload.catalogEventId()), null);
+                settlementCalculationService.calculateForEvent(eventId, null, resolvedNames);
                 recalculatedInTx.set(true);
               }
             });
-    if (processed && completedPayloadRef.get() != null && !recalculatedInTx.get()) {
-      RefundBatchCompletedPayload payload = completedPayloadRef.get();
-      UUID eventId = UUID.fromString(payload.catalogEventId());
+    if (processed && !recalculatedInTx.get()) {
       try {
         settlementCalculationService.tryCalculateIfEligible(eventId);
       } catch (BusinessException ex) {

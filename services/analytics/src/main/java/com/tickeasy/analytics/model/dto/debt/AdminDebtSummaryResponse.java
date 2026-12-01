@@ -6,8 +6,12 @@ import java.util.UUID;
 public record AdminDebtSummaryResponse(
     UUID id,
     UUID settlementId,
+    String settlementNumber,
     UUID orgId,
+    String organizerName,
     UUID eventId,
+    String eventNameVi,
+    String eventNameEn,
     long amount,
     String currency,
     String reason,
