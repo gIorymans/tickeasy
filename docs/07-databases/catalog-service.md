@@ -10,6 +10,7 @@
 |---|---|
 | `categories` | Danh mục thể loại sự kiện chung của hệ thống |
 | `platform_configs` | Tham số vận hành mặc định do admin nền tảng cấu hình |
+| `platform_config_changes` | Nhật ký thay đổi tham số hệ thống (`FINANCE`, `OPERATIONS`) và tỷ lệ phí (`FEE_RATE`) |
 | `seat_maps` | Cấu hình mặt bằng và các phân khu của sự kiện |
 | `seats` | Danh sách từng ghế trong các phân khu ghế ngồi có số |
 | `events` | Thông tin sự kiện, chính sách, phí nền tảng đã khóa, quy trình duyệt và hạng vé |
@@ -46,8 +47,7 @@ Lưu tham số vận hành mặc định do admin nền tảng cấu hình, đư
 | `defaultFeeRateBp` | `Number` | Có | Tỷ lệ phí nền tảng mặc định, tính theo basis point |
 | `buyerCancellationMaxRefundRateBp` | `Number` | Có | Tỷ lệ refund tối đa BTC được cấu hình cho người mua hủy order, tính theo basis point; giá trị khởi tạo 8000 |
 | `refundPolicyConfigVersion` | `String` | Có | Phiên bản giới hạn chính sách refund để snapshot vào event/order |
-| `settlementAfterDays` | `Number` | Có | Số ngày sau khi sự kiện kết thúc thì lập quyết toán |
-| `payoutDueDays` | `Number` | Có | Số ngày tối đa để giải ngân cho BTC |
+| `eventReviewSlaBusinessDays` | `Number` | Có | (Trong document `SYSTEM_PARAMETERS`) Ngưỡng SLA duyệt sự kiện tính theo ngày làm việc ICT, mặc định 2 |
 | `gatewayPaymentFeeRateBp` | `Number` | Có | Tỷ lệ phí cổng cho giao dịch thanh toán, tính theo basis point |
 | `gatewayRefundFeeRateBp` | `Number` | Có | Tỷ lệ phí cổng cho giao dịch refund, tính theo basis point |
 | `financeConfigVersion` | `String` | Có | Phiên bản cấu hình phí dùng để snapshot vào giao dịch |
@@ -209,6 +209,23 @@ Lưu sự kiện nổi bật do admin ghim lên trang chủ và thứ tự hiể
 | `featuredBy` | `UUID?` (BSON Binary subtype 4) | Không | UUID tài khoản admin ghim; null với dữ liệu chuyển từ `events.isFeatured` cũ |
 
 Chỉ ghim được sự kiện `PUBLISHED`. Sự kiện đã ghim mà sau đó bị hủy hoặc kết thúc vẫn giữ bản ghi để admin thấy cảnh báo và tự gỡ.
+
+**2.9. Collection platform_config_changes**
+
+Lưu nhật ký append-only lịch sử thay đổi cho nhóm tham số `FINANCE`, `OPERATIONS` và thay đổi tỷ lệ phí (`FEE_RATE`, gồm mặc định và ghi đè theo tổ chức/sự kiện; bản ghi xóa ghi đè vẫn lưu dấu vết với `newValue = null`).
+
+| Trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `_id` | `ObjectId` | Có | Khóa chính |
+| `group` | `String` | Có | Nhóm cấu hình: `FINANCE`, `OPERATIONS`, `FEE_RATE` |
+| `scope` | `String?` | Không | Phạm vi áp dụng cho `FEE_RATE`: `PLATFORM`, `ORGANIZATION`, `EVENT` |
+| `targetId` | `UUID?` | Không | ID tổ chức hoặc sự kiện khi `scope` là `ORGANIZATION`/`EVENT` |
+| `key` | `String` | Có | Tên tham số hoặc khóa tỷ lệ phí thay đổi |
+| `previousValue` | `Number?` | Không | Giá trị trước khi đổi (`null` khi tạo ghi đè mới) |
+| `newValue` | `Number?` | Không | Giá trị sau khi đổi (`null` khi xóa ghi đè) |
+| `note` | `String?` | Không | Lý do thay đổi (khi cập nhật ghi đè phí) |
+| `actorAccountId` | `UUID?` | Không | UUID tài khoản admin thực hiện |
+| `occurredAt` | `Date` | Có | Thời điểm thay đổi |
 
 ---
 

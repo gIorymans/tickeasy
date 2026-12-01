@@ -1,0 +1,73 @@
+### ============================================================================
+### TICKEASY - CATALOG: SỰ KIỆN CHO ADMIN
+### ============================================================================
+### Chạy qua Gateway. Danh tính lấy từ token: Gateway bỏ header X-User-Id/X-User-Role
+### do client gửi nên file này không đặt các header đó.
+### @adminToken phải là tài khoản PLATFORM_ADMIN; @orgToken là ORG_MANAGER để thử 403.
+### Gồm: danh sách sự kiện toàn nền tảng (tìm/lọc/phân trang) và chi tiết chỉ đọc.
+### Lưu ý: KHÔNG gửi tham số lọc rỗng (`?orgId=` hoặc `?status=`) — để trống là 400; hãy bỏ hẳn tham số khi không lọc.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@orgToken = replace_with_org_manager_token
+@eventId = replace_with_event_id
+@orgId = replace_with_organization_uuid
+
+### 0. Danh sách mặc định - kỳ vọng 200, page 0 size 20, mới nhất trước
+GET {{baseUrl}}/api/v1/admin/events
+Authorization: Bearer {{adminToken}}
+
+### 1. Tìm theo tên/slug - kỳ vọng khớp name.vi, name.en hoặc slug
+GET {{baseUrl}}/api/v1/admin/events?q=rock&page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### 2. Lọc theo tổ chức - kỳ vọng chỉ sự kiện của orgId
+GET {{baseUrl}}/api/v1/admin/events?orgId={{orgId}}&page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### 3. Lọc theo trạng thái - kỳ vọng chỉ sự kiện APPROVED
+GET {{baseUrl}}/api/v1/admin/events?status=APPROVED&page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### 4. Kết hợp q + orgId + status - kỳ vọng AND cả 3 điều kiện
+GET {{baseUrl}}/api/v1/admin/events?q=rock&orgId={{orgId}}&status=APPROVED&page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### 5. Sự kiện chưa duyệt - kỳ vọng feeRateBp/feeSource/feeLockedAt/firstApprovedAt = null
+GET {{baseUrl}}/api/v1/admin/events?status=DRAFT&page=0&size=5
+Authorization: Bearer {{adminToken}}
+
+### 6. Từ khóa chứa ký tự regex - kỳ vọng 200, không 500
+GET {{baseUrl}}/api/v1/admin/events?q=%28&page=0&size=5
+Authorization: Bearer {{adminToken}}
+
+### 7. [400 CATALOG_EVENT_SEARCH_KEYWORD_INVALID] q quá 100 ký tự
+GET {{baseUrl}}/api/v1/admin/events?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Authorization: Bearer {{adminToken}}
+
+### 8. [400 CATALOG_EVENT_SEARCH_FILTER_INVALID] orgId sai định dạng
+GET {{baseUrl}}/api/v1/admin/events?orgId=not-a-uuid
+Authorization: Bearer {{adminToken}}
+
+### 9. [400 CATALOG_EVENT_STATUS_INVALID] status lạ
+GET {{baseUrl}}/api/v1/admin/events?status=ARCHIVED
+Authorization: Bearer {{adminToken}}
+
+### 10. Chi tiết sự kiện - kỳ vọng trạng thái, tạm dừng bán, phí đã chốt, lịch sử duyệt
+GET {{baseUrl}}/api/v1/admin/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
+
+### 11. [404 CATALOG_EVENT_NOT_FOUND] id không tồn tại
+GET {{baseUrl}}/api/v1/admin/events/00000000-0000-4000-8000-000000000000
+Authorization: Bearer {{adminToken}}
+
+### 12. [400 CATALOG_EVENT_ID_INVALID] id sai định dạng
+GET {{baseUrl}}/api/v1/admin/events/not-a-uuid
+Authorization: Bearer {{adminToken}}
+
+### 13. [403] token không phải platform admin - cả 2 endpoint
+GET {{baseUrl}}/api/v1/admin/events
+Authorization: Bearer {{orgToken}}
+
+###
+GET {{baseUrl}}/api/v1/admin/events/{{eventId}}
+Authorization: Bearer {{orgToken}}

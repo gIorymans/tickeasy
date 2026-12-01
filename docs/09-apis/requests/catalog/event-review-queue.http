@@ -1,0 +1,100 @@
+### ============================================================================
+### TICKEASY — CATALOG: HÀNG ĐỢI DUYỆT SỰ KIỆN
+### ============================================================================
+### Chạy qua Gateway. Danh tính lấy từ token: Gateway bỏ header X-User-Id/X-User-Role
+### do client gửi nên file này không đặt các header đó.
+### @adminToken và @otherAdminToken phải là 2 tài khoản PLATFORM_ADMIN khác nhau.
+### Gồm: đếm 2 hàng đợi (event-review-counts) và release thay đổi sự kiện.
+### Số liệu quá hạn phụ thuộc eventReviewSlaBusinessDays (nhóm operations, mặc định 2).
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@otherAdminToken = replace_with_second_platform_admin_token
+@eventId = replace_with_event_id_in_review
+@changeRequestId = replace_with_change_request_id
+@orgToken = replace_with_org_manager_token
+
+### 0. Đếm hàng đợi hiện tại — ghi lại 4 số + slaBusinessDays
+GET {{baseUrl}}/api/v1/admin/event-review-counts
+Authorization: Bearer {{adminToken}}
+
+### 1. Tham số vận hành hiện hành — xem eventReviewSlaBusinessDays (mặc định 2)
+GET {{baseUrl}}/api/v1/admin/system-parameters/operations
+Authorization: Bearer {{adminToken}}
+
+### 2. Đổi ngưỡng SLA quá hạn sự kiện thành 3 ngày làm việc (kỳ vọng 200)
+PUT {{baseUrl}}/api/v1/admin/system-parameters/operations
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "values": {
+    "eventReviewSlaBusinessDays": 3
+  }
+}
+
+### 3. Đếm lại — kỳ vọng slaBusinessDays = 3, overdue có thể giảm
+GET {{baseUrl}}/api/v1/admin/event-review-counts
+Authorization: Bearer {{adminToken}}
+
+### 4. Sự kiện mới chờ duyệt — lấy một eventId cho bước 5
+GET {{baseUrl}}/api/v1/admin/event-submissions?status=PENDING&page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### 5. Nhận xử lý sự kiện mới (kỳ vọng 200, approval.status = IN_REVIEW)
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/claim
+Authorization: Bearer {{adminToken}}
+
+### 6. Trả sự kiện mới về hàng đợi (kỳ vọng 200, approval.status = PENDING)
+POST {{baseUrl}}/api/v1/admin/event-submissions/{{eventId}}/release
+Authorization: Bearer {{adminToken}}
+
+### 7. Thay đổi sự kiện chờ duyệt — lấy một requestId cho bước 8
+GET {{baseUrl}}/api/v1/admin/event-change-requests?status=PENDING&page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### 8. Nhận xử lý thay đổi sự kiện (kỳ vọng 200, status = IN_REVIEW, assignedAdminId = admin)
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/claim
+Authorization: Bearer {{adminToken}}
+
+### 9. Trả về hàng đợi (kỳ vọng 200, status = PENDING, assignedAdminId = null, revision + 1)
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/release
+Authorization: Bearer {{adminToken}}
+
+### 10. [409 CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU] release lại khi đã PENDING
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/release
+Authorization: Bearer {{adminToken}}
+
+### 11. Admin thứ nhất nhận xử lý lần 2
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/claim
+Authorization: Bearer {{adminToken}}
+
+### 12. [409 CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU] admin thứ hai không gỡ được
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/release
+Authorization: Bearer {{otherAdminToken}}
+
+### 13. Admin thứ nhất tự gỡ được sau khi bị người khác thử (kỳ vọng 200)
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/release
+Authorization: Bearer {{adminToken}}
+
+### 14. [404 CATALOG_CHANGE_REQUEST_NOT_FOUND] requestId không tồn tại
+POST {{baseUrl}}/api/v1/admin/event-change-requests/000000000000000000000000/release
+Authorization: Bearer {{adminToken}}
+
+### 15. [403] token không phải platform admin — cả 2 endpoint
+GET {{baseUrl}}/api/v1/admin/event-review-counts
+Authorization: Bearer {{orgToken}}
+
+###
+POST {{baseUrl}}/api/v1/admin/event-change-requests/{{changeRequestId}}/release
+Authorization: Bearer {{orgToken}}
+
+### 16. Trả SLA về 2 ngày làm việc
+PUT {{baseUrl}}/api/v1/admin/system-parameters/operations
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "values": {
+    "eventReviewSlaBusinessDays": 2
+  }
+}
