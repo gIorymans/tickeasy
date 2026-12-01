@@ -28,7 +28,7 @@ Next.js 16.4 (App Router, Turbopack), React 19.3, TypeScript 5, Tailwind CSS 4, 
 | Kiểm thử | `vitest`, `@testing-library/react`, `@playwright/test`, `@axe-core/playwright` | E2E ở 375px và 1280px |
 | Lint, format | `@google/design.md`, `prettier` + `prettier-plugin-tailwindcss`, `eslint-plugin-jsx-a11y` | |
 
-Chưa chốt: CAPTCHA (NFR06) và kênh cập nhật ghế realtime (SSE hay WebSocket). Trong lúc chờ, dùng polling của React Query.
+Chưa chốt: kênh cập nhật ghế realtime (SSE hay WebSocket); trong lúc chờ, dùng polling của React Query. CAPTCHA (NFR06) hoãn lại giai đoạn sau (hướng phát triển: Cloudflare Turnstile + đếm đăng nhập sai bằng Redis).
 
 ## Không dùng
 
