@@ -126,6 +126,41 @@ resource "google_container_node_pool" "base" {
   }
 }
 
+# On-demand pool of profile peak (ADR-0004 section 4): every component keeps one replica here, so
+# the purchase path keeps serving when Google reclaims Spot nodes. Profile small leaves it empty.
+resource "google_container_node_pool" "core" {
+  name       = "core"
+  cluster    = google_container_cluster.this.id
+  location   = var.zone
+  node_count = var.core_node_count
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  node_config {
+    machine_type    = var.core_machine_type
+    disk_type       = "pd-balanced"
+    disk_size_gb    = var.node_disk_size_gb
+    service_account = google_service_account.nodes.email
+    oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
+    tags            = [var.lb_target_tag]
+
+    labels = {
+      "tickeasy.io/pool" = "core"
+    }
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    shielded_instance_config {
+      enable_secure_boot = true
+    }
+  }
+}
+
 resource "google_container_node_pool" "burst" {
   name     = "burst"
   cluster  = google_container_cluster.this.id

@@ -75,3 +75,9 @@ variable "profile" {
     error_message = "profile must be off, small or peak."
   }
 }
+
+variable "on_demand_handover" {
+  description = "Run both on-demand pools (base and core) at full size while a profile switch moves pods between them."
+  type        = bool
+  default     = false
+}

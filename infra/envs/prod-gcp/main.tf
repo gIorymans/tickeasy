@@ -8,6 +8,8 @@ locals {
       running         = false
       k6              = false
       burst_max_nodes = 0
+      base_nodes      = 0
+      core_nodes      = 0
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
       redis_gb        = 1
@@ -20,6 +22,8 @@ locals {
       running         = true
       k6              = false
       burst_max_nodes = 0
+      base_nodes      = 2
+      core_nodes      = 0
       pg_tier         = "db-custom-2-4096"
       pg_max_conn     = 200
       redis_gb        = 1
@@ -32,6 +36,8 @@ locals {
       running         = true
       k6              = true
       burst_max_nodes = 4
+      base_nodes      = 0
+      core_nodes      = 2
       pg_tier         = "db-custom-4-16384"
       pg_max_conn     = 400
       redis_gb        = 5
@@ -44,6 +50,11 @@ locals {
 
   p       = local.profiles[var.profile]
   running = local.p.running ? 1 : 0
+
+  # While switching between small and peak both on-demand pools run at full size, so pods move
+  # to their new nodes before the old ones drain (.github/workflows/infra.yml, ADR-0004 section 8).
+  base_nodes = var.on_demand_handover ? 2 : local.p.base_nodes
+  core_nodes = var.on_demand_handover ? 2 : local.p.core_nodes
 }
 
 # --- Network (kept in every profile: the stopped Cloud SQL instance needs its VPC) --------
@@ -68,6 +79,8 @@ module "cluster" {
   services_range_name = module.network.services_range_name
   lb_target_tag       = module.network.lb_target_tag
   burst_max_nodes     = local.p.burst_max_nodes
+  base_node_count     = local.base_nodes
+  core_node_count     = local.core_nodes
 }
 
 # Profile off stops the instance (only its disk and backups are billed); data stays.

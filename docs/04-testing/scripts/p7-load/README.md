@@ -31,6 +31,7 @@ Một lượt chạy đạt khi:
 | `seed-job.sh` + `seed.py` | Seed, xem trạng thái, đối soát TT04 và dọn dữ liệu; chạy trong cụm |
 | `values-loadtest.yaml` | Cấu hình tạm trong lúc đo: tắt rate limit, token sống 4 giờ |
 | `trace-check.sh` | Kiểm tra mọi service đều gửi được trace tới SigNoz (bước 0 và bước 1) |
+| `hpa-watch.sh` | Ghi trạng thái HPA và CPU từng pod mỗi 15 giây trong lúc đo (bước 6) |
 | `k6vm.sh` | Đẩy script lên VM `k6`, đăng nhập, chạy một lượt, kéo kết quả về |
 | `lib.js`, `login.js`, `tt0*.js` | Kịch bản k6 |
 
@@ -68,8 +69,8 @@ Lần đầu SSH vào VM `signoz` (qua IAP), chạy `echo y | gcloud compute ssh
 
 Vào Actions, chọn **Infra**, chạy với profile `peak`. Sau đó kiểm tra:
 
-- `kubectl get nodes`: có node `burst`;
-- `kubectl -n tickeasy get hpa`: Gateway, Catalog, Booking có ít nhất 3 bản sao;
+- `kubectl get nodes -L tickeasy.io/pool`: 2 node `core`, không còn node `base`, có node `burst`;
+- `kubectl -n tickeasy get deploy`: mỗi service có 1 bản chính; Gateway, Catalog, Booking có thêm 2 bản `-spot`, Payment và Identity thêm 1;
 - `gcloud compute instances list`: có `tickeasy-k6`;
 - `bash $P/trace-check.sh` lại một lần (ở `peak` trace chỉ lấy mẫu 10%, script ép lấy mẫu nên vẫn phải PASS).
 
@@ -111,6 +112,8 @@ bash $P/k6vm.sh run smoke-tt03 tt03-checkout.js -e RATE=4 -e DURATION=10
 Mọi check phải đạt 100% thì mới chạy thật.
 
 ### 6. Chạy thật: tăng dần 100 → 1.000, mức 1.000 lặp 3 lần
+
+Trước khi chạy, mở một terminal riêng và chạy `bash $P/hpa-watch.sh`, để tới khi đo xong. Script ghi CPU mà HPA thấy, số bản sao HPA muốn và các điều kiện của nó vào `.tools/p7-load/hpa-watch.txt`. Đợt 2026-11-30, HPA của Booking không thêm pod dù CPU vượt ngưỡng suốt 17 phút, và GKE không lưu lại quyết định của HPA, nên không tìm được nguyên nhân sau khi đo.
 
 Mỗi lượt là một thư mục kết quả riêng. Ghi lại **giờ bắt đầu và kết thúc** của từng kịch bản (UTC; SigNoz và Cloud Console hiển thị theo giờ máy người xem, UTC+7), vì khi chụp SigNoz và Cloud Monitoring cần chọn đúng khung giờ.
 

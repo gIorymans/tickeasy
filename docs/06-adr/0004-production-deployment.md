@@ -59,7 +59,8 @@ Region Singapore, một zone (`ap-southeast-1a` trên AWS, `asia-southeast1-a` t
 | DNS, HTTPS, CDN, WAF | Cloudflare, proxy bật, TLS Full (strict) | Cloudflare | Cloudflare |
 | Load balancer | chỉ nhận từ dải IP của Cloudflare và IP NAT | NLB | External passthrough NLB |
 | Kubernetes | Cụm managed, 1 zone | EKS | GKE Standard, zonal |
-| Node pool `base` | On-demand, 2 vCPU / 8 GB | `m6i.large` | `e2-standard-2` |
+| Node pool `base` | On-demand, 2 vCPU / 8 GB, chỉ có ở profile `small` | `m6i.large` | `e2-standard-2` |
+| Node pool `core` | On-demand, 4 vCPU / 16 GB, chỉ có ở profile `peak` | `m6i.xlarge` | `e2-standard-4` |
 | Node pool `burst` | Spot, 4 vCPU / 16 GB, chỉ chạy service không giữ dữ liệu | `m6i.xlarge` Spot | `e2-standard-4` Spot |
 | PostgreSQL 17 | Managed, 1 instance chứa 7 database, chỉ IP private | RDS for PostgreSQL | Cloud SQL for PostgreSQL (Enterprise) |
 | Redis 7.x | Managed, 1 primary + 1 replica, không bật cluster mode, chỉ IP private | ElastiCache (Redis OSS) | Memorystore for Redis, Standard tier |
@@ -99,16 +100,18 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 | | `off` | `small` | `peak` |
 |---|---|---|---|
 | Khi dùng | Ngoài các đợt demo, đo tải | Demo, vận hành thường ngày | Đo tải, đợt mở bán lớn |
-| Node | Không có | `base` × 2 | `base` × 2 + `burst` 0–4 |
+| Node | Không có | `base` × 2 | `core` × 2 + `burst` 0–4 |
 | PostgreSQL | Dừng (chỉ tính phí ổ đĩa, dữ liệu giữ nguyên) | 2 vCPU / 4 GB, `max_connections` 200 | 4 vCPU / 16 GB, `max_connections` 400 |
 | Redis | Không có | 1 GB (`cache.t4g.small` / Standard 1 GB) | `cache.m7g.large` / Standard 5 GB |
 | VM `mongo` | Không có (ổ dữ liệu giữ nguyên) | 2 vCPU / 4 GB | 2 vCPU / 8 GB |
 | VM `data` | Không có | 2 vCPU / 8 GB | 4 vCPU / 16 GB |
 | VM `signoz` | Không có | Có | Có |
 | VM `k6` | Không có | Không có | Có |
-| Gateway, Catalog, Booking | Không có | 1 bản sao, HPA tối đa 2 | HPA 3–6 |
-| Payment | Không có | 1 bản sao, HPA tối đa 2 | HPA 2–4 |
-| Các thành phần còn lại | Không có | 1 bản sao | 2 bản sao |
+| Gateway, Catalog, Booking | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 2–4 trên `burst` (HPA) |
+| Payment | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 1–3 trên `burst` (HPA) |
+| Identity | Không có | 1 bản sao | 1 trên `core` + 1 trên `burst` |
+| Ticketing, Analytics, Notification | Không có | 1 bản sao | 1 trên `core` |
+| Web App, Traefik | Không có | 2 bản sao | 2 bản sao trên `core` |
 | Lấy mẫu trace | Không có | 100% | 10% |
 
 Ở profile `off` vẫn giữ lại: VPC (instance PostgreSQL đang dừng cần nó), instance PostgreSQL (đang dừng), bucket state, bucket ảnh, bucket sao lưu, registry, ổ dữ liệu MongoDB, cấu hình Cloudflare.
@@ -118,9 +121,9 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 - **Tài nguyên mỗi service Java:** request 500m CPU / 768 Mi, limit 1 Gi RAM, `-XX:MaxRAMPercentage=75`. Web App: limit 512 Mi.
 - **Probe:** readiness `/actuator/health/readiness`, liveness `/actuator/health/liveness`. Bật graceful shutdown.
 - **Thành phần có từ 2 bản sao:** PodDisruptionBudget `minAvailable: 1`, trải bản sao trên nhiều node.
-- **HPA:** theo CPU, ngưỡng 70%.
+- **HPA:** theo CPU, ngưỡng 70%, cửa sổ ổn định khi tăng 60 giây (sửa 2026-12-01: với 180 giây, HPA của Booking không thêm pod dù CPU vượt ngưỡng suốt 17 phút trong lần đo ngày 2026-11-30; nguyên nhân chưa xác định, lần đo sau ghi lại trạng thái HPA bằng `hpa-watch.sh`).
 - **Kết nối PostgreSQL:** Hikari `maximum-pool-size` = 8 mỗi instance. Luôn giữ: tổng (số bản sao tối đa × 8) ≤ 80% `max_connections` của profile.
-- **Node pool `burst`:** có taint và chỉ nhận các service Spring Boot (không giữ dữ liệu) cùng Traefik; Web App luôn ở `base`. Các service vẫn ưu tiên `base`, chỉ sang `burst` khi `base` hết chỗ (sửa 2026-11-29: `peak` chạy 2 bản sao cho Identity, Ticketing, Analytics, Notification mà 2 node `base` không đủ CPU). Traefik chạy 2 bản sao trên 2 node khác nhau, giới hạn 1 GiB bộ nhớ (sửa 2026-11-29: 1 bản 256 MiB bị OOMKilled ở 750–1.000 request/giây khi đo giai đoạn 7).
+- **Vị trí pod (sửa 2026-12-01).** Mỗi thành phần luôn có 1 bản chính chạy trên node on-demand (`base` ở `small`, `core` ở `peak`), là node Google không thu hồi. Traefik và Web App chỉ chạy trên node on-demand. Ở `peak`, Gateway, Catalog, Booking, Payment và Identity có thêm bản phụ trên `burst` (Deployment `<tên>-spot`, dùng chung Service với bản chính), và mỗi node `burst` giữ tối đa 1 bản phụ của cùng một thành phần. Mất một node Spot vì vậy chỉ mất một bản phụ của mỗi thành phần. Lý do: lần đo giai đoạn 7 ngày 2026-11-30, cả 3 bản Booking và cả 3 bản Catalog cùng nằm trên một node Spot, và sáng hôm sau các node Spot bị thu hồi. Trước đó, các service ưu tiên `base` và tràn sang `burst`, nhưng 2 node `base` chỉ chứa được khoảng 3 pod Java ở `peak`, và Traefik cùng 2/3 Gateway trên `base` làm 2 node này chạm 85–93% CPU ở 1.000 request/giây. Traefik chạy 2 bản trên 2 node khác nhau, giới hạn 1 GiB bộ nhớ (sửa 2026-11-29: 1 bản 256 MiB bị OOMKilled ở 750–1.000 request/giây); ở `peak` nó xin 500m CPU để không bị các service giành CPU.
 - **Cấu hình và bí mật:** bí mật đọc từ External Secrets; cấu hình khác truyền qua biến môi trường trong values của Helm.
 
 Các con số trong mục 4 và 5 được chỉnh lại theo kết quả đo tải.
@@ -129,7 +132,7 @@ Các con số trong mục 4 và 5 được chỉnh lại theo kết quả đo t�
 
 Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt mở bán lớn:
 
-1. **T−30 phút:** chuyển sang profile `peak`. Kiểm tra node `burst` đã sẵn sàng và số bản sao đã đạt mức tối thiểu.
+1. **T−30 phút:** chuyển sang profile `peak`. Mọi pod dời từ `base` sang `core` theo 3 bước: thêm `core`, deploy lại để pod mới chạy trên `core` trước khi pod cũ dừng, rồi mới bỏ `base` (workflow Infra tự làm). Kiểm tra 2 node `core` và node `burst` đã sẵn sàng, mỗi thành phần đã có bản chính và đủ số bản phụ tối thiểu.
 2. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, rồi kiểm tra một lượt vào hàng.
 3. **Trong đợt bán:** cảnh báo SigNoz là lớp dự phòng tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
 4. **Sau khi bán xong:** chuyển về profile `small`.

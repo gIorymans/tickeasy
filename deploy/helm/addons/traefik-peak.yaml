@@ -1,0 +1,10 @@
+# Profile peak, on top of traefik.yaml. Traefik shares the core nodes with the main replicas of
+# the purchase path; its CPU request is what it used at 1,000 requests/s in the phase 7 load test
+# (about 0.7 core per pod, 2026-11-30), so under contention it keeps its share instead of queueing
+# requests behind the services, as it did on the base nodes.
+resources:
+  requests:
+    cpu: 500m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
