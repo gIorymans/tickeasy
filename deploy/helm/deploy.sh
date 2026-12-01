@@ -45,10 +45,16 @@ echo "==> External Secrets Operator"
   -f "$here/addons/external-secrets.yaml" "${eso_identity[@]}" \
   --wait --timeout 10m
 
+# A profile may add to the Traefik values (addons/traefik-<profile>.yaml).
+traefik_profile=()
+if [ -f "$here/addons/traefik-$profile.yaml" ]; then
+  traefik_profile=(-f "$here/addons/traefik-$profile.yaml")
+fi
+
 echo "==> Traefik"
 "$helm" upgrade --install traefik traefik/traefik \
   --version 43.0.0 --namespace traefik --create-namespace \
-  -f "$here/addons/traefik.yaml" \
+  -f "$here/addons/traefik.yaml" "${traefik_profile[@]}" \
   --set "service.spec.loadBalancerIP=$(out -raw lb_ip)" \
   --set-json "ports.websecure.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
   --set-json "ports.web.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \

@@ -52,9 +52,21 @@ variable "base_machine_type" {
 }
 
 variable "base_node_count" {
-  description = "Fixed size of the base pool."
+  description = "Fixed size of the base pool (0 in profile peak, whose on-demand pool is core)."
   type        = number
   default     = 2
+}
+
+variable "core_machine_type" {
+  description = "Machine type of the on-demand pool of profile peak."
+  type        = string
+  default     = "e2-standard-4"
+}
+
+variable "core_node_count" {
+  description = "Fixed size of the core pool; 0 keeps it empty."
+  type        = number
+  default     = 0
 }
 
 variable "burst_machine_type" {

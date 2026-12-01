@@ -4,8 +4,8 @@
 
 # Two replicas on different nodes, so a restart or a node drain does not cut every request.
 # 256Mi was OOMKilled 19 times between 750 and 1,000 requests/s in the phase 7 load test
-# (2026-11-29): memory grows with open connections. Traefik stays on base nodes; it may use the
-# burst pool only when base has no room.
+# (2026-11-29): memory grows with open connections. Traefik is the only way in, so it never runs
+# on Spot nodes: base in profile small, core in profile peak (traefik-peak.yaml).
 deployment:
   replicas: 2
 
@@ -31,11 +31,6 @@ resources:
   limits:
     memory: 1Gi
 
-tolerations:
-  - key: tickeasy.io/burst
-    operator: Exists
-    effect: NoSchedule
-
 affinity:
   podAntiAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -44,13 +39,19 @@ affinity:
           matchLabels:
             app.kubernetes.io/name: traefik
   nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: tickeasy.io/pool
+              operator: In
+              values: [base, core]
     preferredDuringSchedulingIgnoredDuringExecution:
       - weight: 100
         preference:
           matchExpressions:
-            - key: cloud.google.com/gke-nodepool
+            - key: tickeasy.io/pool
               operator: In
-              values: [base]
+              values: [core]
 
 ingressClass:
   enabled: true

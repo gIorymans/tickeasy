@@ -44,14 +44,17 @@ Dữ liệu sau khi bật: PostgreSQL và MongoDB giữ nguyên; Redis (giữ gh
 ## 3. Đổi giữa `small` và `peak`
 
 1. **Infra** → profile đích → **Run workflow**.
-2. Workflow apply hạ tầng (thêm hoặc bỏ node pool `burst`, đổi cỡ PostgreSQL, Redis, VM), rồi nâng cấp release với đúng image đang chạy và cấu hình của profile mới (bản sao, HPA), sau đó kiểm tra dữ liệu.
+2. Workflow làm 3 bước, vì mọi pod dời giữa 2 node pool on-demand (`base` ở `small`, `core` ở `peak`):
+   1. apply profile mới nhưng **giữ cả `base` lẫn `core`** (biến `on_demand_handover=true`): thêm hoặc bỏ `burst`, đổi cỡ PostgreSQL, Redis, VM;
+   2. nâng cấp release với đúng image đang chạy và cấu hình của profile mới, rồi kiểm tra dữ liệu. Lên `peak`: pod mới chạy trên `core` trước khi pod cũ trên `base` dừng, nên không gián đoạn. Về `small`: mỗi thành phần chỉ có 1 bản sao và `small` thay pod tại chỗ, nên mỗi thành phần gián đoạn khoảng 1 phút;
+   3. apply lần nữa để bỏ pool cũ; những gì còn lại trên đó (pod hệ thống của GKE, Traefik) dời đi từng node một.
 3. Đổi cỡ PostgreSQL, Redis hay VM có thể khởi động lại thành phần đó, gây vài phút gián đoạn. Không đổi profile trong lúc đang bán vé.
 
 ## 4. Trước một đợt mở bán lớn
 
 Theo ADR-0004 mục 6, giờ mở bán là `T`:
 
-1. **T−30 phút:** chuyển `peak` (mục 3). Kiểm tra node `burst` đã sẵn sàng: `kubectl get nodes` có node `burst`, `kubectl -n tickeasy get hpa` đạt số bản sao tối thiểu.
+1. **T−30 phút:** chuyển `peak` (mục 3). Kiểm tra: `kubectl get nodes -L tickeasy.io/pool` có 2 node `core` và node `burst`, không còn node `base`; `kubectl -n tickeasy get deploy` có bản chính của mọi thành phần và các bản `-spot` của Gateway, Catalog, Booking (2), Payment, Identity (1) đều sẵn sàng.
 2. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, thử vào hàng một lượt.
 3. **Trong đợt bán:** theo dõi SigNoz; cảnh báo tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
 4. **Sau khi bán xong:** chuyển về `small`.
