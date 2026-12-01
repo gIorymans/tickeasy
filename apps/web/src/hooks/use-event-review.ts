@@ -55,7 +55,7 @@ export function useEventReview(
       await client.invalidateQueries({ queryKey: QUERY_KEYS.org });
       router.replace(destination);
     } catch (failure) {
-      if (isApiError(failure) && failure.code === "ORG_SUSPENDED") {
+      if (isApiError(failure) && failure.code === "CATALOG_ORGANIZATION_SUSPENDED") {
         await client.invalidateQueries({ queryKey: QUERY_KEYS.orgMembership });
       }
       setError(kind);

@@ -397,7 +397,7 @@ export async function confirmProfileOtp(id: string, code: string): Promise<null>
 
   const action = retrievePendingAction(id);
   if (!action) {
-    throw new ApiError("ORG_PROFILE_CONFLICT", "Phiên xác thực không tồn tại hoặc đã hết hạn", 409);
+    throw new ApiError("ACCOUNT_STEPUP_REQUIRED", "Phiên xác thực không tồn tại hoặc đã hết hạn", 403);
   }
 
   try {
@@ -501,15 +501,15 @@ export async function uploadOrgProfileFile(
 ): Promise<{ document: ProfileDocument; url: string }> {
   if (IS_IDENTITY_MOCK) {
     if (!AVATAR_MIME_TYPES.includes(file.type) || file.size > AVATAR_MAX_BYTES || !file.size) {
-      throw new ApiError("ORG_PROFILE_INVALID", "Invalid file", 422);
+      throw new ApiError("ERR_VALIDATION", "Invalid file", 400);
     }
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () =>
         typeof reader.result === "string"
           ? resolve(reader.result)
-          : reject(new ApiError("ORG_PROFILE_DOCUMENT", "Cannot read file", 422));
-      reader.onerror = () => reject(new ApiError("ORG_PROFILE_DOCUMENT", "Cannot read file", 422));
+          : reject(new ApiError("CLIENT_FILE_READ_FAILED", "Cannot read file", 422));
+      reader.onerror = () => reject(new ApiError("CLIENT_FILE_READ_FAILED", "Cannot read file", 422));
       reader.readAsDataURL(file);
     });
     const document = (await withMockLatency(() => mockSaveProfileFile(file, dataUrl, legal), undefined, 300)).data;
@@ -518,7 +518,7 @@ export async function uploadOrgProfileFile(
 
   const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
   if (file.size > MAX_DOCUMENT_BYTES || !file.size) {
-    throw new ApiError("ORG_PROFILE_INVALID", "Dung lượng tệp vượt quá 10MB", 422);
+    throw new ApiError("ERR_VALIDATION", "Dung lượng tệp vượt quá 10MB", 400);
   }
 
   const formData = new FormData();

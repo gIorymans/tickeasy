@@ -27,8 +27,8 @@ function requireEditable(eventId: string) {
   if (eventId === "new") mockGetOrgEvents();
   const event = eventId === "new" ? null : mockGetOrgEvent(eventId).data;
   const membership = mockGetCurrentMembership().data;
-  if (!membership || !["ORG_MANAGER", "EVENT_MANAGER"].includes(membership.role_code)) throw new ApiError("ORG_EVENT_FORBIDDEN", "No permission", 403);
-  if (event && event.status !== "DRAFT" && event.status !== "REJECTED") throw new ApiError("CATALOG_EVENT_NOT_EDITABLE", "Event is no longer a draft", 409);
+  if (!membership || !["ORG_MANAGER", "EVENT_MANAGER"].includes(membership.role_code)) throw new ApiError("ERR_FORBIDDEN", "No permission", 403);
+  if (event && event.status !== "DRAFT" && event.status !== "REJECTED") throw new ApiError("CATALOG_EVENT_STATUS_NOT_EDITABLE", "Event is no longer a draft", 409);
   return { membership, event };
 }
 
@@ -71,9 +71,9 @@ export async function submitEventReview(eventId: string, id: string, values: Eve
   }
   return withMockLatency(() => {
     const { membership } = requireEditable(eventId);
-    if (membership.organization.status === "SUSPENDED") throw new ApiError("ORG_SUSPENDED", "Organization is suspended", 403);
-    if (getEventDraftIssues(values).length || !values.sessions.length || values.sessions.some((session) => getSessionIssues(session).length) || getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).length || getPolicyIssues(values, cap).length) throw new ApiError("CATALOG_EVENT_INCOMPLETE", "Complete the event before submitting", 422);
-    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Review unavailable", 503);
+    if (membership.organization.status === "SUSPENDED") throw new ApiError("CATALOG_ORGANIZATION_SUSPENDED", "Organization is suspended", 403);
+    if (getEventDraftIssues(values).length || !values.sessions.length || values.sessions.some((session) => getSessionIssues(session).length) || getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).length || getPolicyIssues(values, cap).length) throw new ApiError("ERR_VALIDATION", "Complete the event before submitting", 400);
+    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_IDENTITY_UNAVAILABLE", "Review unavailable", 503);
     writeReviewRecord(pendingEvent(id, values), values, false, eventId === "new");
     return { data: { id }, meta: {} };
   });
@@ -88,7 +88,7 @@ export async function removeEventReviewDraft(eventId: string): Promise<void> {
   }
   await withMockLatency(() => {
     const { event } = requireEditable(eventId);
-    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_REVIEW_UNAVAILABLE", "Deletion unavailable", 503);
+    if (readMockCookie("tickeasy_mock_event_review") === "error") throw new ApiError("CATALOG_IDENTITY_UNAVAILABLE", "Deletion unavailable", 503);
     if (event) writeReviewRecord(event, null, true);
     return { data: null, meta: {} };
   });
