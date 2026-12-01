@@ -1,0 +1,152 @@
+### ============================================================================
+### TICKEASY — CATALOG: LỊCH SỬ TỶ LỆ PHÍ
+### ============================================================================
+### Chạy qua Gateway. Token phải có role PLATFORM_ADMIN.
+### Lịch sử dùng collection platform_config_changes, group = FEE_RATE.
+### Bảng bắt đầu từ thao tác đầu tiên sau khi có endpoint này (không backfill).
+### Nên chạy trên môi trường dev sạch để số dòng đếm được như kỳ vọng.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@adminUserId = 0195f8b0-0000-7000-8000-000000000099
+@orgId = replace_with_organization_id
+@orgToken = replace_with_org_manager_token
+
+### 0. Lịch sử trước khi thao tác (kỳ vọng content = [] hoặc chỉ có dòng cũ)
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 1. Tỷ lệ mặc định hiện hành (ghi lại defaultFeeRateBp / gatewayPaymentFeeRateBp)
+GET {{baseUrl}}/api/v1/admin/fee-rates/default
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 2. Đổi mặc định 500 -> 450 (kỳ vọng 200, sinh 1 dòng history)
+PUT {{baseUrl}}/api/v1/admin/fee-rates/default
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "defaultFeeRateBp": 450
+}
+
+### 3. Lưu lại đúng 450 (kỳ vọng 200, KHÔNG sinh dòng history)
+PUT {{baseUrl}}/api/v1/admin/fee-rates/default
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "defaultFeeRateBp": 450
+}
+
+### 4. Đổi phí cổng 200 -> 250, mặc định giữ 450 (kỳ vọng 1 dòng gatewayPaymentFeeRateBp)
+PUT {{baseUrl}}/api/v1/admin/fee-rates/default
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "defaultFeeRateBp": 450,
+  "gatewayPaymentFeeRateBp": 250
+}
+
+### 5. Lịch sử toàn bộ — kỳ vọng 2 dòng PLATFORM, mới nhất trước
+# Dòng 1: gatewayPaymentFeeRateBp 200 -> 250, targetId = null, note = null
+# Dòng 2: defaultFeeRateBp 500 -> 450, targetId = null, note = null
+# actor.accountId = adminUserId, actor.name = null
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 6. Tạo ghi đè BTC 400 bp (kỳ vọng 201, sinh 1 dòng previousValue = null)
+# Ghi lại data.id để dùng ở bước 7.
+POST {{baseUrl}}/api/v1/admin/fee-rates/overrides
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "scope": "ORGANIZATION",
+  "targetId": "{{orgId}}",
+  "feeRateBp": 400,
+  "reason": "Partner promotion"
+}
+
+### 7. Sửa ghi đè 400 -> 350 (kỳ vọng 1 dòng feeRateBp 400 -> 350)
+@overrideId = replace_with_override_id_from_step_6
+PUT {{baseUrl}}/api/v1/admin/fee-rates/overrides/{{overrideId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "feeRateBp": 350,
+  "reason": "Partner promotion renewed",
+  "effectiveFrom": "2026-01-01T00:00:00Z"
+}
+
+### 8. Chỉ sửa lý do, giữ 350 bp (kỳ vọng 200, KHÔNG sinh dòng history)
+PUT {{baseUrl}}/api/v1/admin/fee-rates/overrides/{{overrideId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "feeRateBp": 350,
+  "reason": "Reason updated only",
+  "effectiveFrom": "2026-01-01T00:00:00Z"
+}
+
+### 9. Xoá ghi đè (kỳ vọng 200, sinh 1 dòng previousValue = 350, newValue = null, note = null)
+DELETE {{baseUrl}}/api/v1/admin/fee-rates/overrides/{{overrideId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 10. Lịch sử theo BTC — kỳ vọng 3 dòng của orgId, dòng xoá vẫn còn
+# 350 -> null (note null), 400 -> 350 (note "Partner promotion renewed"), null -> 400 (note "Partner promotion")
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?scope=ORGANIZATION&targetId={{orgId}}&page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 11. Lịch sử chỉ ghi đè sự kiện (kỳ vọng [] khi chưa có ghi đè EVENT)
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?scope=EVENT&page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 12. Phân trang — kỳ vọng size = 2, totalElements = 5, totalPages = 3
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?page=0&size=2
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 13. [400 CATALOG_FEE_RATE_OUT_OF_RANGE] mặc định > 100%, không sinh history
+PUT {{baseUrl}}/api/v1/admin/fee-rates/default
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+{
+  "defaultFeeRateBp": 450,
+  "gatewayPaymentFeeRateBp": 10001
+}
+
+### 14. [403] token không phải platform admin
+GET {{baseUrl}}/api/v1/admin/fee-rates/history?page=0&size=20
+Authorization: Bearer {{orgToken}}
+X-User-Id: 0195f8b0-0000-7000-8000-000000000001
+X-User-Role: ORG_MANAGER

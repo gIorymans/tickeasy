@@ -1,0 +1,62 @@
+### ============================================================================
+### TICKEASY — ANALYTICS: TÊN & MÃ TRONG QUYẾT TOÁN / CÔNG NỢ
+### ============================================================================
+### Chạy qua Gateway. Token phải có role PLATFORM_ADMIN.
+### Tên sự kiện/BTC và mã quyết toán được snapshot lúc lập quyết toán.
+### Quyết toán tạo trước migration V006 có tên null; lần tính lại sẽ điền.
+@baseUrl = http://localhost:8080
+@adminToken = replace_with_platform_admin_token
+@adminUserId = 0195f8b0-0000-7000-8000-000000000099
+@orgToken = replace_with_org_manager_token
+@settlementId = replace_with_settlement_id
+@debtId = replace_with_debt_id
+@orgId = replace_with_organization_id
+
+### 1. Danh sách quyết toán — kỳ vọng mỗi dòng có settlementNumber, eventNameVi,
+### eventNameEn, organizerName (dòng cũ có thể null).
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 2. Tìm theo mã quyết toán — kỳ vọng đúng dòng STL-...
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20&keyword=STL-202611
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 3. Tìm theo tên sự kiện/BTC — kỳ vọng khớp không phân biệt hoa thường
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20&keyword=music
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 4. Chi tiết quyết toán — kỳ vọng cùng 4 field tên/mã; debt (nếu có) cũng có tên
+GET {{baseUrl}}/api/v1/admin/settlements/{{settlementId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 5. Danh sách công nợ — kỳ vọng settlementNumber, eventNameVi/En, organizerName
+GET {{baseUrl}}/api/v1/admin/debts?page=0&size=20
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 6. Chi tiết công nợ — kỳ vọng cùng 4 field
+GET {{baseUrl}}/api/v1/admin/debts/{{debtId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 7. Lọc công nợ theo BTC vẫn hoạt động
+GET {{baseUrl}}/api/v1/admin/debts?page=0&size=20&orgId={{orgId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 8. [403] token không phải platform admin
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20
+Authorization: Bearer {{orgToken}}
+X-User-Id: 0195f8b0-0000-7000-8000-000000000001
+X-User-Role: ORG_MANAGER

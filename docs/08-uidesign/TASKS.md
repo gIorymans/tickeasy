@@ -134,13 +134,13 @@
 ## TASK 05 - SCREEN AUTH (ĐĂNG NHẬP, ĐĂNG KÝ, QUÊN MẬT KHẨU)
 
 
-- [ ] **1. Đăng nhập**
+- [x] **1. Đăng nhập**
   - [x] Đăng nhập bằng email và mật khẩu
   - [x] Đăng nhập bằng Google
   - [x] Lỗi sai thông tin, tài khoản bị khóa (kèm hướng dẫn liên hệ hỗ trợ), tài khoản chưa xác thực email (chuyển sang bước OTP)
   - [x] Quay lại trang trước sau khi đăng nhập (returnUrl), nhất là từ luồng đặt vé
   - [x] Hiện/ẩn mật khẩu
-  - [ ] CAPTCHA chỉ hiện khi hệ thống phát hiện dấu hiệu bot
+  - [-] CAPTCHA chỉ hiện khi hệ thống phát hiện dấu hiệu bot *(hoãn theo D5 — định hướng phát triển với Turnstile + Redis)*
 
 - [x] **2. Đăng ký**
   - [x] Họ tên, email, mật khẩu, xác nhận mật khẩu; chỉ báo độ mạnh mật khẩu (đề xuất)

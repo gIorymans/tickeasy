@@ -50,10 +50,8 @@
 - [ ] PUT api/v1/accounts/me/avatar
 - [ ] DELETE api/v1/accounts/me/avatar
 - [ ] PUT api/v1/accounts/me/password
-- [ ] POST api/v1/accounts/me/phone/verification
-- [ ] POST api/v1/accounts/me/phone/verification/confirm
-- [ ] POST api/v1/accounts/me/verifications
-- [ ] POST api/v1/accounts/me/verifications/{verificationId}/confirmation
+- [x] POST api/v1/accounts/me/verifications
+- [x] POST api/v1/accounts/me/verifications/{verificationId}/confirmation
 - [ ] GET api/v1/accounts/me/deletion-eligibility
 - [ ] GET api/v1/cities
 - [x] GET api/v1/banks
@@ -392,36 +390,49 @@
 <details>
 <summary>Danh sách API (30)</summary>
 
-- [ ] GET api/v1/organizations/current/events/{eventId}/review
-- [ ] POST api/v1/organizations/current/events/{eventId}/submissions
-- [ ] GET api/v1/organizations/current/events/{eventId}/change-requests
-- [ ] POST api/v1/organizations/current/events/{eventId}/change-requests
-- [ ] **POST api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
-- [ ] **DELETE api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
-- [ ] GET api/v1/admin/event-submissions
-- [ ] GET api/v1/admin/event-submissions/{submissionId}
-- [ ] **POST api/v1/admin/event-submissions/{submissionId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/event-submissions/{submissionId}/release
-- [ ] **POST api/v1/admin/event-submissions/{submissionId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/event-submissions/{submissionId}/rejections
-- [ ] GET api/v1/admin/event-change-requests
-- [ ] GET api/v1/admin/event-change-requests/{changeRequestId}
-- [ ] **POST api/v1/admin/event-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
-- [ ] POST api/v1/admin/event-change-requests/{changeRequestId}/release
-- [ ] **POST api/v1/admin/event-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
-- [ ] POST api/v1/admin/event-change-requests/{changeRequestId}/rejections
-- [ ] GET api/v1/admin/events/{eventId}
-- [ ] POST api/v1/admin/events/{eventId}/content-removals
-- [ ] GET api/v1/admin/fee-rates
-- [ ] PUT api/v1/admin/fee-rates/default
-- [ ] PUT api/v1/admin/fee-rates/organizations/{organizationId}
-- [ ] DELETE api/v1/admin/fee-rates/organizations/{organizationId}
-- [ ] PUT api/v1/admin/fee-rates/events/{eventId}
-- [ ] DELETE api/v1/admin/fee-rates/events/{eventId}
-- [ ] GET api/v1/admin/fee-rates/history
-- [ ] GET api/v1/admin/system-parameters
-- [ ] PATCH api/v1/admin/system-parameters
-- [ ] GET api/v1/admin/system-parameters/history
+- [x] GET api/v1/organizations/current/events/{eventId}/submissions/current
+- [x] POST api/v1/organizations/current/events/{eventId}/submissions
+- [x] GET api/v1/organizations/current/events/{eventId}/change-requests
+- [x] POST api/v1/organizations/current/events/{eventId}/change-requests
+- [x] **POST api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
+- [x] **DELETE api/v1/organizations/current/events/{eventId}/sales-pause** (!Important: Kafka, outbox, Redis)
+- [x] GET api/v1/admin/event-submissions
+- [x] GET api/v1/admin/event-submissions/{submissionId}
+- [x] **POST api/v1/admin/event-submissions/{submissionId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/event-submissions/{submissionId}/release
+- [x] **POST api/v1/admin/event-submissions/{submissionId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/event-submissions/{submissionId}/reject
+- [x] GET api/v1/admin/event-change-requests
+- [x] GET api/v1/admin/event-change-requests/{changeRequestId}
+- [x] **POST api/v1/admin/event-change-requests/{changeRequestId}/claim** (!Important: optimistic lock, concurrency)
+- [x] POST api/v1/admin/event-change-requests/{changeRequestId}/release
+- [x] **POST api/v1/admin/event-change-requests/{changeRequestId}/approve** (!Important: transaction, outbox, Kafka)
+- [x] POST api/v1/admin/event-change-requests/{changeRequestId}/reject
+- [x] GET api/v1/admin/event-review-counts
+- [x] GET api/v1/admin/events
+- [x] GET api/v1/admin/events/{eventId}
+- [x] POST api/v1/admin/events/{eventId}/content-removals
+- [x] GET api/v1/admin/fee-rates/default
+- [x] PUT api/v1/admin/fee-rates/default
+- [x] GET api/v1/admin/fee-rates/overrides
+- [x] POST api/v1/admin/fee-rates/overrides
+- [x] PUT api/v1/admin/fee-rates/overrides/{overrideId}
+- [x] DELETE api/v1/admin/fee-rates/overrides/{overrideId}
+- [x] GET api/v1/admin/fee-rates/history
+- [x] GET api/v1/admin/system-parameters
+- [x] PUT api/v1/admin/system-parameters
+- [x] GET api/v1/admin/system-parameters/review
+- [x] PUT api/v1/admin/system-parameters/review
+- [x] GET api/v1/admin/system-parameters/review/history
+- [x] GET api/v1/admin/system-parameters/finance
+- [x] PUT api/v1/admin/system-parameters/finance
+- [x] GET api/v1/admin/system-parameters/finance/history
+- [x] GET api/v1/admin/system-parameters/operations
+- [x] PUT api/v1/admin/system-parameters/operations
+- [x] GET api/v1/admin/system-parameters/operations/history
+- [x] GET api/v1/admin/system-parameters/settlement
+- [x] PUT api/v1/admin/system-parameters/settlement
+- [x] GET api/v1/admin/system-parameters/settlement/history
 
 </details>
 
@@ -733,16 +744,16 @@
 - [ ] GET api/v1/admin/dashboard/summary
 - [ ] GET api/v1/admin/dashboard/gmv
 - [ ] GET api/v1/admin/dashboard/top-events
-- [ ] GET api/v1/admin/settlements
-- [ ] GET api/v1/admin/settlements/{settlementId}
+- [x] GET api/v1/admin/settlements (trả thêm `settlementNumber`, `eventNameVi`, `eventNameEn`, `organizerName`; hỗ trợ lọc `keyword`)
+- [x] GET api/v1/admin/settlements/{settlementId}
 - [ ] **POST api/v1/admin/settlements/{settlementId}/approve** (!Important: transaction, gRPC)
 - [ ] **POST api/v1/admin/settlements/{settlementId}/holds** (!Important: transaction, lock)
 - [ ] DELETE api/v1/admin/settlements/{settlementId}/holds/{holdId}
 - [ ] **POST api/v1/admin/settlements/{settlementId}/payouts** (!Important: transaction, lock, Kafka)
 - [ ] POST api/v1/admin/settlements/{settlementId}/notes
 - [ ] POST api/v1/admin/settlement-exports
-- [ ] GET api/v1/admin/debts
-- [ ] GET api/v1/admin/debts/{debtId}
+- [x] GET api/v1/admin/debts (trả thêm `settlementNumber`, `eventNameVi`, `eventNameEn`, `organizerName`)
+- [x] GET api/v1/admin/debts/{debtId}
 - [ ] POST api/v1/admin/debts/{debtId}/payments
 - [ ] **POST api/v1/admin/debt-payments/{paymentId}/verify** (!Important: transaction, Kafka)
 - [ ] POST api/v1/admin/debt-payments/{paymentId}/rejections

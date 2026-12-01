@@ -81,7 +81,7 @@ Từ quy trình hiện tại và các tình huống đã phân tích trong tài 
 
 Tickeasy là sàn bán vé cho nhiều ban tổ chức. Mỗi tài khoản đại diện cho một người và mặc nhiên có quyền của người mua vé. Ban tổ chức không phải một loại tài khoản riêng mà là một tổ chức độc lập, sở hữu thông tin pháp lý, tài khoản nhận tiền và các sự kiện của mình; một tài khoản tham gia tổ chức với đúng một vai trò. Tổ chức chỉ được hoạt động sau khi quản lý nền tảng duyệt hồ sơ pháp lý. Sự kiện chỉ được mở bán sau khi được duyệt, và các thay đổi quan trọng như tên, địa điểm, lịch diễn, tăng giá vé hay chính sách hoàn vé đều phải duyệt lại. Hai lớp duyệt này giúp sàng lọc ban tổ chức mạo danh và giữ thông tin người mua đã thấy luôn được kiểm soát (V10).
 
-Về dòng tiền, nền tảng áp dụng mô hình tài khoản tạm giữ (Hình~\ref{fig:dong-tien}). Toàn bộ tiền người mua thanh toán qua MoMo được chuyển vào tài khoản của Tickeasy chứ không chuyển thẳng cho ban tổ chức, và được giữ nguyên đến mốc D, tức ngày kết thúc suất diễn cuối cùng không bị hủy của sự kiện. Đến D+3 ngày làm việc, hệ thống tự lập báo cáo quyết toán; quản lý nền tảng chọn thời điểm giải ngân nhưng chậm nhất là D+15. Nhờ giữ tiền đến sau sự kiện, nền tảng luôn có sẵn tiền để hoàn cho người mua khi cần (V8).
+Về dòng tiền, nền tảng áp dụng mô hình tài khoản tạm giữ (Hình~\ref{fig:dong-tien}). Toàn bộ tiền người mua thanh toán qua MoMo được chuyển vào tài khoản của Tickeasy chứ không chuyển thẳng cho ban tổ chức, và được giữ nguyên đến mốc D, tức ngày kết thúc suất diễn cuối cùng không bị hủy của sự kiện. Khi sự kiện hoàn tất và đủ điều kiện, hệ thống lập báo cáo quyết toán; mốc D+3 ngày làm việc là ngưỡng nhắc xử lý quyết toán và quản lý nền tảng giải ngân chậm nhất vào D+15 ngày làm việc. Nhờ giữ tiền đến sau sự kiện, nền tảng luôn có sẵn tiền để hoàn cho người mua khi cần (V8).
 
 \begin{figure}[H]
   \centering
@@ -143,7 +143,7 @@ Bảng~\ref{tab:huong-giai-phap} nêu hướng giải quyết cho từng vấn �
   \endhead
     V1 & Giữ chỗ có thời hạn 10 phút; việc giữ chỗ và trừ số vé còn lại được thực hiện bằng một thao tác nguyên tử, nên mỗi ghế chỉ có một yêu cầu giữ được \\ \hline
     V2 & Phòng chờ ảo tại API Gateway tự bật khi hệ thống giám sát phát hiện quá tải và cho người mua vào theo từng đợt; các trang đọc nhiều được phục vụ qua bộ nhớ đệm \\ \hline
-    V3 & Bắt buộc đăng nhập để mua; giới hạn từ 2 đến 4 vé mỗi tài khoản cho một sự kiện; giới hạn tần suất truy cập và chỉ bật CAPTCHA khi phát hiện dấu hiệu bot; mã QR chỉ hiển thị trong 24 giờ trước giờ diễn \\ \hline
+    V3 & Bắt buộc đăng nhập để mua; giới hạn từ 2 đến 4 vé mỗi tài khoản cho một sự kiện; giới hạn tần suất truy cập (CAPTCHA chống bot được định hướng mở rộng ở giai đoạn tiếp theo); mã QR chỉ hiển thị trong 24 giờ trước giờ diễn \\ \hline
     V4 & Khi hết thời gian giữ chỗ, đơn được ân hạn thêm 2 đến 3 phút và hệ thống chủ động hỏi trạng thái giao dịch từ MoMo; nếu tiền về mà chỗ không còn thì hoàn 100\% tự động \\ \hline
     V5 & Chỉ xác nhận đơn dựa trên thông báo có xác thực từ cổng thanh toán, không dựa vào trang người mua được chuyển về; mỗi giao dịch chỉ được ghi nhận một lần dù thông báo đến nhiều lần \\ \hline
     V6 & Giải phóng chỗ ngay khi nhận tín hiệu thanh toán thất bại hoặc bị hủy, không chờ hết thời gian giữ \\ \hline
@@ -265,7 +265,7 @@ NFR03 và NFR05 không đo tốc độ mà đo tính đúng: hệ thống có th
     NFR03 & Toàn vẹn dữ liệu & Không bán vượt số vé khi có từ 1.000 yêu cầu đặt vé đồng thời & FR22--FR25 \\ \hline
     NFR04 & Check-in & Quét mỗi vé dưới 1 giây, kể cả khi thiết bị mất mạng & FR31, FR32 \\ \hline
     NFR05 & Tin cậy thanh toán & Kết quả từ cổng thanh toán được xử lý idempotent: nhận trùng không phát vé hai lần & FR25, FR29 \\ \hline
-    NFR06 & Bảo mật & Phân quyền theo vai trò, giới hạn tần suất truy cập; CAPTCHA chỉ bật khi phát hiện dấu hiệu bot & Toàn hệ thống \\ \hline
+    NFR06 & Bảo mật & Phân quyền theo vai trò, giới hạn tần suất truy cập (tích hợp CAPTCHA khi phát hiện bot được ghi nhận là hướng phát triển) & Toàn hệ thống \\ \hline
     NFR07 & Ngôn ngữ & Giao diện tiếng Việt và tiếng Anh & Toàn hệ thống \\ \hline
   \end{tabularx}
   \nguon{Tài liệu yêu cầu phần mềm của nhóm}
