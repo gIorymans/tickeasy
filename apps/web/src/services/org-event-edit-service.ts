@@ -51,10 +51,10 @@ export async function loadApprovedEventEdit(eventId: string): Promise<OrgEventEd
  * - What the reviewer approved (name, venue) goes in one change request with the `reason`, and the public
  *   event keeps the approved version until it is accepted.
  * Only the information section is connected; sessions and ticket classes still answer as unavailable.
- * @throws ApiError `CATALOG_EDIT_UNAVAILABLE` for a section that is not connected, or any gateway failure
+ * @throws ApiError `CLIENT_CATALOG_EDIT_UNAVAILABLE` for a section that is not connected, or any gateway failure
  */
 export async function saveApprovedEventEdit(eventId: string, next: EventDraftValues, section: EventEditSection, reason: string | null): Promise<OrgEventEditData> {
-  if (section !== "info") throw new ApiError("CATALOG_EDIT_UNAVAILABLE", "Editing this section is not available yet", 503);
+  if (section !== "info") throw new ApiError("CLIENT_CATALOG_EDIT_UNAVAILABLE", "Editing this section is not available yet", 503);
   const data = await loadApprovedEventEdit(eventId);
   const current = immediateEventEdit(data.values, next, section);
 

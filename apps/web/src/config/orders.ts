@@ -3,9 +3,9 @@ import type { OrderFilter } from "@/types/order";
 export const ORDERS_PAGE_SIZE = 6;
 export const ORDERS_REFRESH_MS = 15_000;
 export const ORDER_ERROR_CODES = {
-  unavailable: "BOOKING_ORDERS_UNAVAILABLE",
+  unavailable: "NOTIFICATION_BOOKING_UNAVAILABLE",
   ticketsUnavailable: "NOTIFICATION_TICKETS_NOT_ISSUED",
-  emailUnavailable: "NOTIFICATION_EMAIL_UNAVAILABLE",
+  emailUnavailable: "NOTIFICATION_BOOKING_UNAVAILABLE",
   emailRateLimited: "NOTIFICATION_TICKET_EMAIL_RATE_LIMITED",
 } as const;
 export const ORDER_FILTERS: readonly OrderFilter[] = [

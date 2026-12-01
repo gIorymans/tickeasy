@@ -319,6 +319,6 @@ export async function decideAdminChangeRequest(requestId: string, decision: Appl
       return;
     }
     default:
-      throw new ApiError("CATALOG_REVIEW_UNSUPPORTED", "Change requests can only be claimed, approved or rejected", 400);
+      throw new ApiError("CLIENT_CATALOG_REVIEW_UNSUPPORTED", "Change requests can only be claimed, approved or rejected", 400);
   }
 }

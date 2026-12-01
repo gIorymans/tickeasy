@@ -1,25 +1,21 @@
 /** Error codes the web app reacts to. Codes follow the `<MODULE>_<REASON>` convention. */
 export const API_ERROR_CODES = {
-  unauthenticated: "AUTH_UNAUTHENTICATED",
+  unauthenticated: "ERR_UNAUTHORIZED",
   /** Gateway rejection when no valid bearer credential reaches a protected endpoint. */
   unauthorized: "ERR_UNAUTHORIZED",
   /** Sign-in: no account with this email and password. */
   invalidCredentials: "AUTH_INVALID_CREDENTIALS",
   sessionExpired: "AUTH_SESSION_EXPIRED",
-  sessionRevoked: "AUTH_SESSION_REVOKED",
+  sessionRevoked: "AUTH_REFRESH_TOKEN_INVALID",
   accountLocked: "AUTH_ACCOUNT_LOCKED",
-  /** Sign-in: the account registered with email has not confirmed its email OTP yet (rule 2.1). */
-  emailNotVerified: "AUTH_EMAIL_NOT_VERIFIED",
-  /** Sign-in: the gateway saw bot signals and wants a CAPTCHA token with the next attempt (NFR06). */
-  captchaRequired: "AUTH_CAPTCHA_REQUIRED",
   /** Sign-up: the email already belongs to an account (rule 2.1: one account per email). */
-  emailTaken: "IDENTITY_EMAIL_TAKEN",
+  emailTaken: "AUTH_EMAIL_ALREADY_EXISTS",
   /** The account was removed from the organization after the page loaded (rule 5.3). */
-  orgMembershipRevoked: "ORG_MEMBERSHIP_REVOKED",
+  orgMembershipRevoked: "ORG_NOT_MEMBER",
   /** The member's role changed after the page loaded (rule 5.3). */
-  orgRoleChanged: "ORG_ROLE_CHANGED",
+  orgRoleChanged: "ERR_FORBIDDEN",
   /** An event manager opened an event they are not assigned to (rule 6.2). */
-  orgEventForbidden: "ORG_EVENT_FORBIDDEN",
+  orgEventForbidden: "ERR_FORBIDDEN",
   eventNotFound: "CATALOG_EVENT_NOT_FOUND",
   /** The seat map does not exist or belongs to another organization. */
   seatMapNotFound: "CATALOG_SEAT_MAP_NOT_FOUND",
@@ -90,7 +86,7 @@ export const API_ERROR_CODES = {
   /** Order or voucher (409): the payable total would be 0 ₫, which Tickeasy does not support. */
   freeOrderUnsupported: "BOOKING_FREE_ORDER_UNSUPPORTED",
   /** Recipient: a field has a bad format. `details[]` lists the fields. */
-  recipientInvalid: "BOOKING_RECIPIENT_INVALID",
+  recipientInvalid: "ERR_VALIDATION",
   /** Recipient: the gateway names the bad field in the code itself, one field per refusal. */
   recipientNameInvalid: "BOOKING_RECIPIENT_NAME_INVALID",
   recipientEmailInvalid: "BOOKING_RECIPIENT_EMAIL_INVALID",
@@ -106,7 +102,7 @@ export const API_ERROR_CODES = {
    */
   priceChanged: "BOOKING_PRICE_CHANGED",
   /** Order: the event was cancelled; the hold is released and nothing was charged. */
-  eventCancelled: "BOOKING_EVENT_CANCELLED",
+  eventCancelled: "BOOKING_SESSION_NOT_ON_SALE",
   /** Order: the hold already became an order (a second key was used for the same hold). */
   reservationAlreadyOrdered: "BOOKING_RESERVATION_ALREADY_ORDERED",
   /** Payment session: the order is already paid, was cancelled, or its payment time ended. */
@@ -125,19 +121,19 @@ export const API_ERROR_CODES = {
   /** Cancellation: the order already has one, created with another idempotency key. */
   cancellationExists: "BOOKING_CANCELLATION_EXISTS",
   /** Organizer application: the account already belongs to an organization (rule 3.1). */
-  alreadyOrgMember: "IDENTITY_ALREADY_ORG_MEMBER",
+  alreadyOrgMember: "ORG_APP_ALREADY_IN_ORGANIZATION",
   /** Organizer application: submitted or under review, or closed (rejected, expired). */
-  applicationLocked: "IDENTITY_APPLICATION_LOCKED",
+  applicationLocked: "ORG_APP_INVALID_STATE",
   /** Organizer application: tax code used by an active organization or a pending application. */
-  taxCodeTaken: "IDENTITY_TAX_CODE_TAKEN",
-  /** Organizer application: the phone must be verified by SMS code before submitting. */
-  phoneNotVerified: "IDENTITY_PHONE_NOT_VERIFIED",
-  /** Verification code wrong (or, for the SMS code, expired). `details[0].remaining_attempts` when known. */
-  otpInvalid: "IDENTITY_OTP_INVALID",
+  taxCodeTaken: "ORG_APP_TAX_CODE_EXISTS",
+  /** Organizer application: required fields or phone contact incomplete before submitting. */
+  phoneNotVerified: "ORG_APP_INCOMPLETE",
+  /** Verification code wrong or expired. `details[0].remaining_attempts` when known. */
+  otpInvalid: "AUTH_OTP_INVALID_OR_EXPIRED",
   /** Email verification code past its validity; a new one must be sent. */
-  otpExpired: "IDENTITY_OTP_EXPIRED",
+  otpExpired: "AUTH_OTP_INVALID_OR_EXPIRED",
   /** Too many wrong codes; the code is void and a new one must be sent. */
-  otpAttemptsExceeded: "IDENTITY_OTP_ATTEMPTS_EXCEEDED",
+  otpAttemptsExceeded: "AUTH_OTP_MAX_ATTEMPTS",
   /** The account has no platform admin role (identity `platform_staff_roles`). */
   platformStaffRequired: "IDENTITY_PLATFORM_STAFF_REQUIRED",
   /** Ticket detail or QR credential: no ticket has this id (dynamic-qr-flow.md 1.1). */
@@ -152,7 +148,7 @@ export const API_ERROR_CODES = {
   ticketIdentityUnavailable: "TICKET_IDENTITY_UNAVAILABLE",
   ticketExportNotFound: "TICKET_EXPORT_NOT_FOUND",
   ticketExportStorageUnavailable: "TICKET_EXPORT_STORAGE_UNAVAILABLE",
-  ticketExportFailed: "TICKET_EXPORT_FAILED",
+  ticketExportFailed: "CLIENT_TICKET_EXPORT_FAILED",
   bookingTicketingUnavailable: "BOOKING_TICKETING_UNAVAILABLE",
   refundBatchNotFound: "BOOKING_REFUND_BATCH_NOT_FOUND",
   refundBatchItemNotFound: "BOOKING_REFUND_BATCH_ITEM_NOT_FOUND",
