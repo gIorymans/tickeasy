@@ -200,6 +200,6 @@ export async function decideEventSubmission(eventId: string, decision: Applicati
       await apiRequest<unknown>(`${path}/reject`, { method: "POST", headers: json, body: JSON.stringify({ reason }) });
       return;
     }
-    default: throw new ApiError("CATALOG_REVIEW_UNSUPPORTED", "Supplement requests are not supported for events", 400);
+    default: throw new ApiError("CLIENT_CATALOG_REVIEW_UNSUPPORTED", "Supplement requests are not supported for events", 400);
   }
 }

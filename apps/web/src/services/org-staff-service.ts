@@ -252,7 +252,7 @@ export async function submitStaffCommand(command: StaffCommand): Promise<void> {
       }
       return;
     default:
-      throw new ApiError("STAFF_COMMAND_UNSUPPORTED", "Unsupported staff command", 400);
+      throw new ApiError("CLIENT_STAFF_COMMAND_UNSUPPORTED", "Unsupported staff command", 400);
   }
 }
 

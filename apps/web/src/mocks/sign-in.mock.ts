@@ -50,12 +50,10 @@ export function startMockSession(account: AccountDto, isPlatformAdmin: boolean):
 export function mockSignIn(
   email: string,
   password: string,
-  captchaToken: string | null,
+  _captchaToken: string | null,
 ): ApiResponse<SignInResultDto> {
+  void _captchaToken;
   const failures = readFailures();
-  if (failures >= MOCK_CAPTCHA_AFTER_FAILURES && captchaToken !== MOCK_CAPTCHA_TOKEN) {
-    throw new ApiError(API_ERROR_CODES.captchaRequired, "CAPTCHA required", 403);
-  }
   const entry = findMockAccount(email);
   if (!entry || password !== entry.password) {
     writeFailures(failures + 1);
@@ -66,7 +64,7 @@ export function mockSignIn(
     throw new ApiError(API_ERROR_CODES.accountLocked, "Account locked by platform admin", 403);
   }
   if (!entry.emailVerified) {
-    throw new ApiError(API_ERROR_CODES.emailNotVerified, "Email not verified", 403);
+    throw new ApiError(API_ERROR_CODES.invalidCredentials, "Invalid email or password", 401);
   }
   return startMockSession(entry.account, entry.isPlatformAdmin);
 }

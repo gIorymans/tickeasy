@@ -24,8 +24,6 @@ export function toOtpFailure(error: unknown): OtpFailure {
   switch (error.code) {
     case API_ERROR_CODES.otpInvalid:
       return { kind: "invalid", remainingAttempts: readRemainingAttempts(error.details) };
-    case API_ERROR_CODES.otpExpired:
-      return { kind: "expired" };
     case API_ERROR_CODES.otpAttemptsExceeded:
       return { kind: "attemptsExceeded" };
     default:
