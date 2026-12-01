@@ -21,6 +21,8 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
 import com.tickeasy.analytics.service.SettlementParameterValuesReader;
+import com.tickeasy.analytics.service.support.SettlementNameResolver;
+import com.tickeasy.analytics.service.support.SettlementNumberGenerator;
 import com.tickeasy.common.util.BusinessDays;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,6 +44,8 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
 
   private static final String DEFAULT_CURRENCY = "VND";
   private static final String RECALCULATED_REVOKE_REASON = "SETTLEMENT_RECALCULATED";
+  private static final SettlementNameResolver.SettlementNames NO_NAMES =
+      new SettlementNameResolver.SettlementNames(null, null, null);
 
   private final SettlementRepository settlementRepository;
   private final SettlementFinancialFactRepository factRepository;
@@ -57,6 +61,8 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   private final SettlementOutboxPublisher outboxPublisher;
   private final TransactionTemplate transactionTemplate;
   private final SettlementParameterValuesReader settlementParameterValuesReader;
+  private final SettlementNumberGenerator settlementNumberGenerator;
+  private final SettlementNameResolver settlementNameResolver;
   private final Clock clock;
 
   @Override
@@ -108,10 +114,32 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
 
   @Override
   public Optional<Settlement> calculateForEvent(UUID eventId, Instant payoutDueAt) {
-    return transactionTemplate.execute(status -> calculateInTransaction(eventId, payoutDueAt));
+    return calculateForEvent(eventId, payoutDueAt, resolveMissingNames(eventId));
   }
 
-  private Optional<Settlement> calculateInTransaction(UUID eventId, Instant payoutDueAt) {
+  @Override
+  public Optional<Settlement> calculateForEvent(
+      UUID eventId, Instant payoutDueAt, SettlementNameResolver.SettlementNames resolvedNames) {
+    SettlementNameResolver.SettlementNames names = resolvedNames == null ? NO_NAMES : resolvedNames;
+    return transactionTemplate.execute(
+        status -> calculateInTransaction(eventId, payoutDueAt, names));
+  }
+
+  @Override
+  public SettlementNameResolver.SettlementNames resolveMissingNames(UUID eventId) {
+    Optional<Settlement> snapshot = settlementRepository.findByEventId(eventId);
+    if (snapshot.isEmpty()) {
+      return settlementNameResolver.resolve(eventId, null);
+    }
+    Settlement existing = snapshot.get();
+    if (!needsNames(existing) || isLockedAgainstRecalculationUnlocked(existing)) {
+      return NO_NAMES;
+    }
+    return settlementNameResolver.resolve(eventId, existing.getOrgId());
+  }
+
+  private Optional<Settlement> calculateInTransaction(
+      UUID eventId, Instant payoutDueAt, SettlementNameResolver.SettlementNames resolvedNames) {
     Optional<Settlement> existingOpt = settlementRepository.findByEventIdForUpdate(eventId);
     Optional<OrganizerDebt> existingDebtOpt = Optional.empty();
     if (existingOpt.isPresent()) {
@@ -157,6 +185,18 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     Settlement settlement = existingOpt.orElseGet(Settlement::new);
     settlement.setEventId(eventId);
     settlement.setOrgId(totals.orgId);
+    if (settlement.getSettlementNumber() == null) {
+      settlement.setSettlementNumber(settlementNumberGenerator.next(now));
+    }
+    if (isBlank(settlement.getEventNameVi())) {
+      settlement.setEventNameVi(resolvedNames.eventNameVi());
+    }
+    if (isBlank(settlement.getEventNameEn())) {
+      settlement.setEventNameEn(resolvedNames.eventNameEn());
+    }
+    if (isBlank(settlement.getOrganizerName())) {
+      settlement.setOrganizerName(resolvedNames.organizerName());
+    }
     settlement.setCurrency(totals.currency);
     settlement.setGrossAmount(totals.gross);
     settlement.setDiscountAmount(totals.organizerDiscount + totals.platformDiscount);
@@ -223,24 +263,33 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
 
   private boolean isLockedAgainstRecalculation(
       Settlement existing, Optional<OrganizerDebt> existingDebtOpt) {
-    Settlement.Status status = existing.getStatus();
-    if (status == Settlement.Status.PARTIALLY_PAID
-        || status == Settlement.Status.PAID
-        || status == Settlement.Status.CANCELLED) {
-      return true;
+    return isLockedByStatusOrPayout(existing) || isLockedAgainstDebt(existingDebtOpt);
+  }
+
+  private boolean isLockedAgainstRecalculationUnlocked(Settlement existing) {
+    return isLockedByStatusOrPayout(existing)
+        || isLockedAgainstDebt(debtRepository.findBySettlementId(existing.getId()));
+  }
+
+  private boolean isLockedByStatusOrPayout(Settlement existing) {
+    return isFinalStatus(existing.getStatus())
+        || payoutRepository.sumAmountBySettlementId(existing.getId()) > 0L;
+  }
+
+  private boolean isLockedAgainstDebt(Optional<OrganizerDebt> existingDebtOpt) {
+    if (existingDebtOpt.isEmpty()) {
+      return false;
     }
-    if (payoutRepository.sumAmountBySettlementId(existing.getId()) > 0L) {
-      return true;
-    }
-    if (existingDebtOpt.isPresent()) {
-      OrganizerDebt debt = existingDebtOpt.get();
-      if (debt.getStatus() == OrganizerDebt.Status.PAID
-          || debtPaymentRepository.existsByDebtIdAndStatus(
-              debt.getId(), OrganizerDebtPayment.Status.PENDING_VERIFICATION)) {
-        return true;
-      }
-    }
-    return false;
+    OrganizerDebt debt = existingDebtOpt.get();
+    return debt.getStatus() == OrganizerDebt.Status.PAID
+        || debtPaymentRepository.existsByDebtIdAndStatus(
+            debt.getId(), OrganizerDebtPayment.Status.PENDING_VERIFICATION);
+  }
+
+  private static boolean needsNames(Settlement existing) {
+    return isBlank(existing.getEventNameVi())
+        || isBlank(existing.getEventNameEn())
+        || isBlank(existing.getOrganizerName());
   }
 
   private Map<UUID, SettlementFinancialFact> selectWinningFactsByOrder(
@@ -317,6 +366,16 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
 
   private static String currencyOf(String currency) {
     return currency == null || currency.isBlank() ? DEFAULT_CURRENCY : currency;
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
+  }
+
+  private static boolean isFinalStatus(Settlement.Status status) {
+    return status == Settlement.Status.PARTIALLY_PAID
+        || status == Settlement.Status.PAID
+        || status == Settlement.Status.CANCELLED;
   }
 
   private static final class EventTotals {

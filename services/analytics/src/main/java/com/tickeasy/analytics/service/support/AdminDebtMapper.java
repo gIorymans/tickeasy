@@ -5,6 +5,7 @@ import com.tickeasy.analytics.model.dto.debt.AdminDebtPaymentResponse;
 import com.tickeasy.analytics.model.dto.debt.AdminDebtSummaryResponse;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
+import com.tickeasy.analytics.model.entity.Settlement;
 import com.tickeasy.analytics.storage.DebtProofUrlResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,17 @@ public class AdminDebtMapper {
 
   private final DebtProofUrlResolver proofUrlResolver;
 
-  public AdminDebtSummaryResponse toSummary(OrganizerDebt debt, long verifiedAmount) {
+  public AdminDebtSummaryResponse toSummary(
+      OrganizerDebt debt, long verifiedAmount, Settlement settlement) {
     return new AdminDebtSummaryResponse(
         debt.getId(),
         debt.getSettlementId(),
+        settlement == null ? null : settlement.getSettlementNumber(),
         debt.getOrgId(),
+        settlement == null ? null : settlement.getOrganizerName(),
         debt.getEventId(),
+        settlement == null ? null : settlement.getEventNameVi(),
+        settlement == null ? null : settlement.getEventNameEn(),
         debt.getAmount(),
         currencyOf(debt.getCurrency()),
         debt.getReason().name(),
@@ -35,12 +41,19 @@ public class AdminDebtMapper {
   }
 
   public AdminDebtDetailResponse toDetail(
-      OrganizerDebt debt, long verifiedAmount, List<OrganizerDebtPayment> payments) {
+      OrganizerDebt debt,
+      long verifiedAmount,
+      List<OrganizerDebtPayment> payments,
+      Settlement settlement) {
     return new AdminDebtDetailResponse(
         debt.getId(),
         debt.getSettlementId(),
+        settlement == null ? null : settlement.getSettlementNumber(),
         debt.getOrgId(),
+        settlement == null ? null : settlement.getOrganizerName(),
         debt.getEventId(),
+        settlement == null ? null : settlement.getEventNameVi(),
+        settlement == null ? null : settlement.getEventNameEn(),
         debt.getAmount(),
         currencyOf(debt.getCurrency()),
         debt.getReason().name(),

@@ -8,9 +8,11 @@ import com.tickeasy.analytics.model.dto.debt.RecordAdminDebtPaymentRequest;
 import com.tickeasy.analytics.model.dto.debt.RejectDebtPaymentRequest;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
+import com.tickeasy.analytics.model.entity.Settlement;
 import com.tickeasy.analytics.organizer.storage.DebtPaymentProofStorage;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
+import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.AdminDebtService;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
 import com.tickeasy.common.dto.PageResponse;
@@ -45,6 +47,7 @@ public class AdminDebtServiceImpl implements AdminDebtService {
 
   private final OrganizerDebtRepository debtRepository;
   private final OrganizerDebtPaymentRepository paymentRepository;
+  private final SettlementRepository settlementRepository;
   private final DebtPaymentProofStorage proofStorage;
   private final SettlementOutboxPublisher outboxPublisher;
   private final AdminDebtMapper mapper;
@@ -70,8 +73,14 @@ public class AdminDebtServiceImpl implements AdminDebtService {
         debtRepository.findAll(
             Specification.allOf(specs), PageMapper.toPageable(pageRequest, SORTS, ID));
     Map<UUID, Long> verifiedByDebt = loadVerifiedAmounts(page.getContent());
+    Map<UUID, Settlement> settlementsById = loadSettlements(page.getContent());
     return PageMapper.toPageResponse(
-        page, debt -> mapper.toSummary(debt, verifiedByDebt.getOrDefault(debt.getId(), 0L)));
+        page,
+        debt ->
+            mapper.toSummary(
+                debt,
+                verifiedByDebt.getOrDefault(debt.getId(), 0L),
+                settlementsById.get(debt.getSettlementId())));
   }
 
   @Override
@@ -86,10 +95,12 @@ public class AdminDebtServiceImpl implements AdminDebtService {
                       .orElseThrow(() -> new BusinessException(ErrorCode.ANALYTICS_DEBT_NOT_FOUND));
               return new DebtDetailSnapshot(
                   debt,
+                  settlementRepository.findById(debt.getSettlementId()).orElse(null),
                   verifiedAmount(debt.getId()),
                   paymentRepository.findByDebtIdOrderByRecordedAtDesc(debt.getId()));
             });
-    return mapper.toDetail(snapshot.debt(), snapshot.verifiedAmount(), snapshot.payments());
+    return mapper.toDetail(
+        snapshot.debt(), snapshot.verifiedAmount(), snapshot.payments(), snapshot.settlement());
   }
 
   @Override
@@ -258,6 +269,18 @@ public class AdminDebtServiceImpl implements AdminDebtService {
     return verified;
   }
 
+  private Map<UUID, Settlement> loadSettlements(List<OrganizerDebt> debts) {
+    Map<UUID, Settlement> settlements = new HashMap<>();
+    if (debts.isEmpty()) {
+      return settlements;
+    }
+    List<UUID> ids = debts.stream().map(OrganizerDebt::getSettlementId).distinct().toList();
+    for (Settlement settlement : settlementRepository.findAllById(ids)) {
+      settlements.put(settlement.getId(), settlement);
+    }
+    return settlements;
+  }
+
   private static OrganizerDebt.Status parseStatus(String status) {
     if (status == null || status.isBlank()) {
       return null;
@@ -274,5 +297,8 @@ public class AdminDebtServiceImpl implements AdminDebtService {
   }
 
   private record DebtDetailSnapshot(
-      OrganizerDebt debt, long verifiedAmount, List<OrganizerDebtPayment> payments) {}
+      OrganizerDebt debt,
+      Settlement settlement,
+      long verifiedAmount,
+      List<OrganizerDebtPayment> payments) {}
 }
