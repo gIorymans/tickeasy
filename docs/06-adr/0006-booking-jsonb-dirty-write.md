@@ -54,21 +54,6 @@ Mọi người mua cùng một sự kiện vì vậy phải xếp hàng chờ m�
 - **Ưu**: một thay đổi duy nhất, sửa đúng nguyên nhân trực tiếp.
 - **Nhược**: một kiểu JSON khác quên `equals` sẽ gây lại đúng lỗi này; mỗi request vẫn giữ kết nối suốt thời gian chờ Redis và gRPC.
 
-### Phương án C: Tăng pool kết nối hoặc số pod Booking
-
-- **Ưu**: không sửa code.
-- **Nhược**: không gỡ được khóa dòng (mỗi dòng chỉ cho một giao dịch sửa tại một thời điểm), nên tốc độ gần như không tăng. Database dùng chung chịu thêm kết nối, kéo các service khác chậm theo.
-
-### Phương án D: Đọc dòng sự kiện bằng projection hoặc đánh dấu entity chỉ-đọc
-
-- **Ưu**: không thể ghi ngược ở luồng mua vé.
-- **Nhược**: phải sửa nhiều chỗ đọc; `catalog_events` vẫn cần ghi khi nhận snapshot từ Catalog nên không đánh dấu `@Immutable` được; không giải quyết được trường hợp của `orders`.
-
-### Phương án E: Đưa lời gọi Redis ra khỏi giao dịch đặt đơn
-
-- **Ưu**: rút ngắn thời gian giữ khóa và giữ kết nối.
-- **Nhược**: phải viết thêm logic bù trừ khi một bước lỗi giữa chừng. Khi hết UPDATE thừa thì không còn khóa dòng sự kiện, nên chưa đáng với rủi ro.
-
 ## Hệ quả
 
 - Luồng đặt đơn không còn ghi `catalog_events`. Đọc đơn hàng trong một giao dịch (thanh toán, hết hạn, hoàn tiền) cũng không còn ghi lại `orders`.
