@@ -36,7 +36,7 @@ const errorCodeOf = (error: unknown) => (isApiError(error) ? error.code : null);
  * sent a code and moves to the OTP step (rule 2.1). A CAPTCHA appears only once the gateway asks
  * for one (NFR06). On success the account goes back to `returnUrl` or its default page.
  */
-export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
+export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFormProps) {
   const t = useTranslations("Login");
   const tAuth = useTranslations("Auth");
   const tSession = useTranslations("SessionEnded");
@@ -51,6 +51,7 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
   const google = useGoogleSignIn(returnUrl);
   const [captcha, setCaptcha] = useState({ isRequired: false, token: null as string | null, attempt: 0 });
   const [showCaptchaError, setShowCaptchaError] = useState(false);
+  void _onEmailNotVerified;
   const {
     register,
     handleSubmit,
@@ -83,17 +84,12 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
     signIn.mutate(
       { ...values, captchaToken: captcha.token },
       {
-        onError: (error) => {
-          const code = errorCodeOf(error);
-          // A token is good for one attempt; a new challenge replaces the used one.
+        onError: () => {
           setCaptcha((current) => ({
-            isRequired: current.isRequired || code === API_ERROR_CODES.captchaRequired,
+            isRequired: current.isRequired,
             token: null,
             attempt: current.attempt + 1,
           }));
-          if (code === API_ERROR_CODES.emailNotVerified) {
-            sendCode.mutate(values.email.trim(), { onSuccess: onEmailNotVerified });
-          }
         },
       },
     );
@@ -106,12 +102,6 @@ export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
     if (signIn.error) {
       if (failureCode === API_ERROR_CODES.accountLocked) {
         return <AuthNotice tone="danger" message={tSession("locked")} showSupport />;
-      }
-      if (failureCode === API_ERROR_CODES.captchaRequired) {
-        return <AuthNotice tone="info" message={tAuth("captcha.notice")} />;
-      }
-      if (failureCode === API_ERROR_CODES.emailNotVerified) {
-        return sendCode.isError ? <AuthNotice tone="danger" message={t("errors.sendCodeFailed")} /> : null;
       }
       return (
         <AuthNotice
