@@ -21,6 +21,10 @@ spring:
   flyway:
     enabled: true
   jpa:
+    # Each repository call or transaction opens and closes its own session, so a database
+    # connection is held only while SQL runs (not while a request waits on Redis or gRPC), and an
+    # entity read outside a transaction is never flushed by a later one in the same request.
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: true
