@@ -50,6 +50,7 @@ import com.tickeasy.common.outbox.OutboxWriter;
 import com.tickeasy.common.storage.ObjectStorageException;
 import com.tickeasy.common.storage.ObjectStorageService;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -494,8 +495,12 @@ class AdminSettlementServiceImplTest {
     JpaPath orgIdPath = mock(JpaPath.class);
     JpaPath reasonPath = mock(JpaPath.class);
     JpaPath notePath = mock(JpaPath.class);
+    JpaPath settlementNumberPath = mock(JpaPath.class);
+    JpaPath eventNameViPath = mock(JpaPath.class);
+    JpaPath eventNameEnPath = mock(JpaPath.class);
+    JpaPath organizerNamePath = mock(JpaPath.class);
     JpaExpression<String> castExpr = mock(JpaExpression.class);
-    JpaCoalesce<Object> coalesceExpr = mock(JpaCoalesce.class);
+    JpaCoalesce<String> coalesceExpr = mock(JpaCoalesce.class);
     JpaFunction<String> lowerExpr = mock(JpaFunction.class);
     JpaPredicate predicate = mock(JpaPredicate.class);
 
@@ -504,8 +509,12 @@ class AdminSettlementServiceImplTest {
     when(root.get("orgId")).thenReturn((Path) orgIdPath);
     when(root.get("onHoldReason")).thenReturn((Path) reasonPath);
     when(root.get("note")).thenReturn((Path) notePath);
+    when(root.get("settlementNumber")).thenReturn((Path) settlementNumberPath);
+    when(root.get("eventNameVi")).thenReturn((Path) eventNameViPath);
+    when(root.get("eventNameEn")).thenReturn((Path) eventNameEnPath);
+    when(root.get("organizerName")).thenReturn((Path) organizerNamePath);
     when(cb.cast(any(JpaExpression.class), eq(String.class))).thenReturn(castExpr);
-    when(cb.coalesce(any(), any())).thenReturn(coalesceExpr);
+    when(cb.coalesce(any(), anyString())).thenReturn(coalesceExpr);
     when(cb.lower(any())).thenReturn(lowerExpr);
     when(cb.like(any(), anyString(), eq('\\'))).thenReturn(predicate);
     when(cb.equal(any(), any(UUID.class))).thenReturn(predicate);
@@ -517,7 +526,12 @@ class AdminSettlementServiceImplTest {
     verify(cb).cast(eventIdPath, String.class);
     verify(cb).cast(orgIdPath, String.class);
     verify(idPath, never()).as(String.class);
-    verify(cb, times(5)).like(lowerExpr, "%100\\%\\_test\\\\%", '\\');
+    verify(cb, times(9)).like(lowerExpr, "%100\\%\\_test\\\\%", '\\');
+    @SuppressWarnings("rawtypes")
+    ArgumentCaptor<Expression> coalesceArgs = ArgumentCaptor.forClass(Expression.class);
+    verify(cb, times(6)).coalesce(coalesceArgs.capture(), anyString());
+    assertThat(coalesceArgs.getAllValues())
+        .contains(settlementNumberPath, eventNameViPath, eventNameEnPath, organizerNamePath);
 
     UUID keywordUuid = UUID.randomUUID();
     Specification<Settlement> uuidSpec =

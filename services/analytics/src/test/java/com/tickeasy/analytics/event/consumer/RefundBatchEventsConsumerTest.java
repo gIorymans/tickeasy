@@ -3,6 +3,9 @@ package com.tickeasy.analytics.event.consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -21,6 +24,7 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
 import com.tickeasy.analytics.service.SettlementHoldService;
+import com.tickeasy.analytics.service.support.SettlementNameResolver;
 import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
@@ -42,6 +46,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class RefundBatchEventsConsumerTest {
 
@@ -56,6 +61,8 @@ class RefundBatchEventsConsumerTest {
   private static final Instant FIXED_NOW = Instant.parse("2026-11-28T10:00:00Z");
 
   private ObjectMapper objectMapper;
+  private EnvelopePayloadReader payloadReader;
+  private SettlementOutboxPublisher outboxPublisher;
   private SettlementRepository settlementRepository;
   private SettlementHoldRepository holdRepository;
   private SettlementPayoutRepository payoutRepository;
@@ -69,7 +76,7 @@ class RefundBatchEventsConsumerTest {
   void setUp() {
     objectMapper = JsonMapper.builder().addModule(new JavaTimeModule()).build();
     Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-    EnvelopePayloadReader payloadReader = new EnvelopePayloadReader(objectMapper, validator);
+    payloadReader = new EnvelopePayloadReader(objectMapper, validator);
     InboxService inboxService = new InMemoryInboxService();
     settlementRepository = mock(SettlementRepository.class);
     holdRepository = mock(SettlementHoldRepository.class);
@@ -83,7 +90,7 @@ class RefundBatchEventsConsumerTest {
           return UUID.randomUUID();
         };
     Clock clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
-    SettlementOutboxPublisher outboxPublisher = new SettlementOutboxPublisher(outboxWriter, clock);
+    outboxPublisher = new SettlementOutboxPublisher(outboxWriter, clock);
 
     batchConsumer =
         new RefundBatchEventsConsumer(
@@ -186,20 +193,59 @@ class RefundBatchEventsConsumerTest {
 
     verify(settlementHoldService, times(1)).releaseRefundHold(REFUND_REQUEST_ID);
     verify(calculationService, never()).calculateForEvent(any(), any());
+    verify(calculationService, never()).calculateForEvent(any(), any(), any());
     verify(calculationService, times(1)).tryCalculateIfEligible(EVENT_ID);
   }
 
   @Test
   void refundBatchCompletedRecalculatesImmediatelyWhenExistingSettlementReleased()
       throws Exception {
+    SettlementNameResolver.SettlementNames names =
+        new SettlementNameResolver.SettlementNames("Vi", "En", "Org");
+    when(calculationService.resolveMissingNames(EVENT_ID)).thenReturn(names);
     when(settlementHoldService.releaseRefundHold(REFUND_REQUEST_ID))
         .thenReturn(new SettlementHoldService.ReleasedHold(true, SETTLEMENT_ID, "CALCULATED"));
 
     batchConsumer.onOrderEvent(buildCompletedEnvelope(UUID.randomUUID()));
 
     verify(settlementHoldService, times(1)).releaseRefundHold(REFUND_REQUEST_ID);
-    verify(calculationService, times(1)).calculateForEvent(EVENT_ID, null);
+    verify(calculationService, times(1)).calculateForEvent(EVENT_ID, null, names);
     verify(calculationService, never()).tryCalculateIfEligible(any());
+  }
+
+  @Test
+  void refundBatchCompletedResolvesNamesBeforeOpeningInboxTransaction() throws Exception {
+    InboxService inboxService = mock(InboxService.class);
+    when(inboxService.processOnce(eq("analytics.refund-batch-events"), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              Consumer<EventEnvelope> handler = invocation.getArgument(2);
+              handler.accept(invocation.getArgument(1));
+              return true;
+            });
+    RefundBatchEventsConsumer consumer =
+        new RefundBatchEventsConsumer(
+            objectMapper,
+            inboxService,
+            payloadReader,
+            settlementRepository,
+            holdRepository,
+            payoutRepository,
+            settlementHoldService,
+            outboxPublisher,
+            calculationService);
+    SettlementNameResolver.SettlementNames names =
+        new SettlementNameResolver.SettlementNames("Vi", "En", "Org");
+    when(calculationService.resolveMissingNames(EVENT_ID)).thenReturn(names);
+    when(settlementHoldService.releaseRefundHold(REFUND_REQUEST_ID))
+        .thenReturn(new SettlementHoldService.ReleasedHold(true, SETTLEMENT_ID, "CALCULATED"));
+
+    consumer.onOrderEvent(buildCompletedEnvelope(UUID.randomUUID()));
+
+    InOrder ordered = inOrder(calculationService, inboxService);
+    ordered.verify(calculationService).resolveMissingNames(EVENT_ID);
+    ordered.verify(inboxService).processOnce(anyString(), any(), any());
+    ordered.verify(calculationService).calculateForEvent(EVENT_ID, null, names);
   }
 
   @Test

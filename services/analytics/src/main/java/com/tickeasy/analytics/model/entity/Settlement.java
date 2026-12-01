@@ -47,6 +47,18 @@ public class Settlement {
   @Column(name = "org_id", nullable = false)
   private UUID orgId;
 
+  @Column(name = "settlement_number", nullable = false, updatable = false, length = 32)
+  private String settlementNumber;
+
+  @Column(name = "event_name_vi", length = 500)
+  private String eventNameVi;
+
+  @Column(name = "event_name_en", length = 500)
+  private String eventNameEn;
+
+  @Column(name = "organizer_name", length = 255)
+  private String organizerName;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 50)
   private Status status;

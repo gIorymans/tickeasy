@@ -48,8 +48,12 @@ public class AdminSettlementMapper {
       Settlement settlement, long paidAmount, long activeHoldCount) {
     return new AdminSettlementSummaryResponse(
         settlement.getId(),
+        settlement.getSettlementNumber(),
         settlement.getEventId(),
+        settlement.getEventNameVi(),
+        settlement.getEventNameEn(),
         settlement.getOrgId(),
+        settlement.getOrganizerName(),
         settlement.getStatus().name(),
         currencyOf(settlement.getCurrency()),
         settlement.getGrossAmount(),
@@ -75,8 +79,12 @@ public class AdminSettlementMapper {
       AdminDebtSummaryResponse debt) {
     return new AdminSettlementDetailResponse(
         settlement.getId(),
+        settlement.getSettlementNumber(),
         settlement.getEventId(),
+        settlement.getEventNameVi(),
+        settlement.getEventNameEn(),
         settlement.getOrgId(),
+        settlement.getOrganizerName(),
         settlement.getStatus().name(),
         currencyOf(settlement.getCurrency()),
         settlement.getGrossAmount(),
