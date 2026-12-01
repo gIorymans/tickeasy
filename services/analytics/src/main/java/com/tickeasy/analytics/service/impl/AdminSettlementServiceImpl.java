@@ -473,7 +473,8 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
                     debtMapper.toSummary(
                         debt,
                         debtPaymentRepository.sumAmountByDebtIdAndStatus(
-                            debt.getId(), OrganizerDebtPayment.Status.VERIFIED)))
+                            debt.getId(), OrganizerDebtPayment.Status.VERIFIED),
+                        settlement))
             .orElse(null);
 
     return settlementMapper.toDetail(
@@ -544,6 +545,10 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
                     cb.like(cb.lower(uuidAsString(cb, root.get("id"))), pattern, '\\'),
                     cb.like(cb.lower(uuidAsString(cb, root.get("eventId"))), pattern, '\\'),
                     cb.like(cb.lower(uuidAsString(cb, root.get("orgId"))), pattern, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.get("settlementNumber"), "")), pattern, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.get("eventNameVi"), "")), pattern, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.get("eventNameEn"), "")), pattern, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.get("organizerName"), "")), pattern, '\\'),
                     cb.like(cb.lower(cb.coalesce(root.get("onHoldReason"), "")), pattern, '\\'),
                     cb.like(cb.lower(cb.coalesce(root.get("note"), "")), pattern, '\\')));
       }
