@@ -111,6 +111,16 @@ bash $P/k6vm.sh run smoke-tt03 tt03-checkout.js -e RATE=4 -e DURATION=10
 
 Mọi check phải đạt 100% thì mới chạy thật.
 
+### 5b. Làm nóng
+
+Chạy ngay trước bước 6, để lượt đầu ở 1.000 RPS không đo lúc JVM, cache và Elasticsearch còn nguội (đợt 2026-12-02: lượt đầu của `suggestions` có p95 1,57 s, các lượt sau 20–174 ms):
+
+```bash
+for ep in list suggestions detail; do bash $P/k6vm.sh run "warmup-$ep" tt01-read.js -e ENDPOINT=$ep -e RATE=300 -e DURATION=40; done
+```
+
+Không đưa các lượt `warmup-*` vào báo cáo.
+
 ### 6. Chạy thật: tăng dần 100 → 1.000, mức 1.000 lặp 3 lần
 
 Trước khi chạy, mở một terminal riêng và chạy `bash $P/hpa-watch.sh`, để tới khi đo xong. Script ghi CPU mà HPA thấy, số bản sao HPA muốn và các điều kiện của nó vào `.tools/p7-load/hpa-watch.txt`. Đợt 2026-11-30, HPA của Booking không thêm pod dù CPU vượt ngưỡng suốt 17 phút, và GKE không lưu lại quyết định của HPA, nên không tìm được nguyên nhân sau khi đo.
@@ -136,6 +146,8 @@ stamp "tt02 start"; run_levels tt02 tt02-waiting-room.js; stamp "tt02 end"
 tt04 3
 stamp "tt03 start"; run_levels tt03 tt03-checkout.js; stamp "tt03 end"
 ```
+
+**Chạy bù TT03:** đơn của mỗi lượt TT03 bị worker hủy hàng loạt sau 13–15 phút (giữ chỗ 10 phút, cộng 3 phút gia hạn thanh toán). Lịch ở trên chạy 3 lượt 1.000 trong khoảng 9 phút nên không lượt nào trùng đợt hủy. Một lượt chạy bù phải bắt đầu **ít nhất 15 phút sau khi lượt TT03 trước kết thúc**. Đợt 2026-12-02, lượt bù r4 bắt đầu 12 phút sau r2, trùng đợt hủy khoảng 60.000 đơn của r2 và r3, nên bước tạo đơn có p95 1,2 s.
 
 TT03 tạo khoảng 114.000 đơn chờ thanh toán. Seed có 200.000 cặp (tài khoản, sự kiện), nên chạy lại hết một lượt vẫn đủ. Khi hết cặp, k6 tự dừng và báo phải seed lại.
 

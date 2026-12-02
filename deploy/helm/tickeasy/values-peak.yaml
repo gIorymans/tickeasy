@@ -1,10 +1,15 @@
 # Profile peak (ADR-0004 section 4). Every component keeps one replica on the on-demand `core`
 # pool, which Google never reclaims; the purchase path adds replicas on the Spot `burst` pool,
-# one per node. In the phase 7 load test (2026-11-30) the 3 Booking and the 3 Catalog replicas
-# each sat on a single Spot node, and Spot nodes were reclaimed the next morning.
+# spread evenly over its nodes. In the phase 7 load test (2026-11-30) the 3 Booking and the 3
+# Catalog replicas each sat on a single Spot node, and Spot nodes were reclaimed the next morning.
+#
+# Gateway and Catalog start at their ceiling: at 1,000 requests/s they need about 1.6 and 2.2-2.8
+# cores, so with fewer replicas the HPA always scales to 4, and the first minute of a sale ran on
+# too few pods (load test 2026-12-02: 751 requests dropped before the HPA caught up).
 #
 #   component                    core   burst (spot)        total
-#   api-gateway, catalog, booking   1   2-4 (HPA)            3-5
+#   api-gateway, catalog            1   4                    5
+#   booking                         1   2-6 (HPA)            3-7
 #   payment                         1   1-3 (HPA)            2-4
 #   identity                        1   1                    2
 #   ticketing, analytics,           1   -                    1   (Kafka work waits, nothing lost)
@@ -21,16 +26,17 @@ components:
     replicas: 2
   api-gateway:
     spot:
-      hpa: { min: 2, max: 4 }
+      hpa: { min: 4, max: 4 }
   catalog:
     spot:
-      hpa: { min: 2, max: 4 }
-  # Pool size: (main 1 + spot 4) x 16 + payment 4 x 8 + identity 2 x 8 + 3 others x 8 = 152
+      hpa: { min: 4, max: 4 }
+  # Pool size: (main 1 + spot 6) x 16 + payment 4 x 8 + identity 2 x 8 + 3 others x 8 = 184
   # connections at the HPA ceilings, under 80% of profile peak's max_connections 400
-  # (infra/envs/prod-gcp).
+  # (infra/envs/prod-gcp). Booking reached its old ceiling of 4 spot replicas at 345% of its CPU
+  # request in the load test of 2026-12-02.
   booking:
     spot:
-      hpa: { min: 2, max: 4 }
+      hpa: { min: 2, max: 6 }
     env:
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "16"
   payment:
