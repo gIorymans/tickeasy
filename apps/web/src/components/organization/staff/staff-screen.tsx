@@ -2,12 +2,14 @@
 /* eslint-disable react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { MailPlus, MoreHorizontal, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDestructiveDialog } from "@/components/organization/ui/confirm-destructive-dialog";
 import { EmptyState } from "@/components/organization/ui/empty-state";
 import { useOrgWorkspace } from "@/components/organization/org-workspace-context";
-import { isApiError } from "@/lib/api/api-error";
+import { QUERY_KEYS } from "@/hooks/query-keys";
+import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { staffErrorMessage } from "@/lib/organization/staff";
 import { IS_STAFF_ASSIGNMENT_AVAILABLE, loadOrgStaff, submitStaffCommand } from "@/services/org-staff-service";
 import type { InviteStaffValues, OrgStaffData, OrgStaffMember } from "@/types/org-staff";
@@ -24,6 +26,7 @@ function eventName(data: OrgStaffData, id: string) { return data.events.find((ev
 
 export function StaffScreen({ eventId = "" }: { eventId?: string }) {
   const { membership } = useOrgWorkspace();
+  const queryClient = useQueryClient();
   const canManage = membership.role === "ORG_MANAGER";
   const canAssign = Boolean(eventId) && (membership.role === "ORG_MANAGER" || membership.role === "EVENT_MANAGER");
   const [data, setData] = useState<OrgStaffData | null>(null);
@@ -37,17 +40,27 @@ export function StaffScreen({ eventId = "" }: { eventId?: string }) {
   const [invite, setInvite] = useState<InviteStaffValues>({ email: "", role_code: "EVENT_MANAGER", event_ids: [] });
   const [notice, setNotice] = useState<Notice | null>(null);
   const organization = { id: membership.organization.id, name: membership.organization.displayName };
+  const syncMembershipOnAccessError = (cause: unknown) => {
+    if (isApiError(cause) && (cause.code === API_ERROR_CODES.orgMembershipRevoked || cause.code === API_ERROR_CODES.orgRoleChanged)) {
+      void queryClient.refetchQueries({ queryKey: QUERY_KEYS.orgMembership });
+    }
+  };
   // A silent reload keeps open dialogs and the table on screen after a mutation.
-  const refresh = async (silent = false) => { if (!silent) setLoading(true); try { setData((await loadOrgStaff(canManage && !eventId, organization, undefined, eventId)).data); setError(null); } catch (cause) { setError(isApiError(cause) && cause.status === 403 ? staffErrorMessage(cause.code) : "Không thể tải dữ liệu nhân sự. Vui lòng thử lại."); } finally { setLoading(false); } };
+  const refresh = async (silent = false) => { if (!silent) setLoading(true); try { setData((await loadOrgStaff(canManage && !eventId, organization, undefined, eventId)).data); setError(null); } catch (cause) { syncMembershipOnAccessError(cause); setError(isApiError(cause) && cause.status === 403 ? staffErrorMessage(cause.code) : "Không thể tải dữ liệu nhân sự. Vui lòng thử lại."); } finally { setLoading(false); } };
   useEffect(() => { void refresh(); }, [eventId]);
   const visibleMembers = useMemo(() => data?.members.filter((member) => !eventId || member.role_code !== "ORG_MANAGER") ?? [], [data, eventId]);
   const run = async (command: StaffCommandInput, success?: string): Promise<boolean> => {
     try {
       await submitStaffCommand(command);
+      if (command.type === "leave") {
+        await queryClient.refetchQueries({ queryKey: QUERY_KEYS.orgMembership });
+        return true;
+      }
       setNotice(success ? { tone: "success", text: success } : null);
       await refresh(true);
       return true;
     } catch (cause) {
+      syncMembershipOnAccessError(cause);
       setNotice({ tone: "error", text: staffErrorMessage(isApiError(cause) ? cause.code : null) });
       // Stale rows (removed member, answered or replaced invitation) are reloaded so the table matches the server.
       if (isApiError(cause) && [404, 409, 410].includes(cause.status)) await refresh(true);
@@ -59,7 +72,7 @@ export function StaffScreen({ eventId = "" }: { eventId?: string }) {
   if (!data) return null;
   return <section className="flex flex-col gap-xl">
     {visibleMembers.length > 0 && <div className="flex flex-col gap-sm md:hidden">{visibleMembers.map((member) => <article key={member.id} className="flex flex-col gap-sm bg-surface p-lg"><div className="flex items-start gap-md"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral text-label-md text-ink">{initials(member)}</span><div className="min-w-0"><h2 className="text-label-lg text-ink">{member.full_name ?? "Chưa cập nhật tên"}</h2><p className="break-all text-body-sm text-ink-muted">{member.email}</p></div></div><dl className="grid grid-cols-[auto,1fr] gap-x-lg gap-y-xs border-t border-border pt-sm text-body-sm"><dt className="text-ink-muted">Vai trò</dt><dd className="text-ink">{ROLE_LABEL[member.role_code]}{member.is_representative && " · Người đại diện"}</dd><dt className="text-ink-muted">Sự kiện</dt><dd className="text-ink">{member.event_ids.length ? `${member.event_ids.slice(0, 2).map((id) => eventName(data, id)).join(", ")}${member.event_ids.length > 2 ? ` +${member.event_ids.length - 2}` : ""}` : member.role_code === "ORG_MANAGER" ? "Tất cả sự kiện" : "Chưa được gán"}</dd></dl></article>)}</div>}
-    <header className="flex flex-wrap items-start justify-between gap-md"><div><p className="text-label-md text-ink-muted">TỔ CHỨC</p><h1 className="text-headline-lg text-ink">{eventId ? "Nhân sự sự kiện" : "Nhân sự"}</h1><p className="mt-xs text-body-md text-ink-muted">{eventId ? "Nhân viên được phân công cho sự kiện này." : "Quản lý thành viên, vai trò và lời mời trong tổ chức."}</p></div>{canManage && !eventId && <div className="flex flex-wrap gap-sm"><Button variant="secondary" size="compact" onClick={() => setLeaveOpen(true)}>Rời tổ chức</Button><Button size="compact" onClick={() => { setNotice(null); setInviteOpen(true); }}><MailPlus size={17} aria-hidden />Mời nhân sự</Button></div>}</header>
+    <header className="flex flex-wrap items-start justify-between gap-md"><div><p className="text-label-md text-ink-muted">TỔ CHỨC</p><h1 className="text-headline-lg text-ink">{eventId ? "Nhân sự sự kiện" : "Nhân sự"}</h1><p className="mt-xs text-body-md text-ink-muted">{eventId ? "Nhân viên được phân công cho sự kiện này." : "Quản lý thành viên, vai trò và lời mời trong tổ chức."}</p></div>{!eventId && <div className="flex flex-wrap gap-sm"><Button variant="secondary" size="compact" onClick={() => setLeaveOpen(true)}>Rời tổ chức</Button>{canManage && <Button size="compact" onClick={() => { setNotice(null); setInviteOpen(true); }}><MailPlus size={17} aria-hidden />Mời nhân sự</Button>}</div>}</header>
     {notice && <p role={notice.tone === "error" ? "alert" : "status"} className={`flex items-start justify-between gap-md border bg-surface p-md text-body-sm ${notice.tone === "error" ? "border-danger text-danger" : "border-success text-ink"}`}><span>{notice.text}</span><button type="button" className="grid size-6 shrink-0 place-items-center text-ink-muted" aria-label="Đóng thông báo" onClick={() => setNotice(null)}><X size={16} aria-hidden /></button></p>}
     {eventId && <div className="flex items-center gap-sm border border-info bg-surface p-md text-body-sm text-ink"><ShieldCheck size={18} className="text-info" aria-hidden />{canAssign && IS_STAFF_ASSIGNMENT_AVAILABLE ? "Chọn nhân sự để gán hoặc bỏ gán khỏi sự kiện này." : canAssign ? "Tính năng gán nhân sự vào sự kiện chưa khả dụng. Danh sách dưới đây chỉ để xem." : "Bạn chỉ có quyền xem nhân sự được gán cho sự kiện này."}</div>}
     {visibleMembers.length ? <div className="overflow-x-auto bg-surface"><table className="w-full min-w-[720px] border-collapse text-table-cell"><caption className="sr-only">Danh sách nhân sự</caption><thead><tr>{["Thành viên", "Vai trò", "Sự kiện được gán", "Thao tác"].map((label) => <th key={label} className="h-tap-min border-b border-border-strong px-md text-left text-label-md text-ink-muted">{label}</th>)}</tr></thead><tbody>{visibleMembers.map((member) => <tr key={member.id} className="border-b border-border hover:bg-neutral"><td className="px-md py-md"><div className="flex items-center gap-md"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral text-label-md text-ink">{initials(member)}</span><span><span className="block text-label-lg text-ink">{member.full_name ?? "Chưa cập nhật tên"}{member.is_representative && <span className="ml-sm text-label-sm text-ink-muted">· Người đại diện</span>}</span><span className="block text-body-sm text-ink-muted">{member.email}</span></span></div></td><td className="px-md py-md"><span className="border border-border-strong px-sm py-xs text-label-sm text-ink">{ROLE_LABEL[member.role_code]}</span></td><td className="max-w-[280px] px-md py-md text-body-sm text-ink">{member.event_ids.length ? <span>{member.event_ids.slice(0, 2).map((id) => eventName(data, id)).join(", ")}{member.event_ids.length > 2 && <span> +{member.event_ids.length - 2} sự kiện</span>}</span> : <span className="text-ink-muted">{member.role_code === "ORG_MANAGER" ? "Tất cả sự kiện" : "Chưa được gán"}</span>}</td><td className="px-md py-md">{canAssign && IS_STAFF_ASSIGNMENT_AVAILABLE && member.role_code !== "ORG_MANAGER" && (membership.role === "ORG_MANAGER" || member.role_code === "CHECKIN_STAFF") ? <button type="button" className="text-label-md text-ink underline" onClick={() => setManage(member)}>{member.event_ids.includes(eventId) ? "Bỏ gán" : "Gán vào sự kiện"}</button> : canManage && !member.is_representative && member.id !== membership.membershipId && !eventId ? <button type="button" className="inline-flex min-h-tap-min items-center gap-xs text-label-md text-ink underline" onClick={() => setManage(member)}><MoreHorizontal size={17} aria-hidden />Quản lý</button> : <span className="text-body-sm text-ink-muted">Chỉ xem</span>}</td></tr>)}</tbody></table></div> : <EmptyState message="Chưa có nhân sự" action={canManage && !eventId ? <Button size="compact" onClick={() => { setNotice(null); setInviteOpen(true); }}>Mời nhân sự</Button> : undefined} />}

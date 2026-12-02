@@ -106,7 +106,7 @@ function toMember(dto: MemberDto): OrgStaffMember {
     email: dto.email,
     role_code: dto.roleCode,
     is_representative: dto.isRepresentative,
-    event_ids: dto.eventIds ?? [],
+    event_ids: dto.roleCode === "ORG_MANAGER" ? [] : (dto.eventIds ?? []),
     status: dto.status,
     joined_at: dto.joinedAt,
     left_at: dto.leftAt,
@@ -141,15 +141,22 @@ function toInvitationDetail(dto: InvitationDetailDto): OrgInvitation {
   };
 }
 
-/** Event names from Catalog for the "assigned events" column, read only when some member has assignments. */
+/** Event names from Catalog for the "assigned events" column, read only when some non-manager has assignments. */
 async function readAssignedEventNames(
   members: MemberDto[],
   signal?: AbortSignal,
 ): Promise<{ id: string; name: LocalizedTextDto }[]> {
-  const hasAssignments = members.some((member) => member.eventIds?.length);
+  const hasAssignments = members.some(
+    (member) => member.roleCode !== "ORG_MANAGER" && member.eventIds?.length,
+  );
   if (!hasAssignments) return [];
-  const events = await fetchOrgEventLedger("vi", signal);
-  return events.map(({ id, name }) => ({ id, name }));
+  try {
+    const events = await fetchOrgEventLedger("vi", signal);
+    return events.map(({ id, name }) => ({ id, name }));
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return [];
+  }
 }
 
 /** Open invitations and expired ones that can still be resent; answered ones are history. */
