@@ -32,6 +32,7 @@ class BookingExpiryWorkerTest {
   private final OrderPaymentService orderPaymentService = mock(OrderPaymentService.class);
   private final PaymentSessionAdapter payments = mock(PaymentSessionAdapter.class);
   private final OrderProperties properties = new OrderProperties();
+  private final DatabasePoolPressure poolPressure = mock(DatabasePoolPressure.class);
   private BookingExpiryWorker worker;
 
   @BeforeEach
@@ -39,7 +40,8 @@ class BookingExpiryWorkerTest {
     properties.setExpiryBatchSize(2);
     properties.setExpiryRunBudget(Duration.ofSeconds(30));
     worker =
-        new BookingExpiryWorker(reservations, orders, orderPaymentService, payments, properties);
+        new BookingExpiryWorker(
+            reservations, orders, orderPaymentService, payments, properties, poolPressure);
     when(orders.findIdsByStatusAndExpiresAtBefore(any(), any(), any())).thenReturn(List.of());
   }
 
@@ -88,5 +90,33 @@ class BookingExpiryWorkerTest {
     worker.run();
 
     verify(reservations, times(1)).claimExpiredIds(any(), anyInt(), any());
+  }
+
+  @Test
+  @DisplayName("Yields to requests after the first batch when the connection pool is busy")
+  void yieldsToBusyPool() {
+    when(poolPressure.isBusy()).thenReturn(true);
+    when(reservations.claimExpiredIds(any(), anyInt(), any())).thenReturn(ids(2));
+    when(orders.findIdsByStatusAndExpiresAtBefore(any(), any(), any())).thenReturn(ids(8));
+    when(reservations.claimOrderExpiry(any(), any())).thenReturn(true);
+
+    worker.run();
+
+    // One batch of each kind still runs, so stock keeps coming back under load.
+    verify(reservations, times(1)).claimExpiredIds(any(), anyInt(), any());
+    verify(orderPaymentService, times(2)).releaseExpiredReservation(any());
+    verify(orders, times(1)).findIdsByStatusAndExpiresAtBefore(any(), any(), any());
+    verify(orderPaymentService, times(2)).expireOrder(any(), any());
+  }
+
+  @Test
+  @DisplayName("Keeps draining once the connection pool frees up")
+  void resumesWhenPoolFreesUp() {
+    when(poolPressure.isBusy()).thenReturn(false);
+    when(reservations.claimExpiredIds(any(), anyInt(), any())).thenReturn(ids(2), ids(2), ids(0));
+
+    worker.run();
+
+    verify(reservations, times(3)).claimExpiredIds(any(), anyInt(), any());
   }
 }

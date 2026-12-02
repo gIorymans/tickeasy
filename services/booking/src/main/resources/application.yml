@@ -66,6 +66,8 @@ tickeasy:
       hold-margin: ${ORDER_HOLD_MARGIN:2m}
       expiry-worker-delay: ${ORDER_EXPIRY_WORKER_DELAY:15s}
       expiry-batch-size: ${ORDER_EXPIRY_BATCH_SIZE:50}
+      # Past its first batch, a run yields when this share of the pool is in use or a request waits.
+      expiry-pool-busy-ratio: ${ORDER_EXPIRY_POOL_BUSY_RATIO:0.75}
     payment:
       grpc-target: ${PAYMENT_GRPC_TARGET:localhost:9094}
       grpc-tls-enabled: ${PAYMENT_GRPC_TLS_ENABLED:false}
