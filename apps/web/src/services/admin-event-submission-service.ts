@@ -5,6 +5,7 @@ import type { ApiResponse } from "@/lib/api/types";
 import type { ApplicationDecision, EventReviewListQuery } from "@/services/admin-review-service";
 import type { CityDto, LocalizedTextDto } from "@/types/catalog";
 import type {
+  AdminEventReviewCountsDto,
   EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
@@ -36,7 +37,7 @@ interface SubmissionDetailDto {
   rules: LocalizedTextDto | null;
   faqs: { question: LocalizedTextDto; answer: LocalizedTextDto }[] | null;
   saleStartAt: string | null;
-  approval: { status: ApprovalStatus; submittedAt: string | null; assignedAdminId: string | null } | null;
+  approval: { status: ApprovalStatus; submittedAt: string | null; assignedAdminId: string | null; reviewNote?: string | null } | null;
   refundPolicy: { type: "NON_REFUNDABLE" | "TIERED"; tiers: { minHoursBeforeSession: number; refundRateBp: number }[] | null } | null;
   customZones: { id: string; name: string; color: string | null; capacity: number }[] | null;
   ticketClasses: { id: string; name: LocalizedTextDto; price: number; totalQuantity: number; seatType: "NUMBERED" | "GA"; zones: string[] | null; maxPerOrder: number | null; saleStartAt: string; saleEndAt: string }[] | null;
@@ -68,13 +69,21 @@ async function listStatus(status: ApprovalStatus, size: number, assignedToMe: bo
 }
 
 /**
- * Events waiting for a decision, claimed or not, for the sidebar badge. Catalog has no count
- * endpoint, so this reads the queue totals of one-row pages.
+ * Combined pending, unclaimed, and overdue counts for event submissions and event change requests,
+ * plus the configured `slaBusinessDays` from Catalog (`GET /api/v1/admin/event-review-counts`).
+ * @throws ApiError when the call failed
+ */
+export async function fetchAdminEventReviewCounts(signal?: AbortSignal): Promise<AdminEventReviewCountsDto> {
+  return (await apiRequest<AdminEventReviewCountsDto>(API_PATHS.adminEventReviewCounts, { signal })).data;
+}
+
+/**
+ * Events waiting for a decision, claimed or not, read from `/admin/event-review-counts`.
  * @throws ApiError when the call failed
  */
 export async function fetchEventSubmissionPendingCount(signal?: AbortSignal): Promise<number> {
-  const [pending, inReview] = await Promise.all([listStatus("PENDING", 1, false, signal), listStatus("IN_REVIEW", 1, false, signal)]);
-  return pending.totalElements + inReview.totalElements;
+  const counts = await fetchAdminEventReviewCounts(signal);
+  return counts.eventSubmissions.pending;
 }
 
 async function fetchDetail(eventId: string, signal?: AbortSignal): Promise<SubmissionDetailDto> {
@@ -119,17 +128,19 @@ function toRow(summary: SubmissionSummaryDto, detail: SubmissionDetailDto | null
 }
 
 /**
- * Totals of the four review tabs, from the per-status catalog queue.
- * Change requests live in their own queue, so that tab starts at zero here.
+ * Totals of the four review tabs: pending submissions & change requests come from the single
+ * `/admin/event-review-counts` endpoint; approved/rejected totals come from one-row pages.
  * @throws ApiError when the call failed
  */
 export async function fetchEventSubmissionTabCounts(signal?: AbortSignal): Promise<Record<EventReviewStatus, number>> {
-  const [pending, inReview, approved, rejected] = await Promise.all(
-    (["PENDING", "IN_REVIEW", "APPROVED", "REJECTED"] as ApprovalStatus[]).map((status) => listStatus(status, 1, false, signal)),
-  );
+  const [counts, approved, rejected] = await Promise.all([
+    fetchAdminEventReviewCounts(signal),
+    listStatus("APPROVED", 1, false, signal),
+    listStatus("REJECTED", 1, false, signal),
+  ]);
   return {
-    NEW_SUBMITTED: pending.totalElements + inReview.totalElements,
-    CHANGE_SUBMITTED: 0,
+    NEW_SUBMITTED: counts.eventSubmissions.pending,
+    CHANGE_SUBMITTED: counts.eventChangeRequests.pending,
     APPROVED: approved.totalElements,
     REJECTED: rejected.totalElements,
   };
@@ -185,6 +196,7 @@ export async function fetchEventSubmission(eventId: string, signal?: AbortSignal
       : { type: "NO_REFUND" },
     vouchers: [],
     fee_rate: { rate_percent: (detail.feeRateBp ?? 0) / 100, source: detail.feeSource === "EVENT" ? "EVENT" : detail.feeSource === "ORGANIZER" ? "ORGANIZER" : "DEFAULT" },
+    review_note: approval?.reviewNote ?? null,
   };
 }
 

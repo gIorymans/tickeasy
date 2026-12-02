@@ -288,12 +288,6 @@ export function mockGetCategories(): ApiResponse<CategoryDto[]> {
   return { data: active, meta: {} };
 }
 
-/** Mock of `GET /api/v1/cities`. */
-export function mockGetCities(): ApiResponse<CityDto[]> {
-  failIfScenarioError();
-  return { data: Object.values(CITIES), meta: {} };
-}
-
 /** Mock of `GET /api/v1/events?featured=true&page=1&page_size=`. */
 export function mockGetFeaturedEvents(pageSize: number): ApiResponse<EventSummaryDto[], PaginationMeta> {
   failIfScenarioError();

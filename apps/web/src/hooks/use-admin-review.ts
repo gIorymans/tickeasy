@@ -29,6 +29,7 @@ import {
   fetchAdminEventChangeRequests,
   fetchEventReview,
   fetchEventReviews,
+  fetchEventReviewSlaBusinessDays,
   fetchSystemParameters,
   pauseAdminEventSales,
   rejectAdminEventChangeRequest,
@@ -48,6 +49,16 @@ export function useSystemParameters() {
   return useQuery({
     queryKey: QUERY_KEYS.adminSystemParameters,
     queryFn: ({ signal }) => fetchSystemParameters(signal),
+    staleTime: 10 * 60_000,
+    retry: retryOnServerError,
+  });
+}
+
+/** Event review SLA in business days from Catalog's `operations` system parameters. */
+export function useEventReviewSlaBusinessDays() {
+  return useQuery({
+    queryKey: ["admin", "system-parameters", "operations", "event-review-sla"],
+    queryFn: ({ signal }) => fetchEventReviewSlaBusinessDays(signal),
     staleTime: 10 * 60_000,
     retry: retryOnServerError,
   });
@@ -213,7 +224,7 @@ export function useDecideEventReview() {
   return useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: ApplicationDecision }) =>
       decideEventReview(id, decision),
-    onSuccess: (_data, variables) => {
+    onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-reviews"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-review", variables.id] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAuditLog(variables.id) });
