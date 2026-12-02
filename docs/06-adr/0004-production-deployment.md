@@ -107,7 +107,8 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 | VM `data` | Không có | 2 vCPU / 8 GB | 4 vCPU / 16 GB |
 | VM `signoz` | Không có | Có | Có |
 | VM `k6` | Không có | Không có | Có |
-| Gateway, Catalog, Booking | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 2–4 trên `burst` (HPA) |
+| Gateway, Catalog | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 4 trên `burst` |
+| Booking | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 2–6 trên `burst` (HPA) |
 | Payment | Không có | 1 bản sao, HPA tối đa 2 | 1 trên `core` + 1–3 trên `burst` (HPA) |
 | Identity | Không có | 1 bản sao | 1 trên `core` + 1 trên `burst` |
 | Ticketing, Analytics, Notification | Không có | 1 bản sao | 1 trên `core` |
@@ -122,8 +123,8 @@ Kích thước hạ tầng do một biến `profile` quyết định. Mọi prof
 - **Probe:** readiness `/actuator/health/readiness`, liveness `/actuator/health/liveness`. Bật graceful shutdown.
 - **Thành phần có từ 2 bản sao:** PodDisruptionBudget `minAvailable: 1`, trải bản sao trên nhiều node.
 - **HPA:** theo CPU, ngưỡng 70%, cửa sổ ổn định khi tăng 60 giây (sửa 2026-12-01: với 180 giây, HPA của Booking không thêm pod dù CPU vượt ngưỡng suốt 17 phút trong lần đo ngày 2026-11-30; nguyên nhân chưa xác định, lần đo sau ghi lại trạng thái HPA bằng `hpa-watch.sh`).
-- **Kết nối PostgreSQL:** Hikari `maximum-pool-size` = 8 mỗi instance. Luôn giữ: tổng (số bản sao tối đa × 8) ≤ 80% `max_connections` của profile.
-- **Vị trí pod (sửa 2026-12-01).** Mỗi thành phần luôn có 1 bản chính chạy trên node on-demand (`base` ở `small`, `core` ở `peak`), là node Google không thu hồi. Traefik và Web App chỉ chạy trên node on-demand. Ở `peak`, Gateway, Catalog, Booking, Payment và Identity có thêm bản phụ trên `burst` (Deployment `<tên>-spot`, dùng chung Service với bản chính), và mỗi node `burst` giữ tối đa 1 bản phụ của cùng một thành phần. Mất một node Spot vì vậy chỉ mất một bản phụ của mỗi thành phần. Lý do: lần đo giai đoạn 7 ngày 2026-11-30, cả 3 bản Booking và cả 3 bản Catalog cùng nằm trên một node Spot, và sáng hôm sau các node Spot bị thu hồi. Trước đó, các service ưu tiên `base` và tràn sang `burst`, nhưng 2 node `base` chỉ chứa được khoảng 3 pod Java ở `peak`, và Traefik cùng 2/3 Gateway trên `base` làm 2 node này chạm 85–93% CPU ở 1.000 request/giây. Traefik chạy 2 bản trên 2 node khác nhau, giới hạn 1 GiB bộ nhớ (sửa 2026-11-29: 1 bản 256 MiB bị OOMKilled ở 750–1.000 request/giây); ở `peak` nó xin 500m CPU để không bị các service giành CPU.
+- **Kết nối PostgreSQL:** Hikari `maximum-pool-size` = 8 mỗi instance, Booking 16 ở `peak`. Luôn giữ: tổng (số bản sao tối đa × pool) ≤ 80% `max_connections` của profile. Ở `peak`: Booking 7 × 16 + Payment 4 × 8 + Identity 2 × 8 + 3 service còn lại × 8 = 184 ≤ 320.
+- **Vị trí pod (sửa 2026-12-01).** Mỗi thành phần luôn có 1 bản chính chạy trên node on-demand (`base` ở `small`, `core` ở `peak`), là node Google không thu hồi. Traefik và Web App chỉ chạy trên node on-demand. Ở `peak`, Gateway, Catalog, Booking, Payment và Identity có thêm bản phụ trên `burst` (Deployment `<tên>-spot`, dùng chung Service với bản chính), và bản phụ của mỗi thành phần được rải đều trên các node `burst` (node nhiều nhất hơn node ít nhất tối đa 1 bản). Mất một node Spot vì vậy chỉ mất một phần nhỏ bản phụ của mỗi thành phần. (Sửa 2026-12-02: trước đây mỗi node `burst` giữ tối đa 1 bản phụ của một thành phần. Booking cần tới 6 bản phụ trong khi pool `burst` tối đa 4 node, và thêm node thì vượt quota 40 vCPU, nên đổi sang rải đều: 4 node chứa được 18 bản phụ, khoảng 9 vCPU. Gateway và Catalog giữ cố định 4 bản phụ ở `peak`, vì ở 1.000 request/giây chúng cần khoảng 1,6 và 2,2–2,8 core, và với ít bản hơn, phút đầu đợt mở bán chạy thiếu pod trong lúc HPA còn tăng; Booking tối đa 6 bản phụ vì đã chạm trần 4 ở 345% CPU so với request. Lần đo ngày 2026-12-02, xem [báo cáo](../04-testing/reports/p7-load-production.md).) Lý do: lần đo giai đoạn 7 ngày 2026-11-30, cả 3 bản Booking và cả 3 bản Catalog cùng nằm trên một node Spot, và sáng hôm sau các node Spot bị thu hồi. Trước đó, các service ưu tiên `base` và tràn sang `burst`, nhưng 2 node `base` chỉ chứa được khoảng 3 pod Java ở `peak`, và Traefik cùng 2/3 Gateway trên `base` làm 2 node này chạm 85–93% CPU ở 1.000 request/giây. Traefik chạy 2 bản trên 2 node khác nhau, giới hạn 1 GiB bộ nhớ (sửa 2026-11-29: 1 bản 256 MiB bị OOMKilled ở 750–1.000 request/giây); ở `peak` nó xin 500m CPU để không bị các service giành CPU.
 - **Cấu hình và bí mật:** bí mật đọc từ External Secrets; cấu hình khác truyền qua biến môi trường trong values của Helm.
 
 Các con số trong mục 4 và 5 được chỉnh lại theo kết quả đo tải.
@@ -133,9 +134,10 @@ Các con số trong mục 4 và 5 được chỉnh lại theo kết quả đo t�
 Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt mở bán lớn:
 
 1. **T−30 phút:** chuyển sang profile `peak`. Mọi pod dời từ `base` sang `core` theo 3 bước: thêm `core`, deploy lại để pod mới chạy trên `core` trước khi pod cũ dừng, rồi mới bỏ `base` (workflow Infra tự làm). Kiểm tra 2 node `core` và node `burst` đã sẵn sàng, mỗi thành phần đã có bản chính và đủ số bản phụ tối thiểu.
-2. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, rồi kiểm tra một lượt vào hàng.
-3. **Trong đợt bán:** cảnh báo SigNoz là lớp dự phòng tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
-4. **Sau khi bán xong:** chuyển về profile `small`.
+2. **T−20 phút:** làm nóng đường đọc trong 2 phút (danh sách, gợi ý, chi tiết sự kiện sắp mở bán), để JVM và Elasticsearch đã ấm khi người mua vào. Lần đo ngày 2026-12-02, lượt đầu tiên ở 1.000 request/giây chậm vì JVM, cache và Elasticsearch còn nguội.
+3. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, rồi kiểm tra một lượt vào hàng.
+4. **Trong đợt bán:** cảnh báo SigNoz là lớp dự phòng tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
+5. **Sau khi bán xong:** chuyển về profile `small`.
 
 ### 7. Giám sát
 
