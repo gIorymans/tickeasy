@@ -1,17 +1,6 @@
-import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
-import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from "@/config/profile";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { ApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
-import {
-  MOCK_PROFILE_COOKIE,
-  mockConfirmProfileOtp,
-  mockGetOrgProfile,
-  mockGetProfileDocument,
-  mockSaveOrgDisplay,
-  mockSaveProfileFile,
-  mockSendProfileOtp,
-} from "@/mocks/org-profile.mock";
 import type { OrgStaffMember } from "@/types/org-staff";
 import type {
   OrgDisplayValues,
@@ -38,30 +27,28 @@ interface CurrentOrgDto {
 interface OrgLegalProfileDto {
   organizationId: string;
   orgType: "INDIVIDUAL" | "BUSINESS";
-  legalName: string;
-  taxCode: string;
+  legalName: string | null;
+  taxCode: string | null;
   address: string | null;
-  representativeName: string;
+  cityCode: string | null;
+  legalRepresentativeName: string | null;
   idCardNumber: string | null;
+  idCardFrontKey: string | null;
+  idCardBackKey: string | null;
+  businessLicenseKey: string | null;
+  bankCode: string | null;
   bankName: string | null;
   bankAccountNo: string | null;
   bankAccountHolder: string | null;
-  documents: Array<{
-    documentId: string;
-    documentType: string;
-    fileName: string;
-    fileSize: number;
-    contentType: string;
-  }>;
 }
 
 interface OrgMemberDto {
   membershipId: string;
   accountId: string;
-  fullName: string;
+  fullName: string | null;
   email: string;
   avatarUrl: string | null;
-  roleCode: "ORG_MANAGER" | "EVENT_STAFF" | "CHECKIN_STAFF";
+  roleCode: "ORG_MANAGER" | "EVENT_MANAGER" | "CHECKIN_STAFF";
   isRepresentative: boolean;
   status: "ACTIVE" | "IN_ACTIVE";
   joinedAt: string;
@@ -74,8 +61,8 @@ interface OrgChangeRequestDto {
   organizationId: string;
   requestedBy: string;
   requestType: "LEGAL_AND_BANK_CHANGE" | "CLOSURE_REQUEST";
-  status: "PENDING" | "REVIEWING" | "APPROVED" | "REJECTED";
-  payload: Record<string, unknown>;
+  status: "PENDING" | "REVIEWING" | "NEED_INFO" | "APPROVED" | "REJECTED";
+  payload: Record<string, unknown> | null;
   note: string | null;
   createdAt: string;
 }
@@ -98,12 +85,41 @@ interface PendingTransferDto {
   expiresInSeconds: number;
 }
 
-interface ClosureEligibilityDto {
-  eligible: boolean;
-  reasons: Array<{ code: string; message: string }>;
+const PENDING_ACTION_STORAGE_KEY = "tickeasy.org-profile.pending-action";
+
+function guessDocumentContentType(key: string): string {
+  const lower = key.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".pdf")) return "application/pdf";
+  return "image/jpeg";
 }
 
-const PENDING_ACTION_STORAGE_KEY = "tickeasy.org-profile.pending-action";
+function buildLegalDocuments(legal: OrgLegalProfileDto): ProfileDocument[] {
+  const docs: ProfileDocument[] = [];
+  if (legal.idCardFrontKey) {
+    docs.push({
+      key: "ID_CARD_FRONT",
+      name: "CCCD / CMND mặt trước",
+      content_type: guessDocumentContentType(legal.idCardFrontKey),
+    });
+  }
+  if (legal.idCardBackKey) {
+    docs.push({
+      key: "ID_CARD_BACK",
+      name: "CCCD / CMND mặt sau",
+      content_type: guessDocumentContentType(legal.idCardBackKey),
+    });
+  }
+  if (legal.businessLicenseKey) {
+    docs.push({
+      key: "BUSINESS_LICENSE",
+      name: "Giấy phép kinh doanh",
+      content_type: guessDocumentContentType(legal.businessLicenseKey),
+    });
+  }
+  return docs;
+}
 
 function storePendingAction(id: string, action: ProfileSensitiveAction) {
   try {
@@ -135,44 +151,18 @@ function clearPendingAction() {
 
 /** Read the current organization projection combining display, legal, members, requests and conditions. */
 export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileData | null> {
-  if (IS_IDENTITY_MOCK) {
-    return (
-      await withMockLatency(
-        mockGetOrgProfile,
-        signal,
-        readMockCookie(MOCK_PROFILE_COOKIE) === "loading" ? 8000 : 350,
-      )
-    ).data;
-  }
-
-  const [org, legal, members, changeRequests, pendingTransfer, closureEligibility] =
-    await Promise.all([
-      identityDataRequest<CurrentOrgDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
-      identityDataRequest<OrgLegalProfileDto>(IDENTITY_API_PATHS.legalProfile, { signal }),
-      identityDataRequest<OrgMemberDto[]>(IDENTITY_API_PATHS.organizationMembers, { signal }),
-      identityDataRequest<OrgChangeRequestDto[]>(IDENTITY_API_PATHS.changeRequests, { signal }),
-      identityDataRequest<PendingTransferDto | null>(
-        IDENTITY_API_PATHS.pendingRepresentativeTransfer,
-        { signal },
-      ).catch(() => null),
-      identityDataRequest<ClosureEligibilityDto>(IDENTITY_API_PATHS.closureEligibility, {
-        signal,
-      }).catch((cause: unknown) => {
-        // If 503 fail-closed or unavailable, report blocked conditions gracefully
-        if (cause instanceof ApiError && cause.status === 503) {
-          return {
-            eligible: false,
-            reasons: [
-              {
-                code: "ORG_CONSTRAINT_CHECK_UNAVAILABLE",
-                message: "Cross-service constraints unavailable",
-              },
-            ],
-          };
-        }
-        return { eligible: false, reasons: [] };
-      }),
-    ]);
+  // TODO(BE-DEBT-02 / D-03): Re-enable GET /organizations/current/closure-eligibility once
+  // OrganizationConstraintGrpcAdapter is wired to Catalog/Analytics gRPC instead of throwing 503.
+  const [org, legal, members, changeRequests, pendingTransfer] = await Promise.all([
+    identityDataRequest<CurrentOrgDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
+    identityDataRequest<OrgLegalProfileDto>(IDENTITY_API_PATHS.legalProfile, { signal }),
+    identityDataRequest<OrgMemberDto[]>(IDENTITY_API_PATHS.organizationMembers, { signal }),
+    identityDataRequest<OrgChangeRequestDto[]>(IDENTITY_API_PATHS.changeRequests, { signal }),
+    identityDataRequest<PendingTransferDto | null>(
+      IDENTITY_API_PATHS.pendingRepresentativeTransfer,
+      { signal },
+    ).catch(() => null),
+  ]);
 
   const repMember = members.find((m) => m.isRepresentative);
   const managers: OrgStaffMember[] = members
@@ -202,16 +192,6 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
       r.requestType === "CLOSURE_REQUEST",
   );
 
-  const hasUnfinishedEvents =
-    !closureEligibility.eligible &&
-    closureEligibility.reasons.some((r) => r.code === "HAS_UNFINISHED_EVENTS");
-  const hasUnsettledPayouts =
-    !closureEligibility.eligible &&
-    closureEligibility.reasons.some((r) => r.code === "HAS_UNSETTLED_PAYOUTS");
-  const hasUnpaidDebts =
-    !closureEligibility.eligible &&
-    closureEligibility.reasons.some((r) => r.code === "HAS_UNPAID_DEBTS");
-
   return {
     id: org.id,
     display: {
@@ -225,18 +205,14 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
     org_type: org.orgType,
     tax_code: legal.taxCode,
     legal: {
-      legal_name: legal.legalName,
+      legal_name: legal.legalName ?? "",
       address: legal.address,
-      legal_representative_name: legal.representativeName,
+      legal_representative_name: legal.legalRepresentativeName ?? "",
       bank_name: legal.bankName,
       bank_account_number: legal.bankAccountNo,
       bank_account_holder: legal.bankAccountHolder,
     },
-    documents: (legal.documents ?? []).map((doc) => ({
-      key: doc.documentId,
-      name: doc.fileName,
-      content_type: doc.contentType,
-    })),
+    documents: buildLegalDocuments(legal),
     representative_membership_id: repMember?.membershipId ?? "",
     managers,
     change_request: activeLegalRequest
@@ -260,7 +236,7 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
           submitted_at: activeLegalRequest.createdAt,
         }
       : null,
-    transfer: pendingTransfer
+    transfer: pendingTransfer?.transferId
       ? {
           id: pendingTransfer.transferId,
           from_membership_id: pendingTransfer.fromMembershipId,
@@ -280,21 +256,18 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
         }
       : null,
     closure_conditions: {
-      unfinished_events: hasUnfinishedEvents ? 1 : 0,
-      unpaid_settlements: hasUnsettledPayouts ? 1 : 0,
-      unresolved_debt_amount: hasUnpaidDebts ? 1 : 0,
+      unfinished_events: 0,
+      unpaid_settlements: 0,
+      unresolved_debt_amount: 0,
       currency: "VND",
     },
+    closure_check_unavailable: true,
     updated_at: org.createdAt,
   };
 }
 
 /** Save public display fields, immediately effective on success. */
 export async function saveOrgDisplay(values: OrgDisplayValues): Promise<OrgDisplayValues> {
-  if (IS_IDENTITY_MOCK) {
-    return (await withMockLatency(() => mockSaveOrgDisplay(values), undefined, 500)).data;
-  }
-
   const payload = {
     displayName: values.display_name,
     logoKey: values.logo_key,
@@ -325,10 +298,6 @@ export async function saveOrgDisplay(values: OrgDisplayValues): Promise<OrgDispl
 export async function sendProfileOtp(
   action: ProfileSensitiveAction,
 ): Promise<ProfileChallenge> {
-  if (IS_IDENTITY_MOCK) {
-    return (await withMockLatency(() => mockSendProfileOtp(action), undefined, 500)).data;
-  }
-
   if (action.type === "legal") {
     const verification = await identityDataRequest<{
       verificationId: string;
@@ -391,100 +360,87 @@ export async function sendProfileOtp(
 
 /** Verify OTP and apply the exact sensitive action bound to its challenge. */
 export async function confirmProfileOtp(id: string, code: string): Promise<null> {
-  if (IS_IDENTITY_MOCK) {
-    return (await withMockLatency(() => mockConfirmProfileOtp(id, code), undefined, 500)).data;
-  }
-
   const action = retrievePendingAction(id);
   if (!action) {
     throw new ApiError("ACCOUNT_STEPUP_REQUIRED", "Phiên xác thực không tồn tại hoặc đã hết hạn", 403);
   }
 
-  try {
-    if (action.type === "legal") {
-      const confirmation = await identityDataRequest<{
-        verificationToken: string;
-        action: string;
-        expiresInSeconds: number;
-      }>(`${IDENTITY_API_PATHS.verifications}/${encodeURIComponent(id)}/confirmation`, {
-        method: "POST",
-        body: JSON.stringify({ otp: code }),
-      });
+  if (action.type === "legal") {
+    const confirmation = await identityDataRequest<{
+      verificationToken: string;
+      action: string;
+      expiresInSeconds: number;
+    }>(`${IDENTITY_API_PATHS.verifications}/${encodeURIComponent(id)}/confirmation`, {
+      method: "POST",
+      body: JSON.stringify({ otp: code }),
+    });
 
-      await identityDataRequest(IDENTITY_API_PATHS.changeRequests, {
-        method: "POST",
-        body: JSON.stringify({
-          verificationToken: confirmation.verificationToken,
-          legalName: action.values.legal_name,
-          address: action.values.address,
-          legalRepresentativeName: action.values.legal_representative_name,
-          bankName: action.values.bank_name,
-          bankAccountNo: action.values.bank_account_number,
-          bankAccountHolder: action.values.bank_account_holder,
-          supportingDocumentKeys: action.documents.map((d) => d.key),
-          reason: action.reason,
-        }),
-      });
-      return null;
-    }
-
-    if (action.type === "transfer") {
-      const confirmation = await identityDataRequest<{
-        verificationToken: string;
-        action: string;
-        expiresInSeconds: number;
-      }>(`${IDENTITY_API_PATHS.verifications}/${encodeURIComponent(id)}/confirmation`, {
-        method: "POST",
-        body: JSON.stringify({ otp: code }),
-      });
-
-      await identityDataRequest(IDENTITY_API_PATHS.representativeTransfers, {
-        method: "POST",
-        body: JSON.stringify({
-          verificationToken: confirmation.verificationToken,
-          targetMemberId: action.target_id,
-          legalChangePayload: null,
-        }),
-      });
-      return null;
-    }
-
-    if (action.type === "accept-transfer") {
-      await identityDataRequest(
-        `${IDENTITY_API_PATHS.representativeTransfers}/${encodeURIComponent(id)}/acceptance`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            otp: code,
-            contractVersion: action.contract_version,
-            contractAccepted: true,
-          }),
-        },
-      );
-      return null;
-    }
-
-    // action.type === "close"
-    await requestOrgClosure();
-    return null;
-  } finally {
+    await identityDataRequest(IDENTITY_API_PATHS.changeRequests, {
+      method: "POST",
+      body: JSON.stringify({
+        verificationToken: confirmation.verificationToken,
+        legalName: action.values.legal_name,
+        address: action.values.address,
+        legalRepresentativeName: action.values.legal_representative_name,
+        bankName: action.values.bank_name,
+        bankAccountNo: action.values.bank_account_number,
+        bankAccountHolder: action.values.bank_account_holder,
+        supportingDocumentKeys: action.documents.map((d) => d.key),
+        reason: action.reason,
+      }),
+    });
     clearPendingAction();
+    return null;
   }
+
+  if (action.type === "transfer") {
+    const confirmation = await identityDataRequest<{
+      verificationToken: string;
+      action: string;
+      expiresInSeconds: number;
+    }>(`${IDENTITY_API_PATHS.verifications}/${encodeURIComponent(id)}/confirmation`, {
+      method: "POST",
+      body: JSON.stringify({ otp: code }),
+    });
+
+    await identityDataRequest(IDENTITY_API_PATHS.representativeTransfers, {
+      method: "POST",
+      body: JSON.stringify({
+        verificationToken: confirmation.verificationToken,
+        targetMemberId: action.target_id,
+        legalChangePayload: null,
+      }),
+    });
+    clearPendingAction();
+    return null;
+  }
+
+  if (action.type === "accept-transfer") {
+    await identityDataRequest(
+      `${IDENTITY_API_PATHS.representativeTransfers}/${encodeURIComponent(id)}/acceptance`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          otp: code,
+          contractVersion: action.contract_version,
+          contractAccepted: true,
+        }),
+      },
+    );
+    clearPendingAction();
+    return null;
+  }
+
+  // action.type === "close"
+  await requestOrgClosure();
+  clearPendingAction();
+  return null;
 }
 
 /** Submit an organization closure request by the representative. */
 export async function requestOrgClosure(
   reason?: string,
 ): Promise<{ requestId: string; organizationId: string; status: string }> {
-  if (IS_IDENTITY_MOCK) {
-    await confirmProfileOtp("closure-challenge", "123456");
-    return {
-      requestId: "mock-closure",
-      organizationId: "mock-org",
-      status: "PENDING",
-    };
-  }
-
   return identityDataRequest<{ requestId: string; organizationId: string; status: string }>(
     IDENTITY_API_PATHS.closureRequests,
     {
@@ -499,23 +455,6 @@ export async function uploadOrgProfileFile(
   file: File,
   legal: boolean,
 ): Promise<{ document: ProfileDocument; url: string }> {
-  if (IS_IDENTITY_MOCK) {
-    if (!AVATAR_MIME_TYPES.includes(file.type) || file.size > AVATAR_MAX_BYTES || !file.size) {
-      throw new ApiError("ERR_VALIDATION", "Invalid file", 400);
-    }
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        typeof reader.result === "string"
-          ? resolve(reader.result)
-          : reject(new ApiError("CLIENT_FILE_READ_FAILED", "Cannot read file", 422));
-      reader.onerror = () => reject(new ApiError("CLIENT_FILE_READ_FAILED", "Cannot read file", 422));
-      reader.readAsDataURL(file);
-    });
-    const document = (await withMockLatency(() => mockSaveProfileFile(file, dataUrl, legal), undefined, 300)).data;
-    return { document, url: dataUrl };
-  }
-
   const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
   if (file.size > MAX_DOCUMENT_BYTES || !file.size) {
     throw new ApiError("ERR_VALIDATION", "Dung lượng tệp vượt quá 10MB", 400);
@@ -550,14 +489,11 @@ export async function fetchProfileDocument(
   key: string,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (IS_IDENTITY_MOCK) {
-    return (await withMockLatency(() => mockGetProfileDocument(key), signal)).data;
-  }
-
   const result = await identityDataRequest<{
     documentId: string;
+    objectKey: string;
     downloadUrl: string;
-    expiresAt: string;
+    expiresInSeconds: number;
   }>(`${IDENTITY_API_PATHS.organizationDocuments}/${encodeURIComponent(key)}`, {
     signal,
   });
