@@ -47,7 +47,7 @@ export function useEventReview(
           } else {
             submissionId.current ??=
               eventId === "new" ? crypto.randomUUID().replaceAll("-", "").slice(0, 24) : eventId;
-            const response = await submitEventReview(eventId, submissionId.current, structuredClone(getValues()), cap!);
+            const response = await submitEventReview(eventId, submissionId.current, structuredClone(getValues()));
             destination = orgEventPath(response.data.id);
           }
         }),

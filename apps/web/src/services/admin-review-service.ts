@@ -1,27 +1,26 @@
-import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
+import {
+  decideAdminChangeRequest,
+  fetchAdminChangeRequestReview,
+  fetchAdminChangeRequestReviews,
+  isChangeRequestId,
+} from "@/services/admin-event-change-request-service";
+import {
+  decideEventSubmission,
+  fetchEventSubmission,
+  fetchEventSubmissions,
+} from "@/services/admin-event-submission-service";
+import { removeAdminEventContent } from "@/services/admin-catalog-content-service";
 import type {
   ApplicationDecision,
   AssigneeFilter,
-} from "@/mocks/admin-review.mock";
-import {
-  mockDecideEventReview,
-  mockGetEventReview,
-  mockListEventReviews,
-  mockRemoveEventBanner,
-  mockRemoveEventDescription,
-  type EventReviewListQuery,
-} from "@/mocks/admin-event-reviews.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
-import { decideAdminChangeRequest, fetchAdminChangeRequestReview, fetchAdminChangeRequestReviews, isChangeRequestId } from "@/services/admin-event-change-request-service";
-import { decideEventSubmission, fetchEventSubmission, fetchEventSubmissions } from "@/services/admin-event-submission-service";
-import { removeAdminEventContent } from "@/services/admin-catalog-content-service";
-import type {
   CatalogSystemParametersResponseDto,
   EventReviewDetailDto,
+  EventReviewListQuery,
   EventReviewSortKey,
   SystemParameters,
   UpdateCatalogSystemParametersRequestDto,
@@ -32,6 +31,13 @@ interface ReviewSystemParameterGroupDto {
   group: string;
   values: {
     organizerApplicationSlaBusinessDays?: number;
+  };
+}
+
+interface OperationsSystemParameterGroupDto {
+  group: string;
+  values: {
+    eventReviewSlaBusinessDays?: number;
   };
 }
 
@@ -57,6 +63,18 @@ export async function fetchSystemParameters(signal?: AbortSignal): Promise<Syste
     applicationSlaBusinessDays: dto.values.organizerApplicationSlaBusinessDays ?? 2,
     slaDueSoonHours: DEFAULT_SLA_DUE_SOON_HOURS,
   };
+}
+
+/**
+ * Event review SLA (in business days) owned by Catalog in the `operations` system parameter group.
+ * @throws ApiError when the call failed
+ */
+export async function fetchEventReviewSlaBusinessDays(signal?: AbortSignal): Promise<number> {
+  const response = await apiRequest<OperationsSystemParameterGroupDto>(
+    `${API_PATHS.adminSystemParameters}/operations`,
+    { signal },
+  );
+  return response.data.values.eventReviewSlaBusinessDays ?? 2;
 }
 
 /**
@@ -90,7 +108,6 @@ export async function updateCatalogSystemParameters(request: UpdateCatalogSystem
  * @throws ApiError when the call failed
  */
 export async function fetchEventReviews(query: EventReviewListQuery, signal?: AbortSignal) {
-  if (isMockApiDomain("admin-event-reviews")) return withMockLatency(() => mockListEventReviews(query), signal);
   if (query.status === "CHANGE_SUBMITTED") return fetchAdminChangeRequestReviews(query, signal);
   return fetchEventSubmissions(query, signal);
 }
@@ -101,7 +118,6 @@ export async function fetchEventReviews(query: EventReviewListQuery, signal?: Ab
  * @throws ApiError when the call failed
  */
 export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewDetailDto | null> {
-  if (isMockApiDomain("admin-event-reviews")) return (await withMockLatency(() => mockGetEventReview(id), signal)).data;
   if (isChangeRequestId(id)) return fetchAdminChangeRequestReview(id, signal);
   return fetchEventSubmission(id, signal);
 }
@@ -111,10 +127,6 @@ export async function fetchEventReview(id: string, signal?: AbortSignal): Promis
  * @throws ApiError when the call failed
  */
 export async function decideEventReview(id: string, decision: ApplicationDecision): Promise<void> {
-  if (isMockApiDomain("admin-event-reviews")) {
-    await withMockLatency(() => mockDecideEventReview(id, decision));
-    return;
-  }
   if (isChangeRequestId(id)) {
     await decideAdminChangeRequest(id, decision);
     return;
@@ -127,10 +139,6 @@ export async function decideEventReview(id: string, decision: ApplicationDecisio
  * @throws ApiError when the call failed
  */
 export async function removeEventBanner(id: string, reason: string): Promise<void> {
-  if (IS_MOCK_API) {
-    await withMockLatency(() => mockRemoveEventBanner(id, reason));
-    return;
-  }
   await removeAdminEventContent(id, ["bannerUrl"], reason);
 }
 
@@ -139,10 +147,6 @@ export async function removeEventBanner(id: string, reason: string): Promise<voi
  * @throws ApiError when the call failed
  */
 export async function removeEventDescription(id: string, reason: string): Promise<void> {
-  if (IS_MOCK_API) {
-    await withMockLatency(() => mockRemoveEventDescription(id, reason));
-    return;
-  }
   await removeAdminEventContent(id, ["description"], reason);
 }
 

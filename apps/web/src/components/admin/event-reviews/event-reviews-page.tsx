@@ -23,6 +23,7 @@ import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminEventReviewPath } from "@/config/admin-routes";
+import { VIETNAM_PROVINCES } from "@/config/vietnam-provinces";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useAdminQueueCounts } from "@/hooks/use-admin-queue-counts";
@@ -34,8 +35,8 @@ import {
 import { downloadCsv } from "@/lib/admin/csv";
 import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
-import type { AssigneeFilter } from "@/mocks/admin-review.mock";
 import type {
+  AssigneeFilter,
   EventReviewRowDto,
   EventReviewSortKey,
   EventReviewStatus,
@@ -61,12 +62,11 @@ const CATEGORY_OPTIONS = [
   { value: "hai-kich", labelVi: "Hài kịch", labelEn: "Comedy" },
 ] as const;
 
-const CITY_OPTIONS = [
-  { value: "HCM", labelVi: "TP. Hồ Chí Minh", labelEn: "Ho Chi Minh City" },
-  { value: "HN", labelVi: "Hà Nội", labelEn: "Hanoi" },
-  { value: "DN", labelVi: "Đà Nẵng", labelEn: "Da Nang" },
-  { value: "CT", labelVi: "Cần Thơ", labelEn: "Can Tho" },
-] as const;
+const CITY_OPTIONS = VIETNAM_PROVINCES.map((city) => ({
+  value: city.code,
+  labelVi: city.name.vi,
+  labelEn: city.name.en,
+}));
 
 /**
  * Screen Hàng đợi duyệt sự kiện (TASK 07).

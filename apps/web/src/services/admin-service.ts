@@ -5,12 +5,11 @@ import {
   adminOrganizerApplicationPath,
   adminUserPath,
 } from "@/config/admin-routes";
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
-import { fetchChangeRequestPendingCount } from "@/services/admin-event-change-request-service";
-import { fetchEventSubmissionPendingCount } from "@/services/admin-event-submission-service";
+import { fetchAdminEventReviewCounts } from "@/services/admin-event-submission-service";
 import type {
   AdminEventSubmissionSummaryResponse,
   AdminOrganizerApplicationSummaryDto,
@@ -123,20 +122,18 @@ export async function fetchCurrentPlatformStaff(signal?: AbortSignal): Promise<P
  */
 export async function fetchAdminQueueCounts(signal?: AbortSignal): Promise<QueueCounts> {
   // A Catalog failure only hides the event review badge; the Identity queues still show.
-  const eventReviews = isMockApiDomain("admin-event-reviews")
-    ? Promise.resolve(null)
-    : Promise.all([
-      fetchEventSubmissionPendingCount(signal).catch(() => null),
-      fetchChangeRequestPendingCount(signal).catch(() => null),
-    ]).then(([submissions, changeRequests]) => submissions === null && changeRequests === null
-      ? null
-      : (submissions ?? 0) + (changeRequests ?? 0));
-  const [dto, eventPending] = await Promise.all([
+  const eventReviews = fetchAdminEventReviewCounts(signal)
+    .then((reviewCounts) => ({
+      pending: reviewCounts.eventSubmissions.pending + reviewCounts.eventChangeRequests.pending,
+      overdue: reviewCounts.eventSubmissions.overdue + reviewCounts.eventChangeRequests.overdue,
+    }))
+    .catch(() => null);
+  const [dto, eventCounts] = await Promise.all([
     identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal }),
     eventReviews,
   ]);
   const counts = toQueueCounts(dto);
-  return eventPending === null ? counts : { ...counts, eventReviews: { pending: eventPending, overdue: 0 } };
+  return eventCounts === null ? counts : { ...counts, eventReviews: eventCounts };
 }
 
 /**

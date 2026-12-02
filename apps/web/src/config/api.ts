@@ -188,6 +188,8 @@ export const API_PATHS = {
   adminEventReviews: "/api/v1/admin/event-reviews",
   /** Catalog approval queue: `GET` lists, `${adminEventSubmissions}/{eventId}` reads; `POST .../claim|release|approve|reject` decide. */
   adminEventSubmissions: "/api/v1/admin/event-submissions",
+  /** Catalog event review queue counts (submissions + change requests + SLA business days). */
+  adminEventReviewCounts: "/api/v1/admin/event-review-counts",
   adminAuditLogs: "/api/v1/admin/audit-logs",
   /**
    * Approved organizations (Identity). `GET ?status=&q=&orgType=&sort=&page=&size=` pages the list,
