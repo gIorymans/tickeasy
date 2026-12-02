@@ -198,6 +198,14 @@ export async function claimAdminEventChangeRequest(requestId: string): Promise<A
 }
 
 /**
+ * Admin releases a claimed change request back to the queue (`POST /admin/event-change-requests/{id}/release`).
+ * @throws ApiError when the request is not assigned to the current admin
+ */
+export async function releaseAdminEventChangeRequest(requestId: string): Promise<ApiResponse<EventChangeRequestResponseDto>> {
+  return apiRequest<EventChangeRequestResponseDto>(`${API_PATHS.adminEventChangeRequest(requestId)}/release`, { method: "POST" });
+}
+
+/**
  * Admin accepts the change; the public event switches to the new version (API 17).
  * @throws ApiError when the request is no longer open
  */

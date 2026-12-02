@@ -223,7 +223,7 @@ function EventReviewWorkspaceContent({
     setNotice({
       tone: "success",
       message: t("successApprovedChange", {
-        count: (event.impact_summary?.total_tickets_sold ?? 4650).toLocaleString(),
+        count: (event.impact_summary?.total_tickets_sold ?? 0).toLocaleString(),
       }),
     });
   };
@@ -978,7 +978,7 @@ function EventReviewWorkspaceContent({
               <div className="rounded-admin-sm border border-admin-border bg-admin-surface-sunken p-admin-sm text-admin-body-xs text-admin-ink">
                 <div className="font-semibold text-admin-ink mb-1">Tác động thay đổi:</div>
                 <div className="text-admin-ink-muted">
-                  • {event.impact_summary?.total_tickets_sold.toLocaleString() ?? "4.650"} người có vé sẽ nhận thông báo.
+                  • {(event.impact_summary?.total_tickets_sold ?? 0).toLocaleString()} người có vé sẽ nhận thông báo.
                   <br />
                   • Phiên bản cũ vẫn đang mở bán bình thường.
                 </div>
@@ -1073,7 +1073,7 @@ function EventReviewWorkspaceContent({
         consequences={[
           tImportant("approveConsequence1"),
           tImportant("approveConsequence2", {
-            count: (event.impact_summary?.total_tickets_sold ?? 4650).toLocaleString(),
+            count: (event.impact_summary?.total_tickets_sold ?? 0).toLocaleString(),
           }),
           tImportant("approveConsequence3", { rate: event.fee_rate.rate_percent }),
         ]}

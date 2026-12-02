@@ -12,6 +12,7 @@ const vi = {
   resumeBody: "Người mua có thể giữ chỗ mới và thanh toán trở lại. Mã giảm giá gắn sự kiện tiếp tục áp dụng nếu còn hiệu lực và lượt dùng.",
   keepSale: "Tiếp tục bán", keepPaused: "Giữ tạm dừng", pausing: "Đang tạm dừng…", resuming: "Đang mở bán…",
   suspended: "Tổ chức đang bị tạm khóa nên chưa thể thực hiện thao tác này.",
+  pausedByAdmin: "Sự kiện đang bị quản trị viên Tickeasy tạm dừng bán vé nên ban tổ chức không thể tự mở bán lại.",
   other: "Thao tác khác", cancelSession: "Hủy suất diễn", cancelEvent: "Hủy sự kiện", cancelEventTitle: "Hủy toàn bộ sự kiện?",
   cancelSessionTitle: "Hủy suất diễn", eventScope: "Áp dụng cho tất cả suất diễn của sự kiện.", sessionScope: "Chỉ vé thuộc suất này được hoàn; các suất khác tiếp tục hoạt động.",
   affected: "Vé bị ảnh hưởng", refund: "Hoàn 100% cho người mua", alreadyRefunded: "Đã hoàn trước đó", fees: "Phí cổng thanh toán ước tính (công nợ)", waivedFee: "Phí nền tảng được miễn",
@@ -50,6 +51,7 @@ const en: typeof vi = {
   templateStart: "The organizer announces the cancellation of", templateEvent: "the entire event", templateSession: "the performance", templateEnd: "We apologize for this change. Tickeasy will refund 100% of the amount you paid through MoMo, less any previous refunds. You will be notified when the refund transaction has a result.",
   pause: "Pause sales", resume: "Resume sales", pauseTitle: "Pause ticket sales?", resumeTitle: "Resume ticket sales?", pauseBody: "New reservations will be blocked. Existing reservations can still be paid within their remaining 10-minute hold period.", pauseHolds: "Expired holds return to inventory but remain unavailable until sales resume.", pauseVouchers: "Discount codes attached to this event are also paused.", resumeBody: "Buyers can reserve and pay again. Event discount codes can be used if they remain valid and have uses left.", keepSale: "Continue selling", keepPaused: "Keep paused", pausing: "Pausing…", resuming: "Resuming…",
   suspended: "This action is unavailable while the organization is suspended.",
+  pausedByAdmin: "This event was paused by a Tickeasy administrator and cannot be resumed by the organizer.",
   other: "Other actions", cancelSession: "Cancel performance", cancelEvent: "Cancel event", cancelEventTitle: "Cancel the entire event?", cancelSessionTitle: "Cancel performance", eventScope: "Applies to every performance of the event.", sessionScope: "Only tickets for this performance are refunded. Other performances continue.",
   affected: "Affected tickets", refund: "100% refund to buyers", alreadyRefunded: "Already refunded", fees: "Estimated payment gateway fees (debt)", waivedFee: "Waived platform fees",
   feeHint: "Actual payment and refund fees become a debt owed by the organization. Platform fees are waived.", refundHint: "Refund the full amount paid through MoMo, less any amount already refunded, regardless of the refund policy.",
@@ -87,6 +89,7 @@ export function useOperationsCopy() { return useLocale() === "en" ? en : vi; }
 export function operationErrorMessage(error: unknown, t: OperationsCopy): string | null {
   if (!error) return null;
   if (!isApiError(error)) return t.operationError;
+  if (error.code === "CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN") return t.pausedByAdmin;
   if (error.status === 403 || error.status === 401) return t.permissionError;
   if (error.code === "CATALOG_ORGANIZATION_SUSPENDED") return t.suspended;
   if (error.code === "CATALOG_REFUND_REQUEST_SCOPE_CONFLICT") return t.claimed;

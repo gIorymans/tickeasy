@@ -45,6 +45,11 @@ export function EventChangeDiff({
   const isNameChanged = event.event_name !== current.event_name;
   const isVenueChanged =
     event.venue_name !== current.venue_name || event.city_name !== current.city_name;
+  const isRefundChanged =
+    event.refund_policy.type !== current.refund_policy.type ||
+    (event.refund_policy.type === "TIME_BASED" &&
+      current.refund_policy.type === "TIME_BASED" &&
+      JSON.stringify(event.refund_policy.tiers) !== JSON.stringify(current.refund_policy.tiers));
 
   return (
     <div className="flex flex-col gap-admin-xl">
@@ -62,7 +67,7 @@ export function EventChangeDiff({
             </span>
           </div>
           <span className="rounded-admin-sm bg-admin-info-surface px-2 py-0.5 text-admin-label-sm font-semibold text-admin-info">
-            Cố định 5.0%
+            Cố định {event.fee_rate.rate_percent}%
           </span>
         </div>
       </div>
@@ -425,19 +430,17 @@ export function EventChangeDiff({
                 <td
                   className={cn(
                     "px-admin-md py-3 align-top",
-                    event.refund_policy.type !== current.refund_policy.type ||
-                      (event.refund_policy.type === "TIME_BASED" &&
-                        current.refund_policy.type === "TIME_BASED" &&
-                        JSON.stringify(event.refund_policy.tiers) !==
-                          JSON.stringify(current.refund_policy.tiers))
+                    isRefundChanged
                       ? "bg-admin-marker text-admin-on-marker font-medium"
                       : "text-admin-ink",
                   )}
                 >
                   <div className="flex flex-col gap-1">
-                    <span className="text-admin-label-sm font-bold uppercase tracking-wider text-admin-ink">
-                      [Đã đổi chính sách]
-                    </span>
+                    {isRefundChanged && (
+                      <span className="text-admin-label-sm font-bold uppercase tracking-wider text-admin-ink">
+                        [Đã đổi chính sách]
+                      </span>
+                    )}
                     {event.refund_policy.type === "NO_REFUND" ? (
                       <span>Không hoàn vé</span>
                     ) : (
