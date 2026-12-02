@@ -104,13 +104,13 @@ export async function identityApiRequest<TData>(
     throw new ApiError(API_ERROR_CODES.invalidResponse, response.statusText, response.status);
   }
 
-  if (body && typeof body === "object" && "data" in body) {
-    const flat = body as FlatApiResponse<TData>;
+  if (body && typeof body === "object" && ("data" in body || "success" in body)) {
+    const flat = body as Partial<FlatApiResponse<TData>>;
     return {
       success: flat.success ?? true,
       code: flat.code ?? null,
       message: flat.message ?? null,
-      data: flat.data,
+      data: ("data" in flat ? flat.data : null) as TData,
     };
   }
 
