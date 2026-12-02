@@ -1,14 +1,5 @@
-import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { identityDataRequest } from "@/lib/identity/client";
-import { withMockLatency } from "@/mocks/mock-utils";
-import {
-    mockDeletionEligibility,
-    mockGetProfile,
-    mockProfileLatencyMs,
-    mockSaveAvatar,
-    mockSavePassword,
-    mockSaveProfile,
-} from "@/mocks/profile.mock";
 import type {
     DeletionEligibility,
     IdentityDeletionEligibilityDto,
@@ -49,86 +40,63 @@ function toProfile(dto: IdentityProfileAccountDto): ProfileDto {
 
 /** Reads the signed-in account's editable profile and linked authentication methods. */
 export async function fetchProfile(): Promise<ProfileDto> {
-    return (
-        IS_IDENTITY_MOCK
-            ? await withMockLatency(mockGetProfile, undefined, mockProfileLatencyMs())
-            : { data: toProfile(await identityDataRequest<IdentityProfileAccountDto>(IDENTITY_API_PATHS.currentAccount)) }
-    ).data;
+    return toProfile(
+        await identityDataRequest<IdentityProfileAccountDto>(IDENTITY_API_PATHS.currentAccount),
+    );
 }
 
-/** Saves names and preferred language; phone/email updates require a separate verified challenge. */
+/** Saves names and phone number; email changes are outside the current contract. */
 export async function saveProfile(input: ProfileInput): Promise<ProfileDto> {
-    return (
-        IS_IDENTITY_MOCK
-            ? await withMockLatency(() => mockSaveProfile(input))
-            : { data: toProfile(await identityDataRequest<IdentityProfileAccountDto>(IDENTITY_API_PATHS.currentAccount, {
-                  method: "PATCH",
-                  body: JSON.stringify({
-                      ...(Object.hasOwn(input, "display_name") ? { displayName: input.display_name } : {}),
-                      ...(Object.hasOwn(input, "full_name") ? { fullName: input.full_name } : {}),
-                      ...(Object.hasOwn(input, "phone") ? { phone: input.phone } : {}),
-                  }),
-              })) }
-    ).data;
+    return toProfile(
+        await identityDataRequest<IdentityProfileAccountDto>(IDENTITY_API_PATHS.currentAccount, {
+            method: "PATCH",
+            body: JSON.stringify({
+                ...(Object.hasOwn(input, "display_name") ? { displayName: input.display_name } : {}),
+                ...(Object.hasOwn(input, "full_name") ? { fullName: input.full_name } : {}),
+                ...(Object.hasOwn(input, "phone") ? { phone: input.phone } : {}),
+            }),
+        }),
+    );
 }
 
-function readFile(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-    });
-}
-
-/** Uploads a multipart avatar or removes it; mock data URLs never leave the current tab. */
+/** Uploads a multipart avatar or removes it. */
 export async function saveAvatar(file: File | null): Promise<ProfileDto> {
-    if (IS_IDENTITY_MOCK) {
-        const url = file ? await readFile(file) : null;
-        return (await withMockLatency(() => mockSaveAvatar(url))).data;
-    }
     const body = new FormData();
     if (file) {
         body.append("file", file);
-        body.append("avatar", file);
     }
-    await identityDataRequest<{ avatarKey?: string; avatarUrl?: string; deleted?: boolean }>(IDENTITY_API_PATHS.avatar, {
+    await identityDataRequest<{ avatarKey?: string; avatarUrl?: string; deleted?: boolean }>(
+        IDENTITY_API_PATHS.avatar,
+        {
             method: file ? "PUT" : "DELETE",
             ...(file ? { body } : {}),
-        });
+        },
+    );
     return fetchProfile();
 }
 
-/** Changes/adds the password; the gateway must revoke the account's other sessions (rule 2.1). */
+/** Changes/adds the password; the gateway revokes the account's other sessions (rule 2.1). */
 export async function savePassword(
     currentPassword: string,
     newPassword: string,
 ): Promise<ProfileDto> {
-    return (
-        IS_IDENTITY_MOCK
-            ? await withMockLatency(() =>
-                  mockSavePassword(currentPassword, newPassword),
-              )
-            : { data: await (async () => {
-                await identityDataRequest<{ passwordUpdated: boolean }>(IDENTITY_API_PATHS.password, {
-                  method: "PUT",
-                  body: JSON.stringify({
-                      currentPassword: currentPassword || null,
-                      newPassword,
-                  }),
-                });
-                return fetchProfile();
-              })() }
-    ).data;
+    await identityDataRequest<{ passwordUpdated: boolean }>(IDENTITY_API_PATHS.password, {
+        method: "PUT",
+        body: JSON.stringify({
+            currentPassword: currentPassword || null,
+            newPassword,
+        }),
+    });
+    return fetchProfile();
 }
 
 /** Reads deletion blockers from the gateway rather than deriving eligibility from client data. */
 export async function fetchDeletionEligibility(): Promise<DeletionEligibility> {
-    return (
-        IS_IDENTITY_MOCK
-            ? await withMockLatency(mockDeletionEligibility)
-            : { data: toDeletionEligibility(await identityDataRequest<IdentityDeletionEligibilityDto>(IDENTITY_API_PATHS.deletionEligibility)) }
-    ).data;
+    return toDeletionEligibility(
+        await identityDataRequest<IdentityDeletionEligibilityDto>(
+            IDENTITY_API_PATHS.deletionEligibility,
+        ),
+    );
 }
 
 function toDeletionEligibility(dto: IdentityDeletionEligibilityDto): DeletionEligibility {

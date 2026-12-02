@@ -49,6 +49,7 @@ export const IDENTITY_API_PATHS = {
   deletionEligibility: "/api/v1/accounts/me/deletion-eligibility",
 
   // Cụm 3: Master Data & Organizer Application
+  banks: "/api/v1/banks",
   organizerContract: "/api/v1/organizer-contracts/current",
   organizerApplications: "/api/v1/organizer-applications",
   currentApplication: "/api/v1/organizer-applications/current",

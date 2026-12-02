@@ -146,6 +146,7 @@ export function ApplicationWizard({ application, emptyForm }: ApplicationWizardP
   };
 
   const handleSubmit = () => {
+    autosave.cancel();
     submit.mutate(getValues(), {
       onSuccess: () => router.push(ROUTES.organizerApplication),
       onError: (error) => {
