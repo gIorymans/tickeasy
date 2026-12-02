@@ -7,6 +7,7 @@ import type { OrgEvent, OrgEventState, OrgEventStatusDto } from "@/types/organiz
  */
 export function toOrgEventState(status: OrgEventStatusDto, isSalePaused: boolean): OrgEventState {
   if (status === "PUBLISHED") return isSalePaused ? "SALE_PAUSED" : "ON_SALE";
+  if (status === "APPROVED" && isSalePaused) return "SALE_PAUSED";
   return status;
 }
 

@@ -3,7 +3,11 @@ import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
 import type { ApplicationDecision, EventReviewListQuery } from "@/services/admin-review-service";
-import { fetchEventSubmission, fetchEventSubmissionTabCounts } from "@/services/admin-event-submission-service";
+import {
+  fetchAdminEventReviewCounts,
+  fetchEventSubmission,
+  fetchEventSubmissionTabCounts,
+} from "@/services/admin-event-submission-service";
 import type {
   EventReviewDetailDto,
   EventReviewListMeta,
@@ -48,12 +52,12 @@ async function listStatus(status: EventChangeRequestStatus, size: number, assign
 }
 
 /**
- * Change requests waiting for a decision, claimed or not, for the sidebar badge.
+ * Change requests waiting for a decision, claimed or not, read from `/admin/event-review-counts`.
  * @throws ApiError when the call failed
  */
 export async function fetchChangeRequestPendingCount(signal?: AbortSignal): Promise<number> {
-  const [pending, inReview] = await Promise.all([listStatus("PENDING", 1, false, signal), listStatus("IN_REVIEW", 1, false, signal)]);
-  return pending.totalElements + inReview.totalElements;
+  const counts = await fetchAdminEventReviewCounts(signal);
+  return counts.eventChangeRequests.pending;
 }
 
 /** A cancelled request can no longer change the event; the queue tabs have no state of their own for it. */
@@ -191,11 +195,10 @@ const sortKeyOf = (row: EventReviewRowDto, sort: EventReviewListQuery["sort"]) =
  */
 export async function fetchAdminChangeRequestReviews(query: EventReviewListQuery, signal?: AbortSignal): Promise<ApiResponse<EventReviewRowDto[], EventReviewListMeta>> {
   const mine = query.assignee === "mine";
-  const [counts, openCounts] = await Promise.all([
+  const [counts, pages] = await Promise.all([
     fetchEventSubmissionTabCounts(signal),
-    Promise.all(OPEN_STATUSES.map((status) => listStatus(status, 1, false, signal))),
+    Promise.all(OPEN_STATUSES.map((status) => listStatus(status, MAX_PAGE, mine, signal))),
   ]);
-  const pages = await Promise.all(OPEN_STATUSES.map((status) => listStatus(status, MAX_PAGE, mine, signal)));
 
   let items = pages.flatMap((page) => page.content);
   if (query.assignee === "unassigned") items = items.filter((item) => !item.assignedAdminId);
@@ -224,12 +227,7 @@ export async function fetchAdminChangeRequestReviews(query: EventReviewListQuery
       page: query.page,
       page_size: query.pageSize,
       has_next: query.page * query.pageSize < total,
-      counts_by_status: {
-        NEW_SUBMITTED: counts.NEW_SUBMITTED,
-        CHANGE_SUBMITTED: openCounts[0].totalElements + openCounts[1].totalElements,
-        APPROVED: counts.APPROVED,
-        REJECTED: counts.REJECTED,
-      },
+      counts_by_status: counts,
     },
   };
 }
@@ -281,6 +279,7 @@ export async function fetchAdminChangeRequestReview(requestId: string, signal?: 
       vouchers: [],
       fee_rate: { rate_percent: 0, source: "DEFAULT" },
       change_reason: cr.reason,
+      review_note: cr.reviewNote ?? null,
     };
   }
 
@@ -294,13 +293,13 @@ export async function fetchAdminChangeRequestReview(requestId: string, signal?: 
     assignee: assigneeOf(cr),
     change_summary: cr.reason,
     change_reason: cr.reason,
+    review_note: cr.reviewNote ?? null,
     current_version: toSnapshot(base),
   };
 }
 
 /**
- * Records a decision on a change request (API 16-18).
- * The catalog has no release for change requests, so only claim, approve and reject are accepted.
+ * Records a decision on a change request (API 16-18 + release).
  * @throws ApiError when the call failed
  */
 export async function decideAdminChangeRequest(requestId: string, decision: ApplicationDecision): Promise<void> {
@@ -309,6 +308,9 @@ export async function decideAdminChangeRequest(requestId: string, decision: Appl
   switch (decision.kind) {
     case "claim":
       await apiRequest<unknown>(`${path}/claim`, { method: "POST" });
+      return;
+    case "release":
+      await apiRequest<unknown>(`${path}/release`, { method: "POST" });
       return;
     case "approve":
       await apiRequest<unknown>(`${path}/approve`, { method: "POST", headers: json, body: JSON.stringify({ reviewNote: "" }) });
@@ -319,6 +321,6 @@ export async function decideAdminChangeRequest(requestId: string, decision: Appl
       return;
     }
     default:
-      throw new ApiError("CLIENT_CATALOG_REVIEW_UNSUPPORTED", "Change requests can only be claimed, approved or rejected", 400);
+      throw new ApiError("CLIENT_CATALOG_REVIEW_UNSUPPORTED", "Change requests can only be claimed, released, approved or rejected", 400);
   }
 }
