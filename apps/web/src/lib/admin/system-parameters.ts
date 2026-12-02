@@ -1,7 +1,19 @@
-import type { SystemParameterGroup, SystemParameterKey, SystemParameterValuesDto } from "@/types/admin";
+import type { SystemParameterGroup, SystemParameterKey } from "@/types/admin";
 
-/** How a value is typed and shown: "2 ngày làm việc", "14 ngày", "80%", "2,2%", "1.000 ₫". */
-export type SystemParameterUnit = "businessDays" | "days" | "percent" | "basisPoints" | "money";
+/**
+ * How a value is typed and shown: "2 ngày làm việc", "14 ngày", "900 giây", "80%", "2,2%",
+ * "1.000 ₫", "10 vé", "5.000 người".
+ */
+export type SystemParameterUnit =
+  | "businessDays"
+  | "days"
+  | "seconds"
+  | "minutes"
+  | "tickets"
+  | "people"
+  | "percent"
+  | "basisPoints"
+  | "money";
 
 export interface SystemParameterField {
   key: SystemParameterKey;
@@ -15,23 +27,27 @@ export interface SystemParameterField {
 }
 
 /**
- * Fields of the system parameters screen (TASK 19), in screen order. Ranges keep each value
- * workable: the refund cap stays at or under 80% so the penalty always covers the gateway and
- * platform fees (pricing rule 5), and the sandbox fee mirrors MoMo's usual percent + fixed fee.
+ * Fields of the system parameters screen, in screen order. Keys, groups and ranges mirror the
+ * services: Identity `review`, Catalog `finance` and `operations`, Analytics `settlement`
+ * (`.be-completion/briefs/b0-decision.md`).
  */
 export const SYSTEM_PARAMETER_FIELDS: readonly SystemParameterField[] = [
-  { key: "organizer_application_sla_business_days", group: "REVIEW", unit: "businessDays", min: 1, max: 10 },
-  { key: "supplement_deadline_days", group: "REVIEW", unit: "days", min: 3, max: 60 },
-  { key: "supplement_reminder_days", group: "REVIEW", unit: "days", min: 1, max: 30 },
-  { key: "invitation_expiry_days", group: "REVIEW", unit: "days", min: 1, max: 30 },
-  { key: "refund_max_percent", group: "FINANCE", unit: "percent", min: 0, max: 80 },
-  { key: "settlement_report_business_days", group: "FINANCE", unit: "businessDays", min: 1, max: 10, afterD: true },
-  { key: "payout_deadline_business_days", group: "FINANCE", unit: "businessDays", min: 2, max: 30, afterD: true },
-  { key: "sandbox_gateway_fee_bp", group: "FINANCE", unit: "basisPoints", min: 0, max: 500 },
-  { key: "sandbox_gateway_fixed_fee", group: "FINANCE", unit: "money", min: 0, max: 50_000 },
+  { key: "organizerApplicationSlaBusinessDays", group: "REVIEW", unit: "businessDays", min: 1, max: 10 },
+  { key: "supplementDeadlineDays", group: "REVIEW", unit: "days", min: 1, max: 60 },
+  { key: "supplementReminderDays", group: "REVIEW", unit: "days", min: 0, max: 30 },
+  { key: "invitationExpiryDays", group: "REVIEW", unit: "days", min: 1, max: 30 },
+  { key: "buyerCancellationMaxRefundRateBp", group: "FINANCE", unit: "basisPoints", min: 0, max: 10_000 },
+  { key: "reservationTtlSeconds", group: "OPERATIONS", unit: "seconds", min: 60, max: 3_600 },
+  { key: "maxTicketsPerOrderDefault", group: "OPERATIONS", unit: "tickets", min: 1, max: 50 },
+  { key: "waitingRoomThreshold", group: "OPERATIONS", unit: "people", min: 100, max: 1_000_000 },
+  { key: "checkinWindowBeforeMinutes", group: "OPERATIONS", unit: "minutes", min: 15, max: 1_440 },
+  { key: "checkinWindowAfterMinutes", group: "OPERATIONS", unit: "minutes", min: 0, max: 1_440 },
+  { key: "eventReviewSlaBusinessDays", group: "OPERATIONS", unit: "businessDays", min: 1, max: 10 },
+  { key: "settlementReminderBusinessDays", group: "SETTLEMENT", unit: "businessDays", min: 0, max: 30 },
+  { key: "payoutDeadlineBusinessDays", group: "SETTLEMENT", unit: "businessDays", min: 1, max: 60, afterD: true },
 ];
 
-export const SYSTEM_PARAMETER_GROUPS: readonly SystemParameterGroup[] = ["REVIEW", "FINANCE"];
+export const SYSTEM_PARAMETER_GROUPS: readonly SystemParameterGroup[] = ["REVIEW", "FINANCE", "OPERATIONS", "SETTLEMENT"];
 
 export function fieldsOfGroup(group: SystemParameterGroup): SystemParameterField[] {
   return SYSTEM_PARAMETER_FIELDS.filter((field) => field.group === group);
@@ -43,17 +59,12 @@ export function fieldOf(key: SystemParameterKey): SystemParameterField {
   return field;
 }
 
-export type SystemParameterErrorCode =
-  | "required"
-  | "invalid"
-  | "outOfRange"
-  | "reminderNotBeforeDeadline"
-  | "payoutNotAfterReport";
+export type SystemParameterErrorCode = "required" | "invalid" | "outOfRange" | "reminderNotBeforeDeadline";
 
 /**
- * Stored number from what the admin typed: whole numbers for days, percents and money ("10.000"
- * → 10000), up to two decimals for the sandbox percent ("2,2" → 220 bp). Null when empty, NaN
- * when not a number of that shape.
+ * Stored number from what the admin typed: whole numbers for days, money ("10.000" → 10000),
+ * counts and durations; up to two decimals for a basis-point rate ("2,2" → 220 bp). Null when
+ * empty, NaN when not a number of that shape.
  */
 export function parseSystemParameter(unit: SystemParameterUnit, text: string): number | null {
   const value = text.trim();
@@ -84,8 +95,8 @@ export interface SystemParameterError {
 }
 
 /**
- * Errors of one group, keyed by field: each value in range, the reminder before the supplement
- * deadline, and the payout deadline after the settlement report.
+ * Errors of one group, keyed by field: each value in range and, in the review group, the reminder
+ * before the supplement deadline (the rule the services validate as well).
  * @param values the group's values after the edit; missing or NaN where the text is not valid
  */
 export function validateSystemParameterGroup(
@@ -99,28 +110,11 @@ export function validateSystemParameterGroup(
     else if (Number.isNaN(value)) errors[field.key] = { code: "invalid" };
     else if (value < field.min || value > field.max) errors[field.key] = { code: "outOfRange", min: field.min, max: field.max };
   });
-  const valid = (key: SystemParameterKey) => (errors[key] ? null : (values[key] ?? null));
   if (group === "REVIEW") {
-    const reminder = valid("supplement_reminder_days");
-    const deadline = valid("supplement_deadline_days");
-    if (reminder !== null && deadline !== null && reminder >= deadline) errors.supplement_reminder_days = { code: "reminderNotBeforeDeadline" };
-  } else {
-    const report = valid("settlement_report_business_days");
-    const payout = valid("payout_deadline_business_days");
-    if (report !== null && payout !== null && payout <= report) errors.payout_deadline_business_days = { code: "payoutNotAfterReport" };
+    const valid = (key: SystemParameterKey) => (errors[key] ? null : (values[key] ?? null));
+    const reminder = valid("supplementReminderDays");
+    const deadline = valid("supplementDeadlineDays");
+    if (reminder !== null && deadline !== null && reminder >= deadline) errors.supplementReminderDays = { code: "reminderNotBeforeDeadline" };
   }
   return errors;
-}
-
-/** Server rejection of a save, with the errors per field. */
-export class SystemParameterValidationError extends Error {
-  constructor(readonly errors: Partial<Record<SystemParameterKey, SystemParameterError>>) {
-    super("System parameter validation failed");
-    this.name = "SystemParameterValidationError";
-  }
-}
-
-/** Values of a group picked from the full set. */
-export function groupValues(group: SystemParameterGroup, values: SystemParameterValuesDto): Partial<SystemParameterValuesDto> {
-  return Object.fromEntries(fieldsOfGroup(group).map((field) => [field.key, values[field.key]]));
 }

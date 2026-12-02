@@ -163,57 +163,83 @@ export interface AdminSearchGroup {
   items: AdminSearchResult[];
 }
 
-/** System parameters the admin UI reads (business rule 7.2); durations as stored by the gateway. */
-export interface SystemParametersDto {
-  organizer_application_sla_business_days: number;
-  /** Below this much working time left, an SLA is shown as "due soon" (in hours). */
-  sla_due_soon_hours: number;
-  supplement_deadline_days: number;
-  supplement_reminder_days: number;
-  invitation_expiry_days: number;
-}
+/**
+ * Groups of the system parameters screen. Each service owns its groups: Identity `review`,
+ * Catalog `finance` and `operations`, Analytics `settlement` (business rule 7.2).
+ */
+export type SystemParameterGroup = "REVIEW" | "FINANCE" | "OPERATIONS" | "SETTLEMENT";
 
-/** Groups of the system parameters screen, each saved on its own (TASK 19). */
-export type SystemParameterGroup = "REVIEW" | "FINANCE";
-
-/** Every value the system parameters screen edits. */
+/** Every value the system parameters screen edits; keys are the services' camelCase keys. */
 export interface SystemParameterValuesDto {
-  /** Working days to process an organizer application. */
-  organizer_application_sla_business_days: number;
-  /** Days an organizer has to complete a returned application. */
-  supplement_deadline_days: number;
-  /** Days before that deadline when the reminder is sent. */
-  supplement_reminder_days: number;
-  /** Days a staff invitation stays valid. */
-  invitation_expiry_days: number;
-  /** Highest refund an organizer's refund policy may offer, in percent of the ticket price. */
-  refund_max_percent: number;
-  /** Working days after D when the settlement report is created. */
-  settlement_report_business_days: number;
-  /** Working days after D by which the payout must be made. */
-  payout_deadline_business_days: number;
-  /** Sandbox gateway fee: percentage part, in basis points. */
-  sandbox_gateway_fee_bp: number;
-  /** Sandbox gateway fee: fixed part per transaction, in VND. */
-  sandbox_gateway_fixed_fee: number;
+  /** Identity `review`: working days to process an organizer application. */
+  organizerApplicationSlaBusinessDays: number;
+  /** Identity `review`: days an organizer has to complete a returned application. */
+  supplementDeadlineDays: number;
+  /** Identity `review`: days before that deadline when the reminder is sent. */
+  supplementReminderDays: number;
+  /** Identity `review`: days a staff invitation stays valid. */
+  invitationExpiryDays: number;
+  /** Catalog `finance`: highest refund in basis points (8000 = 80%). */
+  buyerCancellationMaxRefundRateBp: number;
+  /** Catalog `operations`: seconds a hold is kept before it expires. */
+  reservationTtlSeconds: number;
+  /** Catalog `operations`: tickets one order may hold by default. */
+  maxTicketsPerOrderDefault: number;
+  /** Catalog `operations`: buyers in the waiting room before it opens. */
+  waitingRoomThreshold: number;
+  /** Catalog `operations`: minutes before the session when check-in opens. */
+  checkinWindowBeforeMinutes: number;
+  /** Catalog `operations`: minutes after the session when check-in closes. */
+  checkinWindowAfterMinutes: number;
+  /** Catalog `operations`: business days to review an event submission. */
+  eventReviewSlaBusinessDays: number;
+  /** Analytics `settlement`: business days after the settlement is created when the reminder is sent. */
+  settlementReminderBusinessDays: number;
+  /** Analytics `settlement`: business days after the event ends by which the payout must be made. */
+  payoutDeadlineBusinessDays: number;
 }
 
 export type SystemParameterKey = keyof SystemParameterValuesDto;
 
-/** Who saved a group last, and when. */
+/** Actor of a system parameter change; only Identity resolves a display name so far. */
+export interface SystemParameterActorDto {
+  accountId: string;
+  name: string | null;
+}
+
+/** BE `SystemParameterGroupResponse` of `GET /api/v1/admin/system-parameters/{group}`. */
+export interface SystemParameterGroupApiDto {
+  group: string;
+  values: Record<string, number>;
+  updatedAt: string | null;
+  updatedBy: SystemParameterActorDto | null;
+}
+
+/** BE `SystemParameterChangeResponse`, one row of `GET .../{group}/history`. */
+export interface SystemParameterChangeApiDto {
+  id: string;
+  group: string;
+  key: string;
+  previousValue: number | null;
+  newValue: number | null;
+  occurredAt: string;
+  actor: SystemParameterActorDto | null;
+}
+
+/** Who saved a group last, and when; both null while the group still holds its defaults. */
 export interface SystemParameterGroupMetaDto {
-  updated_at: string;
-  updated_by: AdminActorDto;
+  updated_at: string | null;
+  updated_by: { account_id: string; name: string | null } | null;
 }
 
 export interface SystemParameterHistoryEntryDto {
   id: string;
   group: SystemParameterGroup;
   key: SystemParameterKey;
-  previous: number;
-  next: number;
+  previous: number | null;
+  next: number | null;
   occurred_at: string;
-  actor: AdminActorDto;
+  actor: { name: string | null } | null;
 }
 
 export interface SystemParametersOverviewDto {
