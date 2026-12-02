@@ -8,9 +8,8 @@ import { resolvePageLocale } from "@/i18n/page-locale";
 export const generateMetadata = buildPageMetadata("login");
 
 /**
- * Sign-in (TASK 05.1): email and password or Google, the email OTP step for an account that was
- * never activated, and a CAPTCHA when the gateway asks for one. Reads `returnUrl`, the
- * session-ended `reason` and the Google `error`.
+ * Sign-in (TASK 05.1): email and password or Google, and the email OTP step for an account that
+ * was never activated. Reads `returnUrl`, the session-ended `reason` and the Google `error`.
  */
 export default async function LoginPage() {
   await resolvePageLocale();

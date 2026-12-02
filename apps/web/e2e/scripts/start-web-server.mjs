@@ -6,18 +6,21 @@
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
 const TEST_RESULTS_DIR = path.join(WEB_ROOT, "test-results");
-const LOG_PATH = path.join(TEST_RESULTS_DIR, "next-server.log");
+const ARCHIVE_LOG_PATH = path.join(TEST_RESULTS_DIR, "next-server.log");
+// Write live logs outside `apps/web` so Next.js 16 Turbopack's file watcher
+// does not detect log writes and trigger infinite HMR recompiles/page reloads.
+const LOG_PATH = path.join(os.tmpdir(), "tickeasy-e2e-next-server.log");
 const NEXT_BIN = path.join(WEB_ROOT, "node_modules", "next", "dist", "bin", "next");
 
 const port = process.env.PORT || "3000";
 
-fs.mkdirSync(TEST_RESULTS_DIR, { recursive: true });
 fs.writeFileSync(LOG_PATH, "", "utf8");
 
 function appendLog(chunk) {
@@ -48,10 +51,20 @@ child.stderr.on("data", (chunk) => {
   process.stderr.write(chunk);
 });
 
+function archiveLog() {
+  try {
+    fs.mkdirSync(TEST_RESULTS_DIR, { recursive: true });
+    fs.copyFileSync(LOG_PATH, ARCHIVE_LOG_PATH);
+  } catch {
+    // Ignore transient archive errors during shutdown.
+  }
+}
+
 let shuttingDown = false;
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
+  archiveLog();
   if (!child.killed) {
     child.kill(signal);
   }
@@ -61,6 +74,7 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 child.on("exit", (code, signal) => {
+  archiveLog();
   if (signal) {
     process.exit(1);
   }
