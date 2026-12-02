@@ -6,6 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { clearDocumentPreviews } from "@/lib/organizer/document-previews";
 import { clearOfflineWallet } from "@/lib/tickets/offline-wallet";
 import { endCurrentSession } from "@/services/session-service";
+import { QUERY_KEYS } from "./query-keys";
 
 async function signOut(): Promise<void> {
   await endCurrentSession();
@@ -23,9 +24,18 @@ export function useLogout(redirectTo: string = ROUTES.home) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: signOut,
+    mutationFn: async () => {
+      await queryClient.cancelQueries();
+      await signOut();
+    },
     onSuccess: () => {
-      queryClient.clear();
+      // Avoid `queryClient.clear()` while protected shells (e.g. AdminShell) are still unmounting,
+      // which would trigger a 401 refetch and redirect to `/login?reason=expired` after a clean logout.
+      queryClient.setQueryData(QUERY_KEYS.session, null);
+      queryClient.removeQueries({
+        type: "inactive",
+        predicate: (query) => query.queryKey[0] !== QUERY_KEYS.session[0],
+      });
       router.replace(redirectTo);
       router.refresh();
     },

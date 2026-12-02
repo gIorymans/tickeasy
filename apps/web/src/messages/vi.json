@@ -1277,15 +1277,6 @@
         "failed": "Chưa kiểm tra được mã. Kiểm tra kết nối mạng rồi thử lại."
       }
     },
-    "captcha": {
-      "title": "Xác minh bảo mật",
-      "notice": "Hệ thống cần xác minh thêm trước khi đăng nhập. Hoàn tất bước xác minh bên dưới rồi đăng nhập lại.",
-      "required": "Hoàn tất bước xác minh trước khi đăng nhập.",
-      "mockLabel": "Tôi không phải người máy (CAPTCHA giả lập)",
-      "verifying": "Đang xác minh...",
-      "verified": "Đã xác minh. Bấm Đăng nhập để tiếp tục.",
-      "unavailable": "Bước xác minh chưa sẵn sàng. Thử lại sau ít phút hoặc liên hệ bộ phận hỗ trợ."
-    },
     "errors": {
       "emailRequired": "Nhập email.",
       "emailFormat": "Email chưa đúng định dạng, ví dụ ten@example.com.",
