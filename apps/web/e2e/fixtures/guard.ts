@@ -57,6 +57,11 @@ export const ALLOWED_CONSOLE: readonly AllowedConsoleRule[] = [
     reason:
       "Next.js 16 dev-only partialPrefetching validation notice mirrored to browser console on client-guarded layouts (e.g. /admin).",
   },
+  {
+    pattern: /^Failed to load resource: net::ERR_NAME_NOT_RESOLVED @ https:\/\/cdn\.tickeasy\.test\//,
+    reason:
+      "Dev seed data sets payment_methods.icon_url to the non-resolvable cdn.tickeasy.test fixture host; the method list itself uses bundled brand logos.",
+  },
 ];
 
 const SERVER_LOG_ERROR_PATTERNS: readonly RegExp[] = [
@@ -131,6 +136,8 @@ function getAllowedExternalOrigins(): Set<string> {
     "http://100.101.224.112:9000",
     "http://localhost:9000",
     "http://127.0.0.1:9000",
+    // Dev seed of payment_methods.icon_url (MOMO_WALLET) points at this fixture host.
+    "https://cdn.tickeasy.test",
   ]);
   const extra = process.env.IMAGE_REMOTE_BASE_URLS ?? "";
   for (const entry of extra.split(",").map((s) => s.trim()).filter(Boolean)) {
@@ -351,7 +358,13 @@ export const test = base.extend<GuardFixtures>({
       const onConsole = (message: ConsoleMessage): void => {
         if (message.type() !== "error") return;
         const text = message.text();
-        if (ALLOWED_CONSOLE.some((rule) => rule.pattern.test(text))) {
+        const locationUrl = message.location()?.url ?? "";
+        const withLocation = locationUrl ? `${text} @ ${locationUrl}` : text;
+        if (
+          ALLOWED_CONSOLE.some(
+            (rule) => rule.pattern.test(text) || rule.pattern.test(withLocation),
+          )
+        ) {
           return;
         }
         consoleErrors.push(text);
