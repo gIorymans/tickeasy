@@ -1,9 +1,10 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test as base, expect, type ConsoleMessage, type Request, type Response } from "@playwright/test";
 
 const WEB_ROOT = path.resolve(__dirname, "..", "..");
-export const NEXT_SERVER_LOG_PATH = path.join(WEB_ROOT, "test-results", "next-server.log");
+export const NEXT_SERVER_LOG_PATH = path.join(os.tmpdir(), "tickeasy-e2e-next-server.log");
 const BE_ERROR_CODES_PATH = path.join(WEB_ROOT, "e2e", ".generated", "be-error-codes.json");
 
 export interface AllowedAuth4xxRule {
@@ -50,6 +51,11 @@ export const ALLOWED_CONSOLE: readonly AllowedConsoleRule[] = [
     pattern: /^Failed to load resource: the server responded with a status of \d{3}\b/,
     reason:
       "Chromium logs this automatically for HTTP 4xx/5xx responses; HTTP error rules are strictly enforced by the network response guard.",
+  },
+  {
+    pattern: /^Error:\s+Route "[^"]+": Could not validate that a segment in your UI has instant navigation\./,
+    reason:
+      "Next.js 16 dev-only partialPrefetching validation notice mirrored to browser console on client-guarded layouts (e.g. /admin).",
   },
 ];
 

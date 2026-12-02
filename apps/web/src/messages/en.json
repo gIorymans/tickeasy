@@ -1277,15 +1277,6 @@
         "failed": "Could not check the code. Check your connection and try again."
       }
     },
-    "captcha": {
-      "title": "Security check",
-      "notice": "We need one more check before signing you in. Complete the check below, then sign in again.",
-      "required": "Complete the security check before signing in.",
-      "mockLabel": "I am not a robot (simulated CAPTCHA)",
-      "verifying": "Checking...",
-      "verified": "Checked. Select Sign in to continue.",
-      "unavailable": "The security check is not available right now. Try again in a few minutes or contact support."
-    },
     "errors": {
       "emailRequired": "Enter your email.",
       "emailFormat": "Enter a valid email, e.g. name@example.com.",

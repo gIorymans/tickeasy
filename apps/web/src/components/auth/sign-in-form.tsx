@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { AuthNotice, SessionEndedNotice } from "@/components/feedback/session-ended-notice";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,6 @@ import { signInFormSchema, type SignInFormValues } from "@/lib/auth/sign-in-form
 import type { EmailCodeChallenge } from "@/types/account";
 import { AuthDivider } from "./auth-divider";
 import { AuthSwitchLink } from "./auth-switch-link";
-import { CaptchaChallenge } from "./captcha-challenge";
 import { GoogleSignInButton } from "./google-sign-in-button";
 import { GoogleTermsNotice } from "./terms-consent-field";
 
@@ -33,8 +32,8 @@ const errorCodeOf = (error: unknown) => (isApiError(error) ? error.code : null);
 /**
  * Email and password sign-in, plus Google. Wrong credentials never say which field is wrong; a
  * locked account gets the support contact (rule 2.3); an account whose email is not verified is
- * sent a code and moves to the OTP step (rule 2.1). A CAPTCHA appears only once the gateway asks
- * for one (NFR06). On success the account goes back to `returnUrl` or its default page.
+ * sent a code and moves to the OTP step (rule 2.1). On success the account goes back to
+ * `returnUrl` or its default page.
  */
 export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFormProps) {
   const t = useTranslations("Login");
@@ -49,8 +48,6 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
   const signIn = useSignIn(returnUrl);
   const sendCode = useSendEmailCode();
   const google = useGoogleSignIn(returnUrl);
-  const [captcha, setCaptcha] = useState({ isRequired: false, token: null as string | null, attempt: 0 });
-  const [showCaptchaError, setShowCaptchaError] = useState(false);
   void _onEmailNotVerified;
   const {
     register,
@@ -75,24 +72,9 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
   );
 
   const submit = (values: SignInFormValues) => {
-    if (captcha.isRequired && !captcha.token) {
-      setShowCaptchaError(true);
-      return;
-    }
     google.reset();
     sendCode.reset();
-    signIn.mutate(
-      { ...values, captchaToken: captcha.token },
-      {
-        onError: () => {
-          setCaptcha((current) => ({
-            isRequired: current.isRequired,
-            token: null,
-            attempt: current.attempt + 1,
-          }));
-        },
-      },
-    );
+    signIn.mutate(values);
   };
 
   const failureCode = errorCodeOf(signIn.error);
@@ -158,17 +140,6 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
             {t("forgotPassword")}
           </Link>
         </div>
-        {captcha.isRequired && (
-          <CaptchaChallenge
-            key={captcha.attempt}
-            isDisabled={isBusy}
-            errorMessage={showCaptchaError && !captcha.token ? tAuth("captcha.required") : null}
-            onTokenChange={(token) => {
-              setCaptcha((current) => ({ ...current, token }));
-              setShowCaptchaError(false);
-            }}
-          />
-        )}
         <Button type="submit" variant="primary" disabled={isBusy} className="w-full">
           {submitLabel}
         </Button>

@@ -67,7 +67,7 @@ import { MOCK_PROFILE_COOKIE, MOCK_PROFILE_SCENARIOS, type MockProfileScenario }
 import { MOCK_ORDERS_COOKIE, MOCK_ORDERS_SCENARIOS } from "@/mocks/orders.mock";
 import { orderDetailPath } from "@/config/orders";
 import { MOCK_EMAIL_OTP, MOCK_EXPIRED_EMAIL_OTP, MOCK_OTP_MAX_ATTEMPTS } from "@/mocks/auth.mock";
-import { MOCK_CAPTCHA_AFTER_FAILURES, MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS, startMockSession } from "@/mocks/sign-in.mock";
+import { MOCK_PASSWORD, MOCK_SIGN_IN_ACCOUNTS, startMockSession } from "@/mocks/sign-in.mock";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { resolvePostLoginPath } from "@/lib/auth/return-url";
 import {
@@ -367,7 +367,7 @@ export function DevMockPanel() {
             .join(", ")}
           . Mã OTP email đúng: <span className="font-mono">{MOCK_EMAIL_OTP}</span>, mã hết hạn:{" "}
           <span className="font-mono">{MOCK_EXPIRED_EMAIL_OTP}</span>, sai {MOCK_OTP_MAX_ATTEMPTS} lần thì
-          mã bị hủy. Sai mật khẩu {MOCK_CAPTCHA_AFTER_FAILURES} lần liên tiếp thì hiện CAPTCHA.
+          mã bị hủy.
         </p>
         <ul className="flex flex-col bg-surface">
           {[
