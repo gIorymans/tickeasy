@@ -1008,6 +1008,7 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   is_sales_paused?: boolean;
   banner_violation?: ContentViolationDto;
   description_violation?: ContentViolationDto;
+  review_note?: string | null;
 }
 
 /**
@@ -1667,4 +1668,38 @@ export interface AdminEventSubmissionSummaryResponse {
   assignedAdminId: string | null;
   claimedAt: string | null;
   revision: number;
+}
+
+/** Assignee filter values shared across admin review queues. */
+export type AssigneeFilter = "all" | "mine" | "others" | "unassigned";
+
+/** Review decision union used by event submission and change-request review queues. */
+export type ApplicationDecision =
+  | { kind: "claim" }
+  | { kind: "release" }
+  | { kind: "approve" }
+  | { kind: "requestInfo"; fields: string[]; note: string }
+  | { kind: "reject"; reasonLabel: string; note: string };
+
+/** Query parameters for the admin event reviews list screen. */
+export interface EventReviewListQuery {
+  status: EventReviewStatus;
+  keyword: string;
+  organizer?: string | null;
+  category?: string | null;
+  city?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  assignee?: AssigneeFilter | null;
+  sort: EventReviewSortKey;
+  direction: "asc" | "desc";
+  page: number;
+  pageSize: number;
+}
+
+/** `AdminEventReviewCountsResponse`, payload of `GET /api/v1/admin/event-review-counts`. */
+export interface AdminEventReviewCountsDto {
+  eventSubmissions: { pending: number; unclaimed: number; overdue: number };
+  eventChangeRequests: { pending: number; unclaimed: number; overdue: number };
+  slaBusinessDays: number;
 }
