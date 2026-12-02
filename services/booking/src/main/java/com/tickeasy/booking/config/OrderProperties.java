@@ -41,4 +41,10 @@ public class OrderProperties {
 
   /** Longest a run keeps draining a backlog before it yields to the next scheduled run. */
   private Duration expiryRunBudget = Duration.ofSeconds(10);
+
+  /**
+   * Share of the connection pool in use at which a run stops after its first batch, leaving the
+   * connections to requests. A request waiting for a connection stops it too.
+   */
+  private double expiryPoolBusyRatio = 0.75;
 }

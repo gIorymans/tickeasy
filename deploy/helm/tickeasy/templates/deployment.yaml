@@ -47,7 +47,7 @@ spec:
     type: RollingUpdate
     rollingUpdate:
       {{- if $spot }}
-      # One replica per burst node: at the pool's ceiling a surge pod has nowhere to go.
+      # At the burst pool's ceiling a surge pod has nowhere to go; the main replica keeps serving.
       maxUnavailable: 1
       maxSurge: 0
       {{- else }}
@@ -74,13 +74,17 @@ spec:
                   - key: tickeasy.io/pool
                     operator: In
                     values: [burst]
-        podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - topologyKey: kubernetes.io/hostname
-              labelSelector:
-                matchLabels:
-                  {{- include "tickeasy.selectorLabels" $ctx | nindent 18 }}
-                  tickeasy.io/tier: spot
+      # Spot replicas of a component spread evenly over the burst nodes (at most one more on any
+      # node than on another), so losing a Spot node costs few of them. Booking may run more spot
+      # replicas than the pool has nodes, so a hard one-per-node rule no longer fits (ADR-0004 §5).
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              {{- include "tickeasy.selectorLabels" $ctx | nindent 14 }}
+              tickeasy.io/tier: spot
       {{- else }}
       affinity:
         nodeAffinity:
@@ -97,11 +101,14 @@ spec:
                   - key: tickeasy.io/pool
                     operator: In
                     values: [{{ $.Values.placement.preferredPool }}]
-      # Replicas of a main Deployment (web, or profile small's HPA) on different nodes.
+      # Replicas of a main Deployment (web, or profile small's HPA) on different nodes when they fit.
+      # A preference, not a rule: during a rolling update the surge pod counts against the old one,
+      # so with DoNotSchedule a one-replica Deployment could only surge onto the other node, and
+      # when that node was full the rollout hung (identity at profile peak, 2026-12-02).
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: DoNotSchedule
+          whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
               {{- include "tickeasy.selectorLabels" $ctx | nindent 14 }}

@@ -31,6 +31,11 @@ import org.springframework.stereotype.Component;
  * may run the worker at once. Each instance claims its own batches (a lease in Redis), so adding
  * instances adds throughput, and a run keeps claiming while batches come back full, so a backlog
  * drains at the speed of the work rather than one batch per {@code expiry-worker-delay}.
+ *
+ * <p>Past the first batch of each kind, a run stops when the connection pool is busy with requests
+ * ({@link DatabasePoolPressure}). In the phase 7 load test (2026-12-02) the holds of earlier runs
+ * expired during a later one, and about 60,000 order cancellations took the connections buyers
+ * needed. The first batch always runs, so stock keeps coming back during a long sale.
  */
 @Slf4j
 @Component
@@ -45,6 +50,7 @@ public class BookingExpiryWorker {
   private final OrderPaymentService orderPaymentService;
   private final PaymentSessionAdapter paymentSessionAdapter;
   private final OrderProperties properties;
+  private final DatabasePoolPressure poolPressure;
 
   @Scheduled(
       initialDelayString = "${tickeasy.booking.order.expiry-worker-delay:15s}",
@@ -52,12 +58,26 @@ public class BookingExpiryWorker {
   public void run() {
     int batchSize = properties.getExpiryBatchSize();
     Instant deadline = Instant.now().plus(properties.getExpiryRunBudget());
-    while (releaseExpiredReservations() >= batchSize && Instant.now().isBefore(deadline)) {
-      // Keep draining while full batches are claimed.
+    int claimed = releaseExpiredReservations();
+    while (claimed >= batchSize && mayContinue(deadline)) {
+      claimed = releaseExpiredReservations();
     }
-    while (expireUnpaidOrders() >= batchSize && Instant.now().isBefore(deadline)) {
-      // Keep draining while full batches are claimed.
+    claimed = expireUnpaidOrders();
+    while (claimed >= batchSize && mayContinue(deadline)) {
+      claimed = expireUnpaidOrders();
     }
+  }
+
+  /** Another full batch is worth claiming while the run has time and buyers are not waiting. */
+  private boolean mayContinue(Instant deadline) {
+    if (!Instant.now().isBefore(deadline)) {
+      return false;
+    }
+    if (poolPressure.isBusy()) {
+      log.debug("Connection pool busy; leaving the rest of the expiry backlog to the next run");
+      return false;
+    }
+    return true;
   }
 
   /**

@@ -8,7 +8,9 @@
 # Every period, appended to .tools/p7-load/hpa-watch.txt with a UTC timestamp:
 #   - each HPA: current/target CPU, current/desired replicas, and its conditions;
 #   - the pod CPU the metrics API reports (what the HPA reads), against each pod's request.
-set -euo pipefail
+set -uo pipefail
+# No -e: one failed kubectl (an API timeout, metrics not ready) must not end the watch. On
+# 2026-12-02 it stopped that way mid-run; errors now go into the file and the loop goes on.
 
 ns=tickeasy
 period="${1:-15}"

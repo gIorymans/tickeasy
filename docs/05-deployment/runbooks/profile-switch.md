@@ -29,6 +29,7 @@ Mọi thao tác dưới đây làm trên GitHub: **Actions** → chọn workflow
 ## 2. Bật (`off` → `small` hoặc `peak`)
 
 1. **Infra** → profile `small` (hoặc `peak`) → **Run workflow**. Mất khoảng 20–30 phút.
+   - Workflow apply hai lần rồi yêu cầu `tofu plan` không còn thay đổi. Lý do: khi bật lại PostgreSQL đang dừng, provider gửi lệnh bật riêng, rồi gửi phần còn lại với cỡ máy cũ, nên lần apply đầu không đổi cỡ. Ngày 2026-12-02, `off` → `peak` báo xanh nhưng PostgreSQL vẫn ở 2 vCPU thay vì 4. Muốn kiểm tra bằng tay: `gcloud sql instances describe <instance> --format="value(settings.tier)"`, `peak` phải là `db-custom-4-16384`.
 2. Infra xanh thì tự khởi chạy **CD** cho commit mới nhất của `main`. Theo dõi ở **Actions → CD**:
    1. Build 9 image (image đã có thì bỏ qua). API chưa chạy nên Web App để sau.
    2. Deploy backend, kiểm tra dữ liệu: MongoDB là `PRIMARY` (VM mới có IP mới, script khởi tạo tự sửa replica set), Kafka trả lời, index tìm kiếm `catalog-events-v2` đã có (Catalog tự dựng lại từ MongoDB).
@@ -54,10 +55,11 @@ Dữ liệu sau khi bật: PostgreSQL và MongoDB giữ nguyên; Redis (giữ gh
 
 Theo ADR-0004 mục 6, giờ mở bán là `T`:
 
-1. **T−30 phút:** chuyển `peak` (mục 3). Kiểm tra: `kubectl get nodes -L tickeasy.io/pool` có 2 node `core` và node `burst`, không còn node `base`; `kubectl -n tickeasy get deploy` có bản chính của mọi thành phần và các bản `-spot` của Gateway, Catalog, Booking (2), Payment, Identity (1) đều sẵn sàng.
-2. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, thử vào hàng một lượt.
-3. **Trong đợt bán:** theo dõi SigNoz; cảnh báo tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
-4. **Sau khi bán xong:** chuyển về `small`.
+1. **T−30 phút:** chuyển `peak` (mục 3). Kiểm tra: `kubectl get nodes -L tickeasy.io/pool` có 2 node `core` và node `burst`, không còn node `base`; `kubectl -n tickeasy get deploy` có bản chính của mọi thành phần và các bản `-spot` của Gateway, Catalog (4), Booking (2), Payment, Identity (1) đều sẵn sàng.
+2. **T−20 phút:** làm nóng đường đọc trong 2 phút: gọi danh sách, gợi ý và chi tiết của các sự kiện sắp mở bán, khoảng 300 request/giây, ví dụ bằng `tt01-read.js` từ VM `k6` với manifest chứa slug và từ khóa của các sự kiện đó. JVM và Elasticsearch mới khởi động trả lời chậm ở những request đầu tiên (đo ngày 2026-12-02: một truy vấn gợi ý mất 16,8 giây ở lượt đầu).
+3. **T−15 phút:** admin bật phòng chờ cho suất diễn qua API quản trị, thử vào hàng một lượt.
+4. **Trong đợt bán:** theo dõi SigNoz; cảnh báo tự bật phòng chờ khi tải hoặc độ trễ vượt ngưỡng.
+5. **Sau khi bán xong:** chuyển về `small`.
 
 ## 5. Khi cần làm tay
 
