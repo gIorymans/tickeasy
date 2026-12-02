@@ -29,6 +29,7 @@ Mọi thao tác dưới đây làm trên GitHub: **Actions** → chọn workflow
 ## 2. Bật (`off` → `small` hoặc `peak`)
 
 1. **Infra** → profile `small` (hoặc `peak`) → **Run workflow**. Mất khoảng 20–30 phút.
+   - Workflow apply hai lần rồi yêu cầu `tofu plan` không còn thay đổi. Lý do: khi bật lại PostgreSQL đang dừng, provider gửi lệnh bật riêng, rồi gửi phần còn lại với cỡ máy cũ, nên lần apply đầu không đổi cỡ. Ngày 2026-12-02, `off` → `peak` báo xanh nhưng PostgreSQL vẫn ở 2 vCPU thay vì 4. Muốn kiểm tra bằng tay: `gcloud sql instances describe <instance> --format="value(settings.tier)"`, `peak` phải là `db-custom-4-16384`.
 2. Infra xanh thì tự khởi chạy **CD** cho commit mới nhất của `main`. Theo dõi ở **Actions → CD**:
    1. Build 9 image (image đã có thì bỏ qua). API chưa chạy nên Web App để sau.
    2. Deploy backend, kiểm tra dữ liệu: MongoDB là `PRIMARY` (VM mới có IP mới, script khởi tạo tự sửa replica set), Kafka trả lời, index tìm kiếm `catalog-events-v2` đã có (Catalog tự dựng lại từ MongoDB).

@@ -209,6 +209,21 @@ jobs:
         working-directory: ${{ env.STACK }}
         run: tofu apply -no-color -auto-approve -var "profile=$TARGET"
 
+      # Starting the stopped Cloud SQL instance (off -> small or peak), the provider first sends
+      # activation_policy alone, then the other settings with the tier read back from the live
+      # instance, so a resize in the same apply is lost: on 2026-12-02 off -> peak reported success
+      # and left db-custom-2-4096. A second apply sends it; the stack must then have no changes.
+      - name: Converge (apply again, then require no changes)
+        if: env.TARGET != 'off'
+        working-directory: ${{ env.STACK }}
+        run: |
+          tofu apply -no-color -auto-approve -var "profile=$TARGET"
+          if ! tofu plan -no-color -detailed-exitcode -var "profile=$TARGET" > "$RUNNER_TEMP/converge.txt" 2>&1; then
+            cat "$RUNNER_TEMP/converge.txt"
+            echo "::error::The stack still differs from profile $TARGET after a second apply."
+            exit 1
+          fi
+
       # From off there is no release: CD deploys the latest commit of main, backend first.
       - name: Start CD
         if: env.TARGET != 'off' && steps.release.outputs.tag == ''
