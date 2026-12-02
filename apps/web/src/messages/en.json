@@ -3855,7 +3855,7 @@
     }
   },
   "AdminSystemParameters": {
-    "intro": "Deadlines and limits shared by reviews, settlements and refunds. Each group is saved on its own.",
+    "intro": "Deadlines and limits shared by reviews, finance, operations and settlements. Each group is saved on its own.",
     "groups": {
       "REVIEW": {
         "title": "Reviews and staff",
@@ -3865,59 +3865,85 @@
       },
       "FINANCE": {
         "title": "Finance",
-        "consequence": "Sets the highest refund an organizer's refund policy may offer, the settlement and payout schedule, and the gateway fee in sandbox.",
-        "applies": "Applies from the moment you save. Refund policies and settlements already created stay as they are.",
-        "saved": "Finance saved. New refund policies and settlements use the new values from now on."
+        "consequence": "Sets the highest refund an organizer's refund policy may offer.",
+        "applies": "Applies from the moment you save. Refund policies already created and approved events keep the old cap.",
+        "saved": "Finance saved. New refund policies use the new value from now on."
+      },
+      "OPERATIONS": {
+        "title": "Operations",
+        "consequence": "Sets how long holds last, tickets per order, the waiting room threshold, the check-in window and the event review SLA.",
+        "applies": "Applies from the moment you save. Orders, holds and submissions already in progress keep the old values.",
+        "saved": "Operations saved. New holds and orders use the new values from now on."
+      },
+      "SETTLEMENT": {
+        "title": "Settlements",
+        "consequence": "Sets when admins are reminded to check a settlement report and the deadline for paying the organizer.",
+        "applies": "Applies from the moment you save. Settlements already created keep their deadlines.",
+        "saved": "Settlements saved. Settlements created from now on use the new values."
       }
     },
     "fields": {
-      "organizer_application_sla_business_days": {
+      "organizerApplicationSlaBusinessDays": {
         "label": "Application SLA",
         "help": "Longest time to process an organizer application or legal change, from submission. Queues flag due soon and overdue against it."
       },
-      "supplement_deadline_days": {
+      "supplementDeadlineDays": {
         "label": "Supplement deadline",
         "help": "Days an organizer has to resubmit after being asked for more information."
       },
-      "supplement_reminder_days": {
+      "supplementReminderDays": {
         "label": "Reminder before the deadline",
         "help": "The reminder email goes out on day {day, number} of the {deadline, number}-day supplement period.",
         "helpInvalid": "Days before the supplement deadline when the reminder email goes out."
       },
-      "invitation_expiry_days": {
+      "invitationExpiryDays": {
         "label": "Staff invitation validity",
         "help": "An invitation to join an organization expires after this many days if not accepted."
       },
-      "refund_max_percent": {
+      "buyerCancellationMaxRefundRateBp": {
         "label": "Maximum refund",
-        "help": "Highest refund a refund policy may offer. At most 80% so the penalty always covers the gateway and platform fees."
+        "help": "Highest refund a refund policy may offer, as a percentage of the ticket price."
       },
-      "settlement_report_business_days": {
-        "label": "Settlement report",
-        "help": "The settlement report is created on this working day after D (end of the last session)."
+      "reservationTtlSeconds": {
+        "label": "Hold duration",
+        "help": "A hold expires after this many seconds when the buyer has not paid."
       },
-      "payout_deadline_business_days": {
+      "maxTicketsPerOrderDefault": {
+        "label": "Tickets per order",
+        "help": "Default number of tickets one account may buy in a single order."
+      },
+      "waitingRoomThreshold": {
+        "label": "Waiting room threshold",
+        "help": "When concurrent visitors pass this number, buyers wait in the queue before picking seats."
+      },
+      "checkinWindowBeforeMinutes": {
+        "label": "Check-in opens before the show",
+        "help": "Check-in accepts tickets this many minutes before the session starts."
+      },
+      "checkinWindowAfterMinutes": {
+        "label": "Check-in closes after the show",
+        "help": "Check-in keeps accepting tickets until this many minutes after the session starts."
+      },
+      "eventReviewSlaBusinessDays": {
+        "label": "Event review SLA",
+        "help": "Longest time for an admin to decide on a submitted event, in working days."
+      },
+      "settlementReminderBusinessDays": {
+        "label": "Settlement reminder",
+        "help": "Admins are reminded to check the settlement report this many working days after it was created."
+      },
+      "payoutDeadlineBusinessDays": {
         "label": "Payout deadline",
-        "help": "The payout to the organizer must be made by this working day after D."
-      },
-      "sandbox_gateway_fee_bp": {
-        "label": "Fee rate",
-        "help": "Percent of the transaction amount."
-      },
-      "sandbox_gateway_fixed_fee": {
-        "label": "Fixed fee",
-        "help": "Added to every transaction."
+        "help": "The organizer must be paid by this working day after the event ends."
       }
-    },
-    "sandbox": {
-      "title": "Simulated gateway fee (sandbox)",
-      "help": "Only used with the MoMo sandbox to produce a simulated fee. Production records the fee MoMo actually charged.",
-      "example": "Example transaction of {amount}: gateway fee {fee}.",
-      "short": "Sandbox gateway fee"
     },
     "units": {
       "businessDays": "working days",
       "days": "days",
+      "seconds": "seconds",
+      "minutes": "minutes",
+      "tickets": "tickets",
+      "people": "people",
       "percent": "%",
       "basisPoints": "%",
       "money": "₫",
@@ -3926,28 +3952,38 @@
     "values": {
       "businessDays": "{count, plural, one {# working day} other {# working days}}",
       "days": "{count, plural, one {# day} other {# days}}",
+      "seconds": "{count, plural, one {# second} other {# seconds}}",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "tickets": "{count, plural, one {# ticket} other {# tickets}}",
+      "people": "{count, plural, one {# person} other {# people}}",
       "afterD": "D+{count, number}"
     },
     "limits": "From {min} to {max}",
     "errors": {
       "required": "Enter a value.",
       "invalid": "Enter a whole number, e.g. 7.",
-      "invalidBasisPoints": "Enter a number with at most 2 decimals, e.g. 2.2.",
+      "invalidBasisPoints": "Enter a number with at most 2 decimals, e.g. 80.",
       "invalidMoney": "Enter an amount, e.g. 1,000.",
       "outOfRange": "The value must be from {min} to {max}.",
-      "reminderNotBeforeDeadline": "The reminder must come before the supplement deadline ({deadline}).",
-      "payoutNotAfterReport": "The payout deadline must come after the settlement report ({report})."
+      "reminderNotBeforeDeadline": "The reminder must come before the supplement deadline ({deadline})."
     },
     "save": {
       "lastUpdated": "Last updated {date} · {name}",
+      "lastUpdatedNoName": "Last updated {date}",
+      "neverUpdated": "Unchanged since the default values.",
       "dirty": "Unsaved changes",
       "clean": "No changes",
       "save": "Save",
       "saving": "Saving...",
       "discard": "Cancel",
       "invalid": "{count, plural, one {# field needs} other {# fields need}} fixing before saving.",
-      "failed": "Could not save. Check your connection and try again.",
       "dismiss": "Dismiss"
+    },
+    "saveErrors": {
+      "SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE": "A value is outside the allowed range. Check the fields and try again.",
+      "SYSTEM_PARAMETER_KEY_INVALID": "The server does not accept this parameter. Reload the page and try again.",
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "Could not read the platform finance configuration. Try again later.",
+      "generic": "Could not save. Check your connection and try again."
     },
     "leave": {
       "title": "Leave with unsaved changes?",
@@ -3964,6 +4000,9 @@
       "change": "Change",
       "actor": "Updated by",
       "empty": "No changes yet.",
+      "firstValue": "None",
+      "removedValue": "Removed",
+      "unknownActor": "Unknown",
       "all": "Show all {count, number} changes",
       "less": "Show the latest {count, number} only"
     },

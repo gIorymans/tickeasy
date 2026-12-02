@@ -1,17 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { cn } from "@/lib/cn";
 import { AdminTimedNotice } from "@/components/admin/ui/admin-timed-notice";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useSaveSystemParameters } from "@/hooks/use-admin-system-parameters";
-import { SystemParameterValidationError, type SystemParameterField } from "@/lib/admin/system-parameters";
+import type { SystemParameterField } from "@/lib/admin/system-parameters";
 import type { SystemParameterGroup, SystemParameterGroupMetaDto, SystemParameterKey } from "@/types/admin";
 import { ParameterInput } from "./parameter-input";
 import { useParameterFormat } from "./use-parameter-format";
+import { useParameterSaveErrorMessage } from "./use-parameter-save-error";
 import type { ParameterGroupDraft } from "./use-parameter-group-draft";
 
 type Feedback = { tone: "success" | "danger"; message: string; at: number } | null;
@@ -24,20 +25,17 @@ interface ParameterGroupCardProps {
   helpOf: (field: SystemParameterField) => string;
   /** Message of a cross-field error on this field, if it has one. */
   crossErrorOf?: (key: SystemParameterKey) => string | undefined;
-  /** Fields drawn by the group itself (e.g. the sandbox fee block); the rest are listed in order. */
-  renderExtra?: (renderField: (field: SystemParameterField) => ReactNode) => ReactNode;
-  /** Keys drawn by `renderExtra` instead of the plain list. */
-  extraKeys?: readonly SystemParameterKey[];
 }
 
 /**
  * One group of the configuration page (ADMIN_DESIGN.md page type 4): title, what a change does,
  * its fields, then the fixed "applies from now on" sentence, the last update and its own Save.
  */
-export function ParameterGroupCard({ group, draft, meta, helpOf, crossErrorOf, renderExtra, extraKeys = [] }: ParameterGroupCardProps) {
+export function ParameterGroupCard({ group, draft, meta, helpOf, crossErrorOf }: ParameterGroupCardProps) {
   const t = useTranslations("AdminSystemParameters");
   const { formatDateTime } = useAdminFormatters();
   const save = useSaveSystemParameters();
+  const saveErrorMessage = useParameterSaveErrorMessage();
   const formatValue = useParameterFormat();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [showInvalid, setShowInvalid] = useState(false);
@@ -62,18 +60,11 @@ export function ParameterGroupCard({ group, draft, meta, helpOf, crossErrorOf, r
       setIsEditing(false);
       setFeedback({ tone: "success", message: t(`groups.${group}.saved`), at: Date.now() });
     } catch (error) {
-      if (error instanceof SystemParameterValidationError) {
-        draft.setServerErrors(error.errors);
-        setShowInvalid(true);
-      } else {
-        setFeedback({ tone: "danger", message: t("save.failed"), at: Date.now() });
-      }
+      setFeedback({ tone: "danger", message: saveErrorMessage(error), at: Date.now() });
     } finally {
       isRunning.current = false;
     }
   };
-
-  const plainFields = draft.fields.filter((field) => !extraKeys.includes(field.key));
 
   const cancelEditing = () => {
     draft.reset();
@@ -128,13 +119,12 @@ export function ParameterGroupCard({ group, draft, meta, helpOf, crossErrorOf, r
 
       {/* Fields pair up once the card is wide enough (container query), whatever the page layout. */}
       <div className="grid flex-1 content-start gap-admin-xl px-admin-lg py-admin-lg @xl:grid-cols-2">
-        {plainFields.map((field, index) => (
+        {draft.fields.map((field, index) => (
           // With an odd count the first field takes a full row, so the rest pair up.
-          <div key={field.key} className={cn("min-w-0", index === 0 && plainFields.length % 2 === 1 && "@xl:col-span-2")}>
+          <div key={field.key} className={cn("min-w-0", index === 0 && draft.fields.length % 2 === 1 && "@xl:col-span-2")}>
             {renderField(field)}
           </div>
         ))}
-        {renderExtra?.(renderField)}
       </div>
 
       <div className="flex flex-col gap-admin-sm border-t border-admin-border bg-admin-table-header px-admin-lg py-admin-md">
@@ -146,7 +136,11 @@ export function ParameterGroupCard({ group, draft, meta, helpOf, crossErrorOf, r
           ))}
         <p className="text-admin-body-md text-admin-ink">{t(`groups.${group}.applies`)}</p>
         <p className="text-admin-body-sm text-admin-ink-muted">
-          {t("save.lastUpdated", { date: formatDateTime(meta.updated_at), name: meta.updated_by.name })}
+          {meta.updated_at === null
+            ? t("save.neverUpdated")
+            : meta.updated_by?.name
+              ? t("save.lastUpdated", { date: formatDateTime(meta.updated_at), name: meta.updated_by.name })
+              : t("save.lastUpdatedNoName", { date: formatDateTime(meta.updated_at) })}
         </p>
         {isEditing ? (
           <>
