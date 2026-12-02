@@ -5,9 +5,12 @@ import static org.mockito.Mockito.mock;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.tickeasy.catalog.model.dto.event.LocalizedText;
 import com.tickeasy.catalog.model.dto.event.PublicEventDetailResponse;
+import com.tickeasy.catalog.model.dto.event.PublicEventSuggestionResponse;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.redis.config.BlockingRedisConfig;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -38,5 +41,23 @@ class PublicEventRedisSerializationTest {
     assertThat(serializer.deserialize(serializer.serialize(page))).isEqualTo(page);
     assertThat(serializer.deserialize(serializer.serialize("plain-value")))
         .isEqualTo("plain-value");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void roundTripsSuggestionListsStoredAsMutableLists() {
+    RedisSerializer<Object> serializer =
+        (RedisSerializer<Object>)
+            new BlockingRedisConfig()
+                .redisTemplate(mock(RedisConnectionFactory.class))
+                .getValueSerializer();
+    List<PublicEventSuggestionResponse> suggestions =
+        new ArrayList<>(
+            List.of(
+                new PublicEventSuggestionResponse(
+                    "event-1", "example", new LocalizedText("Vi du", "Example"))));
+    assertThat(serializer.deserialize(serializer.serialize(suggestions))).isEqualTo(suggestions);
+    List<PublicEventSuggestionResponse> none = new ArrayList<>();
+    assertThat(serializer.deserialize(serializer.serialize(none))).isEqualTo(none);
   }
 }
