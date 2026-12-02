@@ -1425,13 +1425,12 @@ export interface FeeRateChangesInput {
 /** Backend Catalog Sprint 2: Default Fee Rate Response (API 24). */
 export interface DefaultFeeRateResponse {
   defaultFeeRateBp: number;
-  gatewayPaymentFeeRateBp?: number;
-  buyerCancellationMaxRefundRateBp?: number;
-  settlementAfterDays?: number;
-  payoutDueDays?: number;
-  currency?: string;
-  financeConfigVersion?: string;
-  updatedBy?: string | null;
+  gatewayPaymentFeeRateBp: number;
+  buyerCancellationMaxRefundRateBp: number;
+  currency: string;
+  financeConfigVersion: string;
+  /** Account id of the admin who saved it last; Catalog returns no display name. */
+  updatedBy: string | null;
   updatedAt: string;
 }
 
@@ -1450,8 +1449,8 @@ export interface FeeRateOverrideResponse {
   reason: string;
   effectiveFrom: string;
   effectiveTo: string | null;
-  createdBy?: string;
-  updatedBy?: string;
+  createdBy: string | null;
+  updatedBy: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1477,11 +1476,55 @@ export interface UpdateFeeRateOverrideRequest {
 /** Backend Catalog Sprint 2: Fee Rate Overrides Query Params (API 26). */
 export interface FeeRateOverridesQueryParams {
   scope?: "ORGANIZATION" | "EVENT";
-  organizationId?: string;
-  eventId?: string;
-  activeOnly?: boolean;
+  /** The organization or event id; the only target filter the backend accepts. */
+  targetId?: string;
   page?: number;
   size?: number;
+}
+
+/**
+ * `FeeRateChangeResponse`, one row of `GET /api/v1/admin/fee-rates/history` (b4). `key` names the
+ * changed value: `defaultFeeRateBp` / `gatewayPaymentFeeRateBp` on `PLATFORM`, `feeRateBp` on the
+ * other scopes. `previousValue` is null for a first own rate; `newValue` is null after removal.
+ * Catalog returns the actor account id only, without a display name.
+ */
+export interface FeeRateHistoryApiDto {
+  id: string;
+  scope: FeeRateScope;
+  targetId: string | null;
+  key: string;
+  previousValue: number | null;
+  newValue: number | null;
+  note: string | null;
+  occurredAt: string;
+  actor: { accountId: string; name: string | null } | null;
+}
+
+/** Query parameters of the fee rate history list (b4). */
+export interface FeeRateHistoryQueryParams {
+  scope?: "ORGANIZATION" | "EVENT";
+  targetId?: string;
+  page?: number;
+  size?: number;
+}
+
+/** `AdminEventSummaryResponse`, one row of `GET /api/v1/admin/events` (b6). */
+export interface AdminEventSummaryApiDto {
+  id: string;
+  orgId: string;
+  slug: string;
+  name: LocalizedTextDto;
+  bannerUrl: string | null;
+  status: string;
+  salePaused: boolean;
+  saleStartAt: string | null;
+  saleEndAt: string | null;
+  createdAt: string;
+  /** Frozen at the first approval; all four stay null while the event was never approved. */
+  feeRateBp: number | null;
+  feeSource: "EVENT_OVERRIDE" | "ORGANIZATION_OVERRIDE" | "PLATFORM_DEFAULT" | null;
+  feeLockedAt: string | null;
+  firstApprovedAt: string | null;
 }
 
 /** Period picker of the dashboard (TASK 20). */
