@@ -3736,6 +3736,18 @@
       "invalid": "{count, plural, one {# field needs fixing before saving.} other {# fields need fixing before saving.}}",
       "dismiss": "Dismiss"
     },
+    "saveErrors": {
+      "generic": "Could not save the fee rates. Try again.",
+      "CATALOG_FEE_RATE_OUT_OF_RANGE": "The rate must be from 0% to 100%.",
+      "CATALOG_MODERATION_REASON_REQUIRED": "Enter a reason for this change.",
+      "CATALOG_INVALID_EFFECTIVE_DATE_RANGE": "The end date must be after the start date.",
+      "CATALOG_FEE_OVERRIDE_ID_INVALID": "The own rate id is invalid.",
+      "CATALOG_FEE_OVERRIDE_NOT_FOUND": "The own rate no longer exists. Reload the page for fresh data.",
+      "CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE": "This target already has an active own rate. Reload the page to edit it.",
+      "CATALOG_EVENT_FEE_ALREADY_LOCKED": "The event was approved for the first time, so its rate is frozen and cannot get an own rate.",
+      "CATALOG_EVENT_NOT_FOUND": "The event was not found.",
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "The platform fee configuration could not be read. Try again later."
+    },
     "leave": {
       "title": "Leave with unsaved changes?",
       "body": "Unsaved fee rate changes will be lost.",

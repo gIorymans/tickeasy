@@ -245,6 +245,8 @@ export const API_PATHS = {
   adminFeeRatesDefault: "/api/v1/admin/fee-rates/default",
   adminFeeRateOverrides: "/api/v1/admin/fee-rates/overrides",
   adminFeeRateOverride: (overrideId: string) => `/api/v1/admin/fee-rates/overrides/${encodeURIComponent(overrideId)}`,
+  /** Fee rate change history (b4): `GET ?scope=&targetId=&page=&size=`, newest first. */
+  adminFeeRateHistory: "/api/v1/admin/fee-rates/history",
   /**
    * Event submissions for approval (API 1-9). `adminEventSubmissions` is the queue built in
    * `admin-event-submission-service`; `${adminEventSubmission}/{eventId}` reads one submission.
@@ -260,6 +262,11 @@ export const API_PATHS = {
   eventChangeRequest: (eventId: string, requestId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/change-requests/${encodeURIComponent(requestId)}`,
   adminEventChangeRequests: "/api/v1/admin/event-change-requests",
   adminEventChangeRequest: (requestId: string) => `/api/v1/admin/event-change-requests/${encodeURIComponent(requestId)}`,
+  /**
+   * Catalog admin event list: `GET ?q=&orgId=&status=&page=&size=` newest first, each row carrying
+   * the frozen fee rate (`feeRateBp`, `feeSource`, `feeLockedAt`) once the event was approved.
+   */
+  adminEvents: "/api/v1/admin/events",
   /** Sales pause and content moderation (API 19-23). */
   orgEventSalesPause: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/sales-pause`,
   adminEventSalesPause: (eventId: string) => `/api/v1/admin/events/${encodeURIComponent(eventId)}/sales-pause`,

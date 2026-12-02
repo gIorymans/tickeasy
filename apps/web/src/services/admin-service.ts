@@ -11,19 +11,22 @@ import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
 import { fetchAdminEventReviewCounts } from "@/services/admin-event-submission-service";
 import type {
-  AdminEventSubmissionSummaryResponse,
-  AdminOrganizerApplicationSummaryDto,
+  AdminEventSummaryApiDto,
+  AdminOrganizationSummaryApiDto,
   AdminSearchDto,
   AdminSearchGroup,
   CreateFeeRateOverrideRequest,
   DefaultFeeRateResponse,
   FeeRateChangesInput,
   FeeRateEventDto,
+  FeeRateHistoryApiDto,
   FeeRateHistoryEntryDto,
+  FeeRateHistoryQueryParams,
   FeeRateOrganizationDto,
   FeeRateOverridesQueryParams,
   FeeRateOverviewDto,
   FeeRateOverrideResponse,
+  FeeRateScope,
   FeeRateSettingDto,
   PlatformStaff,
   PlatformStaffDto,
@@ -193,9 +196,7 @@ export async function fetchFeeRateOverrides(
 ): Promise<SpringPageDto<FeeRateOverrideResponse>> {
   const query = new URLSearchParams();
   if (params?.scope) query.set("scope", params.scope);
-  if (params?.organizationId) query.set("organizationId", params.organizationId);
-  if (params?.eventId) query.set("eventId", params.eventId);
-  if (params?.activeOnly !== undefined) query.set("activeOnly", String(params.activeOnly));
+  if (params?.targetId) query.set("targetId", params.targetId);
   if (params?.page !== undefined) query.set("page", String(params.page));
   if (params?.size !== undefined) query.set("size", String(params.size));
 
@@ -247,21 +248,89 @@ export async function deleteFeeRateOverride(overrideId: string): Promise<void> {
 }
 
 /**
- * Adapter combining API 24 (Default) and API 26 (Overrides) into FeeRateOverviewDto
- * to preserve 100% UI layout and components compatibility.
+ * API 30 (b4): GET /api/v1/admin/fee-rates/history
+ * Real fee rate changes written on every default/override change, newest first.
+ */
+export async function fetchFeeRateHistory(
+  params?: FeeRateHistoryQueryParams,
+  signal?: AbortSignal,
+): Promise<SpringPageDto<FeeRateHistoryApiDto>> {
+  const query = new URLSearchParams();
+  if (params?.scope) query.set("scope", params.scope);
+  if (params?.targetId) query.set("targetId", params.targetId);
+  if (params?.page !== undefined) query.set("page", String(params.page));
+  if (params?.size !== undefined) query.set("size", String(params.size));
+
+  const path = query.toString() ? `${API_PATHS.adminFeeRateHistory}?${query}` : API_PATHS.adminFeeRateHistory;
+  const response = await apiRequest<SpringPageDto<FeeRateHistoryApiDto>>(path, {
+    method: "GET",
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * `GET /api/v1/admin/events` (b6): every event with the fee rate frozen at its first approval.
+ * The fee rate screen needs every event so its search can reach any target.
+ */
+async function fetchAdminEventPage(page: number, signal?: AbortSignal): Promise<SpringPageDto<AdminEventSummaryApiDto>> {
+  const response = await apiRequest<SpringPageDto<AdminEventSummaryApiDto>>(
+    `${API_PATHS.adminEvents}?page=${page}&size=100`,
+    { method: "GET", signal },
+  );
+  return response.data;
+}
+
+/** Every page of the admin event list, one request per page, so the search covers all events. */
+export async function fetchAdminEventSummaries(signal?: AbortSignal): Promise<AdminEventSummaryApiDto[]> {
+  const first = await fetchAdminEventPage(0, signal);
+  if (first.totalPages <= 1) return first.content;
+
+  const content = [...first.content];
+  for (let page = 1; page < first.totalPages; page += 1) {
+    content.push(...(await fetchAdminEventPage(page, signal)).content);
+  }
+  return content;
+}
+
+/** One saved override as the screen's setting: rate, note, when it took effect and who saved it. */
+function toFeeRateSetting(override: FeeRateOverrideResponse): FeeRateSettingDto {
+  return {
+    rate_bp: override.feeRateBp,
+    note: override.reason,
+    effective_at: override.effectiveFrom,
+    updated_by: override.updatedBy ? { account_id: override.updatedBy, name: override.updatedBy } : null,
+  };
+}
+
+/** Catalog `FeeSource` of a locked event, as the fee rate level that supplied it. */
+function toFeeRateScope(source: AdminEventSummaryApiDto["feeSource"]): FeeRateScope | null {
+  switch (source) {
+    case "EVENT_OVERRIDE":
+      return "EVENT";
+    case "ORGANIZATION_OVERRIDE":
+      return "ORGANIZATION";
+    case "PLATFORM_DEFAULT":
+      return "PLATFORM";
+    default:
+      return null;
+  }
+}
+
+/**
+ * Adapter combining API 24 (Default), API 26 (Overrides), b4 (History), the Identity organization
+ * list and the Catalog admin event list into FeeRateOverviewDto.
  */
 export async function fetchFeeRateOverview(signal?: AbortSignal): Promise<FeeRateOverviewDto> {
-  const [defaultRes, overridesRes, approvedOrgsRes, submissionsRes] = await Promise.all([
+  const [defaultRes, overridesRes, organizationsRes, eventsRes, historyRes] = await Promise.all([
     fetchDefaultFeeRate(signal),
     fetchFeeRateOverrides({ page: 0, size: 100 }, signal),
-    identityDataRequest<SpringPageDto<AdminOrganizerApplicationSummaryDto>>(
-      `${API_PATHS.adminOrganizerApplications}?status=APPROVED&page=0&size=100`,
+    identityDataRequest<SpringPageDto<AdminOrganizationSummaryApiDto>>(
+      `${API_PATHS.adminOrganizations}?page=0&size=100`,
       { signal },
-    ).catch(() => null),
-    apiRequest<SpringPageDto<AdminEventSubmissionSummaryResponse>>(
-      `${API_PATHS.adminEventSubmissions}?page=0&size=100`,
-      { signal },
-    ).catch(() => null),
+    ),
+    fetchAdminEventSummaries(signal),
+    fetchFeeRateHistory({ page: 0, size: 100 }, signal),
   ]);
 
   const platform: FeeRateSettingDto = {
@@ -274,20 +343,13 @@ export async function fetchFeeRateOverview(signal?: AbortSignal): Promise<FeeRat
   const orgOverrides = overridesRes.content.filter((item) => item.scope === "ORGANIZATION");
   const eventOverrides = overridesRes.content.filter((item) => item.scope === "EVENT");
 
-  const organizations: FeeRateOrganizationDto[] = (approvedOrgsRes?.content ?? []).map((org) => {
+  const organizations: FeeRateOrganizationDto[] = organizationsRes.content.map((org) => {
     const override = orgOverrides.find((item) => item.targetId === org.id);
     return {
       id: org.id,
-      legal_name: org.legalName ?? org.displayName ?? org.id,
-      display_name: org.displayName ?? org.legalName ?? org.id,
-      override: override
-        ? {
-            rate_bp: override.feeRateBp,
-            note: override.reason,
-            effective_at: override.effectiveFrom,
-            updated_by: override.updatedBy ? { account_id: override.updatedBy, name: override.updatedBy } : null,
-          }
-        : null,
+      legal_name: org.legalName,
+      display_name: org.displayName ?? org.legalName,
+      override: override ? toFeeRateSetting(override) : null,
     };
   });
 
@@ -298,38 +360,30 @@ export async function fetchFeeRateOverview(signal?: AbortSignal): Promise<FeeRat
         id: override.targetId,
         legal_name: override.targetId,
         display_name: override.targetId,
-        override: {
-          rate_bp: override.feeRateBp,
-          note: override.reason,
-          effective_at: override.effectiveFrom,
-          updated_by: override.updatedBy ? { account_id: override.updatedBy, name: override.updatedBy } : null,
-        },
+        override: toFeeRateSetting(override),
       });
     }
   });
 
   const orgNameById = new Map(organizations.map((org) => [org.id, org.display_name]));
 
-  const events: FeeRateEventDto[] = (submissionsRes?.data.content ?? []).map((row) => {
-    const override = eventOverrides.find((item) => item.targetId === row.eventId);
+  const events: FeeRateEventDto[] = eventsRes.map((row) => {
+    const override = eventOverrides.find((item) => item.targetId === row.id);
+    const lockedSource = toFeeRateScope(row.feeSource);
     return {
-      id: row.eventId,
+      id: row.id,
       name: row.name.vi || row.name.en || row.slug,
       organization_id: row.orgId,
       organization_name: orgNameById.get(row.orgId) ?? row.orgId,
-      override: override
-        ? {
-            rate_bp: override.feeRateBp,
-            note: override.reason,
-            effective_at: override.effectiveFrom,
-            updated_by: override.updatedBy ? { account_id: override.updatedBy, name: override.updatedBy } : null,
-          }
-        : null,
-      locked: null,
+      override: override ? toFeeRateSetting(override) : null,
+      locked:
+        row.feeLockedAt && row.feeRateBp !== null && lockedSource
+          ? { rate_bp: row.feeRateBp, source: lockedSource, locked_at: row.feeLockedAt }
+          : null,
     };
   });
 
-  // Include any event override from backend not present in the fetched submissions page
+  // Include any event override from backend not present in the fetched events page
   eventOverrides.forEach((override) => {
     if (!events.some((event) => event.id === override.targetId)) {
       events.push({
@@ -337,43 +391,28 @@ export async function fetchFeeRateOverview(signal?: AbortSignal): Promise<FeeRat
         name: override.targetId,
         organization_id: "",
         organization_name: "",
-        override: {
-          rate_bp: override.feeRateBp,
-          note: override.reason,
-          effective_at: override.effectiveFrom,
-          updated_by: override.updatedBy ? { account_id: override.updatedBy, name: override.updatedBy } : null,
-        },
+        override: toFeeRateSetting(override),
         locked: null,
       });
     }
   });
 
-  const history: FeeRateHistoryEntryDto[] = [
-    {
-      id: "platform-default",
-      scope: "PLATFORM",
-      target_name: null,
-      previous_bp: null,
-      new_bp: defaultRes.defaultFeeRateBp,
-      note: null,
-      occurred_at: defaultRes.updatedAt,
-      actor: { account_id: defaultRes.updatedBy || "system", name: defaultRes.updatedBy || "Admin" },
-    },
-    ...overridesRes.content.map((item) => ({
-      id: item.id,
-      scope: item.scope as "ORGANIZATION" | "EVENT",
-      target_name:
-        item.scope === "ORGANIZATION"
-          ? (organizations.find((org) => org.id === item.targetId)?.display_name ?? item.targetId)
-          : (events.find((evt) => evt.id === item.targetId)?.name ?? item.targetId),
-      previous_bp: null,
-      new_bp: item.feeRateBp,
-      note: item.reason,
-      occurred_at: item.updatedAt || item.createdAt,
-      actor: { account_id: item.updatedBy || item.createdBy || "system", name: item.updatedBy || item.createdBy || "Admin" },
-    })),
-  ];
-  history.sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime());
+  const history: FeeRateHistoryEntryDto[] = historyRes.content.map((entry) => ({
+    id: entry.id,
+    scope: entry.scope,
+    target_name:
+      entry.scope === "PLATFORM"
+        ? null
+        : entry.scope === "ORGANIZATION"
+          ? (organizations.find((org) => org.id === entry.targetId)?.display_name ?? entry.targetId)
+          : (events.find((event) => event.id === entry.targetId)?.name ?? entry.targetId),
+    previous_bp: entry.previousValue,
+    new_bp: entry.newValue,
+    note: entry.note,
+    occurred_at: entry.occurredAt,
+    // Catalog stores the actor id only; show it when no name was resolved.
+    actor: { account_id: entry.actor?.accountId ?? "", name: entry.actor?.name ?? entry.actor?.accountId ?? "" },
+  }));
 
   return {
     platform,

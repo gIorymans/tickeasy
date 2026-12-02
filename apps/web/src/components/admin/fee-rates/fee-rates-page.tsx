@@ -19,6 +19,7 @@ import { FeeRateTabs } from "./fee-rate-tabs";
 import { EventsZone, OrganizationsZone, PlatformZone } from "./fee-rate-zones";
 import type { FeeRateDraft } from "./use-fee-rate-draft";
 import { useFeeRateDraft } from "./use-fee-rate-draft";
+import { useFeeRateErrorMessage } from "./use-fee-rate-error-message";
 
 /** `at` tells two saves apart, so each success notice gets its own countdown. */
 type Feedback = { tone: "success" | "danger"; message: string; at: number } | null;
@@ -53,6 +54,7 @@ export function FeeRatesPage() {
   const query = useFeeRates();
   const save = useSaveFeeRates();
   const draft = useFeeRateDraft(query.data);
+  const describeError = useFeeRateErrorMessage();
   const guard = useLeaveGuard(draft.isDirty, ADMIN_ROUTES.feeRates);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [showInvalid, setShowInvalid] = useState(false);
@@ -194,6 +196,7 @@ export function FeeRatesPage() {
         pendingLabel={t("review.pending")}
         tone="primary"
         onConfirm={handleSave}
+        describeError={describeError}
       />
 
       <AdminConfirmDialog
