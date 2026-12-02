@@ -1,16 +1,7 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
-import {
-  mockGetOrganization,
-  mockListOrganizations,
-  mockReassignRepresentative,
-  mockRemoveDisplayContent,
-  mockSuspendOrganization,
-  mockUnsuspendOrganization,
-  type OrganizationListQuery,
-} from "@/mocks/admin-organizations.mock";
 import type {
   AdminActorDto,
   AdminOrganizationDetailApiDto,
@@ -23,12 +14,20 @@ import type {
   OrganizationRepresentativeDto,
   OrganizationRowDto,
   OrganizationSalesSyncDto,
+  OrganizationSortKey,
   OrganizationStatusChangeDto,
   OrganizationTabStatus,
 } from "@/types/admin";
 import type { OrgRoleCode } from "@/types/organization";
 
-export type { OrganizationListQuery };
+export interface OrganizationListQuery {
+  status: OrganizationTabStatus;
+  keyword?: string;
+  sort?: OrganizationSortKey;
+  direction?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
 
 export interface OrganizationPage {
   items: OrganizationRowDto[];
@@ -171,10 +170,6 @@ function detailPath(id: string): string {
  * @throws ApiError 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` or another failure
  */
 export async function fetchOrganizations(query: OrganizationListQuery, signal?: AbortSignal): Promise<OrganizationPage> {
-  if (isMockApiDomain("admin-organizations")) {
-    const { data } = await mockListOrganizations(query, signal);
-    return { items: data.items, total: data.meta.total };
-  }
   const params = new URLSearchParams({
     status: query.status,
     sort: sortParam(query),
@@ -198,10 +193,6 @@ export async function fetchOrganizationCounts(
   keyword: string,
   signal?: AbortSignal,
 ): Promise<Record<OrganizationTabStatus, number>> {
-  if (isMockApiDomain("admin-organizations")) {
-    const { data } = await mockListOrganizations({ status: "ACTIVE", keyword, pageSize: 1 }, signal);
-    return data.meta.counts_by_status;
-  }
   const totals = await Promise.all(
     TAB_STATUSES.map(async (status) => {
       const params = new URLSearchParams({ status, page: "0", size: "1" });
@@ -222,7 +213,6 @@ export async function fetchOrganizationCounts(
  * @throws ApiError for any other failure
  */
 export async function fetchOrganization(id: string, signal?: AbortSignal): Promise<OrganizationDetailDto | null> {
-  if (isMockApiDomain("admin-organizations")) return (await mockGetOrganization(id, signal)).data;
   try {
     return toDetail(await identityDataRequest<AdminOrganizationDetailApiDto>(detailPath(id), { signal }));
   } catch (error) {
@@ -247,13 +237,11 @@ async function post(id: string, action: string, body: object): Promise<Organizat
  * @throws ApiError 409 `ADMIN_ORG_ALREADY_SUSPENDED` or `ADMIN_ORG_STATUS_INVALID`, 400 `ADMIN_ORG_REASON_INVALID`
  */
 export async function suspendOrganization(id: string, reason: string): Promise<OrganizationDetailDto> {
-  if (isMockApiDomain("admin-organizations")) return (await mockSuspendOrganization(id, reason)).data;
   return post(id, "suspend", { reason });
 }
 
 /** @throws ApiError 409 `ADMIN_ORG_NOT_SUSPENDED` or `ADMIN_ORG_STATUS_INVALID`, 400 `ADMIN_ORG_REASON_INVALID` */
 export async function reactivateOrganization(id: string, reason: string): Promise<OrganizationDetailDto> {
-  if (isMockApiDomain("admin-organizations")) return (await mockUnsuspendOrganization(id, reason)).data;
   return post(id, "reactivate", { reason });
 }
 
@@ -263,7 +251,6 @@ export async function reassignRepresentative(
   accountId: string,
   note: string,
 ): Promise<OrganizationDetailDto> {
-  if (isMockApiDomain("admin-organizations")) return (await mockReassignRepresentative(id, accountId, note)).data;
   const dto = await identityDataRequest<AdminOrganizationDetailApiDto>(`${detailPath(id)}/representative`, {
     method: "PUT",
     body: JSON.stringify({ accountId, note }),
@@ -277,6 +264,5 @@ export async function removeDisplayContent(
   field: OrganizationDisplayField,
   reason: string,
 ): Promise<OrganizationDetailDto> {
-  if (isMockApiDomain("admin-organizations")) return (await mockRemoveDisplayContent(id, field, reason)).data;
   return post(id, "content-removals", { field, reason });
 }

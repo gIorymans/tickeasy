@@ -1,10 +1,11 @@
 import { API_PATHS, IS_MOCK_API, isMockApiDomain } from "@/config/api";
+import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
-import {
-  mockGetSystemParameters,
-  type ApplicationDecision,
-  type AssigneeFilter,
+import { identityDataRequest } from "@/lib/identity/client";
+import type {
+  ApplicationDecision,
+  AssigneeFilter,
 } from "@/mocks/admin-review.mock";
 import {
   mockDecideEventReview,
@@ -23,10 +24,16 @@ import type {
   EventReviewDetailDto,
   EventReviewSortKey,
   SystemParameters,
-  SystemParametersDto,
   UpdateCatalogSystemParametersRequestDto,
 } from "@/types/admin";
 import type { EventChangeRequestResponseDto } from "@/types/catalog";
+
+interface ReviewSystemParameterGroupDto {
+  group: string;
+  values: {
+    organizerApplicationSlaBusinessDays?: number;
+  };
+}
 
 export type {
   ApplicationDecision,
@@ -38,16 +45,17 @@ export type {
 export { pauseAdminEventSales, resumeAdminEventSales, removeAdminEventContent } from "@/services/admin-catalog-content-service";
 
 /**
- * System parameters used by the admin UI (SLA length, "due soon" threshold).
+ * System parameters used by the admin UI (SLA length from Identity review group, "due soon" threshold).
  * @throws ApiError when the call failed
  */
 export async function fetchSystemParameters(signal?: AbortSignal): Promise<SystemParameters> {
-  const response = IS_MOCK_API
-    ? await withMockLatency(mockGetSystemParameters, signal)
-    : await apiRequest<SystemParametersDto>(API_PATHS.adminSystemParameters, { signal });
+  const dto = await identityDataRequest<ReviewSystemParameterGroupDto>(
+    `${API_PATHS.adminSystemParameters}/review`,
+    { signal },
+  );
   return {
-    applicationSlaBusinessDays: response.data.organizer_application_sla_business_days,
-    slaDueSoonHours: response.data.sla_due_soon_hours,
+    applicationSlaBusinessDays: dto.values.organizerApplicationSlaBusinessDays ?? 2,
+    slaDueSoonHours: DEFAULT_SLA_DUE_SOON_HOURS,
   };
 }
 
