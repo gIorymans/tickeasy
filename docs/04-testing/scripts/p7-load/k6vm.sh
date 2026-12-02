@@ -21,6 +21,18 @@ container=tickeasy-k6-1
 
 ssh_vm() { gcloud compute ssh "$vm" --zone "$zone" --tunnel-through-iap --quiet --command "$1" </dev/null; }
 
+# For short commands that always exit 0 on the VM: a failure is the IAP tunnel dropping, so try
+# again. On 2026-12-02 two runs were lost when the tunnel dropped before k6 started.
+ssh_retry() {
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    if ssh_vm "$1"; then return 0; fi
+    echo "ssh to $vm failed (attempt $attempt); retrying in 10 s" >&2
+    sleep 10
+  done
+  return 1
+}
+
 # Runs k6 in the container. Values come in through `docker exec -e` from this machine.
 k6_exec() {
   local args="$1"; shift
@@ -57,7 +69,7 @@ case "${1:-}" in
     state=""
     case "$script" in tt03-checkout.js|tt05-checkin.js) state="/opt/tickeasy/work/state/${script%%-*}-offset" ;; esac
     if [ -n "$state" ]; then
-      offset="$(ssh_vm "cat $state 2>/dev/null || echo 0" | tr -d '\r')"
+      offset="$(ssh_retry "cat $state 2>/dev/null || echo 0" | tr -d '\r')"
       env_pairs+=("OFFSET=$offset")
     fi
     if [ "$script" = tt02-waiting-room.js ]; then
@@ -65,13 +77,29 @@ case "${1:-}" in
       env_pairs+=("JWT_SECRET=$(gcloud secrets versions access latest --secret=jwt-secret)")
     fi
     dir="/work/results/$run_id"
+    host_dir="/opt/tickeasy/work/results/$run_id"
     echo "==> $run_id"
-    k6_exec "mkdir -p $dir && K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_PORT=-1 K6_WEB_DASHBOARD_PERIOD=5s \
+    # k6 runs detached in the container, so a dropped tunnel no longer kills the run. The start is
+    # guarded by the result folder: sent again after a drop, it does not start a second k6.
+    env_flags=""
+    for kv in "${env_pairs[@]}"; do env_flags="$env_flags -e $(printf '%q' "$kv")"; done
+    k6_cmd="cd /work/scripts && K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_PORT=-1 K6_WEB_DASHBOARD_PERIOD=5s \
       K6_WEB_DASHBOARD_EXPORT=$dir/report.html k6 run --summary-export=$dir/summary.json \
-      --out json=$dir/metrics.json.gz ${extra[*]:-} $script 2>&1 | tee $dir/k6.log; \
-      printf '%s\n' ${env_pairs[*]%%=*} > $dir/env-names.txt" "${env_pairs[@]}" || status=$?
+      --out json=$dir/metrics.json.gz ${extra[*]:-} $script > $dir/k6.log 2>&1; echo \$? > $dir/exit-code"
+    names="$(printf '%s ' "${env_pairs[@]%%=*}")"
+    ssh_retry "sudo test -e $host_dir || { sudo mkdir -p $host_dir \
+      && echo $names | tr ' ' '\n' | sudo tee $host_dir/env-names.txt >/dev/null \
+      && sudo docker exec -d $env_flags $container sh -c $(printf '%q' "$k6_cmd"); }; true"
+    # Short polls until k6 writes its exit code.
+    while :; do
+      sleep 15
+      done_code="$(ssh_retry "sudo cat $host_dir/exit-code 2>/dev/null || echo running" | tr -d '\r')"
+      [ "$done_code" != running ] && break
+    done
+    ssh_retry "sudo cat $host_dir/k6.log"
+    status="$done_code"
     if [ -n "$state" ]; then
-      ssh_vm "python3 -c \"import json;s=json.load(open('/opt/tickeasy/work/results/$run_id/summary.json'));\
+      ssh_retry "python3 -c \"import json;s=json.load(open('$host_dir/summary.json'));\
 print($offset+int(s['metrics']['iterations']['count']))\" | sudo tee $state"
     fi
     exit "${status:-0}"

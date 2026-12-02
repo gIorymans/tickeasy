@@ -123,6 +123,14 @@ Không đưa các lượt `warmup-*` vào báo cáo.
 
 ### 6. Chạy thật: tăng dần 100 → 1.000, mức 1.000 lặp 3 lần
 
+Trước khi chạy, kiểm tra Spot không bị thu hồi trong 15 phút gần nhất. Đợt 2026-12-02 bị thu hồi 6 lần trong 22 phút trước khi đo, và 2 lần nữa giữa một lượt TT03:
+
+```bash
+gcloud compute operations list --filter="operationType=compute.instances.preempted AND insertTime>$(date -u -d '-15 min' +%FT%TZ)" --format="value(insertTime,targetLink.basename())"
+```
+
+Có dòng nào thì chờ thêm. Lượt nào trùng lúc bị thu hồi thì ghi vào dòng thời gian và chạy bù.
+
 Trước khi chạy, mở một terminal riêng và chạy `bash $P/hpa-watch.sh`, để tới khi đo xong. Script ghi CPU mà HPA thấy, số bản sao HPA muốn và các điều kiện của nó vào `.tools/p7-load/hpa-watch.txt`. Đợt 2026-11-30, HPA của Booking không thêm pod dù CPU vượt ngưỡng suốt 17 phút, và GKE không lưu lại quyết định của HPA, nên không tìm được nguyên nhân sau khi đo.
 
 Mỗi lượt là một thư mục kết quả riêng. Ghi lại **giờ bắt đầu và kết thúc** của từng kịch bản (UTC; SigNoz và Cloud Console hiển thị theo giờ máy người xem, UTC+7), vì khi chụp SigNoz và Cloud Monitoring cần chọn đúng khung giờ.
