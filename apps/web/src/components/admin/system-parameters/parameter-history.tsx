@@ -31,17 +31,19 @@ export function ParameterHistory({ entries }: { entries: SystemParameterHistoryE
           {
             id: "parameter",
             header: t("history.parameter"),
-            cell: (entry) => <span className="block max-w-[28ch] whitespace-normal break-words">{entry.key.startsWith("sandbox_") ? `${t("sandbox.short")}: ${t(`fields.${entry.key}.label`).toLowerCase()}` : t(`fields.${entry.key}.label`)}</span>,
+            cell: (entry) => <span className="block max-w-[28ch] whitespace-normal break-words">{t(`fields.${entry.key}.label`)}</span>,
           },
           {
             id: "change",
             header: t("history.change"),
             cell: (entry) => {
               const field = fieldOf(entry.key);
-              return <span className="whitespace-nowrap text-admin-number-md">{`${formatValue(field, entry.previous)} → ${formatValue(field, entry.next)}`}</span>;
+              const from = entry.previous === null ? t("history.firstValue") : formatValue(field, entry.previous);
+              const to = entry.next === null ? t("history.removedValue") : formatValue(field, entry.next);
+              return <span className="whitespace-nowrap text-admin-number-md">{`${from} → ${to}`}</span>;
             },
           },
-          { id: "actor", header: t("history.actor"), cell: (entry) => entry.actor.name },
+          { id: "actor", header: t("history.actor"), cell: (entry) => entry.actor?.name ?? t("history.unknownActor") },
         ]}
       />
       {entries.length > RECENT_COUNT && (
