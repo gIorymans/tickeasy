@@ -1,29 +1,14 @@
-import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { fetchOrgEventDetail, fetchOrgEventLedger, IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
 import type { AppLocale } from "@/i18n/routing";
 import { isApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
 import { toOrgEventState } from "@/lib/organization/event-state";
 import { withMockLatency } from "@/mocks/mock-utils";
-import { mockGetCurrentMembership, mockGetOrgEvent } from "@/mocks/org-workspace.mock";
+import { mockGetOrgEvent } from "@/mocks/org-workspace.mock";
 import { mockGetOrgEventList } from "@/mocks/org-event-list.mock";
 import type { OrgEventListItem } from "@/types/organization";
-import type { OrgEvent, OrgEventDto, OrgMembership, OrgMembershipDto } from "@/types/organization";
-
-function toMembership(dto: OrgMembershipDto): OrgMembership {
-  return {
-    membershipId: dto.membership_id,
-    role: dto.role_code,
-    isRepresentative: dto.is_representative,
-    organization: {
-      id: dto.organization.id,
-      displayName: dto.organization.display_name,
-      logoUrl: dto.organization.logo_url,
-      status: dto.organization.status,
-      suspensionReason: dto.organization.suspension_reason,
-    },
-  };
-}
+import type { OrgEvent, OrgEventDto, OrgMembership } from "@/types/organization";
 
 interface IdentityMembershipDto {
   membershipId: string;
@@ -100,10 +85,6 @@ function toOrgEvent(dto: OrgEventDto, locale: AppLocale): OrgEvent {
  * @throws ApiError `AUTH_UNAUTHENTICATED` without a session, or when the call failed
  */
 export async function fetchCurrentMembership(signal?: AbortSignal): Promise<OrgMembership | null> {
-  if (IS_IDENTITY_MOCK) {
-    const response = await withMockLatency(mockGetCurrentMembership, signal);
-    return response.data && toMembership(response.data);
-  }
   // The membership answers first: without one, the organization call fails with 403 ORG_NOT_MEMBER,
   // which would otherwise race the 404 and surface as a load error.
   let membership: IdentityMembershipDto;

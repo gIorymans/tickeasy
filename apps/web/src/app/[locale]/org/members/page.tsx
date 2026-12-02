@@ -1,4 +1,4 @@
-import { OrgPageContainer, OrgCapabilityGate } from "@/components/organization/org-page";
+import { OrgPageContainer } from "@/components/organization/org-page";
 import { StaffScreen } from "@/components/organization/staff/staff-screen";
 import { buildOrgPageMetadata } from "@/components/organization/org-page-metadata";
 import { resolvePageLocale } from "@/i18n/page-locale";
@@ -10,7 +10,7 @@ export default async function Page() {
   await resolvePageLocale();
   return (
     <OrgPageContainer>
-      <OrgCapabilityGate capability="manageMembers"><StaffScreen /></OrgCapabilityGate>
+      <StaffScreen />
     </OrgPageContainer>
   );
 }
