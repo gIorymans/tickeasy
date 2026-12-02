@@ -170,6 +170,7 @@ function EventReviewWorkspaceContent({
   const maxRefundPercent = DEFAULT_MAX_REFUND_PERCENT;
   const isImportantChange = event.review_type === "IMPORTANT_CHANGE";
   const isApproved = event.status === "APPROVED";
+  const isRejected = event.status === "REJECTED";
   const isMine = currentAdminId !== null && event.assignee?.account_id === currentAdminId;
   const isUnassigned = event.assignee === null;
   const isOthers = Boolean(event.assignee && !isMine);
@@ -920,6 +921,24 @@ function EventReviewWorkspaceContent({
               {event.is_sales_paused && (
                 <div className="rounded-admin-sm border border-admin-warning/50 bg-admin-warning-surface p-admin-sm text-admin-body-xs text-admin-warning">
                   <strong>Đang tạm dừng bán vé:</strong> Các đơn hàng đang trong phiên thanh toán vẫn được hệ thống cho phép hoàn tất.
+                </div>
+              )}
+            </div>
+          ) : isRejected ? (
+            <div className="flex w-full flex-col gap-admin-md rounded-admin-md border border-admin-border bg-admin-surface p-admin-md">
+              <div className="border-b border-admin-border pb-admin-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-admin-label-md text-admin-ink-muted">Trạng thái</span>
+                  <AdminStatusTag
+                    tone={EVENT_REVIEW_TONE[event.status]}
+                    label={tStatus(event.status)}
+                  />
+                </div>
+              </div>
+              {event.review_note && (
+                <div className="flex flex-col gap-admin-xs text-admin-body-sm">
+                  <span className="font-medium text-admin-ink">Lý do từ chối</span>
+                  <p className="whitespace-pre-line break-words text-admin-ink-muted">{event.review_note}</p>
                 </div>
               )}
             </div>

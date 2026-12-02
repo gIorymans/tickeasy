@@ -1,13 +1,13 @@
 import { localized } from "@/lib/i18n/localized-text";
 import { API_PATHS, CATEGORY_PREVIEW_LIMIT, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
 import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
+import { VIETNAM_PROVINCES } from "@/config/vietnam-provinces";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
 import { resolveDateBounds } from "@/lib/search/date-range";
 import {
   mockGetCategories,
-  mockGetCities,
   mockGetEventSuggestions,
   mockGetFeaturedEvents,
   mockGetUpcomingEvents,
@@ -127,13 +127,10 @@ export async function fetchCategories(locale: AppLocale): Promise<Category[]> {
 }
 
 /**
- * Every city an organizer can pick in the event creator. The gateway has no such list yet: its
- * `cities` endpoint only answers cities that already have events (see {@link fetchEventCities}).
- * @throws ApiError when the request fails
+ * All 34 Vietnam provinces/municipalities an organizer can pick in the event creator (decision C1).
  */
 export async function fetchCities(locale: AppLocale): Promise<City[]> {
-  const response = await withMockLatency(mockGetCities);
-  return response.data.map((dto) => toCity(dto, locale));
+  return VIETNAM_PROVINCES.map((dto) => toCity(dto, locale));
 }
 
 /**
