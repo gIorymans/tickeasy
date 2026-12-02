@@ -146,6 +146,13 @@ function isLogoutEndpoint(targetPath: string, method: string): boolean {
   return method === "DELETE" && targetPath === "/api/v1/sessions/current";
 }
 
+/**
+ * Checks whether the target endpoint deletes the current account (cookies must be cleared on 2xx).
+ */
+function isAccountDeletionEndpoint(targetPath: string, method: string): boolean {
+  return method === "DELETE" && targetPath === "/api/v1/accounts/me";
+}
+
 /** Public auth requests must never be retried with credentials from an older session. */
 function canRefreshRequest(targetPath: string): boolean {
   return !(
@@ -266,8 +273,11 @@ export async function forwardToIdentityGateway(
     }
   }
 
-  // 3. Handle Logout (DELETE /api/v1/sessions/current)
-  if (isLogoutEndpoint(targetPath, request.method)) {
+  // 3. Handle Logout (DELETE /api/v1/sessions/current) & successful Account Deletion (DELETE /api/v1/accounts/me)
+  if (
+    isLogoutEndpoint(targetPath, request.method) ||
+    (isAccountDeletionEndpoint(targetPath, request.method) && upstreamResponse.ok)
+  ) {
     const payload = await upstreamResponse.json().catch(() => ({
       success: upstreamResponse.ok,
       data: { loggedOut: upstreamResponse.ok },

@@ -119,6 +119,15 @@ export function useApplicationAutosave(getValues: () => ApplicationForm) {
     }, AUTOSAVE_DELAY_MS);
   }, [run]);
 
+  /** Cancels any pending debounced autosave (e.g. right before submitting the application). */
+  const cancel = useCallback(() => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    queued.current = false;
+  }, []);
+
   /** Saves right away, e.g. before changing step; resolves once the values are stored. */
   const saveNow = useCallback(() => {
     if (timer.current) {
@@ -135,5 +144,5 @@ export function useApplicationAutosave(getValues: () => ApplicationForm) {
     [],
   );
 
-  return { state, schedule, saveNow };
+  return { state, schedule, saveNow, cancel };
 }

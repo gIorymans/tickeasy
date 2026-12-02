@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/layout/container";
 import { ButtonLink } from "@/components/ui/button-link";
-import { IS_IDENTITY_MOCK } from "@/config/identity";
 import { RETURN_URL_PARAM, ROUTES } from "@/config/routes";
 import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
@@ -48,11 +47,6 @@ export function ProfileScreen() {
             <header className="mb-xl space-y-sm">
                 <h1 className="text-headline-lg">{t("title")}</h1>
                 <p className="text-body-md text-ink-muted">{t("intro")}</p>
-                {IS_IDENTITY_MOCK && (
-                    <p className="max-w-reading-max text-body-sm text-ink-subtle">
-                        {t("mockNotice")}
-                    </p>
-                )}
             </header>
             {session.status === "loading" ||
             (session.status === "authenticated" && profile.isPending) ? (
