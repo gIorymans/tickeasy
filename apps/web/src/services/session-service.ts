@@ -1,9 +1,6 @@
-import { IDENTITY_API_PATHS, IS_IDENTITY_MOCK } from "@/config/identity";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
-import { clearMockSessionCookie, withMockLatency } from "@/mocks/mock-utils";
-import { mockGetCurrentAccount } from "@/mocks/session.mock";
-import { mockSignIn } from "@/mocks/sign-in.mock";
 import type {
   Account,
   AccountDto,
@@ -44,10 +41,6 @@ export function toIdentityAccount(dto: IdentityAccountDto): Account {
  */
 export async function fetchCurrentAccount(): Promise<Account | null> {
   try {
-    if (IS_IDENTITY_MOCK) {
-      const response = await withMockLatency(mockGetCurrentAccount);
-      return toAccount(response.data);
-    }
     const account = await identityDataRequest<IdentityAccountDto>(
       IDENTITY_API_PATHS.currentAccount,
       { cache: "no-store" },
@@ -70,21 +63,9 @@ export async function fetchCurrentAccount(): Promise<Account | null> {
  * @throws ApiError when Identity rejects the request
  */
 export async function endCurrentSession(): Promise<void> {
-  if (IS_IDENTITY_MOCK) {
-    await withMockLatency(clearMockSessionCookie);
-    return;
-  }
   await identityDataRequest<{ loggedOut: boolean }>(IDENTITY_API_PATHS.currentSession, {
     method: "DELETE",
   });
-}
-
-/**
- * Forgets a session the BFF has already ended. Production cookies are cleared by
- * the BFF response; mock mode clears its browser-visible stand-in here.
- */
-export function forgetEndedSession(): void {
-  if (IS_IDENTITY_MOCK) clearMockSessionCookie();
 }
 
 /** Maps a new session payload to the UI shape. */
@@ -112,21 +93,10 @@ export function toIdentitySignInResult(dto: IdentitySignInResultDto): SignInResu
 
 /**
  * Signs in with email and password; the BFF stores both tokens in HttpOnly cookies.
- * @param captchaToken token of the CAPTCHA challenge, only once the gateway asked for one
  * @throws ApiError `AUTH_INVALID_CREDENTIALS` for a wrong email or password,
- *   `AUTH_ACCOUNT_LOCKED` for a locked account, `AUTH_EMAIL_NOT_VERIFIED` when the email code was
- *   never confirmed, `AUTH_CAPTCHA_REQUIRED` when bot signals were seen, or when the call failed
+ *   `AUTH_ACCOUNT_LOCKED` for a locked account, or when the call failed
  */
-export async function signInWithPassword(
-  email: string,
-  password: string,
-  captchaToken: string | null = null,
-): Promise<SignInResult> {
-  if (IS_IDENTITY_MOCK) {
-    const response = await withMockLatency(() => mockSignIn(email, password, captchaToken));
-    return toSignInResult(response.data);
-  }
-
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
   const result = await identityDataRequest<IdentitySignInResultDto>(IDENTITY_API_PATHS.sessions, {
     method: "POST",
     body: JSON.stringify({ email, password }),

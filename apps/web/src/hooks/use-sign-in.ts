@@ -7,8 +7,6 @@ import { useCompleteSignIn } from "./use-complete-sign-in";
 interface SignInInput {
   email: string;
   password: string;
-  /** Only sent once the gateway asked for a CAPTCHA. */
-  captchaToken: string | null;
 }
 
 /**
@@ -19,8 +17,7 @@ export function useSignIn(returnUrl: string | null) {
   const completeSignIn = useCompleteSignIn(returnUrl);
 
   return useMutation({
-    mutationFn: ({ email, password, captchaToken }: SignInInput) =>
-      signInWithPassword(email, password, captchaToken),
+    mutationFn: ({ email, password }: SignInInput) => signInWithPassword(email, password),
     onSuccess: completeSignIn,
   });
 }

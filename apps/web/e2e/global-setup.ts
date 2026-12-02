@@ -85,20 +85,42 @@ function resolveBaseUrl(config: FullConfig, env: Record<string, string>): string
   return raw.replace(/\/+$/, "");
 }
 
-async function signInRole(
+async function ensureRoleSignedIn(
   baseURL: string,
   role: E2eRole,
   email: string,
   password: string,
 ): Promise<void> {
+  const storagePath = getAuthStatePath(role);
   const origin = new URL(baseURL).origin;
+  const headers = {
+    Origin: origin,
+    "X-Tickeasy-Client": "web",
+    Accept: "application/json",
+  };
+
+  // Reuse cached storageState when its session is still valid on the real Identity BFF.
+  if (fs.existsSync(storagePath)) {
+    const cachedContext = await request.newContext({
+      baseURL,
+      storageState: storagePath,
+      extraHTTPHeaders: headers,
+    });
+    try {
+      const meRes = await cachedContext.get("/api/identity/accounts/me");
+      if (meRes.ok()) {
+        // Persist in case the BFF silently rotated cookies during the probe.
+        await cachedContext.storageState({ path: storagePath });
+        return;
+      }
+    } finally {
+      await cachedContext.dispose();
+    }
+  }
+
   const apiContext = await request.newContext({
     baseURL,
-    extraHTTPHeaders: {
-      Origin: origin,
-      "X-Tickeasy-Client": "web",
-      Accept: "application/json",
-    },
+    extraHTTPHeaders: headers,
   });
 
   try {
@@ -121,7 +143,6 @@ async function signInRole(
       );
     }
 
-    const storagePath = getAuthStatePath(role);
     await apiContext.storageState({ path: storagePath });
   } finally {
     await apiContext.dispose();
@@ -134,16 +155,17 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 
   fs.mkdirSync(AUTH_STATE_DIR, { recursive: true });
 
-  for (const { role, emailKey, passwordKey } of E2E_ROLES) {
-    const email = env[emailKey]?.trim();
-    const password = env[passwordKey];
-    if (!email || !password) {
-      throw new Error(
-        `[global-setup] Missing ${emailKey} or ${passwordKey} in apps/web/e2e/.env.e2e. ` +
-          "Run `npm run e2e:seed-accounts` first.",
-      );
-    }
-
-    await signInRole(baseURL, role, email, password);
-  }
+  await Promise.all(
+    E2E_ROLES.map(({ role, emailKey, passwordKey }) => {
+      const email = env[emailKey]?.trim();
+      const password = env[passwordKey];
+      if (!email || !password) {
+        throw new Error(
+          `[global-setup] Missing ${emailKey} or ${passwordKey} in apps/web/e2e/.env.e2e. ` +
+            "Run `npm run e2e:seed-accounts` first.",
+        );
+      }
+      return ensureRoleSignedIn(baseURL, role, email, password);
+    }),
+  );
 }
