@@ -3,6 +3,7 @@ package com.tickeasy.catalog.cache;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.tickeasy.catalog.model.dto.event.PublicEventDetailResponse;
+import com.tickeasy.catalog.model.dto.event.PublicEventSuggestionResponse;
 import com.tickeasy.catalog.model.dto.event.PublicEventSummaryResponse;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.redis.service.RedisService;
@@ -13,7 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -30,8 +34,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Multi-level cache of the public event read path: - L1: In-memory Caffeine cache (fastest, zero
- * network I/O). - L2: Distributed Redis cache (shared across instances).
+ * Multi-level cache of the public event read path (detail, list and suggestions): - L1: In-memory
+ * Caffeine cache (fastest, zero network I/O). - L2: Distributed Redis cache (shared across
+ * instances).
  *
  * <p>Keys carry a schema version; raise it when a cached response changes incompatibly. Any code
  * that changes what a buyer can see of an event (content, sessions, ticket types, price, sales
@@ -42,6 +47,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class PublicEventCache {
   private static final String DETAIL_PREFIX = "catalog:event:detail:v2:";
   private static final String LIST_PREFIX = "catalog:event:list:v2:";
+  private static final String SUGGESTION_PREFIX = "catalog:event:suggestion:v1:";
   private static final long FOLLOWER_WAIT_MS = 3_000;
   private static final long INCIDENT_COOLDOWN_NANOS = TimeUnit.MILLISECONDS.toNanos(500);
 
@@ -51,6 +57,7 @@ public class PublicEventCache {
   private final ObservationRegistry observations;
   private final Cache<String, PublicEventDetailResponse> detailL1Cache;
   private final Cache<String, PageResponse<PublicEventSummaryResponse>> listL1Cache;
+  private final Cache<String, List<PublicEventSuggestionResponse>> suggestionL1Cache;
   private final ConcurrentMap<String, CompletableFuture<Object>> inFlightLoads =
       new ConcurrentHashMap<>();
   private final AtomicLong redisRetryAtNanos = new AtomicLong(System.nanoTime());
@@ -76,6 +83,11 @@ public class PublicEventCache {
             .maximumSize(properties.getL1ListMaxSize())
             .expireAfterWrite(properties.getL1EventListTtl())
             .build();
+    this.suggestionL1Cache =
+        Caffeine.newBuilder()
+            .maximumSize(properties.getL1SuggestionMaxSize())
+            .expireAfterWrite(properties.getL1EventSuggestionTtl())
+            .build();
   }
 
   /** Returns the versioned detail key for a validated slug. */
@@ -86,6 +98,14 @@ public class PublicEventCache {
   /** Returns the versioned, bounded key for normalized search criteria. */
   public String listKey(String canonicalQuery) {
     return LIST_PREFIX + sha256(canonicalQuery);
+  }
+
+  /**
+   * Returns the versioned, bounded key for a normalized suggestion keyword and result limit. The
+   * search ignores case, so the key does too and "Hoa" and "hoa" share one entry.
+   */
+  public String suggestionKey(String normalizedKeyword, int limit) {
+    return SUGGESTION_PREFIX + sha256(limit + "|" + normalizedKeyword.toLowerCase(Locale.ROOT));
   }
 
   /** Reads a detail entry; returns from L1 Caffeine if present, else L2 Redis, or null. */
@@ -135,6 +155,30 @@ public class PublicEventCache {
     return null;
   }
 
+  /** Reads suggestions; returns from L1 Caffeine if present, else L2 Redis, or null. */
+  @SuppressWarnings("unchecked")
+  public List<PublicEventSuggestionResponse> readSuggestions(String key) {
+    if (!properties.isEnabled()) {
+      return null;
+    }
+    if (properties.isL1Enabled()) {
+      List<PublicEventSuggestionResponse> l1Value = suggestionL1Cache.getIfPresent(key);
+      if (l1Value != null) {
+        count("event_suggestion", "l1_hit");
+        return l1Value;
+      }
+    }
+    Object value = read("event_suggestion", key);
+    if (value instanceof List<?> suggestions) {
+      count("event_suggestion", "hit");
+      return (List<PublicEventSuggestionResponse>) suggestions;
+    }
+    if (value != null) {
+      dropUnreadable(key);
+    }
+    return null;
+  }
+
   /**
    * Stores an existing detail with its configured TTL asynchronously; null values are never cached.
    */
@@ -167,6 +211,26 @@ public class PublicEventCache {
         () -> {
           store("event_list", key, page, properties.getEventListTtl());
           count("event_list", "load");
+        });
+  }
+
+  /**
+   * Stores suggestions with their configured TTL asynchronously; an empty result is cached too, so
+   * a keyword that matches nothing does not reach Elasticsearch on every keystroke.
+   */
+  public void storeSuggestions(String key, List<PublicEventSuggestionResponse> suggestions) {
+    if (!properties.isEnabled() || suggestions == null) {
+      return;
+    }
+    // A mutable list keeps its type in the Redis JSON; List.of and Stream.toList do not read back.
+    List<PublicEventSuggestionResponse> value = new ArrayList<>(suggestions);
+    if (properties.isL1Enabled()) {
+      suggestionL1Cache.put(key, value);
+    }
+    CompletableFuture.runAsync(
+        () -> {
+          store("event_suggestion", key, value, properties.getEventSuggestionTtl());
+          count("event_suggestion", "load");
         });
   }
 
@@ -318,8 +382,7 @@ public class PublicEventCache {
       putL1(name, key, value);
     } catch (RuntimeException exception) {
       if (properties.isL1Enabled()) {
-        detailL1Cache.invalidate(key);
-        listL1Cache.invalidate(key);
+        invalidateL1(key);
       }
       observation.error(exception);
       tripBreaker(exception);
@@ -343,8 +406,7 @@ public class PublicEventCache {
   private void dropUnreadable(String key) {
     log.warn("Dropping unreadable cache entry {}", key);
     if (properties.isL1Enabled()) {
-      detailL1Cache.invalidate(key);
-      listL1Cache.invalidate(key);
+      invalidateL1(key);
     }
     evict(key);
   }
@@ -358,7 +420,15 @@ public class PublicEventCache {
       detailL1Cache.put(key, detail);
     } else if ("event_list".equals(name) && value instanceof PageResponse<?> page) {
       listL1Cache.put(key, (PageResponse<PublicEventSummaryResponse>) page);
+    } else if ("event_suggestion".equals(name) && value instanceof List<?> suggestions) {
+      suggestionL1Cache.put(key, (List<PublicEventSuggestionResponse>) suggestions);
     }
+  }
+
+  private void invalidateL1(String key) {
+    detailL1Cache.invalidate(key);
+    listL1Cache.invalidate(key);
+    suggestionL1Cache.invalidate(key);
   }
 
   private void count(String name, String result) {

@@ -81,13 +81,16 @@ tickeasy:
       enabled: ${CATALOG_READ_CACHE_ENABLED:true}
       event-detail-ttl: ${CATALOG_CACHE_EVENT_DETAIL_TTL:5m}
       event-list-ttl: ${CATALOG_CACHE_EVENT_LIST_TTL:30s}
+      event-suggestion-ttl: ${CATALOG_CACHE_EVENT_SUGGESTION_TTL:30s}
       redis-retry-after: ${CATALOG_CACHE_REDIS_RETRY_AFTER:1s}
       failure-threshold: ${CATALOG_CACHE_FAILURE_THRESHOLD:5}
       l1-enabled: ${CATALOG_CACHE_L1_ENABLED:true}
       l1-event-detail-ttl: ${CATALOG_CACHE_L1_EVENT_DETAIL_TTL:30s}
       l1-event-list-ttl: ${CATALOG_CACHE_L1_EVENT_LIST_TTL:5s}
+      l1-event-suggestion-ttl: ${CATALOG_CACHE_L1_EVENT_SUGGESTION_TTL:5s}
       l1-detail-max-size: ${CATALOG_CACHE_L1_DETAIL_MAX_SIZE:2000}
       l1-list-max-size: ${CATALOG_CACHE_L1_LIST_MAX_SIZE:500}
+      l1-suggestion-max-size: ${CATALOG_CACHE_L1_SUGGESTION_MAX_SIZE:2000}
     finance-seed:
       enabled: ${CATALOG_FINANCE_SEED_ENABLED:false}
       default-fee-rate-bp: ${CATALOG_DEFAULT_FEE_RATE_BP:500}

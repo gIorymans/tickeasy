@@ -45,7 +45,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Public read path. Lists and suggestions come from the Elasticsearch projection of PUBLISHED
- * events; the detail comes from MongoDB behind a Redis read-through cache.
+ * events; the detail comes from MongoDB. All three sit behind a Redis read-through cache.
  */
 @Service
 @RequiredArgsConstructor
@@ -91,9 +91,13 @@ public class PublicEventServiceImpl implements PublicEventService {
   @Override
   public List<PublicEventSuggestionResponse> suggest(PublicEventSuggestionRequest request) {
     String text = EventSearchCriteria.normalizeKeyword(request.getQ());
-    Instant now = Instant.now();
-    EventSearchClient.Result result = search.suggest(text, request.getLimit(), now);
-    return result.items().stream().map(mapper::toSuggestion).toList();
+    int limit = request.getLimit();
+    String key = cache.suggestionKey(text, limit);
+    List<PublicEventSuggestionResponse> cached = cache.readSuggestions(key);
+    if (cached != null) {
+      return cached;
+    }
+    return cache.shareLoad("event_suggestion", key, () -> loadSuggestions(text, limit, key));
   }
 
   @Override
@@ -119,6 +123,19 @@ public class PublicEventServiceImpl implements PublicEventService {
       throw new EventException(ErrorCode.CATALOG_EVENT_NOT_FOUND);
     }
     return detail;
+  }
+
+  private List<PublicEventSuggestionResponse> loadSuggestions(String text, int limit, String key) {
+    // Recheck after acquiring the key lock or timing out: another request may have filled Redis.
+    List<PublicEventSuggestionResponse> cached = cache.readSuggestions(key);
+    if (cached != null) {
+      return cached;
+    }
+    EventSearchClient.Result result = search.suggest(text, limit, Instant.now());
+    List<PublicEventSuggestionResponse> suggestions =
+        result.items().stream().map(mapper::toSuggestion).toList();
+    cache.storeSuggestions(key, suggestions);
+    return suggestions;
   }
 
   private PageResponse<PublicEventSummaryResponse> loadPage(
