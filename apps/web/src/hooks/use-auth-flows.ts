@@ -48,21 +48,16 @@ export function useConfirmPasswordReset() {
 }
 
 /**
- * Google sign-in or sign-up. In production the browser leaves for Google, so the mutation stays
- * pending; mock mode signs in at once and continues to `returnUrl`.
+ * Google sign-in or sign-up. The browser leaves for Google through the same-origin BFF route.
  * @param returnUrl raw `returnUrl` query value; unsafe values are ignored
  */
 export function useGoogleSignIn(returnUrl: string | null) {
   const locale = useLocale();
-  const completeSignIn = useCompleteSignIn(returnUrl);
   return useMutation({
     mutationFn: ({ acceptedTerms }: { acceptedTerms: boolean }) => {
       // Google brings the browser back to a full URL, so the locale prefix must be part of it.
       const returnPath = getPathname({ href: resolvePostLoginPath(returnUrl, false), locale });
       return startGoogleSignIn(returnPath, acceptedTerms);
-    },
-    onSuccess: (result) => {
-      if (result) completeSignIn(result);
     },
   });
 }
