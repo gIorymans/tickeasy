@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { IS_MOCK_API } from "@/config/api";
 import { Button } from "@/components/ui/button";
 import { OtpInput, ResendCodeButton } from "../ui/otp-input";
 import { profileErrorMessage } from "@/lib/organization/profile";
@@ -23,7 +22,6 @@ export function ProfileOtp({ action, onSuccess, onBack, danger = false, onBusyCh
   const error = send.error ?? confirm.error;
   return <div className="flex flex-col gap-lg" aria-busy={pending}>
     <p className="text-body-sm text-ink-muted">Xác thực bằng mã gửi tới email của tài khoản đang đăng nhập. Mã có hiệu lực 5 phút, tối đa 5 lần thử.</p>
-    {IS_MOCK_API && <p className="bg-neutral p-md text-body-sm">Chế độ mô phỏng: mã thử nghiệm là 123456; không gửi email thật.</p>}
     {!send.data ? <Button size="compact" variant={danger ? "secondary" : "primary"} disabled={pending} onClick={() => send.mutate()}>{send.isPending ? "Đang gửi mã..." : "Gửi mã xác thực"}</Button> : <>
       <OtpInput label="Mã xác thực" description={`Mã gửi tới ${send.data.destination}`} value={code} onChange={(value) => { setCode(value); confirm.reset(); }} isDisabled={pending} />
       <ResendCodeButton key={send.data.id} waitSeconds={send.data.resend_after_seconds} isPending={pending} onResend={async () => { try { await send.mutateAsync(); } catch { /* Mutation error is rendered below, preserving the code. */ } }} />

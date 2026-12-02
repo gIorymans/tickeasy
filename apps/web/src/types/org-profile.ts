@@ -56,6 +56,8 @@ export interface OrgProfileData {
   } | null;
   closure: { id: string; submitted_at: string } | null;
   closure_conditions: { unfinished_events: number; unpaid_settlements: number; unresolved_debt_amount: number; currency: "VND" };
+  /** True when backend closure eligibility check is temporarily unavailable (BE-DEBT-02). */
+  closure_check_unavailable?: boolean;
   updated_at: string | null;
 }
 
