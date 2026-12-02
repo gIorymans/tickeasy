@@ -61,6 +61,28 @@ const SERVER_LOG_ERROR_PATTERNS: readonly RegExp[] = [
   /\bstatus[=:\s]+5\d{2}\b/i,
 ];
 
+/**
+ * Short allowlist for expected dev-mode Next.js server log lines.
+ * Keep minimal and justify every entry.
+ */
+export const ALLOWED_SERVER_LOG: readonly AllowedConsoleRule[] = [
+  {
+    pattern: /^Error:\s+getaddrinfo ENOTFOUND example\.invalid\b/,
+    reason:
+      "Dev catalog load-test fixtures intentionally use RFC 2606 example.invalid poster URLs (see next.config.ts) to exercise EventPoster fallback.",
+  },
+  {
+    pattern: /^GET\s+\/_next\/image\?url=https%3A%2F%2Fexample\.invalid%2F\S+\s+500\b/,
+    reason:
+      "Next.js image optimizer returns 500 when fetching the intentional example.invalid dev fixture poster URLs.",
+  },
+  {
+    pattern: /^Error:\s+Route "[^"]+": Could not validate that a segment in your UI has instant navigation\./,
+    reason:
+      "Next.js 16 dev-only partialPrefetching validation notice on client-guarded layouts (e.g. /admin).",
+  },
+];
+
 const ANSI_ESCAPE_RE = /\u001b\[[0-9;]*[a-zA-Z]/g;
 
 interface BeErrorCodesFile {
@@ -210,6 +232,9 @@ function findServerLogErrors(logSlice: string): string[] {
   for (const line of logSlice.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
+    if (ALLOWED_SERVER_LOG.some((rule) => rule.pattern.test(trimmed))) {
+      continue;
+    }
     if (SERVER_LOG_ERROR_PATTERNS.some((pattern) => pattern.test(trimmed))) {
       matches.push(trimmed);
     }
