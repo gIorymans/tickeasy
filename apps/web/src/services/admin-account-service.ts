@@ -1,27 +1,33 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
-import {
-  mockGetUser,
-  mockListUsers,
-  mockLockUser,
-  mockUnlockUser,
-  type UserListPayload,
-  type UserListQuery,
-} from "@/mocks/admin-users.mock";
 import type {
   AdminAccountDetailApiDto,
   AdminAccountListApiDto,
   AdminAccountMembershipApiDto,
   AdminAccountSummaryApiDto,
   UserDetailDto,
+  UserListMeta,
   UserMembershipDto,
   UserRowDto,
+  UserSortKey,
   UserStatus,
 } from "@/types/admin";
 import type { OrgRoleCode } from "@/types/organization";
 
-export type { UserListPayload, UserListQuery };
+export interface UserListQuery {
+  status: UserStatus;
+  keyword?: string;
+  sort?: UserSortKey;
+  direction?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UserListPayload {
+  items: UserRowDto[];
+  meta: UserListMeta;
+}
 
 const ROLE_CODES: readonly OrgRoleCode[] = ["ORG_MANAGER", "EVENT_MANAGER", "CHECKIN_STAFF"];
 const NOT_FOUND_CODE = "ADMIN_ACCOUNT_NOT_FOUND";
@@ -99,7 +105,6 @@ function detailPath(id: string): string {
  * @throws ApiError 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` or another failure
  */
 export async function fetchUsers(query: UserListQuery, signal?: AbortSignal): Promise<UserListPayload> {
-  if (isMockApiDomain("admin-accounts")) return (await mockListUsers(query, signal)).data;
   const params = new URLSearchParams({
     status: query.status,
     sort: `${query.direction === "asc" ? "" : "-"}${query.sort ?? "createdAt"}`,
@@ -127,7 +132,6 @@ export async function fetchUsers(query: UserListQuery, signal?: AbortSignal): Pr
  * @throws ApiError for any other failure
  */
 export async function fetchUser(id: string, signal?: AbortSignal): Promise<UserDetailDto | null> {
-  if (isMockApiDomain("admin-accounts")) return (await mockGetUser(id, signal)).data;
   try {
     return toDetail(await identityDataRequest<AdminAccountDetailApiDto>(detailPath(id), { signal }));
   } catch (error) {
@@ -144,7 +148,6 @@ export async function fetchUser(id: string, signal?: AbortSignal): Promise<UserD
  * @throws ApiError 409 when the account cannot be locked in its state, 400 `ADMIN_ACCOUNT_REASON_INVALID`
  */
 export async function lockUser(id: string, reason: string): Promise<UserDetailDto> {
-  if (isMockApiDomain("admin-accounts")) return (await mockLockUser(id, reason)).data;
   const dto = await identityDataRequest<AdminAccountDetailApiDto>(`${detailPath(id)}/lock`, {
     method: "POST",
     body: JSON.stringify({ reason }),
@@ -154,7 +157,6 @@ export async function lockUser(id: string, reason: string): Promise<UserDetailDt
 
 /** @throws ApiError 409 when the account is not locked, 400 `ADMIN_ACCOUNT_REASON_INVALID` */
 export async function unlockUser(id: string, reason: string): Promise<UserDetailDto> {
-  if (isMockApiDomain("admin-accounts")) return (await mockUnlockUser(id, reason)).data;
   const dto = await identityDataRequest<AdminAccountDetailApiDto>(`${detailPath(id)}/unlock`, {
     method: "POST",
     body: JSON.stringify({ reason }),
