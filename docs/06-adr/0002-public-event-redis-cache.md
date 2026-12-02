@@ -22,6 +22,7 @@ Dùng Redis làm cache read-through cho hai endpoint trên, kèm khóa theo key 
 **Cache**
 - Chi tiết: key `catalog:event:detail:v1:{slug}`, TTL 5 phút.
 - Danh sách: key `catalog:event:list:v2:{sha256(truy vấn đã chuẩn hóa)}`, TTL 30 giây. Băm để key có độ dài cố định dù người dùng gửi tham số tùy ý.
+- Gợi ý tìm kiếm (`GET /api/v1/events/suggestions`, thêm 2026-12-02): key `catalog:event:suggestion:v1:{sha256(limit|từ khóa đã chuẩn hóa, chữ thường)}`, TTL 30 giây như danh sách, L1 5 giây. Kết quả rỗng cũng được cache, để từ khóa không khớp gì không chạm Elasticsearch ở mỗi lần gõ. Lý do: đo tải giai đoạn 7 ngày 2026-12-02, mọi request gợi ý đều truy vấn Elasticsearch; ở 1.000 request/giây, VM chạy Elasticsearch lên 79% CPU và có truy vấn mất 16,8 giây ([báo cáo](../04-testing/reports/p7-load-production.md)).
 - Key có số phiên bản schema; tăng phiên bản khi response thay đổi không tương thích.
 - Giá trị `null` (sự kiện không tồn tại) không được cache.
 - TTL đặt trong `tickeasy.catalog.read-cache`, có cờ `enabled` để tắt cache.
@@ -43,7 +44,7 @@ Dùng Redis làm cache read-through cho hai endpoint trên, kèm khóa theo key 
 - Entry không đọc được (đổi cấu trúc) bị xóa và coi như miss.
 
 **Quan sát**
-- Counter `catalog.read.cache` với nhãn `cache` (`event_detail`, `event_list`) và `result` (`hit`, `miss`, `load`, `coalesced`, `bypass`, `error`), gửi qua SigNoz.
+- Counter `catalog.read.cache` với nhãn `cache` (`event_detail`, `event_list`, `event_suggestion`) và `result` (`hit`, `miss`, `load`, `coalesced`, `bypass`, `error`), gửi qua SigNoz.
 
 ## Phương án đã cân nhắc
 
@@ -69,8 +70,8 @@ Dùng Redis làm cache read-through cho hai endpoint trên, kèm khóa theo key 
 
 ## Hệ quả
 
-- Tải lên PostgreSQL và Elasticsearch từ hai endpoint này gần như không đổi dù lượng xem tăng; cache hit không chạm nguồn.
-- Người mua có thể thấy dữ liệu cũ tối đa 30 giây với danh sách và 5 phút với chi tiết nếu việc xóa cache bị lỡ.
+- Tải lên PostgreSQL và Elasticsearch từ các endpoint này gần như không đổi dù lượng xem tăng; cache hit không chạm nguồn.
+- Người mua có thể thấy dữ liệu cũ tối đa 30 giây với danh sách và gợi ý, 5 phút với chi tiết nếu việc xóa cache bị lỡ.
 - Code mới thay đổi dữ liệu hiển thị cho người mua bắt buộc gọi `evictDetail(slug)`; quên bước này sẽ gây dữ liệu cũ tới hết TTL.
 - Redis lỗi chỉ làm tăng tải nguồn, không làm API đọc lỗi.
 - Nếu số instance Catalog tăng đáng kể và truy vấn trùng thành vấn đề, chuyển sang phương án D bằng ADR mới.

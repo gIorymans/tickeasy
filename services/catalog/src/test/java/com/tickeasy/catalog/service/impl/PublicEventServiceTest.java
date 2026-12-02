@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -16,6 +17,7 @@ import com.tickeasy.catalog.cache.PublicEventCache;
 import com.tickeasy.catalog.cache.ReadCacheProperties;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.dto.event.PublicEventQuery;
+import com.tickeasy.catalog.model.dto.event.PublicEventSuggestionRequest;
 import com.tickeasy.catalog.model.dto.event.PublicEventSummaryResponse;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.FeaturedEvent;
@@ -326,6 +328,49 @@ class PublicEventServiceTest {
       }
       first.get(2, TimeUnit.SECONDS);
     }
+  }
+
+  @Test
+  void suggestionsQueryElasticsearchOncePerKeywordAndLimit() {
+    when(search.suggest(anyString(), org.mockito.ArgumentMatchers.anyInt(), any()))
+        .thenReturn(
+            new EventSearchClient.Result(
+                List.of(
+                    EventSearchDocument.builder()
+                        .eventId("event-1")
+                        .slug("concert")
+                        .nameVi("Hoa nhac")
+                        .nameEn("Concert")
+                        .build()),
+                1));
+
+    var first = service.suggest(suggestion("  Hoa  ", 5));
+    assertThat(first).singleElement().satisfies(hit -> assertThat(hit.slug()).isEqualTo("concert"));
+    // The same keyword, whatever its spacing or case, and the same limit come from the cache.
+    assertThat(service.suggest(suggestion("hoa", 5))).isEqualTo(first);
+    verify(search, times(1)).suggest(eq("Hoa"), eq(5), any());
+    verify(search, never()).suggest(eq("hoa"), eq(5), any());
+
+    // Another limit returns a different number of hits, so it has its own entry.
+    service.suggest(suggestion("hoa", 3));
+    verify(search, times(1)).suggest(eq("hoa"), eq(3), any());
+  }
+
+  @Test
+  void emptySuggestionsAreCachedToo() {
+    when(search.suggest(anyString(), org.mockito.ArgumentMatchers.anyInt(), any()))
+        .thenReturn(new EventSearchClient.Result(List.of(), 0));
+
+    assertThat(service.suggest(suggestion("zz", 5))).isEmpty();
+    assertThat(service.suggest(suggestion("zz", 5))).isEmpty();
+    verify(search, times(1)).suggest(eq("zz"), eq(5), any());
+  }
+
+  private static PublicEventSuggestionRequest suggestion(String keyword, int limit) {
+    PublicEventSuggestionRequest request = new PublicEventSuggestionRequest();
+    request.setQ(keyword);
+    request.setLimit(limit);
+    return request;
   }
 
   private Object loadRequest(boolean detailRequest) {
