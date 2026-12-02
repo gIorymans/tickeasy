@@ -4066,6 +4066,18 @@
       "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
       "dismiss": "Đóng"
     },
+    "saveErrors": {
+      "generic": "Chưa lưu được tỷ lệ phí. Thử lại.",
+      "CATALOG_FEE_RATE_OUT_OF_RANGE": "Tỷ lệ phí phải từ 0% đến 100%.",
+      "CATALOG_MODERATION_REASON_REQUIRED": "Cần nhập lý do cho thay đổi này.",
+      "CATALOG_INVALID_EFFECTIVE_DATE_RANGE": "Ngày hết hiệu lực phải sau ngày bắt đầu.",
+      "CATALOG_FEE_OVERRIDE_ID_INVALID": "Mã tỷ lệ phí riêng không hợp lệ.",
+      "CATALOG_FEE_OVERRIDE_NOT_FOUND": "Tỷ lệ phí riêng không còn tồn tại. Tải lại trang để xem dữ liệu mới.",
+      "CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE": "Đối tượng này đã có tỷ lệ phí riêng đang hiệu lực. Tải lại trang để sửa tỷ lệ đó.",
+      "CATALOG_EVENT_FEE_ALREADY_LOCKED": "Sự kiện đã được duyệt lần đầu nên tỷ lệ phí đã chốt, không thể đặt hay sửa tỷ lệ riêng.",
+      "CATALOG_EVENT_NOT_FOUND": "Không tìm thấy sự kiện.",
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "Chưa đọc được cấu hình phí của nền tảng. Thử lại sau."
+    },
     "leave": {
       "title": "Rời trang khi còn thay đổi chưa lưu?",
       "body": "Các thay đổi tỷ lệ phí chưa lưu sẽ mất.",
