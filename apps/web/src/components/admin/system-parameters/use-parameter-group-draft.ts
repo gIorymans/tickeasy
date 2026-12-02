@@ -7,7 +7,6 @@ import {
   formatSystemParameterInput,
   parseSystemParameter,
   validateSystemParameterGroup,
-  type SystemParameterError,
 } from "@/lib/admin/system-parameters";
 import type { SystemParameterGroup, SystemParameterKey, SystemParameterValuesDto } from "@/types/admin";
 
@@ -19,7 +18,6 @@ export function useParameterGroupDraft(group: SystemParameterGroup, saved: Syste
   const locale = useLocale();
   const fields = fieldsOfGroup(group);
   const [edits, setEdits] = useState<Partial<Record<SystemParameterKey, string>>>({});
-  const [serverErrors, setServerErrors] = useState<Partial<Record<SystemParameterKey, SystemParameterError>>>({});
 
   const textOf = (key: SystemParameterKey) => {
     const field = fields.find((item) => item.key === key);
@@ -30,7 +28,7 @@ export function useParameterGroupDraft(group: SystemParameterGroup, saved: Syste
   ) as Partial<Record<SystemParameterKey, number | null>>;
 
   const changedKeys = fields.filter((field) => edits[field.key] !== undefined && parsed[field.key] !== saved[field.key]).map((field) => field.key);
-  const errors = { ...validateSystemParameterGroup(group, parsed), ...serverErrors };
+  const errors = validateSystemParameterGroup(group, parsed);
 
   return {
     fields,
@@ -45,11 +43,6 @@ export function useParameterGroupDraft(group: SystemParameterGroup, saved: Syste
     changedKeys,
     setText: (key: SystemParameterKey, text: string) => {
       setEdits((current) => ({ ...current, [key]: text }));
-      setServerErrors((current) => {
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
     },
     /** Money fields get their thousands separators back once the field is left. */
     blur: (key: SystemParameterKey) => {
@@ -58,10 +51,8 @@ export function useParameterGroupDraft(group: SystemParameterGroup, saved: Syste
       if (field?.unit !== "money" || edits[key] === undefined || value === null || value === undefined || Number.isNaN(value)) return;
       setEdits((current) => ({ ...current, [key]: formatSystemParameterInput("money", value, locale) }));
     },
-    setServerErrors,
     reset: () => {
       setEdits({});
-      setServerErrors({});
     },
     /** Every value of the group, as it will be saved. */
     toValues: (): Partial<SystemParameterValuesDto> =>

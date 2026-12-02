@@ -1,7 +1,4 @@
-import type { ApiResponse } from "@/lib/api/types";
-import type { SettlementStatus, SystemParametersDto } from "@/types/admin";
-import { assertMockSession } from "./session.mock";
-import { getSystemParameterValues } from "./system-parameters-store.mock";
+import type { SettlementStatus } from "@/types/admin";
 
 /**
  * Mocks behind the shared admin components (ADMIN_TASKS.md TASK 02), shown on the dev page
@@ -11,25 +8,6 @@ import { getSystemParameterValues } from "./system-parameters-store.mock";
 
 /** Account id of the mock platform admin (see `admin.mock.ts`), used for "Bạn đang xử lý". */
 export const MOCK_CURRENT_ADMIN = { account_id: "2c8e4b17-9f3a-4d6e-b1c5-7a0d3e9f6b42", name: "Lê Hoàng Phương Thảo" };
-
-/** Below this much working time left, an SLA shows as "due soon" (not edited on screen yet). */
-const SLA_DUE_SOON_HOURS = 24;
-
-/** Mock of `GET /api/v1/admin/system-parameters`; values come from the screen of TASK 19. */
-export function mockGetSystemParameters(): ApiResponse<SystemParametersDto> {
-  assertMockSession();
-  const values = getSystemParameterValues();
-  return {
-    data: {
-      organizer_application_sla_business_days: values.organizer_application_sla_business_days,
-      sla_due_soon_hours: SLA_DUE_SOON_HOURS,
-      supplement_deadline_days: values.supplement_deadline_days,
-      supplement_reminder_days: values.supplement_reminder_days,
-      invitation_expiry_days: values.invitation_expiry_days,
-    },
-    meta: {},
-  };
-}
 
 const HOUR_MS = 3_600_000;
 const LOAD_TIME = Date.now();

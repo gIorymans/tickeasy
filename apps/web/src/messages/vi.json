@@ -4185,7 +4185,7 @@
     }
   },
   "AdminSystemParameters": {
-    "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, quyết toán và hoàn vé. Mỗi nhóm lưu riêng.",
+    "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, tài chính, vận hành và quyết toán. Mỗi nhóm lưu riêng.",
     "groups": {
       "REVIEW": {
         "title": "Duyệt hồ sơ và nhân sự",
@@ -4195,59 +4195,85 @@
       },
       "FINANCE": {
         "title": "Tài chính",
-        "consequence": "Quyết định mức hoàn cao nhất ban tổ chức được đặt trong chính sách hoàn vé, lịch lập quyết toán và giải ngân, và phí cổng khi chạy sandbox.",
-        "applies": "Áp dụng từ thời điểm lưu. Chính sách hoàn vé và quyết toán đã tạo giữ nguyên.",
-        "saved": "Đã lưu nhóm Tài chính. Chính sách hoàn vé và quyết toán mới dùng mốc mới từ bây giờ."
+        "consequence": "Quyết định mức hoàn cao nhất ban tổ chức được đặt trong chính sách hoàn vé.",
+        "applies": "Áp dụng từ thời điểm lưu. Chính sách hoàn vé đã tạo và sự kiện đã duyệt giữ nguyên mức cũ.",
+        "saved": "Đã lưu nhóm Tài chính. Chính sách hoàn vé mới dùng mức mới từ bây giờ."
+      },
+      "OPERATIONS": {
+        "title": "Vận hành",
+        "consequence": "Quyết định thời gian giữ chỗ, số vé mỗi đơn, ngưỡng phòng chờ, cửa sổ check-in và hạn duyệt sự kiện.",
+        "applies": "Áp dụng từ thời điểm lưu. Đơn, lượt giữ chỗ và sự kiện đang xử lý giữ nguyên mốc cũ.",
+        "saved": "Đã lưu nhóm Vận hành. Lượt giữ chỗ và đơn mới dùng mốc mới từ bây giờ."
+      },
+      "SETTLEMENT": {
+        "title": "Quyết toán",
+        "consequence": "Quyết định thời điểm nhắc kiểm tra báo cáo quyết toán và hạn giải ngân cho ban tổ chức.",
+        "applies": "Áp dụng từ thời điểm lưu. Quyết toán đã lập giữ nguyên hạn cũ.",
+        "saved": "Đã lưu nhóm Quyết toán. Quyết toán lập sau đây dùng mốc mới."
       }
     },
     "fields": {
-      "organizer_application_sla_business_days": {
+      "organizerApplicationSlaBusinessDays": {
         "label": "SLA xử lý hồ sơ",
         "help": "Thời gian tối đa để xử lý hồ sơ ban tổ chức và thay đổi pháp lý, tính từ lúc nộp. Hàng đợi báo sắp hết hạn và quá hạn theo mốc này."
       },
-      "supplement_deadline_days": {
+      "supplementDeadlineDays": {
         "label": "Thời hạn bổ sung hồ sơ",
         "help": "Ban tổ chức có ngần này ngày để gửi lại hồ sơ sau khi nhận yêu cầu bổ sung."
       },
-      "supplement_reminder_days": {
+      "supplementReminderDays": {
         "label": "Nhắc trước hạn bổ sung",
         "help": "Email nhắc gửi vào ngày thứ {day, number} của {deadline, number} ngày bổ sung.",
         "helpInvalid": "Email nhắc gửi trước hạn bổ sung ngần này ngày."
       },
-      "invitation_expiry_days": {
+      "invitationExpiryDays": {
         "label": "Thời hạn lời mời nhân sự",
         "help": "Lời mời tham gia tổ chức hết hạn sau ngần này ngày nếu người được mời chưa chấp nhận."
       },
-      "refund_max_percent": {
+      "buyerCancellationMaxRefundRateBp": {
         "label": "Tỷ lệ hoàn tối đa",
-        "help": "Mức hoàn cao nhất được đặt trong chính sách hoàn vé. Không quá 80% để tiền phạt luôn đủ trả phí cổng thanh toán và phí nền tảng."
+        "help": "Mức hoàn cao nhất được đặt trong chính sách hoàn vé, tính theo phần trăm giá vé."
       },
-      "settlement_report_business_days": {
-        "label": "Lập quyết toán",
-        "help": "Hệ thống tự tạo báo cáo quyết toán vào ngày làm việc này sau mốc D (suất diễn cuối kết thúc)."
+      "reservationTtlSeconds": {
+        "label": "Thời gian giữ chỗ",
+        "help": "Lượt giữ chỗ hết hạn sau ngần này giây nếu người mua chưa thanh toán."
       },
-      "payout_deadline_business_days": {
+      "maxTicketsPerOrderDefault": {
+        "label": "Số vé tối đa mỗi đơn",
+        "help": "Giá trị mặc định cho số vé một tài khoản được mua trong một đơn."
+      },
+      "waitingRoomThreshold": {
+        "label": "Ngưỡng phòng chờ",
+        "help": "Khi số người truy cập cùng lúc vượt ngưỡng này, người mua vào phòng chờ trước khi chọn ghế."
+      },
+      "checkinWindowBeforeMinutes": {
+        "label": "Mở check-in trước giờ diễn",
+        "help": "Cổng check-in nhận vé trước giờ bắt đầu suất diễn ngần này phút."
+      },
+      "checkinWindowAfterMinutes": {
+        "label": "Đóng check-in sau giờ diễn",
+        "help": "Cổng check-in còn nhận vé đến ngần này phút sau khi suất diễn bắt đầu."
+      },
+      "eventReviewSlaBusinessDays": {
+        "label": "SLA duyệt sự kiện",
+        "help": "Thời gian tối đa để admin xử lý một sự kiện gửi duyệt, tính theo ngày làm việc."
+      },
+      "settlementReminderBusinessDays": {
+        "label": "Nhắc kiểm tra quyết toán",
+        "help": "Hệ thống nhắc admin kiểm tra báo cáo quyết toán sau ngần này ngày làm việc kể từ khi lập quyết toán."
+      },
+      "payoutDeadlineBusinessDays": {
         "label": "Hạn giải ngân",
-        "help": "Admin phải giải ngân cho ban tổ chức chậm nhất vào ngày làm việc này sau mốc D."
-      },
-      "sandbox_gateway_fee_bp": {
-        "label": "Tỷ lệ phí",
-        "help": "Phần trăm trên số tiền giao dịch."
-      },
-      "sandbox_gateway_fixed_fee": {
-        "label": "Phí cố định",
-        "help": "Cộng thêm cho mỗi giao dịch."
+        "help": "Ban tổ chức phải được giải ngân chậm nhất vào ngày làm việc này sau khi sự kiện kết thúc."
       }
-    },
-    "sandbox": {
-      "title": "Phí cổng thanh toán giả lập (sandbox)",
-      "help": "Chỉ dùng khi chạy MoMo sandbox để có số phí giả lập. Môi trường thật ghi nhận đúng phí MoMo đã thu.",
-      "example": "Ví dụ giao dịch {amount}: phí cổng {fee}.",
-      "short": "Phí cổng sandbox"
     },
     "units": {
       "businessDays": "ngày làm việc",
       "days": "ngày",
+      "seconds": "giây",
+      "minutes": "phút",
+      "tickets": "vé",
+      "people": "người",
       "percent": "%",
       "basisPoints": "%",
       "money": "₫",
@@ -4256,28 +4282,38 @@
     "values": {
       "businessDays": "{count, number} ngày làm việc",
       "days": "{count, number} ngày",
+      "seconds": "{count, number} giây",
+      "minutes": "{count, number} phút",
+      "tickets": "{count, number} vé",
+      "people": "{count, number} người",
       "afterD": "D+{count, number}"
     },
     "limits": "Từ {min} đến {max}",
     "errors": {
       "required": "Nhập giá trị.",
       "invalid": "Nhập số nguyên, ví dụ 7.",
-      "invalidBasisPoints": "Nhập số, tối đa 2 chữ số thập phân, ví dụ 2,2.",
+      "invalidBasisPoints": "Nhập số, tối đa 2 chữ số thập phân, ví dụ 80.",
       "invalidMoney": "Nhập số tiền, ví dụ 1.000.",
       "outOfRange": "Giá trị phải từ {min} đến {max}.",
-      "reminderNotBeforeDeadline": "Số ngày nhắc phải nhỏ hơn thời hạn bổ sung ({deadline}).",
-      "payoutNotAfterReport": "Hạn giải ngân phải sau ngày lập quyết toán ({report})."
+      "reminderNotBeforeDeadline": "Số ngày nhắc phải nhỏ hơn thời hạn bổ sung ({deadline})."
     },
     "save": {
       "lastUpdated": "Cập nhật gần nhất {date} · {name}",
+      "lastUpdatedNoName": "Cập nhật gần nhất {date}",
+      "neverUpdated": "Chưa thay đổi kể từ giá trị mặc định.",
       "dirty": "Có thay đổi chưa lưu",
       "clean": "Không có thay đổi",
       "save": "Lưu",
       "saving": "Đang lưu...",
       "discard": "Hủy",
       "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
-      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
       "dismiss": "Đóng"
+    },
+    "saveErrors": {
+      "SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE": "Có giá trị ngoài khoảng cho phép. Kiểm tra lại các ô rồi thử lại.",
+      "SYSTEM_PARAMETER_KEY_INVALID": "Máy chủ không nhận tham số này. Tải lại trang rồi thử lại.",
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "Chưa đọc được cấu hình tài chính của nền tảng. Thử lại sau.",
+      "generic": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại."
     },
     "leave": {
       "title": "Rời trang khi còn thay đổi chưa lưu?",
@@ -4294,6 +4330,9 @@
       "change": "Thay đổi",
       "actor": "Người cập nhật",
       "empty": "Chưa có thay đổi nào.",
+      "firstValue": "Chưa có",
+      "removedValue": "Đã xoá",
+      "unknownActor": "Không rõ",
       "all": "Xem toàn bộ {count, number} thay đổi",
       "less": "Chỉ xem {count, number} thay đổi gần nhất"
     },

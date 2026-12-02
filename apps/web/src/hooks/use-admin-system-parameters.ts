@@ -1,28 +1,30 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { mockGetSystemParameterOverview, mockSaveSystemParameters } from "@/mocks/admin-system-parameters.mock";
+import { fetchSystemParameterOverview, saveSystemParameterGroup } from "@/services/admin-system-parameter-service";
 import { fetchCatalogSystemParameters, updateCatalogSystemParameters } from "@/services/admin-review-service";
 import type { SystemParameterChangesInput, UpdateCatalogSystemParametersRequestDto } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
 
-/** Values, last update per group and change log of the system parameters screen (TASK 19). */
+/** Values, last update per group and change log of the system parameters screen (b0–b3). */
 export function useSystemParameterOverview() {
   return useQuery({
     queryKey: QUERY_KEYS.adminSystemParameterOverview,
-    queryFn: async ({ signal }) => (await mockGetSystemParameterOverview(signal)).data,
+    queryFn: async ({ signal }) => fetchSystemParameterOverview(signal),
     retry: retryOnServerError,
   });
 }
 
-/** Saves one group; the review queues read the new SLA right after. */
+/** Saves one group; the review queues and settlement screens read the new values right after. */
 export function useSaveSystemParameters() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: SystemParameterChangesInput) => (await mockSaveSystemParameters(changes)).data,
-    onSuccess: (data) => {
-      queryClient.setQueryData(QUERY_KEYS.adminSystemParameterOverview, data);
+    mutationFn: async (changes: SystemParameterChangesInput) => {
+      await saveSystemParameterGroup(changes);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminSystemParameterOverview });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminSystemParameters, exact: true });
     },
   });
