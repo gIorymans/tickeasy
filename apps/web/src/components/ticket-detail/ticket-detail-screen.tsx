@@ -80,7 +80,7 @@ function ReadyContent({ view }: { view: Extract<TicketDetailView, { kind: "ready
         </article>
       </div>
       {isUsable && detail.isComplete && <EntryGuideSection detail={detail} now={now} />}
-      {isUsable && detail.refundPolicy && !group.isCancelled && (
+      {isUsable && !group.isCancelled && (
         <TicketCancellationSection ticketId={ticket.id} orderId={ticket.orderId} />
       )}
     </div>

@@ -19,9 +19,8 @@ import { CancellationTicketList } from "./cancellation-ticket-list";
 import { RefundPreview } from "./refund-preview";
 
 /** "Chính sách hủy vé của đơn": a link to the policy page while the policy is not shown inline. */
-function OrderPolicy({ detail }: { detail: TicketDetail }) {
+function OrderPolicy() {
   const t = useTranslations("CancelTicket.policy");
-  if (!detail.refundPolicy) return null;
   return (
     <section aria-labelledby="cancel-policy-heading" className="flex flex-col gap-md">
       <h2 id="cancel-policy-heading" className="text-headline-md text-ink">
@@ -108,7 +107,7 @@ function Content({ detail, content, action }: ContentProps) {
             )}
           </div>
           <div className="lg:col-span-7">
-            <OrderPolicy detail={detail} />
+            <OrderPolicy />
           </div>
         </div>
       );
