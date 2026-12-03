@@ -1,10 +1,8 @@
 import { pickLocalized } from "@/lib/i18n/localized-text";
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
-import { mockGetEventDetail } from "@/mocks/event-detail.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
 import { toLocalizedText } from "./catalog-service";
 import type {
   EventDetail,
@@ -16,13 +14,6 @@ import type {
   TicketClass,
   TicketClassDto,
 } from "@/types/event-detail";
-
-/** Event statuses a buyer may open; drafts and rejected events stay private. */
-const PUBLIC_STATUSES: ReadonlySet<EventDetailDto["status"]> = new Set([
-  "PUBLISHED",
-  "COMPLETED",
-  "CANCELLED",
-]);
 
 /** Organizer refund template, tiers sorted from the earliest deadline (shared with booking step 2). */
 export function toRefundPolicy(dto: EventDetailDto["refund_policy"]): RefundPolicy {
@@ -70,44 +61,6 @@ export function toEventSession(session: EventSessionDto): EventSession {
     endsAt: session.ends_at,
     status: session.status,
     availability: session.availability,
-  };
-}
-
-function toEventDetail(dto: EventDetailDto, locale: AppLocale): EventDetail {
-  const [longitude, latitude] = dto.venue.location.coordinates;
-  return {
-    id: dto.id,
-    slug: dto.slug,
-    name: dto.name[locale],
-    categoryName: dto.category.name[locale],
-    venue: {
-      name: dto.venue.name[locale],
-      cityName: dto.venue.city.name[locale],
-      address: dto.venue.address[locale],
-      latitude,
-      longitude,
-    },
-    descriptionHtml: dto.description[locale],
-    bannerUrl: dto.banner_url,
-    saleStartAt: dto.sale_start_at,
-    saleEndAt: dto.sale_end_at,
-    status: dto.status,
-    isSalePaused: dto.is_sale_paused,
-    minPrice: dto.min_price,
-    maxPrice: dto.max_price,
-    rules: dto.rules[locale],
-    refundPolicy: toRefundPolicy(dto.refund_policy),
-    faqs: dto.faqs.map((faq) => ({ question: faq.question[locale], answer: faq.answer[locale] })),
-    ticketClasses: dto.ticket_classes.map((item) => toTicketClass(item, locale)),
-    sessions: dto.sessions.map(toEventSession),
-    organizer: {
-      name: dto.organizer.display_name,
-      logoUrl: dto.organizer.logo_url,
-      description: dto.organizer.description,
-    },
-    maxTicketsPerAccount: dto.max_tickets_per_account,
-    isWaitingRoomEnabled: dto.is_waiting_room_enabled,
-    cancellationNotice: dto.cancellation?.announcement_text ?? null,
   };
 }
 
@@ -189,13 +142,8 @@ export async function fetchEventDetail(params: {
 }): Promise<EventDetail | null> {
   const { locale, slug } = params;
   try {
-    if (!isMockApiDomain("public-events")) {
-      const response = await apiRequest<PublicEventDetailDto>(`${API_PATHS.events}/${encodeURIComponent(slug)}`);
-      return toPublicEventDetail(response.data, locale, Date.now());
-    }
-    const response = await withMockLatency(() => mockGetEventDetail(slug));
-    if (!PUBLIC_STATUSES.has(response.data.status)) return null;
-    return toEventDetail(response.data, locale);
+    const response = await apiRequest<PublicEventDetailDto>(`${API_PATHS.events}/${encodeURIComponent(slug)}`);
+    return toPublicEventDetail(response.data, locale, Date.now());
   } catch (error) {
     // A malformed slug can never name an event: same page as an unknown one.
     if (isApiError(error) && (error.status === 404 || error.code === "CATALOG_EVENT_SLUG_INVALID")) return null;

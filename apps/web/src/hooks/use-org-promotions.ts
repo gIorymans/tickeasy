@@ -5,8 +5,9 @@ import { loadOrgPromotions, loadOrgVoucher } from "@/services/org-promotions-ser
 
 /** Include membership in the key so restricted fee fields cannot survive a role change. */
 export function useOrgPromotions(eventId: string) {
-  const { membership } = useOrgWorkspace();
-  return useQuery({ queryKey: ["org", "promotions", eventId, membership.membershipId, membership.role], queryFn: ({ signal }) => loadOrgPromotions(eventId, signal), retry: false });
+  const { membership, can } = useOrgWorkspace();
+  const canViewFinance = can("viewFinance");
+  return useQuery({ queryKey: ["org", "promotions", eventId, membership.membershipId, membership.role], queryFn: ({ signal }) => loadOrgPromotions(eventId, canViewFinance, signal), retry: false });
 }
 
 /** One voucher read fresh for the edit route; disabled on the create route (no id). */

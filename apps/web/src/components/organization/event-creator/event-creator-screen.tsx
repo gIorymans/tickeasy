@@ -12,7 +12,6 @@ import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { ORG_ROUTES, orgEventEditorPath, orgEventPath } from "@/config/org-routes";
-import { IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
 import { loadEventEditor } from "@/services/event-review-service";
 import { useEventReview } from "@/hooks/use-event-review";
 import { useEventDraft } from "@/hooks/use-event-draft";
@@ -191,7 +190,6 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
               <div className="flex flex-col gap-md border-t border-border pt-xl">
                 {draft.saveState === "error" && <div role="alert" className="flex flex-wrap items-center gap-sm text-body-sm text-danger"><CircleAlert className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><p className="min-w-0 flex-1">{t.saveError}</p><Button variant="secondary" size="compact" onClick={() => void draft.save()}>{t.retry}</Button></div>}
                 {stepIndex === 4 && <>
-                  {IS_ORG_EVENTS_MOCKED && <p className="text-body-sm text-ink-subtle">{reviewCopy.local}</p>}
                   {!referenceReady && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reference.isError ? t.referenceError : reference.isPending ? t.loading : t.noReference}</p>{reference.isError && <Button variant="secondary" size="compact" disabled={reference.isFetching} onClick={() => void reference.refetch()}>{t.retry}</Button>}</div>}
                   {!policyConfig.isSuccess && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reviewCopy.loadError}</p><Button variant="secondary" size="compact" onClick={() => void policyConfig.refetch()} disabled={policyConfig.isFetching}>{reviewCopy.retry}</Button></div>}
                   {review.error === "submit" && <p role="alert" className="text-body-sm text-danger">{reviewCopy.submitError}</p>}

@@ -1,8 +1,6 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, PaginationMeta, SpringPageDto } from "@/lib/api/types";
-import { withMockLatency } from "@/mocks/mock-utils";
-import { mockGetNotifications, mockGetUnreadNotifications, mockMarkNotificationsRead, mockNotificationsLatencyMs } from "@/mocks/notifications.mock";
 import type { AppLocale } from "@/i18n/routing";
 import type { ApiNotification, InAppNotificationDto } from "@/types/notification";
 
@@ -26,9 +24,6 @@ function toNotification(item: ApiNotification): InAppNotificationDto {
  * @throws ApiError when the request fails
  */
 export async function fetchUnreadNotificationCount(): Promise<number> {
-  if (isMockApiDomain("notifications")) {
-    return (await withMockLatency(() => mockGetUnreadNotifications(1))).meta.total;
-  }
   const response = await apiRequest<SpringPageDto<ApiNotification>>(`${API_PATHS.notifications}?unread=true&page=0&size=1`);
   return response.data.totalElements;
 }
@@ -40,12 +35,9 @@ export async function fetchUnreadNotificationCount(): Promise<number> {
 export async function fetchNotifications(
   page: number,
   pageSize: number,
-  locale: AppLocale,
+  _locale: AppLocale,
   signal?: AbortSignal,
 ): Promise<ApiResponse<InAppNotificationDto[], PaginationMeta>> {
-  if (isMockApiDomain("notifications")) {
-    return withMockLatency(() => mockGetNotifications(page, pageSize, locale), signal, mockNotificationsLatencyMs());
-  }
   const response = await apiRequest<SpringPageDto<ApiNotification>>(
     `${API_PATHS.notifications}?page=${page - 1}&size=${pageSize}`,
     { signal },
@@ -63,10 +55,6 @@ export async function fetchNotifications(
  * @throws ApiError if the read receipt could not be saved
  */
 export async function markNotificationsRead(id: string | null): Promise<void> {
-  if (isMockApiDomain("notifications")) {
-    await withMockLatency(() => mockMarkNotificationsRead(id));
-    return;
-  }
   await apiRequest<unknown>(`${API_PATHS.notifications}${id ? `/${encodeURIComponent(id)}` : ""}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

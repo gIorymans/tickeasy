@@ -1,18 +1,9 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
-import {
-  mockApplyVoucher,
-  mockGetCheckout,
-  mockRemoveVoucher,
-  mockSaveRecipient,
-  mockUpdateProfileContact,
-} from "@/mocks/checkout.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   Checkout,
-  CheckoutDto,
   CheckoutItemDto,
   CheckoutLine,
   CheckoutLineResponseDto,
@@ -21,20 +12,12 @@ import type {
   CheckoutRecipientResponseDto,
   CheckoutResponseDto,
   Recipient,
-  RecipientDto,
 } from "@/types/checkout";
 import { toLocalizedText } from "./catalog-service";
-import { IS_IDENTITY_MOCK, IDENTITY_API_PATHS } from "@/config/identity";
+import { IDENTITY_API_PATHS } from "@/config/identity";
 import { identityDataRequest } from "@/lib/identity/client";
 import type { IdentityAccountDto } from "@/types/account";
-import { toAccount, toIdentityAccount } from "./session-service";
-
-/**
- * Booking step 2 calls the real gateway unless the app runs in mock mode and the "checkout" domain
- * is not listed in `NEXT_PUBLIC_API_REAL_DOMAINS`. The mock stays only because the payment mock
- * still reads its holds.
- */
-const IS_CHECKOUT_MOCKED = isMockApiDomain("checkout");
+import { toIdentityAccount } from "./session-service";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -63,34 +46,6 @@ export function toCheckoutLines(items: CheckoutItemDto[], locale: AppLocale): Ch
     unitPrice: item.sale_price,
     amount: item.amount,
   }));
-}
-
-function toRecipient(dto: RecipientDto): Recipient {
-  return {
-    fullName: dto.full_name,
-    email: dto.email,
-    phone: dto.phone,
-    idCardNumber: dto.id_card_number,
-  };
-}
-
-/** Mock-only mapper: the snake_case shape the checkout mock answers with. */
-function toCheckout(dto: CheckoutDto, locale: AppLocale): Checkout {
-  return {
-    reservationId: dto.reservation_id,
-    event: {
-      id: dto.event.id,
-      slug: dto.event.slug,
-      name: dto.event.name[locale],
-      venueName: dto.event.venue_name[locale],
-      isIdentityCheckRequired: dto.event.is_identity_check_required,
-    },
-    sessionId: dto.session.id,
-    sessionStartsAt: dto.session.starts_at,
-    lines: toCheckoutLines(dto.items, locale),
-    pricing: toCheckoutPricing(dto.pricing),
-    recipient: dto.recipient && toRecipient(dto.recipient),
-  };
 }
 
 function toRealRecipient(dto: CheckoutRecipientResponseDto): Recipient {
@@ -190,10 +145,6 @@ export async function fetchCheckout(params: {
   signal?: AbortSignal;
 }): Promise<Checkout> {
   const { reservationId, locale, signal } = params;
-  if (IS_CHECKOUT_MOCKED) {
-    const response = await withMockLatency(() => mockGetCheckout(reservationId), signal);
-    return toCheckout(response.data, locale);
-  }
   return toRealCheckout(await checkoutRequest(reservationPath(reservationId, "checkout"), { signal }), locale);
 }
 
@@ -205,15 +156,10 @@ export async function fetchCheckout(params: {
  *   failure
  */
 export async function applyVoucher(reservationId: string, code: string): Promise<CheckoutPricing> {
-  const body = { code };
-  if (IS_CHECKOUT_MOCKED) {
-    const response = await withMockLatency(() => mockApplyVoucher(reservationId, body));
-    return toCheckoutPricing(response.data);
-  }
   const data = await checkoutRequest(reservationPath(reservationId, "voucher"), {
     method: "PUT",
     headers: JSON_HEADERS,
-    body: JSON.stringify(body),
+    body: JSON.stringify({ code }),
   });
   return toRealPricing(data);
 }
@@ -224,10 +170,6 @@ export async function applyVoucher(reservationId: string, code: string): Promise
  * @throws ApiError `BOOKING_RESERVATION_NOT_FOUND`, or any gateway failure
  */
 export async function removeVoucher(reservationId: string): Promise<CheckoutPricing> {
-  if (IS_CHECKOUT_MOCKED) {
-    const response = await withMockLatency(() => mockRemoveVoucher(reservationId));
-    return toCheckoutPricing(response.data);
-  }
   return toRealPricing(await checkoutRequest(reservationPath(reservationId, "voucher"), { method: "DELETE" }));
 }
 
@@ -238,16 +180,6 @@ export async function removeVoucher(reservationId: string): Promise<CheckoutPric
  *   `BOOKING_RESERVATION_NOT_FOUND`, or any gateway failure
  */
 export async function saveRecipient(reservationId: string, recipient: Recipient): Promise<Recipient> {
-  if (IS_CHECKOUT_MOCKED) {
-    const body: RecipientDto = {
-      full_name: recipient.fullName,
-      email: recipient.email,
-      phone: recipient.phone,
-      id_card_number: recipient.idCardNumber,
-    };
-    const response = await withMockLatency(() => mockSaveRecipient(reservationId, body));
-    return toRecipient(response.data);
-  }
   const data = await checkoutRequest(reservationPath(reservationId, "recipient"), {
     method: "PUT",
     headers: JSON_HEADERS,
@@ -271,10 +203,6 @@ export async function saveRecipient(reservationId: string, recipient: Recipient)
  * @throws ApiError any gateway failure
  */
 export async function updateProfileContact(contact: { fullName: string | null; phone: string }) {
-  if (IS_IDENTITY_MOCK) {
-    const response = await withMockLatency(() => mockUpdateProfileContact({ full_name: contact.fullName, phone: contact.phone }));
-    return toAccount(response.data);
-  }
   // The Identity service takes camelCase through the session BFF (same call as the profile page), not the dev gateway.
   const account = await identityDataRequest<IdentityAccountDto>(IDENTITY_API_PATHS.currentAccount, {
     method: "PATCH",
