@@ -389,6 +389,7 @@ const COMPARATORS: Record<DebtSortKey, (a: DebtRowDto, b: DebtRowDto) => number>
 export interface DebtListPayload {
   items: DebtRowDto[];
   meta: DebtListMeta;
+  filter_options: { organizers: { id: string; name: string }[] };
 }
 
 /**
@@ -474,6 +475,7 @@ export async function mockListDebts(
 
   const payload: DebtListPayload = {
     items: responseData,
+    filter_options: { organizers: MOCK_DEBT_ORGANIZERS },
     meta: {
       total: statusRows.length,
       page,

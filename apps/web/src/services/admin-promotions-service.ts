@@ -3,7 +3,6 @@ import { PromotionValidationError, type PromotionFormErrors } from "@/lib/admin/
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { SpringPageDto } from "@/lib/api/types";
-import { listMockEventSummaries } from "@/mocks/catalog.mock";
 import type {
   PlatformVoucherApiDto,
   PromotionDetailDto,
@@ -15,7 +14,7 @@ import type {
   PromotionStatus,
   VoucherUsageApiDto,
 } from "@/types/admin";
-import type { LocalizedTextDto } from "@/types/catalog";
+import type { LocalizedTextDto, PublicEventPageDto, PublicEventSummaryDto, PublicLocalizedTextDto } from "@/types/catalog";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const STATUSES: readonly PromotionStatus[] = ["ACTIVE", "PAUSED", "EXHAUSTED", "EXPIRED", "DRAFT"];
@@ -140,27 +139,54 @@ async function withFieldErrors<T>(input: PromotionInput, request: Promise<T>): P
   }
 }
 
+/** Largest page Catalog's public event search accepts (`EventSearchCriteria.MAX_PAGE_SIZE`). */
+const EVENT_PAGE_SIZE = 50;
+/** Stops paging after this many events; the picker filters them in the browser. */
+const EVENT_PAGE_LIMIT = 20;
+
+function bothLocales(text: PublicLocalizedTextDto): { vi: string; en: string } {
+  return { vi: text.vi ?? text.en ?? "", en: text.en ?? text.vi ?? "" };
+}
+
+function toScopeEvent(event: PublicEventSummaryDto): PromotionScopeTargetDto {
+  return {
+    id: event.id,
+    name: bothLocales(event.name),
+    banner_url: event.bannerUrl ?? undefined,
+    category_name: event.category ? bothLocales(event.category.name) : undefined,
+    city_name: bothLocales(event.venue.city.name),
+    venue_name: bothLocales(event.venue.name),
+    starts_at: event.nextSessionStartsAt,
+  };
+}
+
 /**
- * Categories come from Catalog. Catalog has no event search for admins yet, so the events still
- * come from the catalog mock.
+ * Events a voucher can target: every published upcoming event from Catalog's public search, read
+ * page by page. Catalog has no admin event search, so an event that has ended drops out of this list
+ * and a voucher still limited to it shows its id.
  */
+async function loadScopeEvents(signal?: AbortSignal): Promise<PromotionScopeTargetDto[]> {
+  const events: PromotionScopeTargetDto[] = [];
+  for (let page = 0; page < EVENT_PAGE_LIMIT; page += 1) {
+    const query = new URLSearchParams({ page: String(page), size: String(EVENT_PAGE_SIZE) });
+    const { data } = await apiRequest<PublicEventPageDto>(`${API_PATHS.events}?${query}`, { signal });
+    events.push(...data.content.map(toScopeEvent));
+    if (page + 1 >= data.totalPages) break;
+  }
+  return events;
+}
+
+/** Categories and events from Catalog, read together. */
 export async function loadPromotionScopeOptions(signal?: AbortSignal): Promise<PromotionScopeOptions> {
-  const categories = await apiRequest<CatalogCategoryApiDto[]>(API_PATHS.categories, { signal });
+  const [categories, events] = await Promise.all([
+    apiRequest<CatalogCategoryApiDto[]>(API_PATHS.categories, { signal }),
+    loadScopeEvents(signal),
+  ]);
   return {
     categories: [...categories.data]
       .sort((a, b) => a.displayOrder - b.displayOrder)
       .map((category) => ({ id: category.id, name: { ...category.name } })),
-    events: listMockEventSummaries()
-      .filter((event) => event.status !== "CANCELLED")
-      .map((event) => ({
-        id: event.id,
-        name: { ...event.name },
-        banner_url: event.banner_url,
-        category_name: { ...event.category.name },
-        city_name: { ...event.venue.city.name },
-        venue_name: { ...event.venue.name },
-        starts_at: event.next_session?.starts_at ?? null,
-      })),
+    events,
   };
 }
 

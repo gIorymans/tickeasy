@@ -1,25 +1,20 @@
 "use client";
 
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { getSlaState } from "@/lib/admin/sla";
 import { ORGANIZER_APPLICATION_TONE, SETTLEMENT_TONE } from "@/lib/admin/status";
-import {
-  MOCK_INBOX_ORGANIZER_ROWS,
-  MOCK_INBOX_ORGANIZER_TOTAL,
-  MOCK_INBOX_EVENT_ROWS,
-  MOCK_INBOX_EVENT_TOTAL,
-  MOCK_INBOX_SETTLEMENT_ROWS,
-  MOCK_INBOX_SETTLEMENT_TOTAL,
-  MOCK_NOW_MS,
-  type InboxOrganizerRow,
-  type InboxEventRow,
-  type InboxSettlementRow,
-} from "@/mocks/admin-inbox.mock";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
+import { AdminSlaDue } from "@/components/admin/ui/admin-cells";
+import { AdminNotice } from "@/components/admin/ui/admin-notice";
+import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants";
+import { useEventInbox, useOrganizerInbox, useSettlementInbox } from "@/hooks/use-admin-review";
+import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
+import type { InboxEventItem, InboxOrganizerItem, InboxSettlementItem } from "@/services/admin-inbox-service";
+import type { OrganizationType } from "@/types/admin";
 import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 
@@ -27,27 +22,18 @@ import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 // Shared layout pieces
 // ---------------------------------------------------------------------------
 
-/** SLA due-soon threshold (giờ) – hardcoded = system default, sẽ lấy từ params sau */
-const DUE_SOON_HOURS = 8;
-
 /** Wrapper của mỗi bảng ngắn: `panel` với border, rounded-md, nền trắng */
 function InboxPanel({
   title,
-  totalCount,
   viewAllHref,
   viewAllLabel,
-  empty,
   children,
 }: {
   title: string;
-  totalCount?: number;
   viewAllHref: string;
   viewAllLabel: string;
-  empty: string;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
-  const hasRows = !!children;
-
   return (
     <section className="flex flex-col overflow-clip rounded-admin-md border border-admin-border bg-admin-surface">
       {/* Panel header */}
@@ -63,11 +49,7 @@ function InboxPanel({
       </div>
 
       {/* Body */}
-      {hasRows ? (
-        children
-      ) : (
-        <p className="px-admin-lg py-admin-md text-admin-body-md text-admin-ink-muted">{empty}</p>
-      )}
+      {children}
     </section>
   );
 }
@@ -99,42 +81,12 @@ const TH =
   "h-admin-row-head border-b border-admin-border-strong bg-admin-table-header px-admin-md text-admin-table-head text-admin-ink-muted whitespace-nowrap first:rounded-tl-none last:rounded-tr-none";
 const TD = "h-admin-row border-b border-admin-border px-admin-md align-middle text-admin-table-cell last:border-b-0";
 
-/** SLA cell nhỏ gọn dùng trong bảng */
-function SlaDueCell({ dueAt }: { dueAt: string }) {
-  const t = useTranslations("AdminUi.sla");
-  const state = getSlaState(dueAt, MOCK_NOW_MS, DUE_SOON_HOURS);
-
-  if (state.tone === "due") {
-    return (
-      <span className="text-admin-number-md whitespace-nowrap text-admin-ink-muted">
-        {t("due", { days: state.days })}
-      </span>
-    );
-  }
-  if (state.tone === "dueSoon") {
-    return (
-      <span className="text-admin-number-total whitespace-nowrap text-admin-warning">
-        {t("dueSoon", { hours: state.hours })}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-admin-xs text-admin-number-total whitespace-nowrap text-admin-danger">
-      <TriangleAlert aria-hidden size={14} strokeWidth={1.75} />
-      {state.unit === "days"
-        ? t("overdueDays", { days: state.value })
-        : t("overdueHours", { hours: state.value })}
-    </span>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Table 1 – Hồ sơ ban tổ chức & thay đổi pháp lý
 // ---------------------------------------------------------------------------
 
-function OrganizerTable() {
+function OrganizerTable({ rows, nowMs }: { rows: InboxOrganizerItem[]; nowMs: number }) {
   const t = useTranslations("AdminInbox");
-  const rows = MOCK_INBOX_ORGANIZER_ROWS;
 
   if (rows.length === 0) return null;
 
@@ -152,13 +104,13 @@ function OrganizerTable() {
         </>
       }
       body={rows.map((row) => (
-        <OrganizerRow key={row.id} row={row} />
+        <OrganizerRow key={`${row.requestType}-${row.id}`} row={row} nowMs={nowMs} />
       ))}
     />
   );
 }
 
-function OrganizerRow({ row }: { row: InboxOrganizerRow }) {
+function OrganizerRow({ row, nowMs }: { row: InboxOrganizerItem; nowMs: number }) {
   const t = useTranslations("AdminInbox");
   const tStatus = useTranslations("AdminStatus.organizerApplication");
 
@@ -173,7 +125,7 @@ function OrganizerRow({ row }: { row: InboxOrganizerRow }) {
     BANK_CHANGE: t("organizerTable.requestBank"),
   };
 
-  const orgTypeLabel: Record<typeof row.orgType, string> = {
+  const orgTypeLabel: Record<OrganizationType, string> = {
     INDIVIDUAL: t("organizerTable.individual"),
     BUSINESS: t("organizerTable.business"),
   };
@@ -194,16 +146,18 @@ function OrganizerRow({ row }: { row: InboxOrganizerRow }) {
         </Link>
       </th>
       {/* Loại tổ chức */}
-      <td className={cn(TD, "hidden md:table-cell text-admin-ink-muted")}>{orgTypeLabel[row.orgType]}</td>
+      <td className={cn(TD, "hidden md:table-cell text-admin-ink-muted")}>
+        {row.orgType ? orgTypeLabel[row.orgType] : <span className="text-admin-ink-subtle">-</span>}
+      </td>
       {/* Loại yêu cầu */}
       <td className={cn(TD, "hidden sm:table-cell whitespace-nowrap")}>{requestTypeLabel[row.requestType]}</td>
       {/* Ngày nộp */}
       <td className={cn(TD, "hidden lg:table-cell text-admin-number-md text-admin-ink-muted whitespace-nowrap")}>
-        {formatDate(row.submittedAt)}
+        {row.submittedAt ? formatDate(row.submittedAt) : <span className="text-admin-ink-subtle">-</span>}
       </td>
       {/* Hạn SLA */}
       <td className={cn(TD, "text-right")}>
-        {row.slaDueAt ? <SlaDueCell dueAt={row.slaDueAt} /> : <span className="text-admin-ink-subtle">-</span>}
+        <AdminSlaDue dueAt={row.slaDueAt} dueSoonHours={DEFAULT_SLA_DUE_SOON_HOURS} nowMs={nowMs} />
       </td>
       {/* Trạng thái */}
       <td className={TD}>
@@ -220,9 +174,8 @@ function OrganizerRow({ row }: { row: InboxOrganizerRow }) {
 // Table 2 – Sự kiện chờ duyệt
 // ---------------------------------------------------------------------------
 
-function EventTable() {
+function EventTable({ rows }: { rows: InboxEventItem[] }) {
   const t = useTranslations("AdminInbox");
-  const rows = MOCK_INBOX_EVENT_ROWS;
 
   if (rows.length === 0) return null;
 
@@ -245,7 +198,7 @@ function EventTable() {
   );
 }
 
-function EventRow({ row }: { row: InboxEventRow }) {
+function EventRow({ row }: { row: InboxEventItem }) {
   const t = useTranslations("AdminInbox");
 
   const reviewTypeLabel: Record<typeof row.reviewType, string> = {
@@ -253,10 +206,7 @@ function EventRow({ row }: { row: InboxEventRow }) {
     IMPORTANT_CHANGE: t("eventTable.importantChange"),
   };
 
-  const statusTone = row.status === "REVIEWING" ? "info" as const : "info" as const;
-  const statusLabel = row.status === "REVIEWING"
-    ? t("eventTable.statusReviewing")
-    : t("eventTable.statusSubmitted");
+  const statusLabel = row.reviewing ? t("eventTable.statusReviewing") : t("eventTable.statusSubmitted");
 
   return (
     <tr className="group/row bg-admin-surface text-admin-table-cell transition-colors duration-100 hover:bg-admin-row-hover">
@@ -282,7 +232,7 @@ function EventRow({ row }: { row: InboxEventRow }) {
       </td>
       {/* Trạng thái */}
       <td className={TD}>
-        <AdminStatusTag tone={statusTone} label={statusLabel} />
+        <AdminStatusTag tone="info" label={statusLabel} />
       </td>
     </tr>
   );
@@ -292,9 +242,8 @@ function EventRow({ row }: { row: InboxEventRow }) {
 // Table 3 – Quyết toán
 // ---------------------------------------------------------------------------
 
-function SettlementTable() {
+function SettlementTable({ rows, nowMs }: { rows: InboxSettlementItem[]; nowMs: number }) {
   const t = useTranslations("AdminInbox");
-  const rows = MOCK_INBOX_SETTLEMENT_ROWS;
 
   if (rows.length === 0) return null;
 
@@ -311,13 +260,13 @@ function SettlementTable() {
         </>
       }
       body={rows.map((row) => (
-        <SettlementRow key={row.id} row={row} />
+        <SettlementRow key={row.id} row={row} nowMs={nowMs} />
       ))}
     />
   );
 }
 
-function SettlementRow({ row }: { row: InboxSettlementRow }) {
+function SettlementRow({ row, nowMs }: { row: InboxSettlementItem; nowMs: number }) {
   const tStatus = useTranslations("AdminStatus.settlement");
 
   return (
@@ -342,7 +291,7 @@ function SettlementRow({ row }: { row: InboxSettlementRow }) {
       </td>
       {/* Hạn giải ngân (như SLA) */}
       <td className={cn(TD, "text-right")}>
-        <SlaDueCell dueAt={row.payoutDueAt} />
+        <AdminSlaDue dueAt={row.payoutDueAt} dueSoonHours={DEFAULT_SLA_DUE_SOON_HOURS} nowMs={nowMs} />
       </td>
       {/* Trạng thái */}
       <td className={TD}>
@@ -378,6 +327,55 @@ function formatMoney(amount: number): string {
   }).format(amount);
 }
 
+/**
+ * Body of one inbox panel: a status line while loading, a retry notice on failure, nothing when the
+ * queue is empty its empty text, the table otherwise.
+ */
+function InboxQueryBody<T>({
+  query,
+  isEmpty,
+  emptyText,
+  children,
+}: {
+  query: UseQueryResult<T, unknown>;
+  isEmpty: (data: T) => boolean;
+  emptyText: string;
+  children: (data: T) => ReactNode;
+}) {
+  const t = useTranslations("AdminInbox");
+  if (query.isPending) {
+    return (
+      <p role="status" className="px-admin-lg py-admin-md text-admin-body-md text-admin-ink-muted">
+        {t("loading")}
+      </p>
+    );
+  }
+  if (query.isError) {
+    return (
+      <div className="px-admin-lg py-admin-md">
+        <AdminNotice
+          tone="danger"
+          message={t("error")}
+          action={
+            <button
+              type="button"
+              onClick={() => void query.refetch()}
+              disabled={query.isFetching}
+              className={adminButtonVariants({ variant: "secondary" })}
+            >
+              {t("retry")}
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+  if (isEmpty(query.data)) {
+    return <p className="px-admin-lg py-admin-md text-admin-body-md text-admin-ink-muted">{emptyText}</p>;
+  }
+  return children(query.data);
+}
+
 // ---------------------------------------------------------------------------
 // Main export – AdminInboxPage
 // ---------------------------------------------------------------------------
@@ -390,6 +388,9 @@ function formatMoney(amount: number): string {
 export function AdminInboxPage() {
   const t = useTranslations("AdminInbox");
   const tPages = useTranslations("AdminPages");
+  const organizers = useOrganizerInbox();
+  const events = useEventInbox();
+  const settlements = useSettlementInbox();
 
   return (
     <AdminPage>
@@ -398,34 +399,34 @@ export function AdminInboxPage() {
       {/* Bảng 1 – Hồ sơ ban tổ chức & thay đổi pháp lý */}
       <InboxPanel
         title={t("organizerPanel.title")}
-        totalCount={MOCK_INBOX_ORGANIZER_TOTAL}
         viewAllHref={ADMIN_ROUTES.organizerApplications}
-        viewAllLabel={t("viewAll", { count: MOCK_INBOX_ORGANIZER_TOTAL })}
-        empty={t("organizerPanel.empty")}
+        viewAllLabel={organizers.data ? t("viewAll", { count: organizers.data.total }) : t("viewAllPending")}
       >
-        {MOCK_INBOX_ORGANIZER_ROWS.length > 0 ? <OrganizerTable /> : undefined}
+        <InboxQueryBody query={organizers} isEmpty={(data) => data.rows.length === 0} emptyText={t("organizerPanel.empty")}>
+          {(data) => <OrganizerTable rows={data.rows} nowMs={organizers.dataUpdatedAt} />}
+        </InboxQueryBody>
       </InboxPanel>
 
       {/* Bảng 2 – Sự kiện chờ duyệt */}
       <InboxPanel
         title={t("eventPanel.title")}
-        totalCount={MOCK_INBOX_EVENT_TOTAL}
         viewAllHref={ADMIN_ROUTES.eventReviews}
-        viewAllLabel={t("viewAll", { count: MOCK_INBOX_EVENT_TOTAL })}
-        empty={t("eventPanel.empty")}
+        viewAllLabel={events.data ? t("viewAll", { count: events.data.total }) : t("viewAllPending")}
       >
-        {MOCK_INBOX_EVENT_ROWS.length > 0 ? <EventTable /> : undefined}
+        <InboxQueryBody query={events} isEmpty={(data) => data.rows.length === 0} emptyText={t("eventPanel.empty")}>
+          {(data) => <EventTable rows={data.rows} />}
+        </InboxQueryBody>
       </InboxPanel>
 
       {/* Bảng 3 – Quyết toán */}
       <InboxPanel
         title={t("settlementPanel.title")}
-        totalCount={MOCK_INBOX_SETTLEMENT_TOTAL}
         viewAllHref={ADMIN_ROUTES.settlements}
-        viewAllLabel={t("viewAll", { count: MOCK_INBOX_SETTLEMENT_TOTAL })}
-        empty={t("settlementPanel.empty")}
+        viewAllLabel={settlements.data ? t("viewAll", { count: settlements.data.total }) : t("viewAllPending")}
       >
-        {MOCK_INBOX_SETTLEMENT_ROWS.length > 0 ? <SettlementTable /> : undefined}
+        <InboxQueryBody query={settlements} isEmpty={(data) => data.rows.length === 0} emptyText={t("settlementPanel.empty")}>
+          {(data) => <SettlementTable rows={data.rows} nowMs={settlements.dataUpdatedAt} />}
+        </InboxQueryBody>
       </InboxPanel>
     </AdminPage>
   );
