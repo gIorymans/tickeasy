@@ -1,4 +1,4 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
@@ -10,9 +10,6 @@ import { fetchOrgEventTicketing, type CustomZoneDto } from "@/services/org-event
 import type { CityDto, LocalizedTextDto } from "@/types/catalog";
 import { toEditableText, toTextBody, type ContentLocale } from "@/lib/i18n/localized-text";
 import type { OrgEventDto, OrgEventListItemDto, OrgEventStatusDto, OrgSessionStatus } from "@/types/organization";
-
-/** True while organization events are simulated, with no request to the gateway. */
-export const IS_ORG_EVENTS_MOCKED = isMockApiDomain("org-events");
 
 /** Largest page the catalog accepts (`PageRequest.MAX_SIZE`). */
 const LEDGER_PAGE_SIZE = 100;

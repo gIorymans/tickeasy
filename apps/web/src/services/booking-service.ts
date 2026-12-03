@@ -1,39 +1,20 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import { forgetQueuePass, readQueuePassId } from "@/lib/waiting-room/entry-storage";
-import {
-  mockCreateReservation,
-  mockGetReservation,
-  mockGetSessionBooking,
-  mockGetZoneSeats,
-  mockReleaseReservation,
-} from "@/mocks/booking.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   BookingContextDto,
   CreateReservationBodyDto,
   CreateReservationRequestDto,
   Reservation,
-  ReservationDto,
   ReservationResponseDto,
   Seat,
-  SeatDto,
   ServerTimeMeta,
   SessionBooking,
-  SessionBookingDto,
   SessionSeatDto,
 } from "@/types/booking";
 import { toReservationFromResponse, toSeats, toSessionBookingFromContext } from "./booking-mapper";
-import { toEventSession, toTicketClass } from "./event-detail-service";
-
-/**
- * Booking step 1 calls the real gateway unless the app runs in mock mode and the "booking" domain
- * is not listed in `NEXT_PUBLIC_API_REAL_DOMAINS`. The mock stays only because the checkout and
- * payment mocks still read its holds.
- */
-const IS_BOOKING_MOCKED = isMockApiDomain("booking");
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -52,74 +33,6 @@ function reservationPath(reservationId: string): string {
 export function clockOffset(meta: ServerTimeMeta): number {
   const serverTime = Date.parse(meta.server_time);
   return Number.isNaN(serverTime) ? 0 : serverTime - Date.now();
-}
-
-// Mock-only mappers: the snake_case shape the booking mock answers with.
-function toSessionBooking(dto: SessionBookingDto, meta: ServerTimeMeta, locale: AppLocale): SessionBooking {
-  const ticketClasses = dto.ticket_classes.map((item) => toTicketClass(item, locale));
-  const classOfZone = (zoneId: string) =>
-    ticketClasses.find((item) => item.zoneIds.includes(zoneId))?.id ?? null;
-  return {
-    event: {
-      id: dto.event.id,
-      slug: dto.event.slug,
-      name: dto.event.name[locale],
-      venueName: dto.event.venue_name[locale],
-      status: dto.event.status,
-      isSalePaused: dto.event.is_sale_paused,
-      maxTicketsPerAccount: dto.event.max_tickets_per_account,
-    },
-    session: toEventSession(dto.session),
-    ticketClasses,
-    remainingByClass: Object.fromEntries(
-      dto.inventory.map((item) => [item.ticket_class_id, item.remaining_quantity]),
-    ),
-    seatMap: dto.seat_map && {
-      width: dto.seat_map.width,
-      height: dto.seat_map.height,
-      stage: dto.seat_map.stage,
-      zones: dto.seat_map.zones.map((zone) => ({
-        id: zone.id,
-        name: zone.name,
-        color: zone.color,
-        type: zone.type,
-        capacity: zone.capacity,
-        shape: zone.shape,
-        availableCount: zone.available_count,
-        ticketClassId: classOfZone(zone.id),
-      })),
-    },
-    purchasedTicketCount: dto.purchased_ticket_count,
-    activeReservation: dto.active_reservation && {
-      id: dto.active_reservation.id,
-      sessionId: dto.active_reservation.session_id,
-      expiresAt: dto.active_reservation.expires_at,
-    },
-    clockOffsetMs: clockOffset(meta),
-  };
-}
-
-function toSeat(dto: SeatDto): Seat {
-  return {
-    id: dto.id,
-    zoneId: dto.zone_id,
-    row: dto.row,
-    col: dto.col,
-    label: dto.label,
-    x: dto.x,
-    y: dto.y,
-    isAvailable: dto.status === "AVAILABLE",
-  };
-}
-
-function toReservation(dto: ReservationDto, meta: ServerTimeMeta): Reservation {
-  return {
-    id: dto.id,
-    sessionId: dto.session_id,
-    eventId: dto.event_id,
-    expiresAt: dto.expires_at,
-    clockOffsetMs: clockOffset(meta),
-  };
 }
 
 /**
@@ -145,10 +58,6 @@ export async function fetchSessionBooking(params: {
   signal?: AbortSignal;
 }): Promise<SessionBooking> {
   const { sessionId, locale, signal } = params;
-  if (IS_BOOKING_MOCKED) {
-    const response = await withMockLatency(() => mockGetSessionBooking(sessionId), signal);
-    return toSessionBooking(response.data, response.meta, locale);
-  }
   const [context, seats] = await Promise.all([
     apiRequest<BookingContextDto>(`${sessionPath(sessionId)}/booking-context`, {
       headers: queuePassHeaders(sessionId),
@@ -171,10 +80,6 @@ export async function fetchZoneSeats(params: {
   signal?: AbortSignal;
 }): Promise<Seat[]> {
   const { sessionId, zoneId, signal } = params;
-  if (IS_BOOKING_MOCKED) {
-    const response = await withMockLatency(() => mockGetZoneSeats(sessionId, zoneId), signal);
-    return response.data.map(toSeat);
-  }
   const query = new URLSearchParams({ zoneId });
   const response = await apiRequest<SessionSeatDto[]>(`${sessionPath(sessionId)}/seats?${query}`, { signal });
   return toSeats(response.data);
@@ -189,23 +94,17 @@ export async function fetchZoneSeats(params: {
  *   `BOOKING_TICKET_LIMIT_EXCEEDED` (400), or any gateway failure
  */
 export async function createReservation(request: CreateReservationRequestDto): Promise<Reservation> {
-  let reservation: Reservation;
-  if (IS_BOOKING_MOCKED) {
-    const response = await withMockLatency(() => mockCreateReservation(request));
-    reservation = toReservation(response.data, response.meta);
-  } else {
-    const body: CreateReservationBodyDto = {
-      sessionId: request.session_id,
-      seatIds: request.seat_ids,
-      gaItems: request.ga_items.map((item) => ({ ticketTypeId: item.ticket_class_id, quantity: item.quantity })),
-    };
-    const response = await apiRequest<ReservationResponseDto>(API_PATHS.reservations, {
-      method: "POST",
-      headers: { ...JSON_HEADERS, ...queuePassHeaders(request.session_id) },
-      body: JSON.stringify(body),
-    });
-    reservation = toReservationFromResponse(response.data);
-  }
+  const body: CreateReservationBodyDto = {
+    sessionId: request.session_id,
+    seatIds: request.seat_ids,
+    gaItems: request.ga_items.map((item) => ({ ticketTypeId: item.ticket_class_id, quantity: item.quantity })),
+  };
+  const response = await apiRequest<ReservationResponseDto>(API_PATHS.reservations, {
+    method: "POST",
+    headers: { ...JSON_HEADERS, ...queuePassHeaders(request.session_id) },
+    body: JSON.stringify(body),
+  });
+  const reservation = toReservationFromResponse(response.data);
   // The gateway consumes the pass with the first successful hold.
   forgetQueuePass(request.session_id);
   return reservation;
@@ -219,10 +118,6 @@ export async function createReservation(request: CreateReservationRequestDto): P
  */
 export async function fetchReservation(params: { reservationId: string; signal?: AbortSignal }): Promise<Reservation> {
   const { reservationId, signal } = params;
-  if (IS_BOOKING_MOCKED) {
-    const response = await withMockLatency(() => mockGetReservation(reservationId), signal);
-    return toReservation(response.data, response.meta);
-  }
   const response = await apiRequest<ReservationResponseDto>(reservationPath(reservationId), { signal });
   if (response.data.status !== "HELD") {
     throw new ApiError(API_ERROR_CODES.reservationNotFound, `Reservation is ${response.data.status}`, 404);
@@ -235,9 +130,5 @@ export async function fetchReservation(params: { reservationId: string; signal?:
  * idempotent (a hold that already ended answers 200).
  */
 export async function releaseReservation(reservationId: string): Promise<void> {
-  if (IS_BOOKING_MOCKED) {
-    await withMockLatency(() => mockReleaseReservation(reservationId));
-    return;
-  }
   await apiRequest<ReservationResponseDto>(reservationPath(reservationId), { method: "DELETE" });
 }

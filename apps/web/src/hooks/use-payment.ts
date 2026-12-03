@@ -5,14 +5,13 @@ import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { API_ERROR_CODES, isApiError, type ApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
-import { paymentFingerprint, type PaymentRequestContent } from "@/lib/booking/payment-attempt";
+import type { PaymentRequestContent } from "@/lib/booking/payment-attempt";
 import { paymentResultPath } from "@/config/routes";
 import { getPathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import {
   createOrder,
   fetchPaymentMethods,
-  IS_PAYMENT_MOCKED,
   realOrderFingerprint,
 } from "@/services/payment-service";
 import { useBookingStore } from "@/stores/booking-store";
@@ -96,7 +95,7 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
           reservationId,
           // The real order body is the hold and the total on screen: the same key replays the same
           // order, and a new total after `BOOKING_PRICE_CHANGED` is a new request.
-          IS_PAYMENT_MOCKED ? paymentFingerprint(content) : realOrderFingerprint(content.payableAmount),
+          realOrderFingerprint(content.payableAmount),
         );
       return createOrder(
         {

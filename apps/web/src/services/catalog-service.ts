@@ -1,28 +1,17 @@
 import { localized } from "@/lib/i18n/localized-text";
-import { API_PATHS, CATEGORY_PREVIEW_LIMIT, FEATURED_EVENTS_LIMIT, isMockApiDomain, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
+import { API_PATHS, CATEGORY_PREVIEW_LIMIT, FEATURED_EVENTS_LIMIT, UPCOMING_EVENTS_PAGE_SIZE } from "@/config/api";
 import { SEARCH_PAGE_SIZE, SUGGESTION_LIMIT } from "@/config/search";
 import { VIETNAM_PROVINCES } from "@/config/vietnam-provinces";
 import type { AppLocale } from "@/i18n/routing";
 import { apiRequest } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
 import { resolveDateBounds } from "@/lib/search/date-range";
-import {
-  mockGetCategories,
-  mockGetEventSuggestions,
-  mockGetFeaturedEvents,
-  mockGetUpcomingEvents,
-  mockSearchEvents,
-} from "@/mocks/catalog.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
 import type {
   Category,
   CategoryDto,
   City,
   CityDto,
-  EventSaleState,
-  EventSuggestionDto,
   EventSummary,
-  EventSummaryDto,
   KeywordSuggestion,
   PublicEventPageDto,
   PublicEventSuggestionDto,
@@ -36,33 +25,6 @@ export interface EventSummaryPage {
   items: EventSummary[];
   meta: PaginationMeta;
 }
-
-/** Cancelled outranks paused, which outranks sold out: the most final state is shown. */
-function toSaleState(dto: EventSummaryDto): EventSaleState {
-  if (dto.status === "CANCELLED") return "CANCELLED";
-  if (dto.is_sale_paused) return "SALE_PAUSED";
-  if (dto.availability === "SOLD_OUT") return "SOLD_OUT";
-  return "ON_SALE";
-}
-
-function toEventSummary(dto: EventSummaryDto, locale: AppLocale): EventSummary {
-  return {
-    id: dto.id,
-    slug: dto.slug,
-    name: localized(dto.name, locale),
-    categoryName: localized(dto.category.name, locale),
-    venueName: localized(dto.venue.name, locale),
-    cityName: localized(dto.venue.city.name, locale),
-    bannerUrl: dto.banner_url,
-    minPrice: dto.min_price,
-    saleState: toSaleState(dto),
-    nextSessionStartsAt: dto.next_session?.starts_at ?? null,
-    extraSessionCount: Math.max(dto.upcoming_session_count - 1, 0),
-  };
-}
-
-/** True while the public event APIs are simulated, with no request to the gateway. */
-const IS_PUBLIC_EVENTS_MOCKED = isMockApiDomain("public-events");
 
 /** The current language, or the other one when the organizer left it empty. */
 export function toLocalizedText(text: PublicLocalizedTextDto | null | undefined, locale: AppLocale): string {
@@ -120,9 +82,7 @@ function toCategory(dto: Pick<CategoryDto, "id" | "slug" | "name">, locale: AppL
  * @throws ApiError when the request fails
  */
 export async function fetchCategories(locale: AppLocale): Promise<Category[]> {
-  const response = isMockApiDomain("categories")
-    ? await withMockLatency(mockGetCategories)
-    : await apiRequest<Pick<CategoryDto, "id" | "slug" | "name">[]>(API_PATHS.categories);
+  const response = await apiRequest<Pick<CategoryDto, "id" | "slug" | "name">[]>(API_PATHS.categories);
   return response.data.map((dto) => toCategory(dto, locale));
 }
 
@@ -138,7 +98,6 @@ export async function fetchCities(locale: AppLocale): Promise<City[]> {
  * @throws ApiError when the request fails
  */
 export async function fetchEventCities(locale: AppLocale): Promise<City[]> {
-  if (IS_PUBLIC_EVENTS_MOCKED) return fetchCities(locale);
   const response = await apiRequest<{ code: string; name: PublicLocalizedTextDto }[]>(API_PATHS.cities);
   return response.data.map((dto) => ({ code: dto.code, name: toLocalizedText(dto.name, locale) }));
 }
@@ -148,13 +107,8 @@ export async function fetchEventCities(locale: AppLocale): Promise<City[]> {
  * @throws ApiError when the request fails
  */
 export async function fetchFeaturedEvents(locale: AppLocale): Promise<EventSummary[]> {
-  const pageSize = FEATURED_EVENTS_LIMIT;
-  if (!IS_PUBLIC_EVENTS_MOCKED) {
-    const query = new URLSearchParams({ featured: "true" });
-    return (await fetchPublicEventPage({ locale, query, page: 1, pageSize })).items;
-  }
-  const response = await withMockLatency(() => mockGetFeaturedEvents(pageSize));
-  return response.data.map((dto) => toEventSummary(dto, locale));
+  const query = new URLSearchParams({ featured: "true" });
+  return (await fetchPublicEventPage({ locale, query, page: 1, pageSize: FEATURED_EVENTS_LIMIT })).items;
 }
 
 /**
@@ -167,23 +121,8 @@ export async function fetchCategoryPreviewEvents(params: {
   categorySlug: string;
 }): Promise<EventSummary[]> {
   const { locale, categorySlug } = params;
-  const pageSize = CATEGORY_PREVIEW_LIMIT;
-  if (!IS_PUBLIC_EVENTS_MOCKED) {
-    const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt", category: categorySlug });
-    return (await fetchPublicEventPage({ locale, query, page: 1, pageSize })).items;
-  }
-  const criteria: EventSearchCriteria = {
-    keyword: "",
-    cityCode: null,
-    categorySlug,
-    startsFrom: null,
-    startsTo: null,
-    priceMin: null,
-    priceMax: null,
-    sort: "next_session_starts_at",
-  };
-  const response = await withMockLatency(() => mockSearchEvents(criteria, 1, pageSize));
-  return response.data.map((dto) => toEventSummary(dto, locale));
+  const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt", category: categorySlug });
+  return (await fetchPublicEventPage({ locale, query, page: 1, pageSize: CATEGORY_PREVIEW_LIMIT })).items;
 }
 
 /**
@@ -198,18 +137,9 @@ export async function fetchUpcomingEvents(params: {
   page: number;
 }): Promise<EventSummaryPage> {
   const { locale, cityCode, page } = params;
-  const pageSize = UPCOMING_EVENTS_PAGE_SIZE;
-  if (!IS_PUBLIC_EVENTS_MOCKED) {
-    const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt" });
-    if (cityCode) query.set("city", cityCode);
-    return fetchPublicEventPage({ locale, query, page, pageSize });
-  }
-
-  const response = await withMockLatency(() => mockGetUpcomingEvents(cityCode, page, pageSize));
-  return {
-    items: response.data.map((dto) => toEventSummary(dto, locale)),
-    meta: response.meta,
-  };
+  const query = new URLSearchParams({ upcoming: "true", sort: "nextSessionStartsAt" });
+  if (cityCode) query.set("city", cityCode);
+  return fetchPublicEventPage({ locale, query, page, pageSize: UPCOMING_EVENTS_PAGE_SIZE });
 }
 
 const SORT_FIELD: Record<SearchFilters["sort"], EventSearchCriteria["sort"]> = {
@@ -263,18 +193,8 @@ export async function fetchSearchEvents(params: {
   now?: Date;
 }): Promise<EventSummaryPage> {
   const { locale, filters, page, signal, now = new Date() } = params;
-  const pageSize = SEARCH_PAGE_SIZE;
   const query = toSearchCriteria(filters, now);
-
-  if (!IS_PUBLIC_EVENTS_MOCKED) {
-    return fetchPublicEventPage({ locale, query: toSearchParams(query), page, pageSize, signal });
-  }
-
-  const response = await withMockLatency(() => mockSearchEvents(query, page, pageSize), signal);
-  return {
-    items: response.data.map((dto) => toEventSummary(dto, locale)),
-    meta: response.meta,
-  };
+  return fetchPublicEventPage({ locale, query: toSearchParams(query), page, pageSize: SEARCH_PAGE_SIZE, signal });
 }
 
 /**
@@ -290,11 +210,6 @@ export async function fetchKeywordSuggestions(params: {
 }): Promise<KeywordSuggestion[]> {
   const { locale, keyword, signal } = params;
   const query = new URLSearchParams({ q: keyword, limit: String(SUGGESTION_LIMIT) });
-
-  if (!IS_PUBLIC_EVENTS_MOCKED) {
-    const response = await apiRequest<PublicEventSuggestionDto[]>(`${API_PATHS.eventSuggestions}?${query}`, { signal });
-    return response.data.map((dto) => ({ id: dto.id, text: toLocalizedText(dto.name, locale) }));
-  }
-  const response = await withMockLatency(() => mockGetEventSuggestions(keyword, SUGGESTION_LIMIT), signal);
-  return response.data.map((dto: EventSuggestionDto) => ({ id: dto.id, text: localized(dto.name, locale) }));
+  const response = await apiRequest<PublicEventSuggestionDto[]>(`${API_PATHS.eventSuggestions}?${query}`, { signal });
+  return response.data.map((dto) => ({ id: dto.id, text: toLocalizedText(dto.name, locale) }));
 }

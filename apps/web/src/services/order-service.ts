@@ -1,15 +1,8 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { ORDERS_PAGE_SIZE } from "@/config/orders";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, PaginationMeta, SpringPageDto } from "@/lib/api/types";
 import { toBuyerOrder, toBuyerOrderListItem } from "@/lib/orders/order-api-mappers";
-import { withMockLatency } from "@/mocks/mock-utils";
-import {
-  mockGetBuyerOrder,
-  mockGetBuyerOrders,
-  mockOrdersLatencyMs,
-  mockResendOrderTickets,
-} from "@/mocks/orders.mock";
 import type {
   BuyerOrderListItemDto,
   OrderFilter,
@@ -38,13 +31,6 @@ export async function fetchBuyerOrders(
   page: number,
   signal?: AbortSignal,
 ): Promise<ApiResponse<BuyerOrderListItemDto[], PaginationMeta>> {
-  if (isMockApiDomain("orders")) {
-    return withMockLatency(
-      () => mockGetBuyerOrders(filter, page, ORDERS_PAGE_SIZE),
-      signal,
-      mockOrdersLatencyMs(),
-    );
-  }
   const status = ORDER_STATUS_QUERY[filter];
   if (status === null) {
     return { data: [], meta: { total: 0, page, page_size: ORDERS_PAGE_SIZE, has_next: false } };
@@ -66,14 +52,6 @@ export async function fetchBuyerOrders(
  *   `BOOKING_ORDER_ID_INVALID` (400), or any gateway failure
  */
 export async function fetchBuyerOrder(orderId: string, signal?: AbortSignal) {
-  if (isMockApiDomain("orders")) {
-    const response = await withMockLatency(
-      () => mockGetBuyerOrder(orderId),
-      signal,
-      mockOrdersLatencyMs(),
-    );
-    return { ...response, clockOffsetMs: clockOffset(response.meta) };
-  }
   const response = await apiRequest<ApiOrder>(`${API_PATHS.orders}/${encodeURIComponent(orderId)}`, { signal });
   return { data: toBuyerOrder(response.data), meta: response.meta, clockOffsetMs: clockOffset({ server_time: response.data.serverTime }) };
 }
@@ -88,15 +66,9 @@ export async function fetchBuyerOrder(orderId: string, signal?: AbortSignal) {
 export async function resendOrderTickets(
   orderId: string,
 ): Promise<TicketEmailReceiptDto> {
-  const response = isMockApiDomain("notifications")
-    ? await withMockLatency(
-        () => mockResendOrderTickets(orderId),
-        undefined,
-        900,
-      )
-    : await apiRequest<TicketEmailReceiptDto>(
-        `${API_PATHS.orders}/${encodeURIComponent(orderId)}/ticket-emails`,
-        { method: "POST" },
-      );
+  const response = await apiRequest<TicketEmailReceiptDto>(
+    `${API_PATHS.orders}/${encodeURIComponent(orderId)}/ticket-emails`,
+    { method: "POST" },
+  );
   return response.data;
 }

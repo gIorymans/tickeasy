@@ -11,7 +11,7 @@ import { orgEventEditorPath } from "@/config/org-routes";
 import { useSeatTemplateEditor } from "@/hooks/use-seat-template-editor";
 import { getTemplateIssues, normalizeSeatTemplate, type SeatTemplateDocument } from "@/lib/organization/seat-template";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
-import { IS_SEAT_TEMPLATES_MOCKED, loadOrgSeatTemplate, saveOrgSeatTemplate } from "@/services/org-seat-template-service";
+import { loadOrgSeatTemplate, saveOrgSeatTemplate } from "@/services/org-seat-template-service";
 import { cn } from "@/lib/cn";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { OrgCapabilityGate, OrgPageContainer } from "../org-page";
@@ -96,6 +96,5 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
     </div>
     <section className="flex flex-col gap-lg"><h2 className="text-headline-sm">{t.listZones}</h2><ol className="divide-y divide-border bg-surface px-lg">{editor.document.zones.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-md py-md text-body-sm"><span className="flex min-w-0 items-center gap-md"><span className="size-lg shrink-0 rounded-sm border border-border-strong" style={{ backgroundColor: entry.color }} aria-hidden /><span className="break-words">{editor.editable ? <button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => editor.chooseZone(entry.id)}>{entry.name}</button> : entry.name}</span></span><span className="text-ink-muted">{entry.type === "SEATED" ? `${entry.seatCount} ${t.seatUnit}` : `${entry.capacity ?? 0} ${t.capacityUnit}`} · {entry.type === "SEATED" ? t.seated : t.ga}</span></li>)}</ol></section>
     {desktop && !initial.isLocked && issues.length > 0 && <ul id="template-validation" className="flex flex-col gap-xs text-body-sm text-danger">{issues.map((issue) => <li key={issue}>{t[ISSUE_COPY[issue]]}</li>)}</ul>}
-    {IS_SEAT_TEMPLATES_MOCKED && <p className="text-body-sm text-ink-subtle">{t.local}</p>}
   </>;
 }
