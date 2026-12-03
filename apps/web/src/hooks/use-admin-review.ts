@@ -2,7 +2,6 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAuditLog } from "@/services/admin-audit-service";
-import { fetchEventInbox, fetchOrganizerInbox, fetchSettlementInbox } from "@/services/admin-inbox-service";
 import {
   decideOrganizerApplication,
   fetchOrganizerApplication,
@@ -70,33 +69,6 @@ export function useOrganizerApplications(query: ApplicationListQuery) {
     queryKey: QUERY_KEYS.adminApplications(JSON.stringify(query)),
     queryFn: ({ signal }) => fetchOrganizerApplications(query, signal),
     placeholderData: keepPreviousData,
-    retry: retryOnServerError,
-  });
-}
-
-/** Open applications and legal changes for the admin inbox, nearest SLA deadline first. */
-export function useOrganizerInbox() {
-  return useQuery({
-    queryKey: QUERY_KEYS.adminOrganizerInbox,
-    queryFn: ({ signal }) => fetchOrganizerInbox(signal),
-    retry: retryOnServerError,
-  });
-}
-
-/** Submitted events for the admin inbox, nearest performance first. */
-export function useEventInbox() {
-  return useQuery({
-    queryKey: QUERY_KEYS.adminEventInbox,
-    queryFn: ({ signal }) => fetchEventInbox(signal),
-    retry: retryOnServerError,
-  });
-}
-
-/** Open settlements for the admin inbox, nearest payout deadline first. */
-export function useSettlementInbox() {
-  return useQuery({
-    queryKey: QUERY_KEYS.adminSettlementInbox,
-    queryFn: ({ signal }) => fetchSettlementInbox(signal),
     retry: retryOnServerError,
   });
 }
