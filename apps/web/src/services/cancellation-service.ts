@@ -1,4 +1,4 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import { readContract } from "@/lib/api/contract";
@@ -6,13 +6,6 @@ import {
   toCancellationQuoteDtoFromApi,
   toOrderCancellationDtoFromApi,
 } from "@/lib/tickets/cancellation-map";
-import {
-  mockCreateCancellationLatencyMs,
-  mockCreateOrderCancellation,
-  mockGetCancellationQuote,
-  mockGetOrderCancellation,
-} from "@/mocks/cancellation.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
 import type { CancellationQuoteDto, OrderCancellationDto } from "@/types/ticket";
 import {
   cancellationQuoteApiSchema,
@@ -33,10 +26,6 @@ function orderPath(orderId: string, suffix: string): string {
  * @throws ApiError `BOOKING_ORDER_NOT_FOUND` (404), `CLIENT_NETWORK_ERROR`, or any gateway failure
  */
 export async function fetchCancellationQuote(orderId: string, signal?: AbortSignal): Promise<CancellationQuoteDto> {
-  if (isMockApiDomain("cancellations")) {
-    const response = await withMockLatency(() => mockGetCancellationQuote(orderId), signal);
-    return response.data;
-  }
   const response = await apiRequest<unknown>(orderPath(orderId, "cancellation-quote"), { signal });
   return toCancellationQuoteDtoFromApi(
     readContract(cancellationQuoteApiSchema, response.data, "cancellation-quote"),
@@ -50,10 +39,6 @@ export async function fetchCancellationQuote(orderId: string, signal?: AbortSign
  */
 export async function fetchOrderCancellation(orderId: string, signal?: AbortSignal): Promise<OrderCancellationDto | null> {
   try {
-    if (isMockApiDomain("cancellations")) {
-      const response = await withMockLatency(() => mockGetOrderCancellation(orderId), signal);
-      return response.data;
-    }
     const response = await apiRequest<unknown>(orderPath(orderId, "cancellation"), { signal });
     return toOrderCancellationDtoFromApi(
       readContract(orderCancellationApiSchema, response.data, "cancellation"),
@@ -73,14 +58,6 @@ export async function fetchOrderCancellation(orderId: string, signal?: AbortSign
  *   `BOOKING_CANCELLATION_EXISTS` (409), `CLIENT_NETWORK_ERROR`, or any gateway failure
  */
 export async function createOrderCancellation(orderId: string, idempotencyKey: string): Promise<OrderCancellationDto> {
-  if (isMockApiDomain("cancellations")) {
-    const response = await withMockLatency(
-      () => mockCreateOrderCancellation(orderId, idempotencyKey),
-      undefined,
-      mockCreateCancellationLatencyMs(),
-    );
-    return response.data;
-  }
   const response = await apiRequest<unknown>(orderPath(orderId, "cancellations"), {
     method: "POST",
     headers: { "Content-Type": "application/json", [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
