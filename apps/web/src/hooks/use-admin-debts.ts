@@ -1,14 +1,6 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isMockApiDomain } from "@/config/api";
-import {
-  mockGetDebtDetail,
-  mockListDebts,
-  mockRecordDebtPayment,
-  type DebtListQuery,
-  type RecordDebtPaymentPayload,
-} from "@/mocks/admin-debts.mock";
 import {
   loadAdminDebt,
   loadAdminDebts,
@@ -16,24 +8,15 @@ import {
   rejectAdminDebtPayment,
   verifyAdminDebtPayment,
 } from "@/services/admin-finance-service";
-import type { DebtDetailDto, DebtListMeta, DebtRowDto } from "@/types/admin";
+import type { DebtDetailDto, DebtListQuery, RecordDebtPaymentPayload } from "@/types/admin";
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
 
-/** One page of the debts queue (TASK 12). Only the mock lists organizers for the filter. */
+/** One page of the debts queue (TASK 12). */
 export function useDebts(query: DebtListQuery) {
-  return useQuery<{ items: DebtRowDto[]; meta: DebtListMeta; filter_options?: { organizers: { id: string; name: string }[] } }>({
+  return useQuery({
     queryKey: QUERY_KEYS.adminDebts(JSON.stringify(query)),
-    queryFn: async ({ signal }) => {
-      if (!isMockApiDomain("admin-debts")) {
-        return loadAdminDebts(query, signal);
-      }
-      const res = await mockListDebts(query, signal);
-      if (!res.data) {
-        throw new Error("Failed to fetch debts");
-      }
-      return res.data;
-    },
+    queryFn: ({ signal }) => loadAdminDebts(query, signal),
     placeholderData: keepPreviousData,
     retry: retryOnServerError,
   });
@@ -43,16 +26,9 @@ export function useDebts(query: DebtListQuery) {
 export function useDebt(id: string | null) {
   return useQuery<DebtDetailDto | null>({
     queryKey: id ? QUERY_KEYS.adminDebt(id) : ["admin", "debt", "empty"],
-    queryFn: async ({ signal }) => {
+    queryFn: ({ signal }) => {
       if (!id) return null;
-      if (!isMockApiDomain("admin-debts")) {
-        return loadAdminDebt(id, signal);
-      }
-      const res = await mockGetDebtDetail(id, signal);
-      if (!res.data) {
-        throw new Error("Failed to fetch debt detail");
-      }
-      return res.data;
+      return loadAdminDebt(id, signal);
     },
     enabled: Boolean(id),
     retry: retryOnServerError,
@@ -66,13 +42,8 @@ export const useDebtDetail = useDebt;
 export function useRecordDebtPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: RecordDebtPaymentPayload }) => {
-      if (!isMockApiDomain("admin-debts")) {
-        return recordAdminDebtPayment(id, payload);
-      }
-      const res = await mockRecordDebtPayment(id, payload);
-      return res.data;
-    },
+    mutationFn: ({ id, payload }: { id: string; payload: RecordDebtPaymentPayload }) =>
+      recordAdminDebtPayment(id, payload),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "debts"] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminDebt(variables.id) });
@@ -84,12 +55,8 @@ export function useRecordDebtPayment() {
 export function useVerifyDebtPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (variables: { debtId: string; paymentId: string }) => {
-      if (!isMockApiDomain("admin-debts")) {
-        return verifyAdminDebtPayment(variables.paymentId);
-      }
-      return undefined;
-    },
+    mutationFn: (variables: { debtId: string; paymentId: string }) =>
+      verifyAdminDebtPayment(variables.paymentId),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "debts"] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminDebt(variables.debtId) });
@@ -101,12 +68,8 @@ export function useVerifyDebtPayment() {
 export function useRejectDebtPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (variables: { debtId: string; paymentId: string; reason: string }) => {
-      if (!isMockApiDomain("admin-debts")) {
-        return rejectAdminDebtPayment(variables.paymentId, variables.reason);
-      }
-      return undefined;
-    },
+    mutationFn: (variables: { debtId: string; paymentId: string; reason: string }) =>
+      rejectAdminDebtPayment(variables.paymentId, variables.reason),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "debts"] });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminDebt(variables.debtId) });

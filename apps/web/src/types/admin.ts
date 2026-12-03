@@ -484,6 +484,29 @@ export interface DebtListMeta {
   total_uncollected_amount: number;
 }
 
+/** Query parameters for the admin debts list. */
+export interface DebtListQuery {
+  status: DebtStatus;
+  keyword?: string;
+  reason?: string | null;
+  reasonType?: DebtReasonType | null;
+  organizer?: string | null;
+  sort?: DebtSortKey;
+  direction?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
+
+/** Payload for recording an organizer debt payment. */
+export interface RecordDebtPaymentPayload {
+  amount: number;
+  reference_code: string;
+  paid_at?: string;
+  note?: string | null;
+  document_url?: string | null;
+  proof?: File;
+}
+
 
 /** Identity verification status of a submitted organizer application (`organizations.verification_status`). */
 export type OrganizerApplicationStatusDto = "PENDING" | "REVIEWING" | "NEED_INFO" | "APPROVED" | "REJECTED" | "EXPIRED";

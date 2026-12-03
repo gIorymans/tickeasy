@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isMockApiDomain } from "@/config/api";
 import {
   loadAdminRefundBatch,
   loadAdminRefundBatchByRequest,
@@ -14,8 +13,8 @@ import { QUERY_KEYS } from "./query-keys";
 export function useRefundBatch(id: string | null) {
   return useQuery<RefundBatchView | null>({
     queryKey: id ? QUERY_KEYS.adminRefundBatch(id) : ["admin", "refund-batch", "empty"],
-    queryFn: async ({ signal }) => {
-      if (!id || isMockApiDomain("admin-refund-batches")) return null;
+    queryFn: ({ signal }) => {
+      if (!id) return null;
       return loadAdminRefundBatch(id, signal);
     },
     enabled: Boolean(id),
@@ -26,10 +25,7 @@ export function useRefundBatch(id: string | null) {
 export function useRefundBatchByRequest(refundRequestId: string) {
   return useQuery<RefundBatchView | null>({
     queryKey: QUERY_KEYS.adminRefundBatchByRequest(refundRequestId),
-    queryFn: async ({ signal }) => {
-      if (isMockApiDomain("admin-refund-batches")) return null;
-      return loadAdminRefundBatchByRequest(refundRequestId, signal);
-    },
+    queryFn: ({ signal }) => loadAdminRefundBatchByRequest(refundRequestId, signal),
     enabled: Boolean(refundRequestId),
     retry: retryOnServerError,
   });

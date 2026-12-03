@@ -1,13 +1,14 @@
-import type { DebtListQuery, RecordDebtPaymentPayload } from "@/mocks/admin-debts.mock";
 import type { DebtDetailApi, DebtPageApi, DebtPaymentApi, DebtSummaryApi } from "@/types/admin-api";
 import type {
   DebtDetailDto,
   DebtListMeta,
+  DebtListQuery,
   DebtPaymentRecordDto,
   DebtReasonType,
   DebtRowDto,
   DebtSortKey,
   DebtStatus,
+  RecordDebtPaymentPayload,
 } from "@/types/admin";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,11 +45,11 @@ function toDebtRow(row: DebtSummaryApi): DebtRowDto {
     id: row.id,
     debt_code: row.id,
     organizer_id: row.orgId,
-    organizer_name: row.orgId,
+    organizer_name: row.organizerName?.trim() || row.orgId,
     event_id: row.eventId,
-    event_name: row.eventId,
+    event_name: row.eventNameVi?.trim() || row.eventNameEn?.trim() || row.eventId,
     settlement_id: row.settlementId,
-    settlement_number: row.settlementId,
+    settlement_number: row.settlementNumber?.trim() || row.settlementId,
     reason_type: toReasonType(row.reason),
     reason_detail: null,
     amount: row.amount,
@@ -99,11 +100,11 @@ export function toDebtQuery(query: DebtListQuery): string {
   return params.toString();
 }
 
-function toPayment(payment: DebtPaymentApi, index: number): DebtPaymentRecordDto {
+function toPayment(payment: DebtPaymentApi, index: number, total: number): DebtPaymentRecordDto {
   return {
     id: payment.id,
     debt_id: payment.debtId,
-    installment_no: index + 1,
+    installment_no: total - index,
     amount: payment.amount,
     reference_code: payment.bankTransRef,
     paid_at: payment.paidAt,
@@ -119,9 +120,11 @@ function toPayment(payment: DebtPaymentApi, index: number): DebtPaymentRecordDto
 }
 
 export function toDebtDetail(detail: DebtDetailApi): DebtDetailDto {
+  const total = detail.payments.length;
   return {
     ...toDebtRow(detail),
-    payments: detail.payments.map(toPayment),
+    reason_detail: detail.note ?? null,
+    payments: detail.payments.map((payment, index) => toPayment(payment, index, total)),
     cancellation_note: null,
     cancelled_at: null,
     cancelled_by: null,
