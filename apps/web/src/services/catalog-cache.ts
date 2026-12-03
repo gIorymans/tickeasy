@@ -17,14 +17,16 @@ function isBuildPhase(): boolean {
 
 async function readOrEmptyDuringBuild<T>(loader: () => Promise<T[]>): Promise<T[]> {
   if (isBuildPhase() && !API_BASE_URL) {
-    cacheLife("seconds");
+    // Keep at least "minutes" so Next.js 16 Cache Components treats the entry as static-prerenderable;
+    // "seconds" is classified as a dynamic "use cache" and rejected outside <Suspense> during build.
+    cacheLife("minutes");
     return [];
   }
   try {
     return await loader();
   } catch (error) {
     if (isBuildPhase()) {
-      cacheLife("seconds");
+      cacheLife("minutes");
       return [];
     }
     throw error;
