@@ -1,4 +1,4 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
@@ -32,7 +32,7 @@ const isOpen = (request: ChangeRequestDto): request is ChangeRequestDto & { stat
 export async function loadApprovedEventEdit(eventId: string): Promise<OrgEventEditData> {
   const [{ values }, overview, requests] = await Promise.all([
     loadOrgEventEditor(eventId),
-    isMockApiDomain("org-reports") ? Promise.resolve(null) : fetchOrgEventOverview(eventId).catch(() => null),
+    fetchOrgEventOverview(eventId).catch(() => null),
     apiRequest<ChangeRequestDto[]>(`${eventPath(eventId)}/change-requests`),
   ]);
   const pending = requests.data.find(isOpen);
