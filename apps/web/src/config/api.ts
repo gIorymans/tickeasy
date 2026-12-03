@@ -2,76 +2,12 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 /**
- * Mock mode is on until a gateway URL is configured, so screens can be built
- * before the backend endpoints exist.
- */
-export const IS_MOCK_API =
-  process.env.NEXT_PUBLIC_API_MOCK === "true" || API_BASE_URL === "";
-
-/**
- * Access token sent as `Authorization: Bearer` in development only, while Identity cannot sign in
- * yet. Written to `.env.local` by `node scripts/dev-access-token.mjs`; the gateway reads the header
- * before the session cookie, so the mock session cookie does not get in the way.
+ * Access token sent as `Authorization: Bearer` in development only.
+ * Written to `.env.local` by `node scripts/dev-access-token.mjs`; the gateway reads the header
+ * before the session cookie.
  */
 export const DEV_ACCESS_TOKEN =
   process.env.NODE_ENV === "development" ? (process.env.NEXT_PUBLIC_DEV_ACCESS_TOKEN ?? "") : "";
-
-/** Features whose backend exists and can be switched to the gateway on their own. */
-export type LiveFeature = "vouchers";
-
-/** Business areas that call the real gateway while the rest of the app stays in mock mode. */
-export type ApiDomain =
-  | "categories"
-  | "seat-maps"
-  | "org-events"
-  | "public-events"
-  | "vouchers"
-  /** "Vé của tôi", ticket detail and QR credential (Ticketing). */
-  | "tickets"
-  /** Buyer order history and detail (Booking, read only). */
-  | "orders"
-  /** Booking step 1: booking context, seats and the hold (Booking). */
-  | "booking"
-  /** Booking step 2: priced checkout of a hold, recipient and voucher (Booking). */
-  | "checkout"
-  /** Booking step 3 and the payment result: order, payment session and order polling (Booking). */
-  | "payment"
-  /** Buyer in-app inbox and the ticket email resend (Notification). */
-  | "notifications"
-  /** Organizer broadcasts of one event (Notification). */
-  | "broadcasts"
-  /** Platform admin: organizations list, detail and actions (Identity). */
-  | "admin-organizations"
-  /** Platform admin: accounts list, detail, lock and unlock (Identity). */
-  | "admin-accounts"
-  /** Platform admin: event approval queue, detail and decisions (Catalog). */
-  | "admin-event-reviews"
-  /** Platform admin: dashboard figures, GMV line and top events (Analytics). */
-  | "admin-dashboard"
-  /** Platform admin: settlements (Analytics). */
-  | "admin-settlements"
-  /** Platform admin: organizer debts and the transfers reported on them (Analytics). */
-  | "admin-debts"
-  /** Platform admin: refund batches. */
-  | "admin-refund-batches"
-  /** Platform admin: default fee rate and organization or event overrides (Catalog). */
-  | "admin-fee-rates"
-  /** Buyer ticket cancellation. */
-  | "cancellations"
-  /** Organizer attendee list and export. */
-  | "org-attendees"
-  /** Organizer event reports. */
-  | "org-reports";
-
-const REAL_API_DOMAINS = new Set((process.env.NEXT_PUBLIC_API_REAL_DOMAINS ?? "").split(",").map((domain) => domain.trim()));
-
-/**
- * Per-domain switch for moving to the real API piece by piece. Without a global mock it is always
- * false, so the switch and its env key can be deleted once every domain has a backend.
- */
-export function isMockApiDomain(domain: ApiDomain): boolean {
-  return IS_MOCK_API && (API_BASE_URL === "" || !REAL_API_DOMAINS.has(domain));
-}
 
 export const API_PATHS = {
   currentAccount: "/api/v1/accounts/me",
@@ -166,13 +102,9 @@ export const API_PATHS = {
    * served by mocks until the gateway contract exists.
    */
   organizerApplication: "/api/v1/organizer-applications/current",
-  organizerApplicationSubmit: "/api/v1/organizer-applications/current/submit",
   organizerApplications: "/api/v1/organizer-applications",
-  organizerDocuments: "/api/v1/organizer-applications/documents",
   organizerContract: "/api/v1/organizer-contracts/current",
   banks: "/api/v1/banks",
-  phoneVerification: "/api/v1/accounts/me/phone/verification",
-  phoneVerificationConfirm: "/api/v1/accounts/me/phone/verification/confirm",
   /**
    * Platform admin area. Not yet specified in docs/03-architecture; served by mocks until the
    * gateway contract exists. The staff record answers 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` for
@@ -185,7 +117,6 @@ export const API_PATHS = {
   adminOrganizerApplications: "/api/v1/admin/organizer-applications",
   /** Identity review of legal and payout change requests of active organizations. */
   adminLegalChanges: "/api/v1/admin/organization-change-requests",
-  adminEventReviews: "/api/v1/admin/event-reviews",
   /** Catalog approval queue: `GET` lists, `${adminEventSubmissions}/{eventId}` reads; `POST .../claim|release|approve|reject` decide. */
   adminEventSubmissions: "/api/v1/admin/event-submissions",
   /** Catalog event review queue counts (submissions + change requests + SLA business days). */
@@ -255,11 +186,8 @@ export const API_PATHS = {
   eventSubmissionsCurrent: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/submissions/current`,
   adminEventSubmission: (eventId: string) => `/api/v1/admin/event-submissions/${encodeURIComponent(eventId)}`,
   /**
-   * Event change requests (API 10-18). Organizers submit and cancel their own; admins list the queue
-   * and claim, approve or reject one.
+   * Event change requests (API 10-18). Admins list the queue and claim, release, approve or reject one.
    */
-  eventChangeRequests: (eventId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/change-requests`,
-  eventChangeRequest: (eventId: string, requestId: string) => `/api/v1/organizations/current/events/${encodeURIComponent(eventId)}/change-requests/${encodeURIComponent(requestId)}`,
   adminEventChangeRequests: "/api/v1/admin/event-change-requests",
   adminEventChangeRequest: (requestId: string) => `/api/v1/admin/event-change-requests/${encodeURIComponent(requestId)}`,
   /**
