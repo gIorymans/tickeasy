@@ -8,7 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { saveEventDraft } from "@/services/event-draft-service";
 import { saveEventPolicies } from "@/services/event-policy-service";
-import { createOrgEvent, IS_ORG_EVENTS_MOCKED, replaceOrgEventBanner, syncOrgEventSessions, updateOrgEvent } from "@/services/org-event-service";
+import { createOrgEvent, replaceOrgEventBanner, syncOrgEventSessions, updateOrgEvent } from "@/services/org-event-service";
 import { syncOrgEventTicketing } from "@/services/org-event-ticketing-service";
 import { QUERY_KEYS } from "./query-keys";
 
@@ -67,7 +67,7 @@ export function useEventServerSync(eventId: string, draftKeyPrefix: string, form
 
   /** @returns true when the creator may continue on this screen; false after an error or a redirect */
   const run = async (step: number): Promise<boolean> => {
-    if (IS_ORG_EVENTS_MOCKED || step > STEP_POLICY) return true;
+    if (step > STEP_POLICY) return true;
     if (active.current) return false;
     if (eventId === "new" && step !== STEP_INFORMATION) { setError("create-first"); return false; }
     active.current = true; setIsPending(true); setError(null);
