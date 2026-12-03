@@ -1,198 +1,340 @@
-import { isMockApiDomain } from "@/config/api";
-import { mockListSettlements } from "@/mocks/admin-settlements.mock";
+import { API_PATHS } from "@/config/api";
+import { apiRequest } from "@/lib/api/client";
+import { readContract } from "@/lib/api/contract";
+import type { SpringPageDto } from "@/lib/api/types";
+import { identityDataRequest } from "@/lib/identity/client";
+import { fetchAdminEventReviewCounts } from "@/services/admin-event-submission-service";
 import { fetchLegalChanges } from "@/services/admin-legal-change-service";
 import { fetchOrganizerApplications } from "@/services/admin-organizer-application-service";
-import { fetchEventReviews } from "@/services/admin-review-service";
-import { loadSettlementRows } from "@/services/admin-settlements-service";
 import type {
-  EventReviewType,
-  LegalChangeRow,
   OrganizationType,
-  OrganizerApplicationRow,
-  SettlementRowDto,
+  OrganizerApplicationStatus,
+  QueueCountsDto,
   SettlementStatus,
 } from "@/types/admin";
+import { settlementPageApiSchema } from "@/types/admin-api";
+import type { EventChangeRequestResponseDto, LocalizedTextDto } from "@/types/catalog";
 
-/** Rows the inbox shows per table (TASK 03: short tables, the full queue is one click away). */
-const INBOX_ROW_LIMIT = 5;
+// ---------------------------------------------------------------------------
+// Shared inbox types (composed from Identity, Catalog and Analytics lists - C2)
+// ---------------------------------------------------------------------------
 
-/** Requests an admin still has to decide: not yet claimed, or claimed and under review. */
-const OPEN_STATUSES = ["SUBMITTED", "REVIEWING"] as const;
+export type OrgApplicationType = "NEW_APPLICATION" | "LEGAL_CHANGE" | "BANK_CHANGE";
 
-export type InboxOrganizerRequestType = "NEW_APPLICATION" | "LEGAL_CHANGE" | "BANK_CHANGE";
-
-/** One organizer application or legal change request waiting for a decision. */
-export interface InboxOrganizerItem {
+export interface InboxOrganizerRow {
   id: string;
-  requestType: InboxOrganizerRequestType;
   legalName: string;
-  /** Unknown for a legal change: Identity does not return it in the change queue. */
   orgType: OrganizationType | null;
   submittedAt: string | null;
   slaDueAt: string | null;
-  status: (typeof OPEN_STATUSES)[number];
+  status: OrganizerApplicationStatus;
+  requestType: OrgApplicationType;
 }
 
-export interface InboxOrganizerPayload {
-  /** The open requests with the nearest SLA deadline first. */
-  rows: InboxOrganizerItem[];
-  /** Every open application and legal change request. */
+export type EventReviewType = "NEW_EVENT" | "IMPORTANT_CHANGE";
+export type EventReviewStatus = "SUBMITTED" | "REVIEWING";
+
+export interface InboxEventRow {
+  id: string;
+  eventName: string;
+  organizerName: string;
+  reviewType: EventReviewType;
+  submittedAt: string;
+  nearestPerformanceAt: string | null;
+  status: EventReviewStatus;
+}
+
+export interface InboxSettlementRow {
+  id: string;
+  eventName: string;
+  organizerName: string;
+  payoutDueAt: string | null;
+  netRevenue: number;
+  status: SettlementStatus;
+}
+
+export interface InboxSection<T> {
+  rows: T[];
   total: number;
 }
 
-function fromApplication(row: OrganizerApplicationRow & { status: InboxOrganizerItem["status"] }): InboxOrganizerItem {
-  return {
-    id: row.id,
-    requestType: "NEW_APPLICATION",
-    legalName: row.legalName,
-    orgType: row.orgType,
-    submittedAt: row.submittedAt,
-    slaDueAt: row.slaDueAt,
-    status: row.status,
-  };
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const MAX_ORGANIZER_ROWS = 7;
+const MAX_EVENT_ROWS = 5;
+const MAX_SETTLEMENT_ROWS = 5;
+
+const ACTIONABLE_SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
+  "CALCULATED",
+  "ON_HOLD",
+  "APPROVED",
+  "PARTIALLY_PAID",
+];
+
+function compareIsoAscNullsLast(left: string | null, right: string | null): number {
+  if (left && right) return left < right ? -1 : left > right ? 1 : 0;
+  if (left) return -1;
+  if (right) return 1;
+  return 0;
 }
 
-function fromLegalChange(row: LegalChangeRow & { status: InboxOrganizerItem["status"] }): InboxOrganizerItem {
-  return {
+function localizedText(value: unknown, fallback = ""): string {
+  const localized = value as LocalizedTextDto | null | undefined;
+  if (!localized) return fallback;
+  return localized.vi || localized.en || fallback;
+}
+
+function shortId(id: string): string {
+  return id.slice(0, 8);
+}
+
+// ---------------------------------------------------------------------------
+// Table 1 – Organizer applications & legal changes (Identity)
+// ---------------------------------------------------------------------------
+
+export async function fetchInboxOrganizers(
+  signal?: AbortSignal,
+): Promise<InboxSection<InboxOrganizerRow>> {
+  const [counts, submittedApps, reviewingApps, submittedChanges, reviewingChanges] =
+    await Promise.all([
+      identityDataRequest<QueueCountsDto>(API_PATHS.adminQueueCounts, { signal }),
+      fetchOrganizerApplications(
+        { status: "SUBMITTED", sort: "slaDueAt", direction: "asc", page: 1, pageSize: 5, keyword: "", type: null },
+        signal,
+      ),
+      fetchOrganizerApplications(
+        { status: "REVIEWING", sort: "slaDueAt", direction: "asc", page: 1, pageSize: 5, keyword: "", type: null },
+        signal,
+      ),
+      fetchLegalChanges(
+        { status: "SUBMITTED", sort: "slaDueAt", direction: "asc", page: 1, pageSize: 5, keyword: "" },
+        signal,
+      ),
+      fetchLegalChanges(
+        { status: "REVIEWING", sort: "slaDueAt", direction: "asc", page: 1, pageSize: 5, keyword: "" },
+        signal,
+      ),
+    ]);
+
+  const appRows: InboxOrganizerRow[] = [...submittedApps.rows, ...reviewingApps.rows].map(
+    (row) => ({
+      id: row.id,
+      legalName: row.legalName,
+      orgType: row.orgType,
+      submittedAt: row.submittedAt,
+      slaDueAt: row.slaDueAt,
+      status: row.status,
+      requestType: "NEW_APPLICATION",
+    }),
+  );
+
+  const changeRows: InboxOrganizerRow[] = [
+    ...submittedChanges.rows,
+    ...reviewingChanges.rows,
+  ].map((row) => ({
     id: row.id,
-    requestType: row.changeType === "PAYOUT_ACCOUNT" ? "BANK_CHANGE" : "LEGAL_CHANGE",
     legalName: row.legalName,
     orgType: null,
     submittedAt: row.submittedAt,
     slaDueAt: row.slaDueAt,
     status: row.status,
-  };
-}
+    requestType: row.changeType === "PAYOUT_ACCOUNT" ? "BANK_CHANGE" : "LEGAL_CHANGE",
+  }));
 
-/** Nearest deadline first; a request without a deadline goes last, oldest submission first. */
-function bySla(a: InboxOrganizerItem, b: InboxOrganizerItem): number {
-  const due = (item: InboxOrganizerItem) => (item.slaDueAt ? Date.parse(item.slaDueAt) : Number.POSITIVE_INFINITY);
-  const submitted = (item: InboxOrganizerItem) => (item.submittedAt ? Date.parse(item.submittedAt) : 0);
-  return due(a) - due(b) || submitted(a) - submitted(b);
-}
+  const merged = [...appRows, ...changeRows]
+    .sort(
+      (a, b) =>
+        compareIsoAscNullsLast(a.slaDueAt, b.slaDueAt) ||
+        compareIsoAscNullsLast(a.submittedAt, b.submittedAt),
+    )
+    .slice(0, MAX_ORGANIZER_ROWS);
 
-/**
- * Open organizer applications and legal change requests for the admin inbox. Identity has one queue
- * per kind and status, so each open status of each queue is read as one short page, oldest first
- * (the SLA runs from submission), then merged.
- * @throws ApiError when any queue request fails
- */
-export async function fetchOrganizerInbox(signal?: AbortSignal): Promise<InboxOrganizerPayload> {
-  const page = { keyword: "", sort: "submittedAt", direction: "asc", page: 1, pageSize: INBOX_ROW_LIMIT } as const;
-  const [applications, changes] = await Promise.all([
-    Promise.all(
-      OPEN_STATUSES.map(async (status) => {
-        const result = await fetchOrganizerApplications({ ...page, type: null, status }, signal);
-        return { total: result.total, rows: result.rows.map((row) => fromApplication({ ...row, status })) };
-      }),
-    ),
-    Promise.all(
-      OPEN_STATUSES.map(async (status) => {
-        const result = await fetchLegalChanges({ ...page, status }, signal);
-        return { total: result.total, rows: result.rows.map((row) => fromLegalChange({ ...row, status })) };
-      }),
-    ),
-  ]);
-  const pages = [...applications, ...changes];
-  return {
-    rows: pages.flatMap((result) => result.rows).sort(bySla).slice(0, INBOX_ROW_LIMIT),
-    total: pages.reduce((sum, result) => sum + result.total, 0),
-  };
+  const total =
+    counts.organizerApplications.pending + counts.organizationChangeRequests.pending;
+
+  return { rows: merged, total };
 }
 
 // ---------------------------------------------------------------------------
-// Events waiting for review (Catalog) and settlements to act on (Analytics)
+// Table 2 – Event submissions & event change requests (Catalog)
 // ---------------------------------------------------------------------------
 
-/** One event submission or important change waiting for a decision. */
-export interface InboxEventItem {
-  id: string;
-  eventName: string;
-  organizerName: string;
-  reviewType: EventReviewType;
-  nearestPerformanceAt: string | null;
-  /** Claimed by an admin, so already under review. */
-  reviewing: boolean;
+interface EventSubmissionSummaryApi {
+  eventId: string;
+  orgId: string;
+  name: LocalizedTextDto;
+  approvalStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED";
+  submittedAt: string | null;
 }
 
-export interface InboxEventPayload {
-  rows: InboxEventItem[];
-  total: number;
+interface EventSubmissionDetailApi {
+  name?: LocalizedTextDto | null;
+  sessions?: { startsAt: string }[] | null;
 }
 
-/**
- * Submitted events with the nearest performance first, from the event review queue.
- * @throws ApiError when Catalog fails
- */
-export async function fetchEventInbox(signal?: AbortSignal): Promise<InboxEventPayload> {
-  const response = await fetchEventReviews(
-    {
-      status: "NEW_SUBMITTED",
-      keyword: "",
-      sort: "nearestPerformanceAt",
-      direction: "asc",
-      page: 1,
-      pageSize: INBOX_ROW_LIMIT,
-    },
-    signal,
+async function listEventSubmissionsByStatus(
+  status: "PENDING" | "IN_REVIEW",
+  signal?: AbortSignal,
+): Promise<EventSubmissionSummaryApi[]> {
+  const params = new URLSearchParams({ status, page: "0", size: String(MAX_EVENT_ROWS) });
+  const response = await apiRequest<SpringPageDto<EventSubmissionSummaryApi>>(
+    `${API_PATHS.adminEventSubmissions}?${params}`,
+    { signal },
   );
-  return {
-    rows: response.data.slice(0, INBOX_ROW_LIMIT).map((row) => ({
-      id: row.id,
-      eventName: row.event_name,
-      organizerName: row.organizer_name,
-      reviewType: row.review_type,
-      nearestPerformanceAt: row.nearest_performance_at || null,
-      reviewing: row.assignee !== null,
-    })),
-    total: response.meta.counts_by_status.NEW_SUBMITTED + response.meta.counts_by_status.CHANGE_SUBMITTED,
-  };
+  return response.data.content;
 }
 
-/** Settlements an admin still has to approve, release or pay out. */
-const OPEN_SETTLEMENT_STATUSES: readonly SettlementStatus[] = ["CALCULATED", "ON_HOLD", "APPROVED", "PARTIALLY_PAID"];
-
-export interface InboxSettlementItem {
-  id: string;
-  eventName: string;
-  organizerName: string;
-  payoutDueAt: string;
-  netRevenue: number;
-  status: SettlementStatus;
+async function listEventChangeRequestsByStatus(
+  status: "PENDING" | "IN_REVIEW",
+  signal?: AbortSignal,
+): Promise<EventChangeRequestResponseDto[]> {
+  const params = new URLSearchParams({ status, page: "0", size: String(MAX_EVENT_ROWS) });
+  const response = await apiRequest<SpringPageDto<EventChangeRequestResponseDto>>(
+    `${API_PATHS.adminEventChangeRequests}?${params}`,
+    { signal },
+  );
+  return response.data.content;
 }
 
-export interface InboxSettlementPayload {
-  rows: InboxSettlementItem[];
-  total: number;
-}
-
-/**
- * Open settlements with the nearest payout deadline first, from Analytics unless the
- * `admin-settlements` domain is mocked.
- * @throws ApiError when Analytics fails
- */
-export async function fetchSettlementInbox(signal?: AbortSignal): Promise<InboxSettlementPayload> {
-  let rows: SettlementRowDto[];
-  if (isMockApiDomain("admin-settlements")) {
-    const pages = await Promise.all(
-      OPEN_SETTLEMENT_STATUSES.map(async (status) =>
-        (await mockListSettlements({ status, sort: "payoutDueAt", direction: "asc", page: 1, pageSize: 1_000 }, signal)).data.items,
-      ),
+async function loadEventSubmissionDetail(
+  eventId: string,
+  signal?: AbortSignal,
+): Promise<EventSubmissionDetailApi | null> {
+  try {
+    const response = await apiRequest<EventSubmissionDetailApi>(
+      API_PATHS.adminEventSubmission(eventId),
+      { signal },
     );
-    rows = pages.flat();
-  } else {
-    rows = (await loadSettlementRows(signal)).filter((row) => OPEN_SETTLEMENT_STATUSES.includes(row.status));
+    return response.data;
+  } catch {
+    return null;
   }
-  rows.sort((a, b) => Date.parse(a.payout_due_at) - Date.parse(b.payout_due_at));
-  return {
-    rows: rows.slice(0, INBOX_ROW_LIMIT).map((row) => ({
-      id: row.id,
-      eventName: row.event_name,
-      organizerName: row.organizer_name,
-      payoutDueAt: row.payout_due_at,
-      netRevenue: row.net_revenue,
-      status: row.status,
-    })),
-    total: rows.length,
-  };
+}
+
+export async function fetchInboxEvents(
+  signal?: AbortSignal,
+): Promise<InboxSection<InboxEventRow>> {
+  const [counts, pendingSubs, reviewingSubs, pendingChanges, reviewingChanges] =
+    await Promise.all([
+      fetchAdminEventReviewCounts(signal),
+      listEventSubmissionsByStatus("PENDING", signal),
+      listEventSubmissionsByStatus("IN_REVIEW", signal),
+      listEventChangeRequestsByStatus("PENDING", signal),
+      listEventChangeRequestsByStatus("IN_REVIEW", signal),
+    ]);
+
+  interface RawInboxEvent {
+    id: string;
+    eventId: string;
+    eventName: string;
+    organizerName: string;
+    reviewType: EventReviewType;
+    submittedAt: string;
+    status: EventReviewStatus;
+  }
+
+  const subItems: RawInboxEvent[] = [...pendingSubs, ...reviewingSubs].map((item) => ({
+    id: item.eventId,
+    eventId: item.eventId,
+    eventName: localizedText(item.name, shortId(item.eventId)),
+    organizerName: shortId(item.orgId),
+    reviewType: "NEW_EVENT",
+    submittedAt: item.submittedAt ?? "",
+    status: item.approvalStatus === "IN_REVIEW" ? "REVIEWING" : "SUBMITTED",
+  }));
+
+  const changeItems: RawInboxEvent[] = [...pendingChanges, ...reviewingChanges].map((cr) => {
+    const nameFromChange = localizedText(
+      cr.requestedChanges?.name?.newValue,
+      localizedText(cr.requestedChanges?.name?.oldValue),
+    );
+    return {
+      id: cr.id,
+      eventId: cr.eventId,
+      eventName: nameFromChange,
+      organizerName: shortId(cr.orgId),
+      reviewType: "IMPORTANT_CHANGE",
+      submittedAt: cr.submittedAt ?? "",
+      status: cr.status === "IN_REVIEW" ? "REVIEWING" : "SUBMITTED",
+    };
+  });
+
+  const topItems = [...subItems, ...changeItems]
+    .sort((a, b) => compareIsoAscNullsLast(a.submittedAt || null, b.submittedAt || null))
+    .slice(0, MAX_EVENT_ROWS);
+
+  const details = await Promise.all(
+    topItems.map((item) => loadEventSubmissionDetail(item.eventId, signal)),
+  );
+
+  const rows: InboxEventRow[] = topItems.map((item, index) => {
+    const detail = details[index];
+    const nearestPerformanceAt =
+      (detail?.sessions ?? [])
+        .map((session) => session.startsAt)
+        .filter(Boolean)
+        .sort()[0] ?? null;
+    const eventName =
+      item.eventName || localizedText(detail?.name, shortId(item.eventId));
+    return {
+      id: item.id,
+      eventName,
+      organizerName: item.organizerName,
+      reviewType: item.reviewType,
+      submittedAt: item.submittedAt,
+      nearestPerformanceAt,
+      status: item.status,
+    };
+  });
+
+  const total = counts.eventSubmissions.pending + counts.eventChangeRequests.pending;
+  return { rows, total };
+}
+
+// ---------------------------------------------------------------------------
+// Table 3 – Actionable settlements (Analytics, b7 snapshot names)
+// ---------------------------------------------------------------------------
+
+export async function fetchInboxSettlements(
+  signal?: AbortSignal,
+): Promise<InboxSection<InboxSettlementRow>> {
+  const pages = await Promise.all(
+    ACTIONABLE_SETTLEMENT_STATUSES.map(async (status) => {
+      const params = new URLSearchParams({
+        status,
+        page: "0",
+        size: String(MAX_SETTLEMENT_ROWS),
+        sortBy: "payoutDueAt",
+        sortDirection: "ASC",
+      });
+      const response = await apiRequest<unknown>(`${API_PATHS.adminSettlements}?${params}`, {
+        signal,
+      });
+      return readContract(settlementPageApiSchema, response.data, "inbox-settlements");
+    }),
+  );
+
+  const total = pages.reduce((sum, page) => sum + page.totalElements, 0);
+
+  const rows: InboxSettlementRow[] = pages
+    .flatMap((page) => page.content)
+    .sort(
+      (a, b) =>
+        compareIsoAscNullsLast(a.payoutDueAt, b.payoutDueAt) ||
+        compareIsoAscNullsLast(a.createdAt, b.createdAt),
+    )
+    .slice(0, MAX_SETTLEMENT_ROWS)
+    .map((item) => ({
+      id: item.id,
+      eventName:
+        item.eventNameVi || item.eventNameEn || item.settlementNumber || item.eventId,
+      organizerName: item.organizerName || item.orgId,
+      payoutDueAt: item.payoutDueAt,
+      netRevenue: item.orgNetAmount,
+      status: item.status,
+    }));
+
+  return { rows, total };
 }
