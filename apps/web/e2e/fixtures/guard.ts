@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test as base, expect, type ConsoleMessage, type Request, type Response } from "@playwright/test";
+import { refreshAuthStatesIfExpiring } from "../global-setup";
 
 const WEB_ROOT = path.resolve(__dirname, "..", "..");
 export const NEXT_SERVER_LOG_PATH = path.join(os.tmpdir(), "tickeasy-e2e-next-server.log");
@@ -292,6 +293,7 @@ export const test = base.extend<GuardFixtures>({
   guard: [
     async ({ page, baseURL }, provide, testInfo) => {
       const resolvedBaseOrigin = new URL(baseURL ?? "http://localhost:3000").origin;
+      await refreshAuthStatesIfExpiring(resolvedBaseOrigin, 420);
       const allowedExternalOrigins = getAllowedExternalOrigins();
       const beErrorCodes = loadBeErrorCodes();
 
