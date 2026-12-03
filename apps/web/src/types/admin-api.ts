@@ -53,7 +53,7 @@ export type DashboardGmvApi = z.infer<typeof dashboardGmvApiSchema>;
 
 export const dashboardTopEventApiSchema = z.object({
   eventId: z.string(),
-  organizationId: z.string(),
+  organizationId: z.string().nullable(),
   eventNameVi: z.string().nullable(),
   eventNameEn: z.string().nullable(),
   gmv: z.number().int(),
@@ -88,8 +88,12 @@ export const settlementStatusApiSchema = z.enum([
 
 export const settlementSummaryApiSchema = z.object({
   id: z.string(),
+  settlementNumber: z.string().nullable().optional(),
   eventId: z.string(),
+  eventNameVi: z.string().nullable().optional(),
+  eventNameEn: z.string().nullable().optional(),
   orgId: z.string(),
+  organizerName: z.string().nullable().optional(),
   status: settlementStatusApiSchema,
   currency: z.string(),
   grossAmount: z.number().int(),
