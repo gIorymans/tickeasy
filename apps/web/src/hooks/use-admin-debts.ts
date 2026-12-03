@@ -16,13 +16,13 @@ import {
   rejectAdminDebtPayment,
   verifyAdminDebtPayment,
 } from "@/services/admin-finance-service";
-import type { DebtDetailDto } from "@/types/admin";
+import type { DebtDetailDto, DebtListMeta, DebtRowDto } from "@/types/admin";
 import { retryOnServerError } from "./use-org-membership";
 import { QUERY_KEYS } from "./query-keys";
 
-/** One page of the debts queue (TASK 12). */
+/** One page of the debts queue (TASK 12). Only the mock lists organizers for the filter. */
 export function useDebts(query: DebtListQuery) {
-  return useQuery({
+  return useQuery<{ items: DebtRowDto[]; meta: DebtListMeta; filter_options?: { organizers: { id: string; name: string }[] } }>({
     queryKey: QUERY_KEYS.adminDebts(JSON.stringify(query)),
     queryFn: async ({ signal }) => {
       if (!isMockApiDomain("admin-debts")) {

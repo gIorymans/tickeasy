@@ -775,7 +775,11 @@
     "retrying": "Đang thử lại..."
   },
   "AdminInbox": {
+    "loading": "Đang tải...",
+    "error": "Không tải được danh sách. Vui lòng thử lại.",
     "viewAll": "Xem tất cả {count, number}",
+    "viewAllPending": "Xem tất cả",
+    "retry": "Thử lại",
     "organizerPanel": {
       "title": "Hồ sơ ban tổ chức & thay đổi pháp lý chờ duyệt",
       "empty": "Không còn hồ sơ chờ duyệt."
@@ -2628,6 +2632,28 @@
       "rules": "Quy định tham gia",
       "faqs": "Câu hỏi thường gặp (FAQ)"
     },
+    "waitingRoom": {
+      "title": "Phòng chờ ảo",
+      "description": "Bật để xếp hàng mọi người mua mới, tắt để cho vào ngay. Lệnh thủ công ghi đè cảnh báo từ SigNoz; chọn Tự động để trả lại cho cảnh báo. Người đang trong hàng vẫn được xả dần theo đợt. Cấu hình được lưu theo suất diễn nên vẫn giữ nguyên khi sự kiện chuyển từ chuẩn bị bán sang đang bán.",
+      "label": "Chế độ phòng chờ",
+      "modes": {
+        "AUTO": "Tự động",
+        "ON": "Bật",
+        "OFF": "Tắt"
+      },
+      "saving": "Đang áp dụng...",
+      "queueing": "Đang xếp hàng người mua mới · {count, number} người trong hàng",
+      "open": "Người mua mới được vào ngay",
+      "forbidden": "Chỉ quản trị viên nền tảng được đổi phòng chờ.",
+      "error": "Không đổi được phòng chờ. Vui lòng thử lại.",
+      "loading": "Đang đọc cấu hình phòng chờ...",
+      "loadError": "Không đọc được cấu hình phòng chờ. Tải lại trang để thử lại.",
+      "current": {
+        "AUTO": "Chế độ: Tự động",
+        "ON": "Chế độ: Bật thủ công",
+        "OFF": "Chế độ: Tắt thủ công"
+      }
+    },
     "sessions": {
       "sessionNo": "Suất {no}",
       "startsAt": "Bắt đầu",
@@ -3176,6 +3202,9 @@
       "cancelledTip": "Khoản nợ này đã bị bãi bỏ, không ghi nhận thêm thanh toán."
     },
     "dialogs": {
+      "missingProof": "Vui lòng đính kèm chứng từ chuyển khoản.",
+      "proofLabel": "Chứng từ chuyển khoản",
+      "proofHint": "Ảnh JPG, PNG hoặc file PDF của giao dịch ngân hàng.",
       "recordTitle": "Ghi nhận thanh toán công nợ",
       "recordSubtitle": "Hỗ trợ ban tổ chức thanh toán theo từng đợt linh hoạt hoặc tất toán toàn bộ dứt điểm.",
       "modeLabel": "Hình thức thanh toán",

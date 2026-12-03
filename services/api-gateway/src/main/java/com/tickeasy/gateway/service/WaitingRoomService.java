@@ -68,6 +68,18 @@ public interface WaitingRoomService {
       String accountId, String sessionId, WaitingRoomMode mode);
 
   /**
+   * Reads the waiting room of a session: the mode last set by an admin ({@code AUTO} when none was
+   * set), whether buyers are queued now, the queue length and alert counts. The mode is kept per
+   * session, so it stays the same when the event's sale opens.
+   *
+   * @param sessionId event session id
+   * @return current state
+   * @throws com.tickeasy.common.exception.BusinessException {@code WAITING_ROOM_SESSION_ID_INVALID}
+   *     for a malformed session id, {@code WAITING_ROOM_UNAVAILABLE} when Redis fails
+   */
+  Mono<WaitingRoomSessionResponse> getSessionState(String sessionId);
+
+  /**
    * Records a SigNoz alert notification. Firing alerts switch on the rooms they apply to; resolved
    * alerts let them switch off after the recovery hold, once the queue is empty.
    *

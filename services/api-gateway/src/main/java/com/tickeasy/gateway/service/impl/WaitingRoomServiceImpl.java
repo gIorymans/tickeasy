@@ -118,6 +118,15 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
   }
 
   @Override
+  public Mono<WaitingRoomSessionResponse> getSessionState(String sessionId) {
+    if (!SESSION_ID_PATTERN.matcher(sessionId).matches()) {
+      return Mono.error(new BusinessException(ErrorCode.WAITING_ROOM_SESSION_ID_INVALID));
+    }
+    return guard(repository.findSessionState(sessionId), "state read for " + sessionId)
+        .map(state -> toSessionResponse(sessionId, state));
+  }
+
+  @Override
   public Mono<WaitingRoomAlertResponse> handleAlert(
       String authorization, WaitingRoomAlertRequest request) {
     if (!StringUtils.hasText(properties.getWebhookSecret())) {

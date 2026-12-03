@@ -45,6 +45,7 @@ import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { EventReviewDetailDto } from "@/types/admin";
 import { EventChangeDiff } from "./event-change-diff";
+import { WaitingRoomSection } from "./waiting-room-control";
 
 const DEFAULT_MAX_REFUND_PERCENT = 80;
 
@@ -606,6 +607,8 @@ function EventReviewWorkspaceContent({
                     </table>
                   </div>
                 </section>
+
+                {isApproved && event.sessions.length > 0 && <WaitingRoomSection sessions={event.sessions} />}
 
                 {/* SECTION 3: HẠNG VÉ VÀ BẢNG GIÁ */}
                 <section className="rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg">

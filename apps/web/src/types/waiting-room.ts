@@ -66,3 +66,23 @@ export interface WaitingRoomEvent {
   /** UTC ISO 8601; null when the session is no longer listed on the event. */
   sessionStartsAt: string | null;
 }
+
+/**
+ * Admin command for the waiting room of one session (`POST /api/v1/admin/waiting-room/sessions/{id}/toggle`):
+ * `ON` queues every new buyer, `OFF` admits them at once, both overriding SigNoz alerts; `AUTO`
+ * hands control back to the alerts.
+ */
+export type WaitingRoomMode = "AUTO" | "ON" | "OFF";
+
+/** Waiting room state of one session as the gateway returns it after a command. */
+export interface WaitingRoomSessionDto {
+  sessionId: string;
+  mode: WaitingRoomMode;
+  /** Whether new buyers are queued right now rather than admitted at once. */
+  enabled: boolean;
+  queueLength: number;
+  activeSessionAlerts: number;
+  activeGlobalAlerts: number;
+  /** Null until Booking publishes the session inventory. */
+  remainingTickets: number | null;
+}
