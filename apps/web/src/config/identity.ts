@@ -1,4 +1,4 @@
-import { API_BASE_URL, IS_MOCK_API } from "@/config/api";
+import { API_BASE_URL } from "@/config/api";
 
 /**
  * Base URL of the API Gateway accessed by the Next.js server-side BFF.
@@ -9,19 +9,6 @@ export const IDENTITY_GATEWAY_URL: string = (
   process.env.DEV_GATEWAY_URL ??
   (API_BASE_URL && !API_BASE_URL.startsWith("/") ? API_BASE_URL : "")
 ).replace(/\/$/, "");
-
-/**
- * Dedicated mock flag for the Identity domain (CONV-001).
- * When NEXT_PUBLIC_IDENTITY_MOCK is explicitly configured ("true" or "false"), respect it.
- * Otherwise, if an explicit Gateway URL is provided, real backend is used.
- * If neither is configured, fallback to global IS_MOCK_API.
- */
-export const IS_IDENTITY_MOCK: boolean =
-  process.env.NEXT_PUBLIC_IDENTITY_MOCK === "true" ||
-  (process.env.NEXT_PUBLIC_IDENTITY_MOCK === undefined &&
-    IS_MOCK_API &&
-    !process.env.IDENTITY_GATEWAY_URL &&
-    !process.env.NEXT_PUBLIC_IDENTITY_GATEWAY_URL);
 
 /**
  * Target endpoint paths on the API Gateway (all starting with /api/v1).

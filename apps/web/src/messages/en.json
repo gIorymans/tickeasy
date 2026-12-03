@@ -2921,7 +2921,7 @@
     "retryItem": "Retry",
     "retrying": "Retrying...",
     "retryError": "This refund item could not be retried. Only items that require action can be retried.",
-    "mockUnavailable": "The refund batch screen runs against the real API only. Enable admin-refund-batches in NEXT_PUBLIC_API_REAL_DOMAINS.",
+    "notFound": "Refund batch not found.",
     "reasonType": "Refund reason",
     "itemsCount": "{count} items",
     "emptyItems": "This refund batch has no items yet.",
