@@ -42,6 +42,37 @@ test("a settlement page becomes the UI page with one-based paging", () => {
   assert.equal(data.items[0].d_milestone_label, "D+3");
 });
 
+test("snapshot names and settlementNumber replace raw ids when backend supplies them", () => {
+  const page = load("settlement-page");
+  const named = {
+    ...page,
+    content: [
+      {
+        ...page.content[0],
+        settlementNumber: "STL-202611-0001",
+        eventNameVi: "Đêm Nhạc Mùa Thu",
+        eventNameEn: "Autumn Concert",
+        organizerName: "Công ty Âm Nhạc Việt",
+      },
+    ],
+  };
+  const data = toSettlementListData(named, QUERY);
+  assert.equal(data.items[0].settlement_number, "STL-202611-0001");
+  assert.equal(data.items[0].event_name, "Đêm Nhạc Mùa Thu");
+  assert.equal(data.items[0].organizer_name, "Công ty Âm Nhạc Việt");
+
+  const detail = toSettlementDetail({
+    ...load("settlement-detail"),
+    settlementNumber: "STL-202611-0001",
+    eventNameVi: null,
+    eventNameEn: "Autumn Concert",
+    organizerName: "Công ty Âm Nhạc Việt",
+  });
+  assert.equal(detail.settlement_number, "STL-202611-0001");
+  assert.equal(detail.event_name, "Autumn Concert");
+  assert.equal(detail.organizer_name, "Công ty Âm Nhạc Việt");
+});
+
 test("the list query translates paging, sorting and filters", () => {
   const params = new URLSearchParams(toSettlementQuery(QUERY));
   assert.equal(params.get("page"), "1");

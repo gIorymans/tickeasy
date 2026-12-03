@@ -74,6 +74,8 @@ Quy tắc an toàn của `e2e:cleanup`:
 - **Ưu tiên gọi API thật** (xóa nháp, rút duyệt rồi xóa, tạm dừng bán với sự kiện đã duyệt, xóa sơ đồ ghế, thu hồi lời mời, tạm dừng voucher).
 - **Không bao giờ đụng** dữ liệu không có tiền tố `e2e-`, 5 tài khoản cố định (`e2e.*@tickeasy.test`) và tổ chức cố định `E2E_ORG_ID`.
 
-## 5. Ghi chú phạm vi dữ liệu quyết toán & công nợ (`C5`, `C6`, `C8`)
+## 5. Dữ liệu quyết toán & công nợ dev (`C5`, `C6`, `C8`)
 
-Phần seed dữ liệu quyết toán và công nợ trong `analytics` cho các dòng `C5`, `C6`, `C8` sẽ được bổ sung ở session `C5` (chưa thuộc phạm vi lượt khởi tạo tài khoản cơ bản này).
+Vì kỳ quyết toán chỉ do scheduler của `analytics` tạo sau khi sự kiện kết thúc (không có REST API tạo trực tiếp), `apps/web/e2e/helpers/seed-settlement.ts` cung cấp 2 helper an toàn chỉ chạy trên DB dev `analytics`:
+- `seedE2eSettlement(...)`: chèn 1 bản ghi quyết toán tiền tố `STL-E2E-*` / `e2e-*` kèm 2 dòng `settlement_lines` (`TICKET_SALE`) vào DB dev `analytics` (suy ra từ `E2E_ANALYTICS_DB_URL` hoặc đổi tên DB từ `E2E_IDENTITY_DB_URL` sang `/analytics`, có guard chặn host/DB production giống `e2e-env.mjs`).
+- `cleanupE2eSettlement(settlementId)`: xóa sạch bản ghi `STL-E2E-*` cùng các bảng con (`settlement_notes`, `settlement_payouts`, `settlement_holds`, `settlement_approval_revocations`, `settlement_lines`, `organizer_debts`, `outbox_events`) trong `afterAll` của spec.
