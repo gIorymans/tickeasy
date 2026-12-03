@@ -3251,7 +3251,7 @@
     "retryItem": "Thử lại",
     "retrying": "Đang thử lại...",
     "retryError": "Không thử lại được khoản hoàn tiền này. Chỉ item ở trạng thái cần xử lý mới thử lại được.",
-    "mockUnavailable": "Màn hình lô hoàn tiền chỉ chạy với API thật. Bật admin-refund-batches trong NEXT_PUBLIC_API_REAL_DOMAINS.",
+    "notFound": "Không tìm thấy lô hoàn tiền.",
     "reasonType": "Lý do hoàn tiền",
     "itemsCount": "{count} khoản",
     "emptyItems": "Lô hoàn tiền chưa có khoản nào.",
