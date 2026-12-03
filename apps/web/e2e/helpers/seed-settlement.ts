@@ -127,6 +127,7 @@ export interface SeededE2eSettlement {
  */
 export function seedE2eSettlement(options?: {
   label?: string;
+  eventId?: string;
   status?: "CALCULATED" | "ON_HOLD" | "APPROVED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
   orgId?: string;
   organizerName?: string;
@@ -141,7 +142,7 @@ export function seedE2eSettlement(options?: {
   const suffix = `${now.toString(36).slice(-6)}${crypto.randomBytes(2).toString("hex")}`.toUpperCase();
   const label = options?.label ?? `e2e-${now}-settlement`;
   const settlementId = crypto.randomUUID();
-  const eventId = crypto.randomUUID();
+  const eventId = options?.eventId ?? crypto.randomUUID();
   const orgId = options?.orgId ?? env.E2E_ORG_ID ?? crypto.randomUUID();
   const organizerName = options?.organizerName ?? env.E2E_ORG_NAME ?? "E2E Tickeasy Org";
   const settlementNumber = `STL-E2E-${suffix}`;

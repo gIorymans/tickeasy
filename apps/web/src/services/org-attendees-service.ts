@@ -2,7 +2,6 @@ import {
     API_PATHS,
     ATTENDEE_EXPORT_POLL_MS,
     ATTENDEE_EXPORT_TIMEOUT_MS,
-    isMockApiDomain,
 } from "@/config/api";
 import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
@@ -15,12 +14,6 @@ import {
     toPaginationMeta,
 } from "@/lib/organization/attendees-map";
 import { pollExport } from "@/lib/organization/export-poll";
-import {
-    MOCK_ATTENDEES_COOKIE,
-    mockExportOrgAttendees,
-    mockGetOrgAttendees,
-} from "@/mocks/org-attendees.mock";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
 import {
     attendeeExportApiSchema,
     attendeePageApiSchema,
@@ -92,13 +85,6 @@ export async function loadOrgAttendees(
     page: number,
     signal?: AbortSignal,
 ) {
-    if (isMockApiDomain("org-attendees")) {
-        return withMockLatency(
-            () => mockGetOrgAttendees(eventId, filters, page),
-            signal,
-            readMockCookie(MOCK_ATTENDEES_COOKIE) === "loading" ? 8_000 : 300,
-        );
-    }
     const response = await apiRequest<unknown>(
         `${attendeePath(eventId)}?${toAttendeeQuery(filters, page)}`,
         { signal },
@@ -116,19 +102,6 @@ export async function exportOrgAttendees(
     filters: OrgAttendeeFilters,
 ): Promise<OrgAttendeeExportResult> {
     const fallbackName = fallbackAttendeeFileName(eventId, filters);
-    if (isMockApiDomain("org-attendees")) {
-        const response = await withMockLatency(
-            () => mockExportOrgAttendees(eventId, filters),
-            undefined,
-            readMockCookie(MOCK_ATTENDEES_COOKIE) === "large" ? 1_500 : 500,
-        );
-        return {
-            rows: response.data,
-            downloadUrl: null,
-            fileName: fallbackName,
-            rowCount: response.data.length,
-        };
-    }
     const created = await apiRequest<unknown>(exportPath(eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
