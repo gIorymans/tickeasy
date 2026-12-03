@@ -1,11 +1,9 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import type { EventPolicyConfig } from "@/lib/organization/event-policy";
-import { ORG_EVENT_POLICY_CONFIG } from "@/mocks/org-event-policy.mock";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
 import type { LocalizedTextDto } from "@/types/catalog";
 
 interface SalesPolicyDto {
@@ -43,15 +41,6 @@ const configUnavailable = () => new ApiError("CATALOG_FINANCE_CONFIG_UNAVAILABLE
  * @throws ApiError `CATALOG_FINANCE_CONFIG_UNAVAILABLE` when the platform has no ceiling configured
  */
 export async function fetchEventPolicyConfig(eventId: string, canViewFinance: boolean, signal?: AbortSignal): Promise<ApiResponse<EventPolicyConfig>> {
-  if (isMockApiDomain("org-events")) {
-    return withMockLatency(() => {
-      // Local QA can exercise missing configuration and retry without changing saved form data.
-      if (readMockCookie("tickeasy_mock_policy_config") === "error") throw new Error("EVENT_POLICY_CONFIG_UNAVAILABLE");
-      const response = structuredClone(ORG_EVENT_POLICY_CONFIG);
-      if (!canViewFinance) response.data.fees = null;
-      return response;
-    }, signal);
-  }
   if (eventId === "new") throw configUnavailable();
   const [refund, fees] = await Promise.all([
     apiRequest<RefundPolicyDto>(policyPath(eventId, "refund-policy"), { signal }),

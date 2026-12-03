@@ -1,25 +1,15 @@
-import { API_PATHS, isMockApiDomain, PAYMENT_CONFIRM_TIMEOUT_MS } from "@/config/api";
+import { API_PATHS, PAYMENT_CONFIRM_TIMEOUT_MS } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { SpringPageDto } from "@/lib/api/types";
-import { toPaymentResult, toPaymentResultFromApiOrder } from "@/lib/booking/payment-result";
-import {
-  mockCreateOrder,
-  mockCreateOrderLatencyMs,
-  mockGetOrder,
-  mockGetPaymentMethods,
-  mockPaymentConfirmTimeoutMs,
-} from "@/mocks/payment.mock";
-import { withMockLatency } from "@/mocks/mock-utils";
-import type { ServerTimeMeta } from "@/types/booking";
+import { toPaymentResultFromApiOrder } from "@/lib/booking/payment-result";
 import type { CheckoutLine, CheckoutPricing } from "@/types/checkout";
 import type { ApiOrder, ApiOrderItem, ApiOrderSummary } from "@/types/order-api";
 import type {
   ApiPaymentSession,
   CreatedOrder,
   CreateOrderRequestDto,
-  OrderDto,
   PaymentMethod,
   PaymentMethodDto,
   PaymentOrder,
@@ -27,14 +17,6 @@ import type {
 } from "@/types/payment";
 import { clockOffset } from "./booking-service";
 import { toLocalizedText } from "./catalog-service";
-import { toCheckoutLines, toCheckoutPricing } from "./checkout-service";
-
-/**
- * Step 3 and the payment result call the real gateway unless the app runs in mock mode and the
- * "payment" domain is not listed in `NEXT_PUBLIC_API_REAL_DOMAINS`. The payment methods list is part
- * of it (`GET /payment-methods`, Payment).
- */
-export const IS_PAYMENT_MOCKED = isMockApiDomain("payment");
 
 /**
  * Fingerprint of the real "create order" key: its body is the hold and the total the buyer saw, so
@@ -55,9 +37,7 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
  * @throws ApiError any gateway failure
  */
 export async function fetchPaymentMethods(signal?: AbortSignal): Promise<PaymentMethod[]> {
-  const response = IS_PAYMENT_MOCKED
-    ? await withMockLatency(() => mockGetPaymentMethods(), signal)
-    : await apiRequest<PaymentMethodDto[]>(API_PATHS.paymentMethods, { signal });
+  const response = await apiRequest<PaymentMethodDto[]>(API_PATHS.paymentMethods, { signal });
   return response.data
     .filter((method) => method.isActive)
     .sort((a, b) => a.displayOrder - b.displayOrder)
@@ -178,20 +158,6 @@ export async function createOrder(
   idempotencyKey: string,
   context: { sessionId: string },
 ): Promise<CreatedOrder> {
-  if (IS_PAYMENT_MOCKED) {
-    const response = await withMockLatency(
-      () => mockCreateOrder(request, idempotencyKey),
-      undefined,
-      mockCreateOrderLatencyMs(),
-    );
-    return {
-      orderId: response.data.order.id,
-      transactionId: response.data.payment.transaction_id,
-      payUrl: response.data.payment.pay_url,
-      provider: response.data.payment.provider,
-    };
-  }
-
   const order = await openOrder(
     request.reservation_id,
     request.expected_payable_amount,
@@ -218,39 +184,8 @@ export async function createOrder(
   }
 }
 
-/** Mock orders carry the provider only; names as payment-service `payment_methods.display_name`. */
-const MOCK_PROVIDER_NAMES: Record<PaymentProvider, string> = {
-  MOMO: "Ví MoMo",
-  VNPAY: "VNPay",
-  ZALOPAY: "ZaloPay",
-  FAKE_PROVIDER: "E-Wallet",
-};
-
 /** The development wallet is stored as "Fake wallet (dev)"; buyers see it as a plain e-wallet. */
-const methodDisplayName = (provider: PaymentProvider, stored: string) => (provider === "FAKE_PROVIDER" ? MOCK_PROVIDER_NAMES.FAKE_PROVIDER : stored);
-
-function toPaymentOrder(dto: OrderDto, meta: ServerTimeMeta, locale: AppLocale): PaymentOrder {
-  return {
-    id: dto.id,
-    event: {
-      id: dto.event.id,
-      slug: dto.event.slug,
-      name: dto.event.name[locale],
-      venueName: dto.event.venue_name[locale],
-      venueAddress: dto.event.venue_address[locale],
-    },
-    sessionId: dto.session.id,
-    sessionStartsAt: dto.session.starts_at,
-    sessionEndsAt: dto.session.ends_at,
-    lines: toCheckoutLines(dto.items, locale),
-    pricing: toCheckoutPricing(dto.pricing),
-    contactEmail: dto.contact_email,
-    result: toPaymentResult(dto, clockOffset(meta)),
-    paymentMethodName: dto.payment ? MOCK_PROVIDER_NAMES[dto.payment.provider] : null,
-    continuePayment: null,
-    clockOffsetMs: clockOffset(meta),
-  };
-}
+const methodDisplayName = (provider: PaymentProvider, stored: string) => (provider === "FAKE_PROVIDER" ? "E-Wallet" : stored);
 
 /**
  * The order as the gateway knows it now, for the payment result page: `GET /api/v1/orders/{id}`
@@ -263,10 +198,6 @@ export async function fetchPaymentOrder(params: {
   signal?: AbortSignal;
 }): Promise<PaymentOrder> {
   const { orderId, locale, signal } = params;
-  if (IS_PAYMENT_MOCKED) {
-    const response = await withMockLatency(() => mockGetOrder(orderId), signal);
-    return toPaymentOrder(response.data, response.meta, locale);
-  }
   const { data } = await apiRequest<ApiOrder>(orderPath(orderId), { signal });
   return {
     id: data.orderId,
@@ -296,8 +227,8 @@ export async function fetchPaymentOrder(params: {
 
 /**
  * How long the result page waits for the provider's answer before saying the order is still being
- * processed. Mock mode can shorten it so the state is quick to check.
+ * processed.
  */
-export function paymentConfirmTimeoutMs(orderId: string): number {
-  return (IS_PAYMENT_MOCKED ? mockPaymentConfirmTimeoutMs(orderId) : null) ?? PAYMENT_CONFIRM_TIMEOUT_MS;
+export function paymentConfirmTimeoutMs(_orderId?: string): number {
+  return PAYMENT_CONFIRM_TIMEOUT_MS;
 }

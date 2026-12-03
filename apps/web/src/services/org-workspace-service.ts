@@ -1,12 +1,9 @@
 import { IDENTITY_API_PATHS } from "@/config/identity";
-import { fetchOrgEventDetail, fetchOrgEventLedger, IS_ORG_EVENTS_MOCKED } from "@/services/org-event-service";
+import { fetchOrgEventDetail, fetchOrgEventLedger } from "@/services/org-event-service";
 import type { AppLocale } from "@/i18n/routing";
 import { isApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
 import { toOrgEventState } from "@/lib/organization/event-state";
-import { withMockLatency } from "@/mocks/mock-utils";
-import { mockGetOrgEvent } from "@/mocks/org-workspace.mock";
-import { mockGetOrgEventList } from "@/mocks/org-event-list.mock";
 import type { OrgEventListItem } from "@/types/organization";
 import type { OrgEvent, OrgEventDto, OrgMembership } from "@/types/organization";
 
@@ -111,18 +108,14 @@ export async function fetchOrgEvent(
   locale: AppLocale,
   signal?: AbortSignal,
 ): Promise<OrgEvent> {
-  const response = IS_ORG_EVENTS_MOCKED
-    ? await withMockLatency(() => mockGetOrgEvent(eventId), signal)
-    : { data: await fetchOrgEventDetail(eventId, signal) };
-  return toOrgEvent(response.data, locale);
+  const data = await fetchOrgEventDetail(eventId, signal);
+  return toOrgEvent(data, locale);
 }
 
 /** Loads the authorized event ledger; catalog and analytics are composed by the Gateway. */
 export async function fetchOrgEventList(locale: AppLocale, signal?: AbortSignal): Promise<OrgEventListItem[]> {
-  const response = IS_ORG_EVENTS_MOCKED
-    ? await withMockLatency(mockGetOrgEventList, signal)
-    : { data: await fetchOrgEventLedger(locale, signal) };
-  return response.data.map((dto) => ({
+  const data = await fetchOrgEventLedger(locale, signal);
+  return data.map((dto) => ({
     ...toOrgEvent(dto, locale),
     bannerUrl: dto.banner_url,
     categoryName: localized(dto.category_name, locale),

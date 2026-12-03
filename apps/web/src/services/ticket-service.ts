@@ -1,14 +1,6 @@
-import { API_PATHS, isMockApiDomain } from "@/config/api";
+import { API_PATHS } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import { toQrCredentialDto, toTicketDetailDto, toTicketDto } from "@/lib/tickets/ticket-api-mappers";
-import { withMockLatency } from "@/mocks/mock-utils";
-import {
-  mockGetPastTickets,
-  mockGetQrCredential,
-  mockGetTicketDetail,
-  mockGetUpcomingTickets,
-  mockTicketsLatencyMs,
-} from "@/mocks/tickets.mock";
 import type { QrCredentialDto, TicketDetailDto, TicketDto } from "@/types/ticket";
 import type { ApiQrCredential, ApiTicketDetail, ApiTicketPage, ApiTicketTimeframe } from "@/types/ticket-api";
 import { clockOffset } from "./booking-service";
@@ -41,10 +33,6 @@ function ticketsQuery(timeframe: ApiTicketTimeframe, page: number, size: number)
  * @throws ApiError `CLIENT_NETWORK_ERROR` when the gateway cannot be reached, or any gateway failure
  */
 export async function fetchUpcomingTickets(signal?: AbortSignal): Promise<TicketBatch> {
-  if (isMockApiDomain("tickets")) {
-    const response = await withMockLatency(() => mockGetUpcomingTickets(), signal, mockTicketsLatencyMs());
-    return { tickets: response.data, clockOffsetMs: clockOffset(response.meta) };
-  }
   const first = await apiRequest<ApiTicketPage>(
     `${API_PATHS.myTickets}?${ticketsQuery("UPCOMING", 0, MAX_PAGE_SIZE)}`,
     { signal },
@@ -75,15 +63,6 @@ export async function fetchPastTickets(params: {
   signal?: AbortSignal;
 }): Promise<PastTicketPage> {
   const { page, pageSize, signal } = params;
-  if (isMockApiDomain("tickets")) {
-    const response = await withMockLatency(() => mockGetPastTickets(page, pageSize), signal, mockTicketsLatencyMs());
-    return {
-      tickets: response.data,
-      clockOffsetMs: clockOffset(response.meta),
-      page: response.meta.page,
-      hasNext: response.meta.has_next,
-    };
-  }
   const response = await apiRequest<ApiTicketPage>(
     `${API_PATHS.myTickets}?${ticketsQuery("PAST", page - 1, pageSize)}`,
     { signal },
@@ -108,10 +87,6 @@ export interface QrCredentialResult {
  * @throws ApiError `TICKET_NOT_FOUND` (404), `TICKET_ACCESS_DENIED` (403), or any gateway failure
  */
 export async function fetchQrCredential(ticketId: string, signal?: AbortSignal): Promise<QrCredentialResult> {
-  if (isMockApiDomain("tickets")) {
-    const response = await withMockLatency(() => mockGetQrCredential(ticketId), signal);
-    return { credential: response.data, clockOffsetMs: clockOffset(response.meta) };
-  }
   const response = await apiRequest<ApiQrCredential>(
     `${API_PATHS.tickets}/${encodeURIComponent(ticketId)}/qr-credential`,
     { signal },
@@ -134,10 +109,6 @@ export interface TicketDetailResult {
  *   or any gateway failure
  */
 export async function fetchTicketDetail(ticketId: string, signal?: AbortSignal): Promise<TicketDetailResult> {
-  if (isMockApiDomain("tickets")) {
-    const response = await withMockLatency(() => mockGetTicketDetail(ticketId), signal, mockTicketsLatencyMs());
-    return { detail: response.data, clockOffsetMs: clockOffset(response.meta) };
-  }
   const response = await apiRequest<ApiTicketDetail>(`${API_PATHS.tickets}/${encodeURIComponent(ticketId)}`, {
     signal,
   });

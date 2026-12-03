@@ -1,8 +1,5 @@
-import { isMockApiDomain } from "@/config/api";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
-import { MOCK_BROADCAST_COOKIE, mockGetBroadcasts, mockCreateBroadcast, mockCancelBroadcast } from "@/mocks/org-broadcast.mock";
-import { readMockCookie, withMockLatency } from "@/mocks/mock-utils";
 import type { ApiBroadcast, ApiBroadcastAudience, BroadcastChannel, BroadcastValues, OrgBroadcastData, OrgBroadcastDto } from "@/types/org-broadcast";
 
 const BROADCAST_HISTORY_SIZE = 100;
@@ -39,9 +36,6 @@ function toBroadcast(item: ApiBroadcast): OrgBroadcastDto {
  * @throws ApiError 403 for a role without access, or any gateway failure
  */
 export async function loadOrgBroadcasts(eventId: string, signal?: AbortSignal): Promise<ApiResponse<OrgBroadcastData>> {
-  if (isMockApiDomain("broadcasts")) {
-    return withMockLatency(() => mockGetBroadcasts(eventId), signal, readMockCookie(MOCK_BROADCAST_COOKIE) === "loading" ? 8_000 : 300);
-  }
   const path = basePath(eventId);
   const [list, ...audiences] = await Promise.all([
     apiRequest<SpringPageDto<ApiBroadcast>>(`${path}?page=0&size=${BROADCAST_HISTORY_SIZE}`, { signal }),
@@ -61,7 +55,6 @@ export async function loadOrgBroadcasts(eventId: string, signal?: AbortSignal): 
  * @throws ApiError 422 `NOTIFICATION_BROADCAST_NO_RECIPIENTS`, 400 field codes, 403, or gateway failure
  */
 export async function createOrgBroadcast(eventId: string, values: BroadcastValues) {
-  if (isMockApiDomain("broadcasts")) return withMockLatency(() => mockCreateBroadcast(eventId, values), undefined, 600);
   const response = await apiRequest<ApiBroadcast>(basePath(eventId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -81,7 +74,6 @@ export async function createOrgBroadcast(eventId: string, values: BroadcastValue
  * @throws ApiError 404 `NOTIFICATION_BROADCAST_NOT_FOUND`, 409 `NOTIFICATION_BROADCAST_ALREADY_STARTED`
  */
 export async function cancelOrgBroadcast(eventId: string, id: string) {
-  if (isMockApiDomain("broadcasts")) return withMockLatency(() => mockCancelBroadcast(eventId, id), undefined, 500);
   await apiRequest<ApiBroadcast>(`${basePath(eventId)}/${encodeURIComponent(id)}`, { method: "DELETE" });
   return { data: null, meta: {} };
 }
