@@ -322,6 +322,27 @@ export interface SettlementListMeta {
   near_payout_due_count: number;
 }
 
+export interface SettlementListQuery {
+  status: SettlementStatus;
+  keyword?: string;
+  organizer?: string | null;
+  event?: string | null;
+  dMilestone?: string | null;
+  nearPayoutDue?: boolean;
+  sort: SettlementSortKey;
+  direction: "asc" | "desc";
+  page: number;
+  pageSize: number;
+}
+
+export interface ConfirmPayoutPayload {
+  amount: number;
+  referenceCode: string;
+  transferredAt: string;
+  documentUrl?: string | null;
+  note?: string | null;
+}
+
 /** Detail item for ticket class breakdown in settlement (TASK 11). */
 export interface SettlementTicketClassBreakdownDto {
   id: string;

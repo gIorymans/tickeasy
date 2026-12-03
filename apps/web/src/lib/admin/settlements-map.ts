@@ -1,4 +1,3 @@
-import type { ConfirmPayoutPayload, SettlementListQuery } from "@/mocks/admin-settlements.mock";
 import type {
   SettlementDetailApi,
   SettlementPageApi,
@@ -6,9 +5,11 @@ import type {
   SettlementSummaryApi,
 } from "@/types/admin-api";
 import type {
+  ConfirmPayoutPayload,
   SettlementDetailDto,
   SettlementLedgerDto,
   SettlementListMeta,
+  SettlementListQuery,
   SettlementPayoutRecordDto,
   SettlementRowDto,
   SettlementSortKey,
@@ -55,8 +56,12 @@ function milestoneOf(calculatedAt: string | null, payoutDueAt: string | null) {
 type SettlementRowSource = Pick<
   SettlementSummaryApi,
   | "id"
+  | "settlementNumber"
   | "eventId"
+  | "eventNameVi"
+  | "eventNameEn"
   | "orgId"
+  | "organizerName"
   | "status"
   | "grossAmount"
   | "orgNetAmount"
@@ -73,11 +78,11 @@ function toSettlementRow(row: SettlementRowSource): SettlementRowDto {
   const milestone = milestoneOf(row.calculatedAt, row.payoutDueAt);
   return {
     id: row.id,
-    settlement_number: row.id,
+    settlement_number: row.settlementNumber || row.id,
     event_id: row.eventId,
-    event_name: row.eventId,
+    event_name: row.eventNameVi || row.eventNameEn || row.eventId,
     organizer_id: row.orgId,
-    organizer_name: row.orgId,
+    organizer_name: row.organizerName || row.orgId,
     d_milestone: milestone.days,
     d_milestone_label: milestone.label,
     payout_due_at: row.payoutDueAt ?? row.createdAt,
