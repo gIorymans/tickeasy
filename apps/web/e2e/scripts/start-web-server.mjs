@@ -22,6 +22,13 @@ const NEXT_BIN = path.join(WEB_ROOT, "node_modules", "next", "dist", "bin", "nex
 const port = process.env.PORT || "3000";
 
 fs.writeFileSync(LOG_PATH, "", "utf8");
+// Clear stale `.next` dev cache so Next.js 16 Turbopack never enters an infinite
+// `✓ Compiled` HMR reload loop when Playwright starts a fresh `next dev` server.
+try {
+  fs.rmSync(path.join(WEB_ROOT, ".next"), { recursive: true, force: true });
+} catch {
+  // Ignore if `.next` is absent or partially locked.
+}
 
 function appendLog(chunk) {
   try {

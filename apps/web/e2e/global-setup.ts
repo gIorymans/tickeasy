@@ -85,11 +85,49 @@ function resolveBaseUrl(config: FullConfig, env: Record<string, string>): string
   return raw.replace(/\/+$/, "");
 }
 
+const DEFAULT_GLOBAL_SETUP_MIN_REMAINING_SECONDS = 600;
+const DEFAULT_RUNTIME_MIN_REMAINING_SECONDS = 300;
+
+interface StorageStateCookie {
+  name?: string;
+  value?: string;
+  expires?: number;
+}
+
+interface StorageStateFile {
+  cookies?: StorageStateCookie[];
+}
+
+function getSessionRemainingSeconds(storagePath: string): number | null {
+  if (!fs.existsSync(storagePath)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(storagePath, "utf8")) as StorageStateFile;
+    const sessionCookie = parsed.cookies?.find((cookie) => cookie.name === "tickeasy_session");
+    if (!sessionCookie?.value) return null;
+    const parts = sessionCookie.value.split(".");
+    if (parts.length >= 2) {
+      const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
+        exp?: unknown;
+      };
+      if (typeof payload.exp === "number") {
+        return payload.exp - Math.floor(Date.now() / 1000);
+      }
+    }
+    if (typeof sessionCookie.expires === "number" && sessionCookie.expires > 0) {
+      return Math.floor(sessionCookie.expires - Date.now() / 1000);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function ensureRoleSignedIn(
   baseURL: string,
   role: E2eRole,
   email: string,
   password: string,
+  minRemainingSeconds = DEFAULT_GLOBAL_SETUP_MIN_REMAINING_SECONDS,
 ): Promise<void> {
   const storagePath = getAuthStatePath(role);
   const origin = new URL(baseURL).origin;
@@ -99,8 +137,9 @@ async function ensureRoleSignedIn(
     Accept: "application/json",
   };
 
-  // Reuse cached storageState when its session is still valid on the real Identity BFF.
-  if (fs.existsSync(storagePath)) {
+  // Reuse cached storageState only when its access token still has enough lifetime left.
+  const remainingSeconds = getSessionRemainingSeconds(storagePath);
+  if (remainingSeconds !== null && remainingSeconds >= minRemainingSeconds) {
     const cachedContext = await request.newContext({
       baseURL,
       storageState: storagePath,
@@ -147,6 +186,43 @@ async function ensureRoleSignedIn(
   } finally {
     await apiContext.dispose();
   }
+}
+
+let pendingRefresh: Promise<void> | null = null;
+
+/**
+ * Re-signs in any E2E role whose cached `tickeasy_session` JWT has less than `minRemainingSeconds`
+ * left, so long full-suite runs (>15m JWT TTL) never fail mid-run with 401 AUTH_SESSION_EXPIRED.
+ */
+export async function refreshAuthStatesIfExpiring(
+  baseURL: string,
+  minRemainingSeconds = DEFAULT_RUNTIME_MIN_REMAINING_SECONDS,
+): Promise<void> {
+  if (!fs.existsSync(ENV_E2E_PATH)) return;
+  const expiringRoles = E2E_ROLES.filter(({ role }) => {
+    const remaining = getSessionRemainingSeconds(getAuthStatePath(role));
+    return remaining === null || remaining < minRemainingSeconds;
+  });
+  if (expiringRoles.length === 0) return;
+
+  if (!pendingRefresh) {
+    pendingRefresh = (async () => {
+      const env = loadE2eEnv();
+      const normalizedBaseUrl = baseURL.replace(/\/+$/, "");
+      fs.mkdirSync(AUTH_STATE_DIR, { recursive: true });
+      await Promise.all(
+        expiringRoles.map(({ role, emailKey, passwordKey }) => {
+          const email = env[emailKey]?.trim();
+          const password = env[passwordKey];
+          if (!email || !password) return Promise.resolve();
+          return ensureRoleSignedIn(normalizedBaseUrl, role, email, password, minRemainingSeconds);
+        }),
+      );
+    })().finally(() => {
+      pendingRefresh = null;
+    });
+  }
+  await pendingRefresh;
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
