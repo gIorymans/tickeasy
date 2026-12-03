@@ -8,6 +8,7 @@ import {
   type Page,
   type Response,
 } from "@playwright/test";
+import { refreshAuthStatesIfExpiring } from "../global-setup";
 
 const ENV_E2E_PATH = path.resolve(__dirname, "..", ".env.e2e");
 
@@ -104,6 +105,9 @@ export async function createBffContext(
   baseURL: string,
   storageStatePath?: string,
 ): Promise<APIRequestContext> {
+  if (storageStatePath) {
+    await refreshAuthStatesIfExpiring(baseURL, 420);
+  }
   const origin = new URL(baseURL).origin;
   return request.newContext({
     baseURL,

@@ -175,6 +175,7 @@ test.describe("B1: Admin tỷ lệ phí — mức chung, ghi đè và lịch s�
       );
       await dialog.getByRole("button", { name: "Lưu thay đổi" }).click();
       expect((await saveRes).status()).toBe(200);
+      await expect(page.getByText("Đã lưu tỷ lệ phí.", { exact: false }).first()).toBeVisible();
 
       // b4: the new row comes from the backend history endpoint, not from the current default/overrides.
       const historyJson = (await (await historyAfterSave).json()) as {
@@ -186,7 +187,6 @@ test.describe("B1: Admin tỷ lệ phí — mức chung, ghi đè và lịch s�
       expect(newest?.previousValue).toBe(originalBp);
       expect(newest?.newValue).toBe(nextBp);
 
-      await expect(page.getByText("Đã lưu tỷ lệ phí.", { exact: false }).first()).toBeVisible();
       await expect(page.getByRole("row", { name: new RegExp(`${asPercent(originalBp)} → ${asPercent(nextBp)}`) }).first()).toBeVisible();
     } finally {
       await setDefaultFeeRateBp(adminApi, originalBp);
