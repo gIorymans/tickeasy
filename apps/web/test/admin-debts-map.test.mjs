@@ -104,3 +104,23 @@ test("the reject body names the reason", () => {
     reason: "Amount does not match",
   });
 });
+
+test("snapshot names and settlementNumber replace raw ids when backend supplies them", () => {
+  const page = load("debt-page");
+  const enriched = {
+    ...page,
+    content: [
+      {
+        ...page.content[0],
+        settlementNumber: "STL-202612-0042",
+        organizerName: "E2E Tickeasy Org",
+        eventNameVi: "Đêm nhạc thử nghiệm",
+        eventNameEn: "E2E Concert",
+      },
+    ],
+  };
+  const data = toDebtListData(enriched, QUERY);
+  assert.equal(data.items[0].organizer_name, "E2E Tickeasy Org");
+  assert.equal(data.items[0].event_name, "Đêm nhạc thử nghiệm");
+  assert.equal(data.items[0].settlement_number, "STL-202612-0042");
+});

@@ -239,6 +239,80 @@ export function seedE2eSettlement(options?: {
   };
 }
 
+export interface SeededE2eDebt extends SeededE2eSettlement {
+  debtId: string;
+  debtAmount: number;
+  reason: "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION" | "BUYER_CANCELLATION_FEE_SHORTFALL";
+  note: string;
+}
+
+/**
+ * Inserts a fresh `e2e-*` settlement + `organizer_debts` row (status = UNPAID) into the dev
+ * `analytics` DB so C6 can verify live admin debt recording, verification, and rejection flows.
+ * Cleaned up via `cleanupE2eSettlement(seeded.settlementId)`.
+ */
+export function seedE2eDebt(options?: {
+  label?: string;
+  orgId?: string;
+  organizerName?: string;
+  debtAmount?: number;
+  reason?: "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION" | "BUYER_CANCELLATION_FEE_SHORTFALL";
+  note?: string;
+}): SeededE2eDebt {
+  const debtAmount = options?.debtAmount ?? 1_500_000;
+  const reason = options?.reason ?? "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION";
+  const label = options?.label ?? `e2e-${Date.now()}-debt`;
+  const note =
+    options?.note ?? `${label} — Đền bù phí cổng thanh toán do sự kiện hủy (dữ liệu E2E)`;
+
+  const settlement = seedE2eSettlement({
+    label,
+    orgId: options?.orgId,
+    organizerName: options?.organizerName,
+    status: "CANCELLED",
+  });
+
+  const env = loadE2eEnv();
+  const dbUrl = resolveDevAnalyticsDbUrl(env);
+  const debtId = crypto.randomUUID();
+
+  const sql = `
+    BEGIN;
+    UPDATE settlements
+    SET debt_amount = ${debtAmount}, org_net_amount = 0
+    WHERE id = ${sqlLiteral(settlement.settlementId)}::uuid;
+
+    INSERT INTO organizer_debts (
+      id, settlement_id, org_id, event_id,
+      amount, currency, reason, status,
+      created_at, settled_at, note
+    ) VALUES (
+      ${sqlLiteral(debtId)}::uuid,
+      ${sqlLiteral(settlement.settlementId)}::uuid,
+      ${sqlLiteral(settlement.orgId)}::uuid,
+      ${sqlLiteral(settlement.eventId)}::uuid,
+      ${debtAmount},
+      'VND',
+      ${sqlLiteral(reason)},
+      'UNPAID',
+      NOW() - INTERVAL '2 days',
+      NULL,
+      ${sqlLiteral(note)}
+    );
+    COMMIT;
+  `;
+
+  runAnalyticsSql(dbUrl, sql);
+
+  return {
+    ...settlement,
+    debtId,
+    debtAmount,
+    reason,
+    note,
+  };
+}
+
 /**
  * Deletes an `e2e-*` settlement and all of its child rows from the dev `analytics` DB.
  * Refuses to delete rows whose `settlement_number` does not start with `STL-E2E-`.

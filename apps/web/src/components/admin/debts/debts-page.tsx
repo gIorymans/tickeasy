@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { isMockApiDomain } from "@/config/api";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Coins, Download, Eye, RotateCcw, Search, X } from "lucide-react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
@@ -30,19 +29,19 @@ import { ADMIN_ROUTES, adminDebtPath, adminSettlementPath } from "@/config/admin
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useDebts, useRecordDebtPayment } from "@/hooks/use-admin-debts";
+import { useSettlementOrganizerOptions } from "@/hooks/use-admin-settlements";
 import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
+import { describeAdminDebtError } from "@/lib/admin/debt-errors";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type {
-  DebtDetailDto,
   DebtRowDto,
   DebtSortKey,
   DebtStatus,
 } from "@/types/admin";
 
-/** Reason filter options; labels come from `reasons.<id>`. */
-const DEBT_REASON_OPTIONS = [{ id: "EVENT_CANCELLATION" }, { id: "ADJUSTMENT" }, { id: "OTHER" }] as const;
+const DEBT_REASON_OPTIONS = ["EVENT_CANCELLATION", "ADJUSTMENT", "OTHER"] as const;
 
 const TABS: readonly DebtStatus[] = [
   "UNPAID",
@@ -101,6 +100,8 @@ export function DebtsPage() {
     page: list.page,
     pageSize: list.pageSize,
   });
+  const organizerOptionsQuery = useSettlementOrganizerOptions();
+  const organizerOptions = organizerOptionsQuery.data ?? [];
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<DebtRowDto | null>(null);
@@ -498,9 +499,9 @@ export function DebtsPage() {
               )}
             >
               <option value="">{t("filters.reasonAll")}</option>
-              {DEBT_REASON_OPTIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {t(`reasons.${r.id}`)}
+              {DEBT_REASON_OPTIONS.map((reasonId) => (
+                <option key={reasonId} value={reasonId}>
+                  {t(`reasons.${reasonId}`)}
                 </option>
               ))}
             </select>
@@ -524,7 +525,7 @@ export function DebtsPage() {
               )}
             >
               <option value="">{t("filters.organizerAll")}</option>
-              {(query.data?.filter_options?.organizers ?? []).map((org) => (
+              {organizerOptions.map((org) => (
                 <option key={org.id} value={org.id}>
                   {org.name}
                 </option>
@@ -743,11 +744,9 @@ export function DebtsPage() {
           debt={paymentTarget}
           initialMode={paymentModalMode}
           onClose={() => setIsPaymentModalOpen(false)}
-          onSuccess={(updatedDebt) => {
+          onSuccess={() => {
             setIsPaymentModalOpen(false);
-            if (preview?.id === updatedDebt.id) {
-              setPreview(updatedDebt);
-            }
+            setPreview(null);
             showToast("Đã ghi nhận giao dịch thanh toán trả nợ thành công.");
           }}
         />
@@ -761,7 +760,7 @@ interface DebtPaymentModalProps {
   debt: DebtRowDto;
   initialMode?: "FULL" | "PARTIAL";
   onClose: () => void;
-  onSuccess: (updatedDebt: DebtDetailDto) => void;
+  onSuccess: () => void;
 }
 
 function DebtPaymentModal({
@@ -826,7 +825,7 @@ function DebtPaymentModal({
       setErrorMessage("Vui lòng nhập mã tham chiếu giao dịch chuyển khoản.");
       return;
     }
-    if (!proof && !isMockApiDomain("admin-debts")) {
+    if (!proof) {
       setErrorMessage(tDialog("missingProof"));
       return;
     }
@@ -844,7 +843,7 @@ function DebtPaymentModal({
     isSubmitting.current = true;
 
     try {
-      const res = await recordMutation.mutateAsync({
+      await recordMutation.mutateAsync({
         id: debt.id,
         payload: {
           amount: paymentAmount,
@@ -855,12 +854,9 @@ function DebtPaymentModal({
         },
       });
 
-      if (res) {
-        onSuccess(res);
-      }
+      onSuccess();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Đã có lỗi xảy ra.";
-      setErrorMessage(message);
+      setErrorMessage(describeAdminDebtError(err, "Đã có lỗi xảy ra."));
       setIsConfirming(false);
     } finally {
       isSubmitting.current = false;
@@ -1088,23 +1084,22 @@ function DebtPaymentModal({
                 />
               </div>
 
-              {/* Transfer receipt */}
+              {/* Proof File */}
               <div className="flex flex-col gap-1">
-                <label htmlFor="pay-note-proof" className="text-admin-label-md text-admin-ink font-medium">
-                  {tDialog("proofLabel")}
+                <label htmlFor="pay-proof" className="text-admin-label-md text-admin-ink font-medium">
+                  {tDialog("proofLabel")} <span className="text-admin-danger">*</span>
                 </label>
                 <input
-                  id="pay-note-proof"
+                  id="pay-proof"
                   name="proof"
                   type="file"
-                  accept="image/jpeg,image/png,application/pdf"
+                  accept="image/png,image/jpeg,application/pdf"
                   onChange={(e) => setProof(e.target.files?.[0] ?? null)}
-                  aria-describedby="pay-note-proof-hint"
-                  className="text-admin-body-md text-admin-ink file:mr-admin-md file:rounded-admin-sm file:border file:border-admin-border-strong file:bg-admin-surface file:px-admin-md file:py-1 file:text-admin-body-md"
+                  className="rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md py-2 text-admin-body-md text-admin-ink file:mr-3 file:rounded-admin-sm file:border-0 file:bg-admin-surface-sunken file:px-3 file:py-1.5 file:text-admin-label-md file:text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
                 />
-                <p id="pay-note-proof-hint" className="text-admin-body-sm text-admin-ink-muted">
-                  {tDialog("proofHint")}
-                </p>
+                <span className="text-admin-body-sm text-admin-ink-subtle">
+                  {tDialog("proofHelper")}
+                </span>
               </div>
 
               <div className="mt-admin-md flex justify-end gap-admin-sm">
