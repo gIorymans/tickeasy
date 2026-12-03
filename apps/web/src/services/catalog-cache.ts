@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { API_BASE_URL } from "@/config/api";
 import type { AppLocale } from "@/i18n/routing";
 import {
   fetchCategories,
@@ -10,30 +11,50 @@ import {
 // Server-only cached reads for admin-configured catalog data shown on the home page.
 // Caching lets these sections ship in the static shell (NFR01: home is a hot read path).
 
+function isBuildPhase(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
+
+async function readOrEmptyDuringBuild<T>(loader: () => Promise<T[]>): Promise<T[]> {
+  if (isBuildPhase() && !API_BASE_URL) {
+    cacheLife("seconds");
+    return [];
+  }
+  try {
+    return await loader();
+  } catch (error) {
+    if (isBuildPhase()) {
+      cacheLife("seconds");
+      return [];
+    }
+    throw error;
+  }
+}
+
 /** Featured events; the admin may change the selection at any time, so it stays short-lived. */
 export async function getCachedFeaturedEvents(locale: AppLocale) {
   "use cache";
   cacheLife("minutes");
-  return fetchFeaturedEvents(locale);
+  return readOrEmptyDuringBuild(() => fetchFeaturedEvents(locale));
 }
 
 /** Active categories in admin display order. */
 export async function getCachedCategories(locale: AppLocale) {
   "use cache";
   cacheLife("minutes");
-  return fetchCategories(locale);
+  return readOrEmptyDuringBuild(() => fetchCategories(locale));
 }
 
 /** The first upcoming events of one category, previewed on the home page. */
 export async function getCachedCategoryPreviewEvents(locale: AppLocale, categorySlug: string) {
   "use cache";
   cacheLife("minutes");
-  return fetchCategoryPreviewEvents({ locale, categorySlug });
+  return readOrEmptyDuringBuild(() => fetchCategoryPreviewEvents({ locale, categorySlug }));
 }
 
 /** Cities offered by the city picker. */
 export async function getCachedCities(locale: AppLocale) {
   "use cache";
   cacheLife("hours");
-  return fetchEventCities(locale);
+  return readOrEmptyDuringBuild(() => fetchEventCities(locale));
 }
