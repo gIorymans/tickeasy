@@ -145,12 +145,14 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       : 100;
 
   const handleSaveNotes = async () => {
+    const trimmed = notesInput.trim();
+    if (!trimmed) return;
     try {
-      await updateNotesMutation.mutateAsync({ id: settlement.id, notes: notesInput });
+      await updateNotesMutation.mutateAsync({ id: settlement.id, notes: trimmed });
       setIsNotesModified(false);
       setToastMessage(t("accountantNotes.savedSuccess"));
-    } catch {
-      setToastMessage(t("toast.actionError"));
+    } catch (error) {
+      setToastMessage(describeError(error));
     }
   };
 
@@ -753,10 +755,11 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                   <button
                     type="button"
                     onClick={handleSaveNotes}
-                    disabled={!isNotesModified || updateNotesMutation.isPending}
+                    disabled={!isNotesModified || !notesInput.trim() || updateNotesMutation.isPending}
                     className={cn(
                       adminButtonVariants({ variant: "secondary" }),
-                      (!isNotesModified || updateNotesMutation.isPending) && "opacity-50 cursor-not-allowed"
+                      (!isNotesModified || !notesInput.trim() || updateNotesMutation.isPending) &&
+                        "opacity-50 cursor-not-allowed"
                     )}
                   >
                     {updateNotesMutation.isPending
@@ -817,7 +820,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                       {payouts.map((payout, index) => (
                         <tr key={payout.id} className="hover:bg-admin-row-hover transition-colors">
                           <td className="py-admin-sm px-admin-md font-medium text-admin-ink">
-                            #{payouts.length - index}
+                            #{index + 1}
                           </td>
                           <td className="py-admin-sm px-admin-md text-right font-admin-sans text-admin-number-md font-semibold text-admin-ink">
                             <AdminMoney amount={payout.amount} emphasis />
@@ -918,8 +921,8 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
 
             {/* Action Buttons based on Business Status */}
             <div className="flex flex-col gap-admin-sm">
-              {/* 1. APPROVE NUMBERS (from CALCULATED or ON_HOLD) */}
-              {(settlement.status === "CALCULATED" || settlement.status === "ON_HOLD") && (
+              {/* 1. APPROVE NUMBERS (from CALCULATED only) */}
+              {settlement.status === "CALCULATED" && (
                 <button
                   type="button"
                   onClick={() => setIsApproveOpen(true)}
@@ -930,10 +933,8 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                 </button>
               )}
 
-              {/* 2. PUT ON HOLD (when CALCULATED, APPROVED, or PARTIALLY_PAID) */}
-              {(settlement.status === "CALCULATED" ||
-                settlement.status === "APPROVED" ||
-                settlement.status === "PARTIALLY_PAID") && (
+              {/* 2. PUT ON HOLD (when CALCULATED or APPROVED; BE rejects PARTIALLY_PAID/PAID) */}
+              {(settlement.status === "CALCULATED" || settlement.status === "APPROVED") && (
                 <button
                   type="button"
                   onClick={() => setIsHoldOpen(true)}
@@ -1078,6 +1079,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         onClose={() => setIsPayoutOpen(false)}
         settlement={settlement}
         remainingAmount={remainingAmount}
+        describeError={describeError}
         onConfirm={async (payload) => {
           await confirmPayoutMutation.mutateAsync({
             id: settlement.id,
@@ -1100,6 +1102,7 @@ interface PayoutConfirmModalProps {
   onClose: () => void;
   settlement: SettlementDetailDto;
   remainingAmount: number;
+  describeError: (error: unknown) => string;
   onConfirm: (payload: {
     amount: number;
     referenceCode: string;
@@ -1114,6 +1117,7 @@ function PayoutConfirmModal({
   onClose,
   settlement,
   remainingAmount,
+  describeError,
   onConfirm,
 }: PayoutConfirmModalProps) {
   const t = useTranslations("AdminSettlementDetail.dialogs");
@@ -1163,7 +1167,7 @@ function PayoutConfirmModal({
       });
     } catch (err: unknown) {
       setIsPending(false);
-      setErrorMessage(err instanceof Error ? err.message : "Đã xảy ra lỗi.");
+      setErrorMessage(describeError(err));
     }
   };
 

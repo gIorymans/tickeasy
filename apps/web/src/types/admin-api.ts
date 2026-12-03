@@ -195,8 +195,12 @@ export const debtStatusApiSchema = z.enum(["UNPAID", "PAID"]);
 export const debtSummaryApiSchema = z.object({
   id: z.string(),
   settlementId: z.string().nullable(),
+  settlementNumber: z.string().nullable().optional(),
   orgId: z.string(),
+  organizerName: z.string().nullable().optional(),
   eventId: z.string(),
+  eventNameVi: z.string().nullable().optional(),
+  eventNameEn: z.string().nullable().optional(),
   amount: z.number().int(),
   currency: z.string(),
   reason: z.string(),
@@ -211,8 +215,12 @@ export type DebtSummaryApi = z.infer<typeof debtSummaryApiSchema>;
 
 export const settlementDetailApiSchema = z.object({
   id: z.string(),
+  settlementNumber: z.string().nullable().optional(),
   eventId: z.string(),
+  eventNameVi: z.string().nullable().optional(),
+  eventNameEn: z.string().nullable().optional(),
   orgId: z.string(),
+  organizerName: z.string().nullable().optional(),
   status: settlementStatusApiSchema,
   currency: z.string(),
   grossAmount: z.number().int(),
