@@ -35,7 +35,6 @@ import {
   adminEventReviewPath,
   adminSettlementPath,
 } from "@/config/admin-routes";
-import { isMockApiDomain } from "@/config/api";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import {
   useDebtDetail,
@@ -43,6 +42,7 @@ import {
   useRejectDebtPayment,
   useVerifyDebtPayment,
 } from "@/hooks/use-admin-debts";
+import { describeAdminDebtError } from "@/lib/admin/debt-errors";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { DebtDetailDto, DebtPaymentRecordDto } from "@/types/admin";
@@ -517,7 +517,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
                                   showToast(t("paymentHistory.verifySuccess"));
                                 } catch (error) {
                                   setPaymentActionError(
-                                    error instanceof Error ? error.message : t("paymentHistory.actionError"),
+                                    describeAdminDebtError(error, t("paymentHistory.actionError")),
                                   );
                                 }
                               }}
@@ -596,6 +596,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
         confirmLabel={t("paymentHistory.reject")}
         pendingLabel={t("paymentHistory.rejecting")}
         tone="danger"
+        describeError={(error) => describeAdminDebtError(error, t("paymentHistory.actionError"))}
         onConfirm={async ({ note }) => {
           if (!rejectTarget) return;
           await rejectMutation.mutateAsync({
@@ -679,7 +680,7 @@ function DebtPaymentDetailModal({
       setErrorMessage(t("missingRef"));
       return;
     }
-    if (!isMockApiDomain("admin-debts") && !proof) {
+    if (!proof) {
       setErrorMessage(t("missingProof"));
       return;
     }
@@ -710,8 +711,7 @@ function DebtPaymentDetailModal({
 
       onSuccess();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Đã có lỗi xảy ra.";
-      setErrorMessage(message);
+      setErrorMessage(describeAdminDebtError(err, "Đã có lỗi xảy ra."));
       setIsConfirming(false);
     } finally {
       isSubmitting.current = false;
@@ -954,8 +954,7 @@ function DebtPaymentDetailModal({
 
               <div className="flex flex-col gap-1">
                 <label htmlFor="pay-detail-proof" className="text-admin-label-md text-admin-ink font-medium">
-                  {t("proofLabel")}{" "}
-                  {!isMockApiDomain("admin-debts") && <span className="text-admin-danger">*</span>}
+                  {t("proofLabel")} <span className="text-admin-danger">*</span>
                 </label>
                 <input
                   id="pay-detail-proof"

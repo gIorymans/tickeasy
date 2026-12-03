@@ -21,13 +21,14 @@ import { apiRequest } from "@/lib/api/client";
 import { readContract } from "@/lib/api/contract";
 import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
-import type { DebtListQuery, RecordDebtPaymentPayload } from "@/mocks/admin-debts.mock";
 import type {
   AdminOrganizationSummaryApiDto,
   ConfirmPayoutPayload,
   DebtDetailDto,
   DebtListMeta,
+  DebtListQuery,
   DebtRowDto,
+  RecordDebtPaymentPayload,
   SettlementDetailDto,
   SettlementListMeta,
   SettlementListQuery,
