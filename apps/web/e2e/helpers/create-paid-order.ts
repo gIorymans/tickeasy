@@ -135,6 +135,11 @@ async function getFirstCategoryId(api: APIRequestContext): Promise<string> {
   return id;
 }
 
+export interface RefundPolicyInput {
+  type: "NON_REFUNDABLE" | "TIERED";
+  tiers: { minHoursBeforeSession: number; refundRateBp: number }[];
+}
+
 /**
  * Creates an approved, on-sale event with one future session, one GA ticket type and a sale window
  * already open, so a buyer can purchase right away.
@@ -143,7 +148,7 @@ export async function createSaleableEvent(
   orgApi: APIRequestContext,
   adminApi: APIRequestContext,
   tag: string,
-  options: { maxTicketsPerAccount?: number; price?: number } = {},
+  options: { maxTicketsPerAccount?: number; price?: number; refundPolicy?: RefundPolicyInput } = {},
 ): Promise<SaleableEvent> {
   const price = options.price ?? E2E_TICKET_PRICE;
   const maxTicketsPerAccount = options.maxTicketsPerAccount ?? E2E_MAX_TICKETS_PER_ACCOUNT;
@@ -242,7 +247,7 @@ export async function createSaleableEvent(
     }
 
     const refundRes = await orgApi.put(`${eventBase}/refund-policy`, {
-      data: { type: "NON_REFUNDABLE", tiers: [] },
+      data: options.refundPolicy ?? { type: "NON_REFUNDABLE", tiers: [] },
     });
     if (refundRes.status() !== 200) {
       throw new Error(`[e2e] Save refund policy answered ${refundRes.status()}: ${await refundRes.text()}`);
@@ -541,6 +546,7 @@ export async function createEventWithPaidOrder(
     maxTicketsPerAccount?: number;
     price?: number;
     quantity?: number;
+    refundPolicy?: RefundPolicyInput;
     /** Storage state of the org-manager that creates the event (defaults to the fixed E2E one). */
     orgAuthState?: string;
   } = {},
@@ -556,6 +562,7 @@ export async function createEventWithPaidOrder(
     const event = await createSaleableEvent(orgApi, adminApi, tag, {
       maxTicketsPerAccount: options.maxTicketsPerAccount,
       price: options.price,
+      refundPolicy: options.refundPolicy,
     });
     const paid = await createPaidOrder(buyerApi, event, env.buyerEmail, {
       quantity: options.quantity,
