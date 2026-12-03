@@ -78,7 +78,7 @@ export function RefundBatchPage() {
   if (!query.data) {
     return (
       <AdminPage>
-        <AdminNotice tone="warning" message={t("mockUnavailable")} />
+        <AdminNotice tone="warning" message={t("notFound")} />
       </AdminPage>
     );
   }
