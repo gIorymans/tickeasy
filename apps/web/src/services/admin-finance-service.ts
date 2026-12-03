@@ -19,14 +19,18 @@ import {
 import { API_ERROR_CODES, ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import { readContract } from "@/lib/api/contract";
+import type { SpringPageDto } from "@/lib/api/types";
+import { identityDataRequest } from "@/lib/identity/client";
 import type { DebtListQuery, RecordDebtPaymentPayload } from "@/mocks/admin-debts.mock";
-import type { ConfirmPayoutPayload, SettlementListQuery } from "@/mocks/admin-settlements.mock";
 import type {
+  AdminOrganizationSummaryApiDto,
+  ConfirmPayoutPayload,
   DebtDetailDto,
   DebtListMeta,
   DebtRowDto,
   SettlementDetailDto,
   SettlementListMeta,
+  SettlementListQuery,
   SettlementRowDto,
   SettlementStatus,
 } from "@/types/admin";
@@ -46,6 +50,88 @@ const debtPath = (id: string) => `${API_PATHS.adminDebts}/${encodeURIComponent(i
 async function loadSettlementApi(id: string, signal?: AbortSignal): Promise<SettlementDetailApi> {
   const response = await apiRequest<unknown>(settlementPath(id), { signal });
   return readContract(settlementDetailApiSchema, response.data, "settlement");
+}
+
+export interface AdminFinanceFilterOption {
+  id: string;
+  name: string;
+}
+
+export interface AdminFinanceFilterOptions {
+  organizers: AdminFinanceFilterOption[];
+  events: AdminFinanceFilterOption[];
+}
+
+async function fetchAdminOrganizationPage(
+  page: number,
+  signal?: AbortSignal,
+): Promise<SpringPageDto<AdminOrganizationSummaryApiDto>> {
+  return identityDataRequest<SpringPageDto<AdminOrganizationSummaryApiDto>>(
+    `${API_PATHS.adminOrganizations}?page=${page}&size=100`,
+    { signal },
+  );
+}
+
+async function fetchAllAdminOrganizations(
+  signal?: AbortSignal,
+): Promise<AdminOrganizationSummaryApiDto[]> {
+  const first = await fetchAdminOrganizationPage(0, signal);
+  if (first.totalPages <= 1) return first.content;
+
+  const content = [...first.content];
+  for (let page = 1; page < first.totalPages; page += 1) {
+    content.push(...(await fetchAdminOrganizationPage(page, signal)).content);
+  }
+  return content;
+}
+
+async function fetchAdminEventPage(
+  page: number,
+  signal?: AbortSignal,
+): Promise<SpringPageDto<{ id: string; slug: string; name?: { vi?: string | null; en?: string | null } }>> {
+  const response = await apiRequest<
+    SpringPageDto<{ id: string; slug: string; name?: { vi?: string | null; en?: string | null } }>
+  >(`${API_PATHS.adminEvents}?page=${page}&size=100`, { method: "GET", signal });
+  return response.data;
+}
+
+export async function loadAdminOrganizerOptions(
+  signal?: AbortSignal,
+): Promise<AdminFinanceFilterOption[]> {
+  const organizations = await fetchAllAdminOrganizations(signal);
+  return organizations.map((org) => ({
+    id: org.id,
+    name: org.displayName || org.legalName || org.id,
+  }));
+}
+
+export async function loadAdminEventOptions(
+  signal?: AbortSignal,
+): Promise<AdminFinanceFilterOption[]> {
+  const first = await fetchAdminEventPage(0, signal);
+  const rest =
+    first.totalPages > 1
+      ? await Promise.all(
+          Array.from({ length: first.totalPages - 1 }, (_, index) =>
+            fetchAdminEventPage(index + 1, signal),
+          ),
+        )
+      : [];
+  const all = [...first.content, ...rest.flatMap((page) => page.content)];
+  return all.map((event) => ({
+    id: event.id,
+    name: event.name?.vi || event.name?.en || event.slug || event.id,
+  }));
+}
+
+export async function loadAdminFinanceFilterOptions(
+  signal?: AbortSignal,
+): Promise<AdminFinanceFilterOptions> {
+  const [organizers, events] = await Promise.all([
+    loadAdminOrganizerOptions(signal),
+    loadAdminEventOptions(signal),
+  ]);
+  return { organizers, events };
 }
 
 export async function loadAdminSettlements(

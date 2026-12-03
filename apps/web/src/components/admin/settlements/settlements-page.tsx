@@ -25,10 +25,14 @@ import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminSettlementPath } from "@/config/admin-routes";
-import { isMockApiDomain } from "@/config/api";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
-import { useSettlementExport, useSettlements } from "@/hooks/use-admin-settlements";
+import {
+  useSettlementEventOptions,
+  useSettlementExport,
+  useSettlementOrganizerOptions,
+  useSettlements,
+} from "@/hooks/use-admin-settlements";
 import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
 import { SETTLEMENT_TONE } from "@/lib/admin/status";
@@ -102,8 +106,12 @@ export function SettlementsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<SettlementRowDto | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ tone: "success" | "danger"; message: string } | null>(null);
   const exportAll = useSettlementExport();
+  const organizerOptionsQuery = useSettlementOrganizerOptions();
+  const eventOptionsQuery = useSettlementEventOptions();
+  const organizerOptions = organizerOptionsQuery.data ?? [];
+  const eventOptions = eventOptionsQuery.data ?? [];
 
   // Debounced search input state
   const filterQ = list.filters.q ?? "";
@@ -181,17 +189,13 @@ export function SettlementsPage() {
     ]);
 
     downloadCsv(t("csvFileName"), headers, data);
-    setToastMessage(t("csvSuccess"));
+    setToast({ tone: "success", message: t("csvSuccess") });
     setTimeout(() => {
-      setToastMessage(null);
+      setToast(null);
     }, 4500);
   };
 
   const handleExportAll = () => {
-    if (isMockApiDomain("admin-settlements")) {
-      handleExportCsv(rows);
-      return;
-    }
     exportAll.mutate(
       {
         status: list.tab,
@@ -201,12 +205,15 @@ export function SettlementsPage() {
       },
       {
         onSuccess: () => {
-          setToastMessage(t("csvSuccess"));
-          setTimeout(() => setToastMessage(null), 4500);
+          setToast({ tone: "success", message: t("csvSuccess") });
+          setTimeout(() => setToast(null), 4500);
         },
         onError: (error) => {
-          setToastMessage(error instanceof Error ? error.message : t("errorMessage"));
-          setTimeout(() => setToastMessage(null), 4500);
+          setToast({
+            tone: "danger",
+            message: error instanceof Error ? error.message : t("errorMessage"),
+          });
+          setTimeout(() => setToast(null), 4500);
         },
       },
     );
@@ -340,14 +347,14 @@ export function SettlementsPage() {
       />
 
       {/* Toast Notification */}
-      {toastMessage && (
+      {toast && (
         <AdminNotice
-          tone="success"
-          message={toastMessage}
+          tone={toast.tone}
+          message={toast.message}
           action={
             <button
               type="button"
-              onClick={() => setToastMessage(null)}
+              onClick={() => setToast(null)}
               className="text-admin-label-sm underline hover:no-underline"
             >
               {tTable("clearSelection") === "Bỏ chọn" ? "Đóng" : "Dismiss"}
@@ -410,7 +417,7 @@ export function SettlementsPage() {
             )}
           >
             <option value="">{t("filters.organizerAll")}</option>
-            {(query.data?.filter_options?.organizers ?? []).map((org) => (
+            {organizerOptions.map((org) => (
               <option key={org.id} value={org.id}>
                 {org.name}
               </option>
@@ -433,7 +440,7 @@ export function SettlementsPage() {
             )}
           >
             <option value="">{t("filters.eventAll")}</option>
-            {(query.data?.filter_options?.events ?? []).map((evt) => (
+            {eventOptions.map((evt) => (
               <option key={evt.id} value={evt.id}>
                 {evt.name}
               </option>
