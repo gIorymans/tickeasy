@@ -15,7 +15,7 @@ function toTopEvent(item: DashboardTopEventsApi["items"][number]): DashboardTopE
   return {
     id: item.eventId,
     name: localizedName(item.eventNameVi, item.eventNameEn, item.eventId),
-    organization_name: item.organizationId,
+    organization_name: item.organizationId ?? "—",
     gmv: item.gmv,
     tickets_sold: item.ticketsSold,
     platform_fee: item.platformFeeAmount,
