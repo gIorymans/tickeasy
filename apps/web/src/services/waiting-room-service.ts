@@ -87,12 +87,6 @@ function adminSessionPath(sessionId: string): string {
  *   `ERR_WAITING_ROOM_UNAVAILABLE` (503)
  */
 export async function getWaitingRoomState(sessionId: string, signal?: AbortSignal): Promise<WaitingRoomSessionDto> {
-  if (isQueueMocked()) {
-    return withMockLatency(
-      () => ({ sessionId, mode: "AUTO" as const, enabled: false, queueLength: 0, activeSessionAlerts: 0, activeGlobalAlerts: 0, remainingTickets: null }),
-      signal,
-    );
-  }
   return (await apiRequest<WaitingRoomSessionDto>(adminSessionPath(sessionId), { signal })).data;
 }
 
@@ -105,17 +99,6 @@ export async function getWaitingRoomState(sessionId: string, signal?: AbortSigna
  *   `ERR_WAITING_ROOM_UNAVAILABLE` (503)
  */
 export async function setWaitingRoomMode(sessionId: string, mode: WaitingRoomMode): Promise<WaitingRoomSessionDto> {
-  if (isQueueMocked()) {
-    return withMockLatency(() => ({
-      sessionId,
-      mode,
-      enabled: mode === "ON",
-      queueLength: 0,
-      activeSessionAlerts: 0,
-      activeGlobalAlerts: 0,
-      remainingTickets: null,
-    }));
-  }
   const { data } = await apiRequest<WaitingRoomSessionDto>(
     `${adminSessionPath(sessionId)}/toggle`,
     { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ mode }) },
