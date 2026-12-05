@@ -33,6 +33,7 @@ import type {
   OrganizerApplicationSupplementField,
 } from "@/types/admin";
 import { useApplicationErrorMessage } from "./use-application-error-message";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const REJECTION_REASONS: readonly OrganizerApplicationRejectionReason[] = [
   "TAX_CODE_INVALID",
@@ -114,6 +115,7 @@ const FIELDS_BY_CHOICE = new Map(
  * audit log. Right column: sticky decision panel (claim/release, approve, supplement, reject).
  */
 export function OrganizerApplicationReviewPage({ id: propId }: { id?: string } = {}) {
+  const describeLoadError = useAdminErrorMessage();
   const params = useParams<{ id: string }>();
   const id = propId ?? params?.id ?? "";
   const t = useTranslations("AdminOrganizerApplicationReview");
@@ -134,7 +136,7 @@ export function OrganizerApplicationReviewPage({ id: propId }: { id?: string } =
       <AdminPage>
         <AdminNotice
           tone="danger"
-          message={t("errorLoading")}
+          message={describeLoadError(applicationQuery.error, t("errorLoading"))}
           action={
             <button
               type="button"

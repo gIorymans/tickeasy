@@ -17,12 +17,14 @@ import {
 import type { AdminCategoryDto } from "@/types/admin";
 import { CategoryFormDialog } from "./category-form-dialog";
 import { CategoryList } from "./category-list";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 type FormState = { mode: "create" } | { mode: "edit"; category: AdminCategoryDto } | null;
 type Feedback = { tone: "success" | "danger"; message: string } | null;
 
 /** Screen Danh mục (TASK 15): ordered list, create and edit, on/off with consequences. */
 export function CategoriesPage() {
+  const describeError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminCategories");
   const query = useCategories();
@@ -50,7 +52,7 @@ export function CategoriesPage() {
     const name = categories[from].name.vi;
     setAnnouncement(t("moved", { name, position: toIndex + 1 }));
     reorder.mutate(next, {
-      onError: () => setFeedback({ tone: "danger", message: t("reorderFailed") }),
+      onError: (error) => setFeedback({ tone: "danger", message: describeError(error, t("reorderFailed")) }),
     });
   };
 
@@ -77,8 +79,8 @@ export function CategoriesPage() {
       setDisabling(category);
       return;
     }
-    setCategoryActive(category, true).catch(() =>
-      setFeedback({ tone: "danger", message: t("toggleFailed", { name: category.name.vi }) }),
+    setCategoryActive(category, true).catch((error: unknown) =>
+      setFeedback({ tone: "danger", message: describeError(error, t("toggleFailed", { name: category.name.vi })) }),
     );
   };
 

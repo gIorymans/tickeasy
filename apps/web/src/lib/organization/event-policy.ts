@@ -28,11 +28,13 @@ export interface TicketFeePreview { id: string; name: { vi: string; en: string }
 
 export interface EventPolicyConfig {
   buyerCancellationMaxRefundRateBp: number;
+  /** Highest per-account ticket limit an event may set. */
+  maxTicketsPerAccountLimit: number;
   refundPolicyConfigVersion: string;
   fees: {
     estimatedFeeRateBp: number;
     gatewayPaymentFeeRateBp: number;
-    /** Split computed by the catalog for the saved ticket classes; null while simulated. */
+    /** Split computed by the catalog for the saved ticket classes; null before any class is saved. */
     ticketTypes: TicketFeePreview[] | null;
   } | null;
   currency: "VND";
@@ -48,18 +50,17 @@ export interface PolicyValues {
 export type PolicyIssueKey = "required" | "saleOrder" | "accountInteger" | "tierRequired" | "daysInteger" | "rateRange" | "tierOrder" | "rateOrder" | "ticketWindow";
 export type PolicyIssue = { field: string; key: PolicyIssueKey };
 
-/** Account limit an organizer may set (booking-reservation-business 2.1). */
-const MIN_TICKETS_PER_ACCOUNT = 2;
-const MAX_TICKETS_PER_ACCOUNT = 4;
+/** Lowest account limit an organizer may set; the highest is the platform parameter. */
+const MIN_TICKETS_PER_ACCOUNT = 1;
 
 /** Checks required windows and decreasing refund tiers without silently sorting user input. */
-export function getPolicyIssues(values: PolicyValues, maxRefundRateBp: number | null): PolicyIssue[] {
+export function getPolicyIssues(values: PolicyValues, maxRefundRateBp: number | null, maxTicketsPerAccount: number | null = null): PolicyIssue[] {
   const issues: PolicyIssue[] = [];
   if (!values.saleStartAt) issues.push({ field: "saleStartAt", key: "required" });
   if (!values.saleEndAt) issues.push({ field: "saleEndAt", key: "required" });
   if (values.saleStartAt && values.saleEndAt && Date.parse(values.saleEndAt) <= Date.parse(values.saleStartAt)) issues.push({ field: "saleEndAt", key: "saleOrder" });
   const limit = values.salesPolicy.maxTicketsPerAccount;
-  if (limit !== null && (!Number.isSafeInteger(limit) || limit < MIN_TICKETS_PER_ACCOUNT || limit > MAX_TICKETS_PER_ACCOUNT)) issues.push({ field: "salesPolicy.maxTicketsPerAccount", key: "accountInteger" });
+  if (limit !== null && (!Number.isSafeInteger(limit) || limit < MIN_TICKETS_PER_ACCOUNT || (maxTicketsPerAccount !== null && limit > maxTicketsPerAccount))) issues.push({ field: "salesPolicy.maxTicketsPerAccount", key: "accountInteger" });
   if (values.refundPolicy.type !== "TIERED") return issues;
   if (!values.refundPolicy.tiers.length) issues.push({ field: "refundPolicy.tiers", key: "tierRequired" });
   values.refundPolicy.tiers.forEach((tier, index, tiers) => {

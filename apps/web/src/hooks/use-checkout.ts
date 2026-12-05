@@ -73,7 +73,7 @@ export type VoucherFailure =
   | { kind: "notCombinable" }
   | { kind: "freeOrder" }
   | { kind: "network" }
-  | { kind: "unknown" };
+  | { kind: "unknown"; error?: unknown };
 
 function toVoucherFailure(error: unknown): VoucherFailure {
   if (!isApiError(error)) return { kind: "unknown" };
@@ -108,7 +108,7 @@ function toVoucherFailure(error: unknown): VoucherFailure {
     case API_ERROR_CODES.network:
       return { kind: "network" };
     default:
-      return { kind: "unknown" };
+      return { kind: "unknown", error };
   }
 }
 
@@ -122,6 +122,7 @@ export interface VoucherState {
   /** Code the failure belongs to. */
   failedCode: string | null;
   removeFailed: boolean;
+  removeError: unknown;
   dismissFailure: () => void;
 }
 
@@ -178,6 +179,7 @@ export function useVoucher(reservationId: string): VoucherState {
     failure: failure?.failure ?? null,
     failedCode: failure?.code ?? null,
     removeFailed: removeMutation.isError,
+    removeError: removeMutation.error,
     dismissFailure: () => setFailure(null),
   };
 }
@@ -208,7 +210,7 @@ export type ContinueFailure =
   /** The recipient was saved, but the profile could not be updated. */
   | { kind: "profile" }
   | { kind: "network" }
-  | { kind: "unknown" };
+  | { kind: "unknown"; error?: unknown };
 
 interface ContinueInput {
   recipient: Recipient;
@@ -257,7 +259,7 @@ export function useContinueToPayment(reservationId: string, onDone: () => void) 
           return;
         }
       }
-      setFailure({ kind: isApiError(error) && error.code === API_ERROR_CODES.network ? "network" : "unknown" });
+      setFailure(isApiError(error) && error.code === API_ERROR_CODES.network ? { kind: "network" } : { kind: "unknown", error });
     },
   });
 

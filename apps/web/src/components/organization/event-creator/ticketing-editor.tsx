@@ -39,7 +39,6 @@ export function TicketingEditor({ values, save, focusField }: { values: EventDra
   }, [focusField, values.ticketing.ticketClasses, setExpandedId]);
   const issues = getTicketingIssues(value, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt);
   const summary = ticketingSummary(value);
-  const exceeded = values.venue.maxCapacity !== null && (summary.capacity > values.venue.maxCapacity || summary.issued > values.venue.maxCapacity);
   const templates = editor.templates.data?.data ?? [];
   const setPendingTemplate = editor.setPendingTemplate;
   useEffect(() => {
@@ -58,7 +57,7 @@ export function TicketingEditor({ values, save, focusField }: { values: EventDra
   const focusIssue = (field: string) => {
     const match = /^ticketClasses\.(\d+)/.exec(field);
     if (match) editor.setExpandedId(value.ticketClasses[Number(match[1])]?.id ?? null);
-    requestAnimationFrame(() => { const target = document.getElementById(`draft-${field}`); target?.scrollIntoView({ block: "center" }); if (target?.matches("input,select")) target.focus(); else target?.querySelector<HTMLElement>("input,button,select")?.focus(); });
+    requestAnimationFrame(() => { const target = document.getElementById(`draft-${field}`); target?.scrollIntoView({ block: "center" }); if (target?.matches("input,select,button")) target.focus(); else target?.querySelector<HTMLElement>("input,button,select")?.focus(); });
   };
   const issueSubject = (field: string) => {
     const parts = field.split(".");
@@ -78,19 +77,20 @@ export function TicketingEditor({ values, save, focusField }: { values: EventDra
       {editor.templates.isSuccess && <><TicketField id="draft-templateId" label={t.template}><select id="draft-templateId" value={value.templateId ?? ""} onChange={(event) => editor.selectTemplate(event.target.value)} className={CREATOR_INPUT}><option value="">{t.noMap}</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></TicketField>{templates.length === 0 && <p className="text-body-sm text-ink-subtle">{t.noTemplates}</p>}</>}
       <Button variant="tertiary" size="compact" className="self-start underline underline-offset-4" onClick={() => void createTemplate()}>{t.create}</Button>
       <SeatTemplatePreview zones={value.zones} seats={templates.find((template) => template.id === value.templateId)?.seats} />
-      <div id="draft-zones" className="flex min-w-0 flex-col gap-lg">{value.zones.map((zone, index) => {
-        if (zone.type !== "GA") return null;
+      <div id="draft-zones" className="flex min-w-0 flex-col gap-lg empty:hidden">{value.zones.map((zone, index) => {
+        // A template defines its zones; only zones without one are edited here.
+        if (value.templateId || zone.type !== "GA") return null;
         const used = value.ticketClasses.some((item) => item.zones.includes(zone.id));
         return <div key={zone.id} role="group" aria-label={`${t.ga} · ${zone.name || index + 1}`} className="flex min-w-0 flex-col gap-md border-t border-border pt-lg"><div className="flex items-center justify-between gap-sm"><span className="text-label-md">{t.ga} · {zone.name || index + 1}</span><IconButton icon={Trash2} tone="danger" label={`${t.removeZone} ${zone.name || index + 1}`} disabled={used} aria-describedby={used ? `zone-${zone.id}-in-use` : undefined} onClick={() => editor.write({ ...value, zones: value.zones.filter((entry) => entry.id !== zone.id) })} /></div><div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketField id={`draft-zones.${index}.name`} label={t.zoneName} ><input id={`draft-zones.${index}.name`} className={CREATOR_INPUT} value={zone.name} onChange={(event) => updateZone(index, { name: event.target.value })} /></TicketField><TicketNumberField id={`draft-zones.${index}.capacity`} label={t.capacity} value={zone.capacity} error={issues.some((issue) => issue.field === `zones.${index}.capacity`) ? t.integer : undefined} onChange={(capacity) => updateZone(index, { capacity })} /></div>{used && <p id={`zone-${zone.id}-in-use`} className="text-body-sm text-ink-subtle">{t.zoneInUse}</p>}</div>;
       })}</div>
     </section>
     <section id="draft-ticketClasses" aria-labelledby="ticket-classes-title" className="flex min-w-0 flex-col gap-lg border-t border-border pt-xl">
       <header className="flex flex-wrap items-baseline justify-between gap-md"><h2 id="ticket-classes-title" className="text-headline-sm">{t.tiers}</h2><p className="text-body-sm text-ink-subtle">{t.tiersHint}</p></header>
-      <p className="text-body-sm text-ink-subtle">{values.saleStartAt && values.saleEndAt ? `${t.eventWindow}: ${formatTableDateTime(values.saleStartAt)} – ${formatTableDateTime(values.saleEndAt)}` : t.eventWindowMissing}</p>
-      {value.ticketClasses.length === 0 ? <p className="border-y border-border py-xl text-body-sm text-ink-muted">{t.tierEmpty}</p> : <TicketClassesLedger classes={value.ticketClasses} zones={value.zones} issues={issues} expandedId={editor.expandedId} onExpand={editor.setExpandedId} onChange={editor.updateClass} onDelete={editor.setDeleteId} />}
+      {values.saleStartAt && values.saleEndAt && <p className="text-body-sm text-ink-subtle">{`${t.eventWindow}: ${formatTableDateTime(values.saleStartAt)} – ${formatTableDateTime(values.saleEndAt)}`}</p>}
+      {value.ticketClasses.length === 0 ? <p className="text-body-sm text-ink-muted">{t.tierEmpty}</p> : <TicketClassesLedger classes={value.ticketClasses} zones={value.zones} issues={issues} expandedId={editor.expandedId} onExpand={editor.setExpandedId} onChange={editor.updateClass} onDelete={editor.setDeleteId} />}
       <Button variant="secondary" size="compact" className="self-start" onClick={editor.addClass}><Plus className="size-5" strokeWidth={1.75} aria-hidden="true" />{t.addTier}</Button>
     </section>
-    <section id="draft-capacity" aria-labelledby="ticketing-summary-title" className="border-t-2 border-border-strong pt-xl"><h2 id="ticketing-summary-title" className="mb-lg text-headline-sm">{t.summary}</h2><dl className="divide-y divide-border text-body-sm">{[[t.zones, summary.zones], [t.totalSeats, summary.seats], [t.totalGa, summary.general], [t.totalIssued, summary.issued], ...(values.venue.maxCapacity !== null ? [[t.venueCapacity, values.venue.maxCapacity] as const] : [])].map(([label, amount]) => <div key={label} className="flex justify-between gap-lg py-md"><dt>{label}</dt><dd className="text-price-md tabular-nums">{typeof amount === "number" ? formatCount(amount) : "—"}</dd></div>)}</dl>{exceeded && <p role="alert" className="mt-lg bg-danger-surface p-lg text-body-sm text-danger">{t.exceeded}</p>}</section>
+    <section id="draft-capacity" aria-labelledby="ticketing-summary-title" className="border-t-2 border-border-strong pt-xl"><h2 id="ticketing-summary-title" className="mb-lg text-headline-sm">{t.summary}</h2><dl className="divide-y divide-border text-body-sm">{[[t.zones, summary.zones], [t.totalSeats, summary.seats], [t.totalGa, summary.general], [t.totalIssued, summary.issued]].map(([label, amount]) => <div key={label} className="flex justify-between gap-lg py-md"><dt>{label}</dt><dd className="text-price-md tabular-nums">{typeof amount === "number" ? formatCount(amount) : "—"}</dd></div>)}</dl></section>
     {issues.length > 0 && <section aria-labelledby="ticketing-issues-title"><h3 id="ticketing-issues-title" className="text-label-md">{t.errors}</h3><ul id="ticketing-issues" className="mt-sm list-disc pl-xl text-body-sm text-danger">{issues.map((issue, index) => <li key={`${issue.field}-${index}`}><button type="button" className="min-h-tap-min text-left underline underline-offset-4" onClick={() => focusIssue(issue.field)}>{issueSubject(issue.field)}: {t[issue.key]}</button></li>)}</ul></section>}
     <ConfirmDestructiveDialog isOpen={editor.deleteId !== null} onOpenChange={(open) => { if (!open) editor.setDeleteId(null); }} title={t.deleteTitle} confirmLabel={t.remove} pendingLabel={t.deleting} keepLabel={t.keep} onConfirm={editor.confirmDelete}><p>{t.deleteHint}</p></ConfirmDestructiveDialog>
     <ConfirmDestructiveDialog isOpen={editor.pendingTemplate !== null} onOpenChange={(open) => { if (!open) editor.setPendingTemplate(null); }} title={t.replaceTitle} confirmLabel={t.replace} pendingLabel={t.savingTemplate} keepLabel={t.keep} onConfirm={async () => { editor.applyTemplate(editor.pendingTemplate ?? ""); }}><p>{t.replaceHint}</p></ConfirmDestructiveDialog>

@@ -18,7 +18,7 @@ export function RichTextEditor({ value, onChange, lang, id, label }: {
     extensions: [StarterKit.configure({ heading: { levels: [2, 3] }, link: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, strike: false, underline: false, trailingNode: false })],
     content: value,
     editorProps: { attributes: { id, role: "textbox", "aria-multiline": "true", "aria-labelledby": `${id}-label`, lang,
-      class: "min-h-[192px] px-md py-md text-body-md text-ink break-words outline-none focus-visible:ring-2 focus-visible:ring-info focus-visible:ring-offset-2 [&_h2]:text-headline-md [&_h3]:text-headline-sm [&_li]:ml-xl [&_ol]:list-decimal [&_p]:mb-sm [&_ul]:list-disc",
+      class: "min-h-[192px] px-md py-md text-body-md text-ink break-words outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 [&_h2]:text-headline-md [&_h3]:text-headline-sm [&_li]:ml-xl [&_ol]:list-decimal [&_p]:mb-sm [&_ul]:list-disc",
     } },
     onUpdate: ({ editor: current }) => onChange(sanitizeDescription(current.getHTML())),
   });

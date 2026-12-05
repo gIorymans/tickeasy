@@ -12,8 +12,19 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface AdminDebtService {
 
+  /**
+   * One page of debts.
+   *
+   * @param reason an {@code OrganizerDebt.Reason} name, or null for every reason
+   * @param keyword part of the debt id, settlement number, event name or organizer name
+   */
   PageResponse<AdminDebtSummaryResponse> list(
-      String status, UUID orgId, UUID eventId, SortablePageRequest pageRequest);
+      String status,
+      UUID orgId,
+      UUID eventId,
+      String reason,
+      String keyword,
+      SortablePageRequest pageRequest);
 
   AdminDebtDetailResponse get(UUID debtId);
 

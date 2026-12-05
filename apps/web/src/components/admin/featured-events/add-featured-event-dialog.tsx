@@ -14,6 +14,7 @@ import { FeaturedEventError } from "@/lib/admin/featured-events";
 import type { FeaturedEventDto } from "@/types/admin";
 import { FeaturedEventBanner } from "./featured-event-banner";
 import { FeaturedEventStateTag, useEventName } from "./featured-event-cells";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -28,6 +29,7 @@ interface AddFeaturedEventDialogProps {
  * events are listed with the reason they cannot be pinned instead of a pin button.
  */
 export function AddFeaturedEventDialog({ onClose, onPinned }: AddFeaturedEventDialogProps) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminFeaturedEvents.addDialog");
   const nameOf = useEventName();
   const searchId = useId();
@@ -49,7 +51,7 @@ export function AddFeaturedEventDialog({ onClose, onPinned }: AddFeaturedEventDi
       await add.mutateAsync(event.id);
       onPinned(event);
     } catch (failure) {
-      setError(failure instanceof FeaturedEventError ? t(`rejected.${failure.reason}`) : t("rejected.failed"));
+      setError(failure instanceof FeaturedEventError ? t(`rejected.${failure.reason}`) : describeError(failure, t("rejected.failed")));
     } finally {
       isRunning.current = false;
       setPinningId(null);

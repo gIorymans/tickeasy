@@ -1,5 +1,4 @@
 import type { LocalizedTextDto } from "./catalog";
-import type { RefundPolicyDto } from "./event-detail";
 
 // Assumed gateway payloads of booking step 2 (FR23, FR24). docs/03-architecture has no reservation
 // flow yet (ticket-reservation-flow.md is empty), so the contract is inferred from booking-service
@@ -38,34 +37,6 @@ export interface CheckoutPricingDto {
   /** Group discount plus voucher. */
   discount_amount: number;
   payable_amount: number;
-}
-
-/** Ticket recipient (booking-reservation-business 2.3); `orders.contact_*`. */
-export interface RecipientDto {
-  full_name: string | null;
-  email: string;
-  phone: string;
-  /** Assumed: CCCD number, only for events with strict identity control. */
-  id_card_number: string | null;
-}
-
-/** Assumed: `GET /api/v1/reservations/{id}/checkout`, everything step 2 needs for one hold. */
-export interface CheckoutDto {
-  reservation_id: string;
-  event: {
-    id: string;
-    slug: string;
-    name: LocalizedTextDto;
-    venue_name: LocalizedTextDto;
-    /** Assumed: the organizer asks for the attendee's CCCD number (booking-reservation-business 2.3). */
-    is_identity_check_required: boolean;
-    refund_policy: RefundPolicyDto;
-  };
-  session: { id: string; starts_at: string };
-  items: CheckoutItemDto[];
-  pricing: CheckoutPricingDto;
-  /** Recipient saved on this hold by an earlier "Tiếp tục"; null until then. */
-  recipient: RecipientDto | null;
 }
 
 // Real Booking payloads (docs/09-apis/requests/booking/06..09): camelCase, `CheckoutResponse` of
@@ -134,11 +105,6 @@ export interface CheckoutResponseDto {
   groupDiscountAmount: number;
   voucherDiscountAmount: number;
   totalAmount: number;
-}
-
-/** Assumed body of `PUT /api/v1/reservations/{id}/voucher`; a new code replaces the current one. */
-export interface ApplyVoucherRequestDto {
-  code: string;
 }
 
 /**

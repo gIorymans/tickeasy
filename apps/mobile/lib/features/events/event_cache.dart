@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_failure.dart';
 import 'assigned_event.dart';
 
@@ -16,9 +15,8 @@ class EventCache {
   Future<Database> _open() async {
     try {
       final directory = await getDatabasesPath();
-      final mode = AppConfig.useMock ? 'mock' : 'live';
       return await openDatabase(
-        '$directory/checker_metadata_$mode.db',
+        '$directory/checker_metadata_live.db',
         version: 1,
         onCreate: (db, _) async {
           await db.execute(
@@ -115,8 +113,7 @@ class EventCache {
   }
 
   /// Records a complete ticket download. The task-4/7 ticket repository must
-  /// call this only after all tickets commit successfully. Mock fixtures also
-  /// use this boundary; they live in a separate debug-only database.
+  /// call this only after all tickets commit successfully.
   Future<void> recordDownloadedSession(
     String accountId,
     String sessionId,

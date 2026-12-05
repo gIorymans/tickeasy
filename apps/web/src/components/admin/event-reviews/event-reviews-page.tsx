@@ -23,7 +23,6 @@ import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminEventReviewPath } from "@/config/admin-routes";
-import { VIETNAM_PROVINCES } from "@/config/vietnam-provinces";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useAdminQueueCounts } from "@/hooks/use-admin-queue-counts";
@@ -41,6 +40,7 @@ import type {
   EventReviewSortKey,
   EventReviewStatus,
 } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 type QueueTab = EventReviewStatus;
 const TABS: readonly QueueTab[] = ["NEW_SUBMITTED", "CHANGE_SUBMITTED", "APPROVED", "REJECTED"];
@@ -50,23 +50,7 @@ const SORTS: readonly EventReviewSortKey[] = [
   "eventName",
   "organizerName",
 ];
-const FILTER_KEYS = ["q", "organizer", "category", "city", "from", "to", "assignee"] as const;
-
-const CATEGORY_OPTIONS = [
-  { value: "am-nhac", labelVi: "Âm nhạc", labelEn: "Music" },
-  { value: "san-khau", labelVi: "Sân khấu", labelEn: "Theatre" },
-  { value: "the-thao", labelVi: "Thể thao", labelEn: "Sports" },
-  { value: "hoi-thao", labelVi: "Hội thảo", labelEn: "Conferences" },
-  { value: "trien-lam", labelVi: "Triển lãm", labelEn: "Exhibitions" },
-  { value: "le-hoi", labelVi: "Lễ hội", labelEn: "Festivals" },
-  { value: "hai-kich", labelVi: "Hài kịch", labelEn: "Comedy" },
-] as const;
-
-const CITY_OPTIONS = VIETNAM_PROVINCES.map((city) => ({
-  value: city.code,
-  labelVi: city.name.vi,
-  labelEn: city.name.en,
-}));
+const FILTER_KEYS = ["q", "assignee"] as const;
 
 /**
  * Screen Hàng đợi duyệt sự kiện (TASK 07).
@@ -76,6 +60,7 @@ const CITY_OPTIONS = VIETNAM_PROVINCES.map((city) => ({
  * 480px quick-look drawer, keyboard navigation, and CSV export.
  */
 export function EventReviewsPage() {
+  const describeError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminEventReviews");
   const tStatus = useTranslations("AdminStatus.eventReview");
@@ -101,11 +86,11 @@ export function EventReviewsPage() {
   const query = useEventReviews({
     status: list.tab,
     keyword: list.filters.q ?? "",
-    organizer: list.filters.organizer ?? null,
-    category: list.filters.category ?? null,
-    city: list.filters.city ?? null,
-    fromDate: list.filters.from ?? null,
-    toDate: list.filters.to ?? null,
+    organizer: null,
+    category: null,
+    city: null,
+    fromDate: null,
+    toDate: null,
     assignee: assigneeFilter,
     sort: list.sort,
     direction: list.direction,
@@ -145,31 +130,7 @@ export function EventReviewsPage() {
     return () => clearTimeout(timer);
   }, [keywordInput, list]);
 
-  // Debounced search state for organizer
-  const filterOrganizer = list.filters.organizer ?? "";
-  const [prevFilterOrg, setPrevFilterOrg] = useState(filterOrganizer);
-  const [organizerInput, setOrganizerInput] = useState(filterOrganizer);
-
-  if (filterOrganizer !== prevFilterOrg) {
-    setPrevFilterOrg(filterOrganizer);
-    setOrganizerInput(filterOrganizer);
-  }
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (organizerInput !== (list.filters.organizer ?? "")) {
-        list.setFilter("organizer", organizerInput);
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [organizerInput, list]);
-
   const keywordId = useId();
-  const organizerId = useId();
-  const categoryId = useId();
-  const cityId = useId();
-  const fromId = useId();
-  const toId = useId();
   const assigneeId = useId();
 
   const rows = query.data?.data ?? [];
@@ -193,8 +154,8 @@ export function EventReviewsPage() {
             : prev,
         );
       }
-    } catch {
-      setNotice({ tone: "danger", message: t("claimFailed") });
+    } catch (error) {
+      setNotice({ tone: "danger", message: describeError(error, t("claimFailed")) });
     } finally {
       setClaimingId(null);
     }
@@ -247,7 +208,7 @@ export function EventReviewsPage() {
     : query.isError
       ? {
           status: "error",
-          message: t("errorMessage"),
+          message: describeError(query.error, t("errorMessage")),
           onRetry: () => void query.refetch(),
         }
       : { status: "ready" };
@@ -416,104 +377,6 @@ export function EventReviewsPage() {
             </button>
           </div>
         </form>
-
-        {/* Organizer filter */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={organizerId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.organizerLabel")}
-          </label>
-          <input
-            id={organizerId}
-            type="search"
-            value={organizerInput}
-            onChange={(event) => setOrganizerInput(event.target.value)}
-            placeholder={t("filters.organizerPlaceholder")}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info max-md:text-[16px]",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          />
-        </div>
-
-        {/* Category select */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={categoryId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.categoryLabel")}
-          </label>
-          <select
-            id={categoryId}
-            value={list.filters.category ?? ""}
-            onChange={(event) => list.setFilter("category", event.target.value)}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          >
-            <option value="">{t("filters.categoryAll")}</option>
-            {CATEGORY_OPTIONS.map((cat) => (
-              <option key={cat.value} value={cat.value}>
-                {cat.labelVi}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* City select */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={cityId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.cityLabel")}
-          </label>
-          <select
-            id={cityId}
-            value={list.filters.city ?? ""}
-            onChange={(event) => list.setFilter("city", event.target.value)}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          >
-            <option value="">{t("filters.cityAll")}</option>
-            {CITY_OPTIONS.map((city) => (
-              <option key={city.value} value={city.value}>
-                {city.labelVi}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Date From */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={fromId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.dateFrom")}
-          </label>
-          <input
-            id={fromId}
-            type="date"
-            value={list.filters.from ?? ""}
-            onChange={(event) => list.setFilter("from", event.target.value)}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          />
-        </div>
-
-        {/* Date To */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={toId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.dateTo")}
-          </label>
-          <input
-            id={toId}
-            type="date"
-            value={list.filters.to ?? ""}
-            onChange={(event) => list.setFilter("to", event.target.value)}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          />
-        </div>
 
         {/* Assignee filter */}
         <div className="flex flex-col gap-admin-xs">

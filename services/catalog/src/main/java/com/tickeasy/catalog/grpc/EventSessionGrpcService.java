@@ -6,9 +6,11 @@ import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.EventSession;
 import com.tickeasy.catalog.model.entity.RefundRequest;
+import com.tickeasy.catalog.model.enums.PlatformSystemParameterGroup;
 import com.tickeasy.catalog.model.mapper.LocalizedTextMapper;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.repository.RefundRequestRepository;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.grpc.ErrorMappingInterceptor;
@@ -18,6 +20,8 @@ import com.tickeasy.common.grpc.catalog.CheckinEventSummary;
 import com.tickeasy.common.grpc.catalog.EventSessionGrpc;
 import com.tickeasy.common.grpc.catalog.EventSessionSummary;
 import com.tickeasy.common.grpc.catalog.GeoPoint;
+import com.tickeasy.common.grpc.catalog.GetSalesLimitsRequest;
+import com.tickeasy.common.grpc.catalog.GetSalesLimitsResponse;
 import com.tickeasy.common.grpc.catalog.GetSessionRequest;
 import com.tickeasy.common.grpc.catalog.GetSessionResponse;
 import com.tickeasy.common.grpc.catalog.ListCheckinEventsRequest;
@@ -57,8 +61,26 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
   private final EventSessionRepository sessions;
   private final EventRepository events;
   private final RefundRequestRepository refundRequests;
+  private final PlatformConfigRepository platformConfigs;
 
   /** Returns the schedule of one undeleted session, whatever its status, with its event data. */
+  @Override
+  public void getSalesLimits(
+      GetSalesLimitsRequest request, StreamObserver<GetSalesLimitsResponse> responseObserver) {
+    PlatformSystemParameterGroup.Definition definition =
+        PlatformSystemParameterGroup.holdTicketLimit();
+    Integer stored =
+        definition.readFrom(
+            platformConfigs
+                .findByKey(PlatformSystemParameterGroup.OPERATIONS.getConfigKey())
+                .orElse(null));
+    responseObserver.onNext(
+        GetSalesLimitsResponse.newBuilder()
+            .setMaxTicketsPerHold(stored != null ? stored : definition.defaultValue())
+            .build());
+    responseObserver.onCompleted();
+  }
+
   @Override
   public void getSession(GetSessionRequest request, StreamObserver<GetSessionResponse> observer) {
     respond(observer, () -> buildResponse(request.getSessionId()));

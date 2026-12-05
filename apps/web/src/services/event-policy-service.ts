@@ -12,6 +12,7 @@ interface SalesPolicyDto {
   recipientIdentityRequired: boolean;
   saleStartAt: string | null;
   saleEndAt: string | null;
+  platformMaxTicketsPerAccount: number;
 }
 
 interface RefundPolicyDto {
@@ -42,7 +43,8 @@ const configUnavailable = () => new ApiError("CATALOG_FINANCE_CONFIG_UNAVAILABLE
  */
 export async function fetchEventPolicyConfig(eventId: string, canViewFinance: boolean, signal?: AbortSignal): Promise<ApiResponse<EventPolicyConfig>> {
   if (eventId === "new") throw configUnavailable();
-  const [refund, fees] = await Promise.all([
+  const [sales, refund, fees] = await Promise.all([
+    apiRequest<SalesPolicyDto>(policyPath(eventId, "sales-policy"), { signal }),
     apiRequest<RefundPolicyDto>(policyPath(eventId, "refund-policy"), { signal }),
     // The catalog answers 403 for the other roles, so they do not ask.
     canViewFinance ? apiRequest<FeePreviewDto>(policyPath(eventId, "fee-preview"), { signal }) : null,
@@ -51,6 +53,7 @@ export async function fetchEventPolicyConfig(eventId: string, canViewFinance: bo
   return {
     data: {
       buyerCancellationMaxRefundRateBp: refund.data.maxRefundRateBp,
+      maxTicketsPerAccountLimit: sales.data.platformMaxTicketsPerAccount,
       refundPolicyConfigVersion: refund.data.configVersion ?? "",
       fees: fees && {
         estimatedFeeRateBp: fees.data.platformFeeRateBp,

@@ -17,60 +17,6 @@ export type ApplicationStatus =
 /** identity-service `organizations.org_type`: individual or household business, or company. */
 export type OrganizerType = "INDIVIDUAL" | "BUSINESS";
 
-/** Uploaded legal document or logo, stored encrypted on object storage (rule 3.1). */
-export interface DocumentRefDto {
-  key: string;
-  file_name: string;
-  content_type: string;
-}
-
-export interface ApplicationFormDto {
-  org_type: OrganizerType;
-  legal_name: string;
-  tax_code: string;
-  id_card_front: DocumentRefDto | null;
-  id_card_back: DocumentRefDto | null;
-  household_license: DocumentRefDto | null;
-  business_license: DocumentRefDto | null;
-  representative_name: string;
-  representative_id_number: string;
-  address: string;
-  city_code: string;
-  contact_email: string;
-  phone: string;
-  /** True once `phone` was confirmed by SMS code; editing the number clears it. */
-  phone_verified: boolean;
-  bank_code: string;
-  bank_account_number: string;
-  bank_account_holder: string;
-  display_name: string;
-  logo: DocumentRefDto | null;
-  description: string;
-  /** Contract version accepted, null until the applicant accepts it. */
-  accepted_contract_version: string | null;
-}
-
-/** Field the admin asked to correct, with the admin's note verbatim (rule 3.4). */
-export interface RequestedCorrectionDto {
-  field: ApplicationFieldKey;
-  note: string;
-}
-
-export interface ApplicationDto {
-  id: string;
-  status: ApplicationStatus;
-  form: ApplicationFormDto;
-  updated_at: string;
-  submitted_at: string | null;
-  /** SLA of 2 working days per submission (rule 3.2). */
-  review_due_at: string | null;
-  /** 14-day correction deadline while NEEDS_INFO (rule 3.4). */
-  correction_due_at: string | null;
-  requested_corrections: RequestedCorrectionDto[];
-  /** Reason picked from the admin catalog plus the admin note, when REJECTED. */
-  rejection: { reason: OrganizerApplicationRejectionReason | null; note: string } | null;
-}
-
 export interface BankDto {
   code: string;
   name: string;

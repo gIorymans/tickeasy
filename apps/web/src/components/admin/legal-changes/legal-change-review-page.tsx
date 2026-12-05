@@ -35,6 +35,7 @@ import type {
   OrganizerApplicationRejectionReason,
 } from "@/types/admin";
 import { LEGAL_CHANGE_STALE_STATE_CODES, useLegalChangeErrorMessage } from "./use-legal-change-error-message";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const REJECTION_REASONS: readonly OrganizerApplicationRejectionReason[] = [
   "TAX_CODE_INVALID",
@@ -120,6 +121,7 @@ const DOCUMENT_FIELDS = ["idCardFrontKey", "idCardBackKey", "businessLicenseKey"
  * documents, latest decision, audit log. Right column: sticky decision panel.
  */
 export function LegalChangeReviewPage({ id: propId }: { id?: string } = {}) {
+  const describeLoadError = useAdminErrorMessage();
   const params = useParams<{ id: string }>();
   const id = propId ?? params?.id ?? "";
   const t = useTranslations("AdminLegalChangeReview");
@@ -140,7 +142,7 @@ export function LegalChangeReviewPage({ id: propId }: { id?: string } = {}) {
       <AdminPage>
         <AdminNotice
           tone="danger"
-          message={t("errorLoading")}
+          message={describeLoadError(changeQuery.error, t("errorLoading"))}
           action={
             <button
               type="button"

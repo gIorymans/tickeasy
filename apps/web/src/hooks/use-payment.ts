@@ -43,7 +43,7 @@ export type PayFailure =
   /** The total is 0 ₫, which Tickeasy does not support: no order was created. */
   | { kind: "freeOrderUnsupported" }
   | { kind: "network" }
-  | { kind: "unknown" };
+  | { kind: "unknown"; error?: unknown };
 
 /**
  * Where the browser goes once the order exists: the provider page (the dev fake checkout page for
@@ -93,7 +93,7 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
         .getState()
         .claimIdempotencyKey(
           reservationId,
-          // The real order body is the hold and the total on screen: the same key replays the same
+          // The order body is the hold and the total on screen: the same key replays the same
           // order, and a new total after `BOOKING_PRICE_CHANGED` is a new request.
           realOrderFingerprint(content.payableAmount),
         );
@@ -158,7 +158,7 @@ export function useCreatePayment(checkout: Checkout): PaymentAction {
         setFailure({ kind: "voucherInvalid", code: content.voucherCode });
         return;
       }
-      setFailure({ kind: error.code === API_ERROR_CODES.network ? "network" : "unknown" });
+      setFailure(error.code === API_ERROR_CODES.network ? { kind: "network" } : { kind: "unknown", error });
     },
   });
 

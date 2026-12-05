@@ -30,6 +30,7 @@ const uploadBanner = async (eventId: string, values: EventDraftValues): Promise<
 export function useEventServerSync(eventId: string, draftKeyPrefix: string, form: UseFormReturn<EventDraftValues>, finish: (action: () => Promise<void>) => Promise<void>, initiallyFailed: boolean) {
   const [error, setError] = useState<"failed" | "create-first" | null>(initiallyFailed ? "failed" : null);
   const [isPending, setIsPending] = useState(false);
+  const [cause, setCause] = useState<unknown>(null);
   const active = useRef(false);
   const router = useRouter();
   const client = useQueryClient();
@@ -70,13 +71,13 @@ export function useEventServerSync(eventId: string, draftKeyPrefix: string, form
     if (step > STEP_POLICY) return true;
     if (active.current) return false;
     if (eventId === "new" && step !== STEP_INFORMATION) { setError("create-first"); return false; }
-    active.current = true; setIsPending(true); setError(null);
+    active.current = true; setIsPending(true); setError(null); setCause(null);
     try {
       if (eventId === "new") { await create(); return false; }
       await push(step);
       return true;
-    } catch { setError("failed"); return false; }
+    } catch (failure) { setCause(failure); setError("failed"); return false; }
     finally { active.current = false; setIsPending(false); }
   };
-  return { run, error, isPending };
+  return { run, error, cause, isPending };
 }

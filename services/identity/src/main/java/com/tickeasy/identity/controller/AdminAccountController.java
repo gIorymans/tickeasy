@@ -3,6 +3,7 @@ package com.tickeasy.identity.controller;
 import com.tickeasy.common.context.UserContextHolder;
 import com.tickeasy.common.dto.ApiResponse;
 import com.tickeasy.common.dto.PageRequest;
+import com.tickeasy.identity.grpc.AccountPurchaseGrpcAdapter;
 import com.tickeasy.identity.model.dto.request.AdminAccountQuery;
 import com.tickeasy.identity.model.dto.request.ChangeAccountStatusRequest;
 import com.tickeasy.identity.model.dto.response.AdminAccountDetailResponse;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminAccountController {
 
   private final AdminAccountService accountService;
+  private final AccountPurchaseGrpcAdapter purchases;
 
   /** Accounts newest first unless sorted otherwise, with per-status counts for the tabs. */
   @GetMapping
@@ -43,7 +45,7 @@ public class AdminAccountController {
   public ResponseEntity<ApiResponse<AdminAccountDetailResponse>> getAccount(
       @PathVariable UUID accountId) {
     AdminAccountDetailResponse account = accountService.getAccount(currentAccountId(), accountId);
-    return ResponseEntity.ok(ApiResponse.success(account));
+    return ResponseEntity.ok(ApiResponse.success(withPurchases(account)));
   }
 
   /** Locks an ACTIVE account, revokes its sessions and publishes ACCOUNT_LOCKED. */
@@ -52,7 +54,7 @@ public class AdminAccountController {
       @PathVariable UUID accountId, @Valid @RequestBody ChangeAccountStatusRequest request) {
     AdminAccountDetailResponse account =
         accountService.lockAccount(currentAccountId(), accountId, request);
-    return ResponseEntity.ok(ApiResponse.success(account));
+    return ResponseEntity.ok(ApiResponse.success(withPurchases(account)));
   }
 
   /** Reactivates a LOCKED account and publishes ACCOUNT_UNLOCKED. */
@@ -61,7 +63,13 @@ public class AdminAccountController {
       @PathVariable UUID accountId, @Valid @RequestBody ChangeAccountStatusRequest request) {
     AdminAccountDetailResponse account =
         accountService.unlockAccount(currentAccountId(), accountId, request);
-    return ResponseEntity.ok(ApiResponse.success(account));
+    return ResponseEntity.ok(ApiResponse.success(withPurchases(account)));
+  }
+
+  /** Read after the service returned, so no database transaction waits on another service. */
+  private AdminAccountDetailResponse withPurchases(AdminAccountDetailResponse account) {
+    AccountPurchaseGrpcAdapter.Purchases found = purchases.findPurchases(account.id());
+    return account.withPurchases(found.orderCount(), found.validTicketCount());
   }
 
   private UUID currentAccountId() {

@@ -74,9 +74,3 @@ export interface ProfileChallenge {
   resend_after_seconds: number;
   expires_at: string;
 }
-
-export interface ProfileMockState {
-  data: OrgProfileData;
-  initial_account_id: string;
-  uploaded_documents: Record<string, string>;
-}

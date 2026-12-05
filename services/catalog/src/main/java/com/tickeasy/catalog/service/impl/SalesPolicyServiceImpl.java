@@ -5,10 +5,12 @@ import com.tickeasy.catalog.model.dto.event.SalesPolicyResponse;
 import com.tickeasy.catalog.model.dto.event.UpdateSalesPolicyRequest;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.mapper.SalesPolicyMapper;
+import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.service.SalesPolicyService;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
 import com.tickeasy.catalog.service.support.EventEditPolicy;
 import com.tickeasy.catalog.service.support.GuardedEventWriter;
+import com.tickeasy.catalog.service.support.PlatformTicketLimit;
 import com.tickeasy.catalog.service.support.TicketTypeRules;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
@@ -25,12 +27,17 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
   private final EventEditPolicy editPolicy;
   private final GuardedEventWriter writer;
   private final SalesPolicyMapper mapper;
+  private final PlatformConfigRepository platformConfigRepository;
 
   /** Returns the stored policy for any role that can read the event. */
   @Override
   public SalesPolicyResponse get(UUID organizationId, UUID actorId, UUID eventId) {
     Event event = loader.load(organizationId, actorId, eventId, false);
-    return mapper.toResponse(event.getSalesPolicy(), event.getSaleStartAt(), event.getSaleEndAt());
+    return mapper.toResponse(
+        event.getSalesPolicy(),
+        event.getSaleStartAt(),
+        event.getSaleEndAt(),
+        PlatformTicketLimit.current(platformConfigRepository));
   }
 
   /** Replaces the policy; all three fields are required and the limit may be null. */
@@ -39,6 +46,10 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
       UUID organizationId, UUID actorId, UUID eventId, UpdateSalesPolicyRequest request) {
     Event event = loader.load(organizationId, actorId, eventId, true);
     editPolicy.requireContentEditable(event);
+    int platformLimit = PlatformTicketLimit.current(platformConfigRepository);
+    if (request.maxTicketsPerAccount() != null && request.maxTicketsPerAccount() > platformLimit) {
+      throw new EventException(ErrorCode.CATALOG_SALES_POLICY_MAX_TICKETS_INVALID);
+    }
     Event.SalesPolicy policy =
         new Event.SalesPolicy(
             request.maxTicketsPerAccount(),
@@ -65,6 +76,6 @@ public class SalesPolicyServiceImpl implements SalesPolicyService {
       }
     }
     writer.updateSalesPolicy(event, policy, saleStartAt, saleEndAt, classes);
-    return mapper.toResponse(policy, saleStartAt, saleEndAt);
+    return mapper.toResponse(policy, saleStartAt, saleEndAt, platformLimit);
   }
 }

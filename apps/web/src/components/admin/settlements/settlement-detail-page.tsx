@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -9,12 +9,10 @@ import {
   ArrowLeft,
   Banknote,
   CheckCircle2,
-  Clock,
   ExternalLink,
   FileCheck2,
   Lock,
   RotateCcw,
-  ShieldAlert,
 } from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
 import {
@@ -26,7 +24,6 @@ import {
 } from "@/components/admin/ui/admin-cells";
 import {
   adminButtonVariants,
-  ADMIN_CONTROL_HEIGHT_CLASS,
 } from "@/components/admin/ui/admin-button-variants";
 import { AdminAuditLog } from "@/components/admin/ui/admin-audit-log";
 import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
@@ -36,7 +33,7 @@ import { ADMIN_OVERLAY_ROOT_CLASS } from "@/components/admin/ui/admin-overlay";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { ADMIN_ROUTES, adminLegalChangePath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
-import { useSystemParameters } from "@/hooks/use-admin-review";
+import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import {
   useApproveSettlement,
   useConfirmPayout,
@@ -49,19 +46,20 @@ import { SETTLEMENT_TONE } from "@/lib/admin/status";
 import { isApiError } from "@/lib/api/api-error";
 import { cn } from "@/lib/cn";
 import type { SettlementDetailDto } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 interface SettlementDetailPageProps {
   id?: string;
 }
 
 export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps = {}) {
+  const describeAdminError = useAdminErrorMessage();
   const params = useParams<{ id: string }>();
   const id = propId ?? params?.id ?? "";
   const t = useTranslations("AdminSettlementDetail");
   const tStatus = useTranslations("AdminStatus.settlement");
   const { formatMoney, formatDateTime } = useAdminFormatters();
-  const sysParamsQuery = useSystemParameters();
-  const dueSoonHours = sysParamsQuery.data?.slaDueSoonHours ?? 24;
+  const dueSoonHours = DEFAULT_SLA_DUE_SOON_HOURS;
 
   const [nowMs] = useState(() => Date.now());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -157,7 +155,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
   };
 
   const describeError = (error: unknown) => {
-    if (!isApiError(error)) return t("errors.generic");
+    if (!isApiError(error)) return describeAdminError(error);
     switch (error.code) {
       case "ANALYTICS_SETTLEMENT_HAS_PENDING_REFUNDS":
         return t("errors.pendingRefunds");
@@ -174,7 +172,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       case "ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED":
         return t("errors.holdReleased");
       default:
-        return error.message;
+        return describeAdminError(error);
     }
   };
 
@@ -303,15 +301,15 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         </header>
 
         {/* Pending Bank Change Warning Notice */}
-        {settlement.has_pending_bank_change && (
+        {settlement.has_pending_bank_change && settlement.pending_bank_change_id && (
           <AdminNotice
             tone="warning"
             message={t("notices.pendingBankChangeBody", {
-              changeId: settlement.pending_bank_change_id ?? "lc-002-3001",
+              changeId: settlement.pending_bank_change_id,
             })}
             action={
               <Link
-                href={adminLegalChangePath(settlement.pending_bank_change_id ?? "lc-002-3001")}
+                href={adminLegalChangePath(settlement.pending_bank_change_id)}
                 className={adminButtonVariants({ variant: "secondary" })}
               >
                 <span>{t("notices.viewLegalChange")}</span>
@@ -326,9 +324,9 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
           <AdminNotice
             tone="danger"
             message={t("notices.onHoldBody", {
-              reason: settlement.hold_reason || "Đối soát tranh chấp khiếu nại vé",
+              reason: settlement.hold_reason || "-",
               time: settlement.held_at ? formatDateTime(settlement.held_at) : "-",
-              actor: settlement.held_by?.name ?? "Kế toán viên",
+              actor: settlement.held_by?.name ?? "-",
             })}
           />
         )}
@@ -702,7 +700,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                     {t("bankAccount.accountHolder")}
                   </span>
                   <span className="text-admin-body-md text-admin-ink font-semibold uppercase">
-                    {settlement.bank_account_info?.account_holder ?? settlement.organizer_name}
+                    {settlement.bank_account_info?.account_holder ?? "-"}
                   </span>
                 </div>
               </div>
@@ -731,7 +729,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                   <span className="text-admin-body-sm text-admin-ink-subtle">
                     {t("accountantNotes.lastUpdated", {
                       time: formatDateTime(settlement.accountant_notes_updated_at),
-                      actor: settlement.accountant_notes_updated_by?.name ?? "Kế toán",
+                      actor: settlement.accountant_notes_updated_by?.name ?? "-",
                     })}
                   </span>
                 )}
@@ -960,7 +958,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
               {/* 4. CONFIRM PAYOUT (when APPROVED or PARTIALLY_PAID) */}
               {(settlement.status === "APPROVED" || settlement.status === "PARTIALLY_PAID") && (
                 <>
-                  {settlement.has_pending_bank_change ? (
+                  {settlement.has_pending_bank_change || settlement.bank_change_check_failed ? (
                     <div className="flex flex-col gap-1">
                       <button
                         type="button"
@@ -969,14 +967,14 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                           adminButtonVariants({ variant: "primary" }),
                           "opacity-50 cursor-not-allowed"
                         )}
-                        title={t("actions.payoutBlockedBankChange")}
+                        title={t(settlement.bank_change_check_failed ? "actions.payoutBankCheckFailed" : "actions.payoutBlockedBankChange")}
                       >
                         <Banknote size={16} className="mr-1.5" />
                         <span>{t("actions.confirmPayoutButton")}</span>
                       </button>
                       <p className="text-admin-body-sm text-admin-danger flex items-start gap-1">
                         <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                        <span>{t("actions.payoutBlockedBankChange")}</span>
+                        <span>{t(settlement.bank_change_check_failed ? "actions.payoutBankCheckFailed" : "actions.payoutBlockedBankChange")}</span>
                       </p>
                     </div>
                   ) : (

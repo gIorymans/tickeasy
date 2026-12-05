@@ -81,7 +81,7 @@ function toSalesSync(
   return status ? { status, event_count: count } : null;
 }
 
-/** One suspension is a SUSPEND entry and, once lifted, an UNSUSPEND entry; oldest first like the mock. */
+/** One suspension is a SUSPEND entry and, once lifted, an UNSUSPEND entry; oldest first. */
 function toStatusHistory(suspensions: AdminOrganizationSuspensionApiDto[]): OrganizationStatusChangeDto[] {
   const changes = suspensions.flatMap((item): OrganizationStatusChangeDto[] => {
     const suspend: OrganizationStatusChangeDto = {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -61,6 +62,7 @@ export function DocumentField({ field, label, rule, recommendation, isOptional =
       scheduleSave();
     },
   });
+  const apiMessage = useApiErrorMessage();
   const { types, formats, maxBytes } = DOCUMENT_RULES[rule];
   const stored = controller.value;
   const storedKey = stored?.key ?? null;
@@ -99,7 +101,7 @@ export function DocumentField({ field, label, rule, recommendation, isOptional =
         file={shownFile}
         existingFile={stored ? { name: stored.fileName, thumbnailUrl: null } : null}
         onFileChange={handleFile}
-        errorMessage={upload.isError ? t("upload.failed") : error}
+        errorMessage={upload.isError ? (apiMessage(upload.error) ?? t("upload.failed")) : error}
         isDisabled={isLocked || upload.isPending}
         notice={notice}
       />

@@ -9,14 +9,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class SalesPolicyMapper {
   public SalesPolicyResponse toResponse(
-      Event.SalesPolicy value, Instant saleStartAt, Instant saleEndAt) {
+      Event.SalesPolicy value, Instant saleStartAt, Instant saleEndAt, int platformLimit) {
     return value == null
-        ? new SalesPolicyResponse(null, false, false, saleStartAt, saleEndAt)
+        ? new SalesPolicyResponse(null, false, false, saleStartAt, saleEndAt, platformLimit)
         : new SalesPolicyResponse(
             value.getMaxTicketsPerAccount(),
             value.isWaitingRoomEnabled(),
             value.isRecipientIdentityRequired(),
             saleStartAt,
-            saleEndAt);
+            saleEndAt,
+            platformLimit);
   }
 }

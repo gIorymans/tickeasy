@@ -14,6 +14,8 @@ import {
 import { AdminConfirmDialog, type ConfirmReasonOption } from "./admin-confirm-dialog";
 import { AdminNotice } from "./admin-notice";
 import { ADMIN_OVERLAY_ROOT_CLASS } from "./admin-overlay";
+import { isApiError } from "@/lib/api/api-error";
+import { useAdminErrorMessage } from "./use-admin-error-message";
 
 export interface DecisionCriterion {
   id: string;
@@ -66,6 +68,7 @@ function useDecisionState(props: AdminDecisionPanelProps) {
   const [running, setRunning] = useState<RunningAction | null>(null);
   const [failed, setFailed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const describeError = useAdminErrorMessage();
   // Ignores a second press before React re-renders the locked buttons.
   const isRunning = useRef(false);
 
@@ -86,7 +89,10 @@ function useDecisionState(props: AdminDecisionPanelProps) {
       await task();
     } catch (error) {
       setFailed(true);
-      if (error instanceof Error && error.message) {
+      // An ApiError carries the backend's English text; any other error was already worded by the page.
+      if (isApiError(error)) {
+        setErrorMessage(describeError(error));
+      } else if (error instanceof Error && error.message) {
         setErrorMessage(error.message);
       } else {
         setErrorMessage(null);

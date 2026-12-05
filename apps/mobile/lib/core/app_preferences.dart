@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../features/auth/session_store.dart';
-import 'app_config.dart';
 import 'app_failure.dart';
 
 /// Persists the UI language independently of authentication.
@@ -17,7 +16,6 @@ class AppPreferences extends ChangeNotifier {
   Future<void> restore() async {
     try {
       locale = await _store.readLocale();
-      if (AppConfig.useMock && AppConfig.mockLocale == 'en') locale = 'en';
     } on AppFailure catch (error) {
       failure = error.kind;
     }

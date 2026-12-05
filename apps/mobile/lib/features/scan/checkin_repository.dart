@@ -1,4 +1,5 @@
 import '../../core/app_failure.dart';
+import '../../core/gateway_client.dart';
 import '../../core/json_value.dart';
 import '../tickets/offline_ticket.dart';
 
@@ -55,9 +56,11 @@ abstract interface class CheckinRepository {
   });
 }
 
-/// The Ticketing endpoint is not wired to the Gateway yet; the scan screen
-/// falls back to device verification.
-class UnconfiguredCheckinRepository implements CheckinRepository {
+/// `POST /api/v1/checkin-scans`.
+class GatewayCheckinRepository implements CheckinRepository {
+  GatewayCheckinRepository(this._client);
+  final GatewayClient _client;
+
   @override
   Future<ServerScan> submitScan({
     required String scanId,
@@ -65,5 +68,17 @@ class UnconfiguredCheckinRepository implements CheckinRepository {
     required String eventId,
     required String sessionId,
     required DateTime scannedAt,
-  }) async => throw const AppFailure(FailureKind.configuration);
+  }) => _client.call(
+    'POST',
+    '/api/v1/checkin-scans',
+    ServerScan.fromEnvelope,
+    body: {
+      'scanId': scanId,
+      'eventId': eventId,
+      'sessionId': sessionId,
+      'method': ScanMethod.qrScan.code,
+      'qrPayload': qrPayload,
+      'scannedAt': scannedAt.toUtc().toIso8601String(),
+    },
+  );
 }

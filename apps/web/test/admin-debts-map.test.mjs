@@ -43,7 +43,7 @@ test("the reason enum becomes the UI reason type", () => {
   assert.equal(data.items[1].reason_type, "ADJUSTMENT");
 });
 
-test("the query maps the supported filters and drops the unknown ones", () => {
+test("the query maps the filters to the names Analytics reads", () => {
   const params = new URLSearchParams(
     toDebtQuery({
       ...QUERY,
@@ -58,8 +58,8 @@ test("the query maps the supported filters and drops the unknown ones", () => {
   assert.equal(params.get("sortBy"), "createdAt");
   assert.equal(params.get("sortDirection"), "DESC");
   assert.equal(params.get("orgId"), "5a2b8c41-3e6f-4d9c-bf10-7c8a2e9d1b33");
-  assert.equal(params.get("keyword"), null);
-  assert.equal(params.get("reason"), null);
+  assert.equal(params.get("keyword"), "anything");
+  assert.equal(params.get("reason"), "BUYER_CANCELLATION_FEE_SHORTFALL");
 
   const partial = new URLSearchParams(toDebtQuery({ ...QUERY, status: "PARTIALLY_PAID" }));
   assert.equal(partial.get("status"), "UNPAID");

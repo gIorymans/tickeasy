@@ -52,11 +52,14 @@ public class AdminDebtController {
       @RequestParam(required = false)
           @Pattern(regexp = Patterns.UUID, message = "ANALYTICS_EVENT_ID_INVALID")
           String eventId,
+      @RequestParam(required = false) String reason,
+      @RequestParam(required = false) String keyword,
       @Valid SortablePageRequest pageRequest) {
     UserContextHolder.require();
     return ResponseEntity.ok(
         ApiResponse.success(
-            adminDebtService.list(status, parseUuid(orgId), parseUuid(eventId), pageRequest)));
+            adminDebtService.list(
+                status, parseUuid(orgId), parseUuid(eventId), reason, keyword, pageRequest)));
   }
 
   @GetMapping("/debts/{debtId}")

@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ const VOUCHER_CODE_MAX_LENGTH = 50;
 /** Text of a refusal: what happened to this code and what the buyer can do. */
 function useVoucherFailureText() {
   const t = useTranslations("Booking.voucher.errors");
+  const apiMessage = useApiErrorMessage();
   const { describeDate, formatTime, formatPrice } = useEventFormatters();
   return (failure: VoucherFailure, code: string): string => {
     switch (failure.kind) {
@@ -30,6 +32,8 @@ function useVoucherFailureText() {
         return failure.minOrderAmount === null
           ? t("minOrderNoAmount", { code })
           : t("minOrder", { code, amount: formatPrice(failure.minOrderAmount) });
+      case "unknown":
+        return apiMessage(failure.error) ?? t("unknown", { code });
       default:
         return t(failure.kind, { code });
     }
@@ -50,6 +54,7 @@ export function VoucherField({ applied, voucher }: VoucherFieldProps) {
   const t = useTranslations("Booking.voucher");
   const { formatPrice } = useEventFormatters();
   const failureText = useVoucherFailureText();
+  const apiMessage = useApiErrorMessage();
   const [code, setCode] = useState("");
   const [isEmpty, setEmpty] = useState(false);
 
@@ -104,7 +109,7 @@ export function VoucherField({ applied, voucher }: VoucherFieldProps) {
       )}
       {voucher.removeFailed && (
         <p role="alert" className="text-body-sm text-danger">
-          {t("removeFailed")}
+          {apiMessage(voucher.removeError) ?? t("removeFailed")}
         </p>
       )}
       <form noValidate onSubmit={submit}>

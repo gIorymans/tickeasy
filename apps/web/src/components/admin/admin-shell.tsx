@@ -14,6 +14,7 @@ import { AdminMessage, AdminPage } from "./admin-page";
 import { AdminShellSkeleton } from "./admin-shell-skeleton";
 import { adminButtonVariants } from "./ui/admin-button-variants";
 import { AdminNotice } from "./ui/admin-notice";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 /**
  * Route guard and chrome of the admin area. Only platform admins get the app bar, the sidebar and
@@ -22,6 +23,7 @@ import { AdminNotice } from "./ui/admin-notice";
  * is sent to sign-in with its reason by the global session watcher.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminAccess");
   const pathname = usePathname();
   const router = useRouter();
@@ -65,7 +67,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <AdminBareShell pathname={pathname}>
           <AdminNotice
             tone="danger"
-            message={t("loadFailed")}
+            message={describeError(access.error, t("loadFailed"))}
             action={
               <button type="button" onClick={access.retry} className={adminButtonVariants({ variant: "secondary" })}>
                 {t("retry")}
@@ -85,7 +87,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           />
           {logout.isError && (
             <div className="px-admin-lg pt-admin-md">
-              <AdminNotice tone="danger" message={t("logoutFailed")} />
+              <AdminNotice tone="danger" message={describeError(logout.error, t("logoutFailed"))} />
             </div>
           )}
           <div className="flex flex-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useResendOrderTickets } from "@/hooks/use-orders";
@@ -8,6 +9,7 @@ import { isApiError } from "@/lib/api/api-error";
 /** Inline delivery feedback stays next to the action; a failed attempt can be retried. */
 export function ResendTicketEmail({ orderId }: { orderId: string }) {
   const t = useTranslations("Orders");
+  const apiMessage = useApiErrorMessage();
   const mutation = useResendOrderTickets(orderId);
   const limited = isApiError(mutation.error) && mutation.error.status === 429;
   return (
@@ -25,7 +27,7 @@ export function ResendTicketEmail({ orderId }: { orderId: string }) {
       </p>
       {mutation.isError && (
         <p role="alert" className="text-body-sm text-danger">
-          {t(limited ? "emailRateLimit" : "emailError")}
+          {limited ? t("emailRateLimit") : (apiMessage(mutation.error) ?? t("emailError"))}
         </p>
       )}
     </div>

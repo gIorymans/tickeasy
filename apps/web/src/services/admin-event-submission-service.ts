@@ -1,4 +1,5 @@
 import { API_PATHS } from "@/config/api";
+import type { CatalogFeeSource } from "@/types/admin";
 import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
@@ -37,13 +38,14 @@ interface SubmissionDetailDto {
   rules: LocalizedTextDto | null;
   faqs: { question: LocalizedTextDto; answer: LocalizedTextDto }[] | null;
   saleStartAt: string | null;
+  saleEndAt: string | null;
   approval: { status: ApprovalStatus; submittedAt: string | null; assignedAdminId: string | null; reviewNote?: string | null } | null;
   refundPolicy: { type: "NON_REFUNDABLE" | "TIERED"; tiers: { minHoursBeforeSession: number; refundRateBp: number }[] | null } | null;
   customZones: { id: string; name: string; color: string | null; capacity: number }[] | null;
   ticketClasses: { id: string; name: LocalizedTextDto; price: number; totalQuantity: number; seatType: "NUMBERED" | "GA"; zones: string[] | null; maxPerOrder: number | null; saleStartAt: string; saleEndAt: string }[] | null;
   sessions: { id: string; sessionNo: number; startsAt: string; endsAt: string; checkinOpensAt: string | null; checkinClosesAt: string | null; status: "SCHEDULED" | "CANCELLED" | "COMPLETED" }[] | null;
   feeRateBp: number | null;
-  feeSource: string | null;
+  feeSource: CatalogFeeSource | null;
 }
 
 const BASE = API_PATHS.adminEventSubmissions;
@@ -182,6 +184,7 @@ export async function fetchEventSubmission(eventId: string, signal?: AbortSignal
   return {
     ...toRow(summary, detail),
     organizer_status: "ACTIVE",
+    sale_end_at: detail.saleEndAt,
     description_html: text(detail.description),
     rules_text: text(detail.rules),
     faqs: (detail.faqs ?? []).map((faq) => ({ question: text(faq.question), answer: text(faq.answer) })),
@@ -195,7 +198,7 @@ export async function fetchEventSubmission(eventId: string, signal?: AbortSignal
       ? { type: "TIME_BASED", tiers: (refund.tiers ?? []).map((tier) => ({ min_days_before: Math.round(tier.minHoursBeforeSession / 24), refund_percent: tier.refundRateBp / 100 })) }
       : { type: "NO_REFUND" },
     vouchers: [],
-    fee_rate: { rate_percent: (detail.feeRateBp ?? 0) / 100, source: detail.feeSource === "EVENT" ? "EVENT" : detail.feeSource === "ORGANIZER" ? "ORGANIZER" : "DEFAULT" },
+    fee_rate: { rate_percent: (detail.feeRateBp ?? 0) / 100, source: detail.feeSource === "EVENT_OVERRIDE" ? "EVENT" : detail.feeSource === "ORGANIZATION_OVERRIDE" ? "ORGANIZER" : "DEFAULT" },
     review_note: approval?.reviewNote ?? null,
   };
 }

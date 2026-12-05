@@ -26,6 +26,15 @@ service EventSession {
   // calculation and approval.
   rpc CheckEventPendingRefunds(CheckEventPendingRefundsRequest)
       returns (CheckEventPendingRefundsResponse);
+  // Platform sales limits the administrator configures, called by Booking for each hold rule.
+  rpc GetSalesLimits(GetSalesLimitsRequest) returns (GetSalesLimitsResponse);
+}
+
+message GetSalesLimitsRequest {}
+
+message GetSalesLimitsResponse {
+  // Most tickets one hold may take: of one ticket type, and seats in total.
+  int32 max_tickets_per_hold = 1;
 }
 
 message GetSessionRequest {

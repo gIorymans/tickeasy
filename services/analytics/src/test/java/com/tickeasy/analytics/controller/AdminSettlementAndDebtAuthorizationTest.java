@@ -3,6 +3,7 @@ package com.tickeasy.analytics.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -93,7 +94,9 @@ class AdminSettlementAndDebtAuthorizationTest {
       UserContextHolder.set(new UserContext(USER_ID, List.of(role.name()), ORG_ID));
 
       assertThatThrownBy(
-              () -> settlementController.list(null, null, null, null, new SortablePageRequest()))
+              () ->
+                  settlementController.list(
+                      null, null, null, null, false, new SortablePageRequest()))
           .isInstanceOf(ForbiddenException.class);
       assertThatThrownBy(() -> settlementController.get(TARGET_ID.toString()))
           .isInstanceOf(ForbiddenException.class);
@@ -111,7 +114,8 @@ class AdminSettlementAndDebtAuthorizationTest {
       assertThatThrownBy(() -> settlementController.createExport(null))
           .isInstanceOf(ForbiddenException.class);
 
-      assertThatThrownBy(() -> debtController.list(null, null, null, new SortablePageRequest()))
+      assertThatThrownBy(
+              () -> debtController.list(null, null, null, null, null, new SortablePageRequest()))
           .isInstanceOf(ForbiddenException.class);
       assertThatThrownBy(() -> debtController.get(TARGET_ID.toString()))
           .isInstanceOf(ForbiddenException.class);
@@ -171,7 +175,7 @@ class AdminSettlementAndDebtAuthorizationTest {
             List.of(),
             List.of(),
             null);
-    when(settlementService.list(any(), any(), any(), any(), any()))
+    when(settlementService.list(any(), any(), any(), any(), anyBoolean(), any()))
         .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
     when(settlementService.get(TARGET_ID)).thenReturn(detail);
     when(settlementService.approve(TARGET_ID, USER_ID)).thenReturn(detail);
@@ -229,7 +233,7 @@ class AdminSettlementAndDebtAuthorizationTest {
             null,
             FIXED_NOW,
             null);
-    when(debtService.list(any(), any(), any(), any()))
+    when(debtService.list(any(), any(), any(), any(), any(), any()))
         .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
     when(debtService.get(TARGET_ID))
         .thenReturn(
@@ -258,7 +262,7 @@ class AdminSettlementAndDebtAuthorizationTest {
 
     assertThat(
             settlementController
-                .list(null, null, null, null, new SortablePageRequest())
+                .list(null, null, null, null, false, new SortablePageRequest())
                 .getStatusCode())
         .isEqualTo(HttpStatus.OK);
     assertThat(settlementController.get(TARGET_ID.toString()).getStatusCode())
@@ -294,7 +298,10 @@ class AdminSettlementAndDebtAuthorizationTest {
     assertThat(settlementController.createExport(null).getStatusCode())
         .isEqualTo(HttpStatus.CREATED);
 
-    assertThat(debtController.list(null, null, null, new SortablePageRequest()).getStatusCode())
+    assertThat(
+            debtController
+                .list(null, null, null, null, null, new SortablePageRequest())
+                .getStatusCode())
         .isEqualTo(HttpStatus.OK);
     assertThat(debtController.get(TARGET_ID.toString()).getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(

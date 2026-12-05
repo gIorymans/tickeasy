@@ -36,6 +36,7 @@ import com.tickeasy.catalog.service.AdminEventSubmissionService;
 import com.tickeasy.catalog.service.FeeResolutionService;
 import com.tickeasy.catalog.service.FeeResolutionService.ResolvedFee;
 import com.tickeasy.catalog.service.support.AfterCommitExecutor;
+import com.tickeasy.catalog.service.support.PlatformTicketLimit;
 import com.tickeasy.common.enums.DiscountType;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.enums.FeeSource;
@@ -434,7 +435,10 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
 
     SalesPolicyResponse salesPolicyResponse =
         salesPolicyMapper.toResponse(
-            event.getSalesPolicy(), event.getSaleStartAt(), event.getSaleEndAt());
+            event.getSalesPolicy(),
+            event.getSaleStartAt(),
+            event.getSaleEndAt(),
+            PlatformTicketLimit.current(platformConfigRepository));
 
     RefundPolicyResponse refundPolicyResponse =
         refundPolicyMapper.toResponse(
@@ -508,6 +512,8 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
       Instant approvedAt) {
     Event.Venue venue = event.getVenue();
     Event.SalesPolicy salesPolicy = event.getSalesPolicy();
+    // An event without its own limit is published with the platform limit in force at approval.
+    int platformLimit = PlatformTicketLimit.current(platformConfigRepository);
     return new EventApprovedPayload(
         event.getId().toString(),
         event.getOrgId().toString(),
@@ -528,9 +534,11 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         venue != null ? toLocation(venue.getLocation()) : null,
         venue != null && venue.getCity() != null ? toText(venue.getCity().getName()) : null,
         salesPolicy == null
-            ? new EventApprovedPayload.SalesPolicy(null, false, false)
+            ? new EventApprovedPayload.SalesPolicy(platformLimit, false, false)
             : new EventApprovedPayload.SalesPolicy(
-                salesPolicy.getMaxTicketsPerAccount(),
+                salesPolicy.getMaxTicketsPerAccount() != null
+                    ? salesPolicy.getMaxTicketsPerAccount()
+                    : platformLimit,
                 salesPolicy.isWaitingRoomEnabled(),
                 salesPolicy.isRecipientIdentityRequired()),
         toRefundPolicy(event.getRefundPolicy()),

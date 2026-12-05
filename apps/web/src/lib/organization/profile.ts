@@ -53,18 +53,15 @@ export function profileErrorMessage(error: unknown): string {
       AUTH_OTP_MAX_ATTEMPTS: "Đã vượt quá số lần nhập mã xác thực cho phép. Vui lòng gửi lại mã mới.",
       ACCOUNT_STEPUP_REQUIRED: "Phiên xác thực đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.",
       ERR_VALIDATION: "Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại biểu mẫu.",
+      ERR_UPLOAD_TOO_LARGE: "Tệp tải lên vượt quá dung lượng cho phép.",
+      ERR_RATE_LIMIT_EXCEEDED: "Bạn thao tác quá nhanh. Chờ ít phút rồi thử lại.",
+      ERR_FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
       CLIENT_FILE_READ_FAILED: "Không đọc được tệp đã chọn. Vui lòng thử lại.",
       ORG_PROFILE_CONFLICT: "Dữ liệu đã thay đổi hoặc có yêu cầu đang chờ. Hãy tải lại hồ sơ trước khi thử lại.",
-      ORG_PROFILE_OTP_INVALID: "Mã xác thực không đúng. Kiểm tra lại mã gồm 6 chữ số.",
-      ORG_PROFILE_OTP_EXPIRED: "Mã đã hết hạn hoặc hết lượt thử. Hãy gửi lại mã.",
-      ORG_PROFILE_OTP_COOLDOWN: "Chưa thể gửi lại mã. Vui lòng chờ hết thời gian đếm ngược.",
       ORG_PROFILE_INVALID: "Thông tin chưa hợp lệ. Kiểm tra biểu mẫu trước khi gửi lại.",
-      ORG_PROFILE_DOCUMENT: "Không tải được giấy tờ. Đóng khung xem và thử lại.",
-      ORG_PROFILE_BLOCKED: "Tổ chức còn điều kiện chưa hoàn thành. Tải lại hồ sơ để xem chi tiết.",
-      ORG_PROFILE_STORAGE: "Không lưu được dữ liệu mô phỏng trong trình duyệt. Kiểm tra quyền lưu trữ rồi thử lại.",
     };
     if (messages[error.code]) return messages[error.code];
-    if (error.message && error.message !== error.code) return error.message;
+    if (error.status >= 400 && error.status < 500) return "Yêu cầu không được chấp nhận. Hãy tải lại hồ sơ rồi thử lại.";
   }
   return "Không kết nối được dịch vụ hồ sơ tổ chức. Dữ liệu đã nhập vẫn được giữ; vui lòng thử lại.";
 }
