@@ -71,8 +71,7 @@ class OfflineTicket {
     this.maskedPhone,
   });
 
-  /// Parses one item of `GET /api/v1/tickets?eventId=&sessionId=` (mock
-  /// contract until the Ticketing endpoint is published).
+  /// Parses one item of `GET /api/v1/tickets?eventId=&sessionId=`.
   factory OfflineTicket.fromJson(Object? value) {
     final json = jsonObject(value);
     return OfflineTicket(
@@ -117,27 +116,27 @@ class TicketPage {
     required this.serverTime,
   });
 
-  /// Parses the `{ data, meta }` envelope.
+  /// Parses the success envelope of `GET /api/v1/tickets`.
   factory TicketPage.fromEnvelope(Map<String, Object?> envelope) {
-    final data = envelope['data'];
-    final meta = jsonObject(envelope['meta']);
-    final page = meta['page'];
-    final total = meta['total'];
-    final hasNext = meta['has_next'];
-    if (data is! List<Object?> ||
+    final data = jsonObject(envelope['data']);
+    final content = data['content'];
+    final page = data['page'];
+    final total = data['totalElements'];
+    final hasNext = data['hasNext'];
+    if (content is! List<Object?> ||
         page is! int ||
         total is! int ||
         hasNext is! bool) {
       throw const FormatException('Invalid ticket page');
     }
     return TicketPage(
-      tickets: data.map(OfflineTicket.fromJson).toList(),
+      tickets: content.map(OfflineTicket.fromJson).toList(),
       page: page,
       total: total,
       hasNext: hasNext,
-      checkinOpensAt: jsonUtc(meta, 'checkinOpensAt'),
-      checkinClosesAt: jsonUtc(meta, 'checkinClosesAt'),
-      serverTime: jsonUtc(meta, 'serverTime'),
+      checkinOpensAt: jsonUtc(data, 'checkinOpensAt'),
+      checkinClosesAt: jsonUtc(data, 'checkinClosesAt'),
+      serverTime: jsonUtc(data, 'serverTime'),
     );
   }
 

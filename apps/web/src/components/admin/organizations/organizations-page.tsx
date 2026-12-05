@@ -13,7 +13,7 @@ import { AdminPagination } from "@/components/admin/ui/admin-pagination";
 import { AdminStatusTag } from "@/components/admin/ui/admin-status-tag";
 import { ADMIN_ROUTES, adminOrganizationPath } from "@/config/admin-routes";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
-import { useOrganizationCounts, useOrganizations } from "@/hooks/use-admin-organizations";
+import { useOrganizationCounts, useOrganizationFigures, useOrganizations } from "@/hooks/use-admin-organizations";
 import { ORGANIZATION_TONE } from "@/lib/admin/status";
 import type { OrganizationRowDto, OrganizationSortKey, OrganizationTabStatus } from "@/types/admin";
 import { OrganizationFeeRate } from "./organization-fee-rate";
@@ -55,7 +55,12 @@ export function OrganizationsPage() {
   const [preview, setPreview] = useState<OrganizationRowDto | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  const rows = query.data?.items ?? [];
+  const figures = useOrganizationFigures().data;
+  const rows = (query.data?.items ?? []).map((row) => ({
+    ...row,
+    on_sale_event_count: figures?.onSale ? (figures.onSale.get(row.id) ?? 0) : null,
+    unpaid_debt_amount: figures?.unpaid ? (figures.unpaid.get(row.id) ?? 0) : null,
+  }));
   const total = query.data?.total ?? 0;
 
   const tableState: AdminTableState = query.isPending

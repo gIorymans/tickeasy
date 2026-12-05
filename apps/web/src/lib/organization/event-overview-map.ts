@@ -206,35 +206,3 @@ export function toCheckinStatsDto(
     sessions: toSessions(api.sessions, fallbackUpdatedAt),
   };
 }
-
-export function toSalesDailyFromOverview(
-  overview: OrgEventOverviewDto,
-  from: string,
-  to: string,
-  ticketClassId?: string,
-): OrgEventSalesDailyDto {
-  const items = overview.daily_sales
-    .filter((row) => row.sales_date >= from && row.sales_date <= to)
-    .filter((row) => !ticketClassId || row.ticket_class_id === ticketClassId)
-    .map((row) => ({
-      ticket_class_id: row.ticket_class_id,
-      ticket_class_name: overview.ticket_classes.find((ticketClass) => ticketClass.id === row.ticket_class_id)?.name.vi ?? null,
-      sales_date: row.sales_date,
-      tickets_sold: row.tickets_sold,
-      tickets_refunded: 0,
-      gross_amount: row.gross_amount,
-      refunded_amount: 0,
-      net_amount: row.gross_amount,
-    }));
-  return {
-    from,
-    to,
-    currency: "VND",
-    total_tickets_sold: items.reduce((sum, item) => sum + item.tickets_sold, 0),
-    total_tickets_refunded: 0,
-    total_gross_amount: items.reduce((sum, item) => sum + item.gross_amount, 0),
-    total_refunded_amount: 0,
-    total_net_amount: items.reduce((sum, item) => sum + item.net_amount, 0),
-    items,
-  };
-}

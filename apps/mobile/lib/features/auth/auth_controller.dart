@@ -34,7 +34,7 @@ class AuthController extends ChangeNotifier {
       if (_disposed) return;
       if (saved != null) {
         if (!clock.nowUtc().isBefore(saved.expiresAt)) {
-          await _invalidate(FailureKind.expired, saved.accountId);
+          await _renew(saved);
         } else {
           _accept(saved);
         }
@@ -46,6 +46,26 @@ class AuthController extends ChangeNotifier {
       _emit();
     }
     if (_session != null) unawaited(revalidate());
+  }
+
+  /// Exchanges the refresh token of an expired session; without an answer from
+  /// Identity the session is over.
+  Future<void> _renew(Session expired) async {
+    final before = _session;
+    try {
+      final next = await _repository.refresh(expired);
+      if (_disposed || _session != before) return;
+      await _store.write(next);
+      if (_disposed || _session != before) return;
+      _accept(next);
+    } on AppFailure catch (error) {
+      final kind =
+          error.kind == FailureKind.revoked ||
+              error.kind == FailureKind.accountLocked
+          ? error.kind
+          : FailureKind.expired;
+      await _invalidate(kind, expired.accountId);
+    }
   }
 
   /// Serializes login submissions and opens events only after secure storage succeeds.
@@ -80,7 +100,7 @@ class AuthController extends ChangeNotifier {
     _expiry?.cancel();
     _poll?.cancel();
     _expiry = Timer(next.expiresAt.difference(clock.nowUtc()), () {
-      unawaited(_invalidate(FailureKind.expired, next.accountId));
+      unawaited(revalidate());
     });
     _poll = Timer.periodic(const Duration(minutes: 1), (_) {
       unawaited(revalidate());
@@ -92,12 +112,14 @@ class AuthController extends ChangeNotifier {
   Future<void> revalidate() async {
     final current = _session;
     if (current == null || _checking || _disposed) return;
-    if (!clock.nowUtc().isBefore(current.expiresAt)) {
-      await _invalidate(FailureKind.expired, current.accountId);
-      return;
-    }
+    // One refresh at a time: Identity accepts each refresh token only once.
     _checking = true;
     try {
+      if (!clock.nowUtc().isBefore(current.expiresAt)) {
+        await _renew(current);
+        _emit();
+        return;
+      }
       final next = await _repository.refresh(current);
       if (_disposed || _session != current) return;
       await _store.write(next);

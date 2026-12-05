@@ -39,3 +39,14 @@ export class FeeRateValidationError extends Error {
     this.name = "FeeRateValidationError";
   }
 }
+
+/** One change of a fee rate save was refused; `targetId` names the organization or event it was for. */
+export class FeeRateSaveError extends Error {
+  constructor(
+    readonly targetId: string,
+    readonly reason: unknown,
+  ) {
+    super("Fee rate change refused");
+    this.name = "FeeRateSaveError";
+  }
+}

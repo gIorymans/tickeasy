@@ -1,6 +1,7 @@
 package com.tickeasy.booking.cache;
 
 import com.tickeasy.booking.config.ReservationProperties;
+import com.tickeasy.booking.grpc.CatalogSalesLimitAdapter;
 import com.tickeasy.booking.model.entity.CatalogEvent;
 import com.tickeasy.booking.model.entity.CatalogEventSession;
 import com.tickeasy.booking.model.entity.CatalogSessionSeat;
@@ -43,6 +44,7 @@ public class SessionBookingCache {
   private final CatalogEventRepository eventRepository;
   private final CatalogTicketTypeRepository ticketTypeRepository;
   private final CatalogSessionSeatRepository seatRepository;
+  private final CatalogSalesLimitAdapter salesLimits;
 
   /**
    * Event, session and ticket types of a session.
@@ -83,11 +85,13 @@ public class SessionBookingCache {
       return Optional.empty();
     }
     // The one purchase limit is the account limit of the event (ticket-reservation-flow 2.3): every
-    // ticket type takes it as its per-order cap, so an older per-type cap cannot be lower.
+    // ticket type takes it as its per-order cap, so an older per-type cap cannot be lower. One hold
+    // also stays within the per-hold limit the administrator configures.
     int accountLimit =
         event.getMaxTicketsPerAccount() != null
             ? event.getMaxTicketsPerAccount()
             : properties.getDefaultMaxTicketsPerAccount();
+    int perHoldCap = Math.min(accountLimit, salesLimits.maxTicketsPerHold());
     List<SessionBookingSnapshot.TicketType> ticketTypes = new ArrayList<>();
     for (CatalogTicketType ticketType : ticketTypeRepository.findByEventId(event.getId())) {
       // Sales open and close for the whole event at once: every ticket type takes the event's
@@ -99,7 +103,7 @@ public class SessionBookingCache {
               ticketType.getNameEn(),
               ticketType.getSeatType(),
               ticketType.getPrice(),
-              accountLimit,
+              perHoldCap,
               event.getSaleStartAt(),
               event.getSaleEndAt(),
               new ArrayList<>(ticketType.getZoneIds()),

@@ -91,6 +91,42 @@ export function groupDraftSessions(sessions: DraftSession[], locale: string) {
   return [...groups.values()];
 }
 
+const SESSION_LENGTH_MS = 4 * 60 * 60_000;
+const DEFAULT_START_HOUR = "19:00";
+
+/** Default for an empty "from" field: 19:00 tomorrow in the venue zone. */
+export function defaultStartsAt(): string {
+  const tomorrow = sessionLocalValue(new Date(Date.now() + 24 * 60 * 60_000).toISOString()).slice(0, 10);
+  return sessionUtcValue(`${tomorrow}T${DEFAULT_START_HOUR}`)!;
+}
+
+/** Default for the matching "to" field: four hours after the start. */
+export function defaultEndsAt(startsAt: string): string {
+  return new Date(Date.parse(startsAt) + SESSION_LENGTH_MS).toISOString();
+}
+
+/** Venue-zone midnight of the day `days` after the day of `instant`. */
+function venueMidnight(instant: number, days: number): string {
+  const date = sessionLocalValue(new Date(instant + days * 24 * 60 * 60_000).toISOString()).slice(0, 10);
+  return sessionUtcValue(`${date}T00:00`)!;
+}
+
+/** Default for an empty sale or offer start: 00:00 today in the venue zone. */
+export function defaultSaleStartsAt(): string {
+  return venueMidnight(Date.now(), 0);
+}
+
+/** Default for the matching sale or offer end: 00:00 of the day after the start. */
+export function defaultSaleEndsAt(startsAt: string): string {
+  return venueMidnight(Date.parse(startsAt), 1);
+}
+
+/** The end after a start change: an empty one stays empty, a default one keeps following the start. */
+export function followingEndsAt(previousStart: string | null, previousEnd: string | null, nextStart: string, endFor: (startsAt: string) => string = defaultEndsAt): string | null {
+  const followed = Boolean(previousStart && previousEnd && Date.parse(previousEnd) === Date.parse(endFor(previousStart)));
+  return followed ? endFor(nextStart) : previousEnd;
+}
+
 /** Editable starting suggestion; these offsets are not restrictions on the check-in window. */
 export function suggestedCheckin(startsAt: string) {
   const start = Date.parse(startsAt);

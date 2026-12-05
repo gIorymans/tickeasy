@@ -7,7 +7,6 @@ import type {
   IdentityAccountDto,
   IdentitySignInResultDto,
   SignInResult,
-  SignInResultDto,
 } from "@/types/account";
 
 /** Maps the gateway account payload to the UI shape. */
@@ -66,14 +65,6 @@ export async function endCurrentSession(): Promise<void> {
   await identityDataRequest<{ loggedOut: boolean }>(IDENTITY_API_PATHS.currentSession, {
     method: "DELETE",
   });
-}
-
-/** Maps a new session payload to the UI shape. */
-export function toSignInResult(dto: SignInResultDto): SignInResult {
-  return {
-    account: toAccount(dto.account),
-    isPlatformAdmin: dto.platform_role_code === "PLATFORM_ADMIN",
-  };
 }
 
 /** Maps the camelCase Identity sign-in contract after the BFF has removed tokens. */

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { MailPlus, MoreHorizontal, ShieldCheck, X } from "lucide-react";
@@ -46,7 +47,8 @@ export function StaffScreen({ eventId = "" }: { eventId?: string }) {
     }
   };
   // A silent reload keeps open dialogs and the table on screen after a mutation.
-  const refresh = async (silent = false) => { if (!silent) setLoading(true); try { setData((await loadOrgStaff(canManage && !eventId, organization, undefined, eventId)).data); setError(null); } catch (cause) { syncMembershipOnAccessError(cause); setError(isApiError(cause) && cause.status === 403 ? staffErrorMessage(cause.code) : "Không thể tải dữ liệu nhân sự. Vui lòng thử lại."); } finally { setLoading(false); } };
+  const apiMessage = useApiErrorMessage();
+  const refresh = async (silent = false) => { if (!silent) setLoading(true); try { setData((await loadOrgStaff(canManage && !eventId, organization, undefined, eventId)).data); setError(null); } catch (cause) { syncMembershipOnAccessError(cause); setError(isApiError(cause) && cause.status === 403 ? staffErrorMessage(cause.code) : (apiMessage(cause) ?? "Không thể tải dữ liệu nhân sự. Vui lòng thử lại.")); } finally { setLoading(false); } };
   useEffect(() => { void refresh(); }, [eventId]);
   const visibleMembers = useMemo(() => data?.members.filter((member) => !eventId || member.role_code !== "ORG_MANAGER") ?? [], [data, eventId]);
   const run = async (command: StaffCommandInput, success?: string): Promise<boolean> => {
@@ -61,7 +63,7 @@ export function StaffScreen({ eventId = "" }: { eventId?: string }) {
       return true;
     } catch (cause) {
       syncMembershipOnAccessError(cause);
-      setNotice({ tone: "error", text: staffErrorMessage(isApiError(cause) ? cause.code : null) });
+      setNotice({ tone: "error", text: staffErrorMessage(isApiError(cause) ? cause.code : null, apiMessage(cause)) });
       // Stale rows (removed member, answered or replaced invitation) are reloaded so the table matches the server.
       if (isApiError(cause) && [404, 409, 410].includes(cause.status)) await refresh(true);
       return false;

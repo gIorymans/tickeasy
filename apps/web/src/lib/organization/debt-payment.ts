@@ -39,7 +39,7 @@ export function canReportDebtPayment(remaining: number, status: "UNPAID" | "PAID
 }
 
 /** Explains a refused report in terms of what the organizer can do next. */
-export function debtPaymentErrorMessage(error: unknown): string {
+export function debtPaymentErrorMessage(error: unknown, byCode: string | null = null): string {
   if (!isApiError(error)) return "Không gửi được xác nhận chuyển khoản. Kiểm tra kết nối rồi thử lại.";
   switch (error.code) {
     case API_ERROR_CODES.debtPaymentPending:
@@ -53,6 +53,7 @@ export function debtPaymentErrorMessage(error: unknown): string {
     case API_ERROR_CODES.debtPaymentProofInvalid:
       return "Chứng từ phải là tệp PNG, JPG hoặc PDF hợp lệ, tối đa 10 MB.";
     default:
+      if (byCode) return byCode;
       return error.status === 403
         ? "Bạn không còn quyền xem tài chính của tổ chức."
         : "Không gửi được xác nhận chuyển khoản. Vui lòng thử lại.";

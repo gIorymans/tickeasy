@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ import { BookingDialog } from "./booking-dialog";
  */
 export function ActiveReservationDialog({ booking }: { booking: SessionBooking }) {
   const t = useTranslations("Booking.activeDialog");
+  const apiMessage = useApiErrorMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isContinuing, setContinuing] = useState(false);
@@ -73,7 +75,7 @@ export function ActiveReservationDialog({ booking }: { booking: SessionBooking }
       onSecondary={() => release.mutate(active.id)}
       isSecondaryPending={release.isPending}
       secondaryPendingLabel={t("cancelling")}
-      errorMessage={release.isError ? t("failed") : null}
+      errorMessage={release.isError ? (apiMessage(release.error) ?? t("failed")) : null}
     >
       <p className="text-body-md text-ink">
         {active.sessionId === booking.session.id

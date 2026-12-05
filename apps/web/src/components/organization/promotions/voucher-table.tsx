@@ -1,4 +1,5 @@
 "use client";
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
@@ -24,7 +25,7 @@ const TONES: Record<PromotionStatus, StatusTone> = { DRAFT: "neutral", ACTIVE: "
 /** Discount code ledger becomes stacked object rows on phones. */
 export function VoucherTable({ data, event, readOnly }: { data: OrgPromotionsDto; event: OrgEvent; readOnly: boolean }) {
   const t = usePromotionsCopy(); const locale = useLocale() === "en" ? "en" : "vi";
-  const f = useOrgFormatters(); const client = useQueryClient();
+  const f = useOrgFormatters(); const client = useQueryClient(); const apiMessage = useApiErrorMessage();
   const [now, setNow] = useState(() => Date.now());
   const [page, setPage] = useState(1);
   const { sortedRows, sort, toggleSort } = useTableSort(data.vouchers, { code: (a, b) => a.code.localeCompare(b.code), usage: (a, b) => a.used_count - b.used_count }, { columnId: "code", direction: "ascending" });
@@ -44,5 +45,5 @@ export function VoucherTable({ data, event, readOnly }: { data: OrgPromotionsDto
     { id: "status", header: t.status, cell: badge },
     { id: "actions", header: t.actions, cell: (row) => <div className="flex flex-wrap items-center gap-md">{!readOnly && edit(row)}{!readOnly && ["ACTIVE", "PAUSED"].includes(status(row)) && <Button variant="tertiary" size="compact" disabled={mutation.isPending || event.state === "SALE_PAUSED"} aria-describedby={event.state === "SALE_PAUSED" ? "promotions-paused" : undefined} onClick={() => mutation.mutate({ id: row.id, activate: status(row) !== "ACTIVE" })} aria-label={`${status(row) === "ACTIVE" ? t.pause : t.activate} ${row.code}`}>{mutation.isPending && mutation.variables?.id === row.id ? t.busy : status(row) === "ACTIVE" ? t.pause : t.activate}</Button>}</div> },
   ];
-  return <div>{mutation.isError && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.saveError}</p>}<DataTable caption={t.codes} columns={columns} rows={rows} getRowKey={(row) => row.id} sort={sort} onSortChange={(columnId) => { toggleSort(columnId); setPage(1); }} stickyTopClassName={ORG_BELOW_EVENT_TABS_TOP_CLASS} phoneLayout={{ type: "stack", fieldLayout: "rows", title: (row) => columns[0].cell(row), status: badge, figureColumnIds: ["discount", "scope", "usage", "validity", "actions"] }} footer={<TablePagination page={currentPage} total={data.vouchers.length} itemLabel={t.codes.toLocaleLowerCase()} onPageChange={setPage} isDisabled={mutation.isPending} />} /></div>;
+  return <div>{mutation.isError && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{apiMessage(mutation.error) ?? t.saveError}</p>}<DataTable caption={t.codes} columns={columns} rows={rows} getRowKey={(row) => row.id} sort={sort} onSortChange={(columnId) => { toggleSort(columnId); setPage(1); }} stickyTopClassName={ORG_BELOW_EVENT_TABS_TOP_CLASS} phoneLayout={{ type: "stack", fieldLayout: "rows", title: (row) => columns[0].cell(row), status: badge, figureColumnIds: ["discount", "scope", "usage", "validity", "actions"] }} footer={<TablePagination page={currentPage} total={data.vouchers.length} itemLabel={t.codes.toLocaleLowerCase()} onPageChange={setPage} isDisabled={mutation.isPending} />} /></div>;
 }

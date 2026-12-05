@@ -69,9 +69,5 @@ export function VenueEditor({ cities }: { cities: City[] }) {
       {details}
       {coordinateInputs}
     </>}
-    <div className="flex flex-col gap-sm"><label htmlFor="draft-venue.maxCapacity" className="text-label-md">{t.labels.capacity}</label>
-      <div className="flex items-center gap-md"><input id="draft-venue.maxCapacity" type="number" min={1} step={1} inputMode="numeric" {...register("venue.maxCapacity", numericOptions)} aria-describedby="draft-venue.maxCapacity-hint" className={CREATOR_INPUT} /><span className="text-body-sm text-ink-subtle">{t.capacityUnit}</span></div>
-      <p id="draft-venue.maxCapacity-hint" className="text-body-sm text-ink-subtle">{t.labels.capacityOptional}</p>
-    </div>
   </section>;
 }

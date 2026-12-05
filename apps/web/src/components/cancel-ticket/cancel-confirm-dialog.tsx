@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { BookingDialog } from "@/components/booking/booking-dialog";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
@@ -20,6 +21,7 @@ interface CancelConfirmDialogProps {
  */
 export function CancelConfirmDialog({ isOpen, onClose, ticketCount, refundAmount, action }: CancelConfirmDialogProps) {
   const t = useTranslations("CancelTicket.dialog");
+  const apiMessage = useApiErrorMessage();
   const { formatPrice } = useEventFormatters();
 
   return (
@@ -32,7 +34,11 @@ export function CancelConfirmDialog({ isOpen, onClose, ticketCount, refundAmount
       onSecondary={action.submit}
       isSecondaryPending={action.isSubmitting}
       secondaryPendingLabel={t("confirming")}
-      errorMessage={action.failure ? t(action.failure) : null}
+      errorMessage={
+        action.failure
+          ? ((action.failure === "unknown" ? apiMessage(action.failureCause) : null) ?? t(action.failure))
+          : null
+      }
       onDismiss={onClose}
     >
       <p className="text-body-md text-ink">{t("effect")}</p>

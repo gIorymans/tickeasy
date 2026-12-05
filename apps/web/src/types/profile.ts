@@ -40,7 +40,7 @@ export interface IdentityDeletionEligibilityDto {
 export const PROFILE_ERROR_CODES = {
     currentPasswordInvalid: "ACCOUNT_CURRENT_PASSWORD_INCORRECT",
     deletionBlocked: "ACCOUNT_DELETION_NOT_ELIGIBLE",
-    avatarInvalid: "ERR_VALIDATION",
+    avatarInvalid: "ERR_UPLOAD_TOO_LARGE",
     sameEmail: "ERR_BUSINESS",
     /** A new code was requested before `resend_after_seconds` passed. */
     resendTooSoon: "ERR_RATE_LIMIT_EXCEEDED",

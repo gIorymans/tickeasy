@@ -20,12 +20,30 @@ public record AdminAccountDetailResponse(
     AccountStatus status,
     Instant createdAt,
     Instant termsAcceptedAt,
-    /** Orders belong to Booking; null until Identity can read them over gRPC. */
+    /** Paid orders, from Booking; null when Booking could not answer. */
     Long orderCount,
-    /** Valid tickets belong to Ticketing; null until Identity can read them over gRPC. */
+    /** Valid tickets, from Ticketing; null when they could not be counted. */
     Long validTicketCount,
     /** Locks and unlocks, newest first. */
     List<StatusChange> statusHistory) {
+
+  public AdminAccountDetailResponse withPurchases(Long orders, Long validTickets) {
+    return new AdminAccountDetailResponse(
+        id,
+        email,
+        displayName,
+        fullName,
+        phone,
+        signInMethods,
+        membership,
+        platformAdmin,
+        status,
+        createdAt,
+        termsAcceptedAt,
+        orders,
+        validTickets,
+        statusHistory);
+  }
 
   /** One lock or unlock with its reason; {@code action} is LOCK or UNLOCK. */
   public record StatusChange(

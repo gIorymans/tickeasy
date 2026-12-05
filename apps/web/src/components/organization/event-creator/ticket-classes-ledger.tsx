@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { IconButton } from "../ui/icon-button";
 import { useLocale } from "next-intl";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
-import { zoneDerivedQuantity, type DraftTicketClass, type DraftZone, type TicketingIssue } from "@/lib/organization/event-ticketing";
+import { type DraftTicketClass, type DraftZone, type TicketingIssue } from "@/lib/organization/event-ticketing";
 import { EditorDialog } from "./editor-dialog";
 import { TicketClassEditor } from "./ticket-class-editor";
 import { useTicketingCopy } from "./ticketing-copy";
@@ -36,5 +36,5 @@ export function TicketClassesLedger({ classes, zones, issues, expandedId, onExpa
         <td className={`${cell} md:w-px`}><span className="text-ink-subtle md:hidden">{t.actions}</span><span className="flex justify-end"><IconButton icon={Pencil} label={`${t.edit} ${name}`} onClick={() => onExpand(item.id)} /><IconButton icon={Trash2} tone="danger" label={`${t.remove} ${name}`} onClick={() => onDelete(item.id)} /></span></td>
       </tr>;
     })}</tbody>
-  </table></div><EditorDialog isOpen={Boolean(active)} onClose={() => onExpand(null)} title={active ? localized(active.name, locale) || t.untitled : ""} closeLabel={t.close} doneLabel={t.done}>{active && <TicketClassEditor item={active} index={activeIndex} zones={zones} issues={issues} derivedQuantity={zoneDerivedQuantity({ templateId: null, zones, ticketClasses: classes }, active)} onChange={(patch) => onChange(activeIndex, patch)} />}</EditorDialog></div>;
+  </table></div><EditorDialog isOpen={Boolean(active)} onClose={() => onExpand(null)} title={active ? localized(active.name, locale) || t.untitled : ""} closeLabel={t.close} doneLabel={t.done}>{active && <TicketClassEditor item={active} index={activeIndex} zones={zones} issues={issues} takenZones={classes.filter((item) => item.id !== active.id).flatMap((item) => item.zones)} onChange={(patch) => onChange(activeIndex, patch)} />}</EditorDialog></div>;
 }

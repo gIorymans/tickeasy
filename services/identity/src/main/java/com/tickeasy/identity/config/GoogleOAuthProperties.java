@@ -20,7 +20,6 @@ public class GoogleOAuthProperties {
   private String userInfoUri = "https://openidconnect.googleapis.com/v1/userinfo";
   private String webCallbackUri = "http://localhost:3000/api/identity/oauth/google/callback";
   private Duration handoffTtl = Duration.ofSeconds(60);
-  private boolean mockEnabled;
 
   /**
    * Terms version recorded for accounts created through Google. The Google button tells the user

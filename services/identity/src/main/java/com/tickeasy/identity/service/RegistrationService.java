@@ -35,4 +35,13 @@ public interface RegistrationService {
    * @return authentication session with access and refresh tokens
    */
   AuthSessionResponse confirmVerification(ConfirmEmailVerificationRequest request);
+
+  /**
+   * Tells whether a registration still waits for its email OTP and was made with this password.
+   *
+   * @param email normalized (trimmed, lower case) email
+   * @param rawPassword password to check against the pending registration
+   * @return false when nothing is pending, it has expired or the password differs
+   */
+  boolean matchesPendingRegistration(String email, String rawPassword);
 }

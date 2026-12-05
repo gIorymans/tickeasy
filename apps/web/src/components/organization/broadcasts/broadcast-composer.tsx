@@ -14,7 +14,7 @@ const INPUT = "min-h-tap-min w-full rounded-sm border border-border-strong bg-su
 const RADIO = "size-5 accent-ink";
 
 /** Two-column drafting workspace with safe plain-text preview and an explicit send confirmation. */
-export function BroadcastComposer({ event, recipients, pending, error, onSubmit, resetError, onBack }: { event: OrgEvent; recipients: OrgBroadcastData["recipients"]; pending: boolean; error: boolean; onSubmit: (values: BroadcastValues) => void; resetError: () => void; onBack: () => void }) {
+export function BroadcastComposer({ event, recipients, pending, error, onSubmit, resetError, onBack }: { event: OrgEvent; recipients: OrgBroadcastData["recipients"]; pending: boolean; error: string | null; onSubmit: (values: BroadcastValues) => void; resetError: () => void; onBack: () => void }) {
   const t = useBroadcastCopy();
   const f = useOrgFormatters();
   const state = useBroadcastComposer(event.sessions.map((session) => session.id));

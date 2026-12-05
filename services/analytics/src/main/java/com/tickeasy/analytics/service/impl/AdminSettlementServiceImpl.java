@@ -48,6 +48,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,6 +83,8 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
   private static final int MAX_ERROR_MESSAGE_LENGTH = 500;
   private static final int MAX_ON_HOLD_REASON_LENGTH = 255;
 
+  private static final Duration PAYOUT_DUE_SOON = Duration.ofDays(3);
+
   private final SettlementRepository settlementRepository;
   private final SettlementFinancialFactRepository factRepository;
   private final SettlementLineRepository lineRepository;
@@ -104,9 +107,17 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
   @Override
   @Transactional(readOnly = true)
   public PageResponse<AdminSettlementSummaryResponse> list(
-      String status, UUID orgId, UUID eventId, String keyword, SortablePageRequest pageRequest) {
+      String status,
+      UUID orgId,
+      UUID eventId,
+      String keyword,
+      boolean nearPayoutDue,
+      SortablePageRequest pageRequest) {
     Settlement.Status statusFilter = parseStatus(status);
     Specification<Settlement> spec = buildSpec(statusFilter, orgId, eventId, keyword);
+    if (nearPayoutDue) {
+      spec = spec.and(dueForPayoutBy(Instant.now(clock).plus(PAYOUT_DUE_SOON)));
+    }
     Page<Settlement> page =
         settlementRepository.findAll(spec, PageMapper.toPageable(pageRequest, SORTS, ID));
 
@@ -511,6 +522,18 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
       counts.put((UUID) row[0], ((Number) row[1]).longValue());
     }
     return counts;
+  }
+
+  private static Specification<Settlement> dueForPayoutBy(Instant limit) {
+    return (root, query, cb) ->
+        cb.and(
+            cb.lessThanOrEqualTo(root.<Instant>get("payoutDueAt"), limit),
+            root.get("status")
+                .in(
+                    Settlement.Status.CALCULATED,
+                    Settlement.Status.ON_HOLD,
+                    Settlement.Status.APPROVED,
+                    Settlement.Status.PARTIALLY_PAID));
   }
 
   Specification<Settlement> buildSpec(

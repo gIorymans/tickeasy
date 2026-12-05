@@ -173,8 +173,3 @@ export function selectDraft(sessionId: string) {
   return (state: BookingState): TicketSelection =>
     state.draft?.sessionId === sessionId ? state.draft : EMPTY_SELECTION;
 }
-
-/** Forgets the stored selection and hold of this tab (dev mock panel, before a scenario starts). */
-export function clearStoredBookingFlow(): void {
-  void useBookingStore.persist.clearStorage();
-}

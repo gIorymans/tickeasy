@@ -40,26 +40,6 @@ export interface CreateOrderRequestDto {
   terms_accepted: true;
 }
 
-/** Assumed `data` of a created order: the order and the payment transaction to open. */
-export interface CreatedOrderDto {
-  order: {
-    id: string;
-    status: "PENDING_PAYMENT";
-    payable_amount: number;
-    /** UTC ISO 8601: end of the payment window (`orders.expires_at`). */
-    expires_at: string;
-  };
-  payment: {
-    transaction_id: string;
-    method_code: string;
-    provider: PaymentProvider;
-    status: "PENDING";
-    /** Provider page the browser opens to pay (`payment_transactions.pay_url`). */
-    pay_url: string;
-    expires_at: string;
-  };
-}
-
 /**
  * `details[0]` of `BOOKING_PRICE_CHANGED` (409, booking 10): the total the gateway prices now. No
  * order was created, so the same hold can be sent again with the new `expectedPayableAmount`.

@@ -88,24 +88,6 @@ export interface QueueCount {
  */
 export type QueueCounts = Partial<Record<AdminQueueKey, QueueCount>>;
 
-/** Fixture shape of users in the mock admin screens that still have no backend. */
-export interface AdminSearchUserDto {
-  id: string;
-  email: string;
-  display_name: string | null;
-  full_name: string | null;
-  status: UserStatus;
-}
-
-/** Fixture shape of organizations in the mock admin screens that still have no backend. */
-export interface AdminSearchOrganizationDto {
-  id: string;
-  legal_name: string;
-  display_name: string;
-  /** Required for `BUSINESS`, may be null for `INDIVIDUAL`. */
-  tax_code: string | null;
-}
-
 /** Identity `AdminSearchResponse` of `GET /api/v1/admin/search`, at most `limit` items per type. */
 export interface AdminSearchDto {
   users: {
@@ -167,6 +149,12 @@ export interface AdminSearchGroup {
  * Groups of the system parameters screen. Each service owns its groups: Identity `review`,
  * Catalog `finance` and `operations`, Analytics `settlement` (business rule 7.2).
  */
+/** SLA settings the review queues read (Identity `review` group plus the "due soon" threshold). */
+export interface SystemParameters {
+  applicationSlaBusinessDays: number;
+  slaDueSoonHours: number;
+}
+
 export type SystemParameterGroup = "REVIEW" | "FINANCE" | "OPERATIONS" | "SETTLEMENT";
 
 /** Every value the system parameters screen edits; keys are the services' camelCase keys. */
@@ -253,11 +241,6 @@ export interface SystemParametersOverviewDto {
 export interface SystemParameterChangesInput {
   group: SystemParameterGroup;
   values: Partial<SystemParameterValuesDto>;
-}
-
-export interface SystemParameters {
-  applicationSlaBusinessDays: number;
-  slaDueSoonHours: number;
 }
 
 /**
@@ -399,6 +382,8 @@ export interface SettlementDetailDto extends SettlementRowDto {
   ledger: SettlementLedgerDto;
   ticket_classes: SettlementTicketClassBreakdownDto[];
   pending_bank_change_id?: string | null;
+  /** True when open payout account changes could not be read, so a payout must wait. */
+  bank_change_check_failed?: boolean;
   payouts: SettlementPayoutRecordDto[];
   accountant_notes?: string | null;
   accountant_notes_updated_at?: string | null;
@@ -1039,6 +1024,10 @@ export interface EventImpactSummaryDto {
 /** Snapshot of an event state for before/after comparison (TASK 09). */
 export interface EventVersionSnapshotDto {
   event_name: string;
+  /** Set only when the request changes the category. */
+  category_name?: string;
+  sale_start_at: string | null;
+  sale_end_at: string | null;
   venue_name: string;
   city_name: string;
   sessions: EventReviewSessionDto[];
@@ -1058,6 +1047,7 @@ export interface ContentViolationDto {
 
 /** Full event review detail payload (TASK 08 / TASK 09). */
 export interface EventReviewDetailDto extends EventReviewRowDto {
+  sale_end_at: string | null;
   organizer_status: "ACTIVE" | "LOCKED" | "PENDING";
   description_html: string;
   rules_text: string;
@@ -1135,11 +1125,6 @@ export interface OrganizationRowDto {
   created_at: string;
 }
 
-export interface OrganizationListMeta {
-  total: number;
-  counts_by_status: Record<OrganizationTabStatus, number>;
-}
-
 export interface OrganizationMemberDto {
   account_id: string;
   name: string;
@@ -1173,7 +1158,7 @@ export interface OrganizationStatusChangeDto {
   reason: string;
   occurred_at: string;
   actor: AdminActorDto;
-  /** Pause of the events on sale (SUSPEND) or their resumption (UNSUSPEND); absent on the mock. */
+  /** Pause of the events on sale (SUSPEND) or their resumption (UNSUSPEND). */
   sales_sync?: OrganizationSalesSyncDto | null;
 }
 
@@ -1768,6 +1753,51 @@ export interface AdminAccountDetailApiDto extends AdminAccountSummaryApiDto {
   }[];
 }
 
+/** Level a platform fee was taken from, as Catalog names it. */
+export type CatalogFeeSource = "EVENT_OVERRIDE" | "ORGANIZATION_OVERRIDE" | "PLATFORM_DEFAULT";
+
+/** The fields of Catalog's `AdminEventSummaryResponse` (`GET /api/v1/admin/events`) the fee screen reads. */
+export interface AdminEventFeeSummaryResponse {
+  id: string;
+  status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "PUBLISHED" | "COMPLETED" | "CANCELLED";
+  salePaused: boolean;
+  orgId: string;
+  slug: string;
+  name: { vi?: string | null; en?: string | null };
+  /** The four fee fields are null until the first approval locks the fee. */
+  feeRateBp: number | null;
+  feeSource: CatalogFeeSource | null;
+  feeLockedAt: string | null;
+  firstApprovedAt: string | null;
+}
+
+/** Catalog's `FeeRateChangeResponse`, one entry of `GET /api/v1/admin/fee-rates/history`. */
+export interface FeeRateChangeResponse {
+  id: string;
+  scope: FeeRateScope;
+  /** Organization or event the rate belongs to; null for the platform rate. */
+  targetId: string | null;
+  key: string;
+  previousValue: number | null;
+  newValue: number | null;
+  note: string | null;
+  occurredAt: string;
+  actor: { accountId: string; name: string | null } | null;
+}
+
+/** The fields of Catalog's `AdminEventDetailResponse` the review screen reads. */
+export interface AdminEventModerationResponse {
+  salePaused: boolean;
+  contentRemoval: { removedBy: string; removedAt: string; reason: string; removedFields: string[] } | null;
+}
+
+/** Catalog's `ChangeRequestImpactResponse`: tickets of paid orders in the sessions a request touches. */
+export interface ChangeRequestImpactResponse {
+  orderCount: number;
+  ticketCount: number;
+  sessions: { sessionId: string; sessionNo: number | null; startsAt: string | null; orderCount: number; ticketCount: number }[];
+}
+
 /** `AdminEventSubmissionSummaryResponse`, one row of `GET /api/v1/admin/event-submissions`. */
 export interface AdminEventSubmissionSummaryResponse {
   eventId: string;
@@ -1783,10 +1813,38 @@ export interface AdminEventSubmissionSummaryResponse {
   revision: number;
 }
 
-/** Assignee filter values shared across admin review queues. */
+/** `AdminEventReviewCountsResponse`, payload of `GET /api/v1/admin/event-review-counts`. */
+export interface AdminEventReviewCountsDto {
+  eventSubmissions: { pending: number; unclaimed: number; overdue: number };
+  eventChangeRequests: { pending: number; unclaimed: number; overdue: number };
+  slaBusinessDays: number;
+}
+
+export interface UserListQuery {
+  status: UserStatus;
+  keyword?: string;
+  sort?: UserSortKey;
+  direction?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UserListPayload {
+  items: UserRowDto[];
+  meta: UserListMeta;
+}
+
+export interface OrganizationListQuery {
+  status: OrganizationTabStatus;
+  keyword?: string;
+  sort?: OrganizationSortKey;
+  direction?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+}
+
 export type AssigneeFilter = "all" | "mine" | "others" | "unassigned";
 
-/** Review decision union used by event submission and change-request review queues. */
 export type ApplicationDecision =
   | { kind: "claim" }
   | { kind: "release" }
@@ -1794,7 +1852,6 @@ export type ApplicationDecision =
   | { kind: "requestInfo"; fields: string[]; note: string }
   | { kind: "reject"; reasonLabel: string; note: string };
 
-/** Query parameters for the admin event reviews list screen. */
 export interface EventReviewListQuery {
   status: EventReviewStatus;
   keyword: string;
@@ -1808,11 +1865,4 @@ export interface EventReviewListQuery {
   direction: "asc" | "desc";
   page: number;
   pageSize: number;
-}
-
-/** `AdminEventReviewCountsResponse`, payload of `GET /api/v1/admin/event-review-counts`. */
-export interface AdminEventReviewCountsDto {
-  eventSubmissions: { pending: number; unclaimed: number; overdue: number };
-  eventChangeRequests: { pending: number; unclaimed: number; overdue: number };
-  slaBusinessDays: number;
 }

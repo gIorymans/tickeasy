@@ -15,6 +15,7 @@ import {
 import { SLUG_MAX_LENGTH, SLUG_PATTERN, toSlug } from "@/lib/admin/slug";
 import { cn } from "@/lib/cn";
 import type { AdminCategoryDto, AdminCategoryInput } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 interface CategoryFormDialogProps {
   /** Category being edited; null to create one. */
@@ -43,6 +44,8 @@ export function CategoryFormDialog({ category, categories, onClose, onSubmit }: 
   const [showErrors, setShowErrors] = useState(false);
   const [serverErrors, setServerErrors] = useState<CategoryFormErrors>({});
   const [phase, setPhase] = useState<"idle" | "pending" | "failed">("idle");
+  const [failure, setFailure] = useState("");
+  const describeError = useAdminErrorMessage();
   const isRunning = useRef(false);
   const ids = { vi: useId(), en: useId(), slug: useId() };
 
@@ -89,6 +92,7 @@ export function CategoryFormDialog({ category, categories, onClose, onSubmit }: 
         setServerErrors(error.errors);
         setPhase("idle");
       } else {
+        setFailure(describeError(error, t("failed")));
         setPhase("failed");
       }
     }
@@ -169,7 +173,7 @@ export function CategoryFormDialog({ category, categories, onClose, onSubmit }: 
               help: slugTouched ? slugHelp : `${t("slugAuto")} ${slugHelp}`,
             })}
             {slugChanged && <AdminNotice tone="warning" message={t("slugChangeWarning", { slug: category.slug })} />}
-            {phase === "failed" && <AdminNotice tone="danger" message={t("failed")} />}
+            {phase === "failed" && <AdminNotice tone="danger" message={failure} />}
             <div className="flex flex-wrap justify-between gap-admin-sm pt-admin-sm">
               <button
                 type="button"

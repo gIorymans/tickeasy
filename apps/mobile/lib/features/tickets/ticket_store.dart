@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_failure.dart';
 import '../sync/sync_controller.dart';
 import '../sync/sync_models.dart';
@@ -41,7 +40,7 @@ class TicketStore implements SyncQueue {
   /// Reads the database key, creating a random one on first use. A missing
   /// key with an existing file means the data is unreadable: start over.
   Future<String> _key(String path) async {
-    final name = AppConfig.useMock ? 'mock_ticket_db_key' : 'ticket_db_key';
+    const name = 'ticket_db_key';
     final saved = await _vault.read(key: name);
     if (saved != null) return saved;
     await deleteDatabase(path);
@@ -54,10 +53,9 @@ class TicketStore implements SyncQueue {
   Future<Database> _open() async {
     try {
       final directory = await getDatabasesPath();
-      final mode = AppConfig.useMock ? 'mock' : 'live';
       // Plain-text database from before encryption; never reopened.
-      await deleteDatabase('$directory/checker_tickets_$mode.db');
-      final path = '$directory/checker_tickets_enc_$mode.db';
+      await deleteDatabase('$directory/checker_tickets_live.db');
+      final path = '$directory/checker_tickets_enc_live.db';
       return await openDatabase(
         path,
         password: await _key(path),

@@ -61,24 +61,3 @@ export function getSlaState(dueAtIso: string, nowMs: number, dueSoonHours: numbe
   if (late < DAY_MS) return { tone: "overdue", unit: "hours", value: Math.max(1, Math.ceil(late / HOUR_MS)) };
   return { tone: "overdue", unit: "days", value: Math.floor(late / DAY_MS) };
 }
-
-/**
- * Deadline that lies `businessDays` working days after `fromMs` (used by mocks to stamp SLAs).
- * @returns epoch milliseconds
- */
-export function addWorkingDays(fromMs: number, businessDays: number): number {
-  let remaining = businessDays * DAY_MS;
-  let cursor = fromMs;
-  while (remaining > 0) {
-    const local = cursor + VIETNAM_OFFSET_MS;
-    const dayStart = Math.floor(local / DAY_MS) * DAY_MS;
-    const sliceEnd = dayStart + DAY_MS;
-    const slice = sliceEnd - local;
-    if (isWorkingDay(dayStart)) {
-      if (slice >= remaining) return cursor + remaining;
-      remaining -= slice;
-    }
-    cursor += slice;
-  }
-  return cursor;
-}

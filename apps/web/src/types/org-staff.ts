@@ -1,5 +1,5 @@
 import type { LocalizedTextDto } from "./catalog";
-import type { OrgMembershipDto, OrgRoleCode } from "./organization";
+import type { OrgRoleCode } from "./organization";
 
 /** Identity membership joined with its account and event assignment projection. */
 export interface OrgStaffMember {
@@ -51,8 +51,3 @@ export type StaffCommand =
   | { type: "revoke"; ids: string[] }
   | { type: "resend"; id: string }
   | { type: "assign"; id: string; eventId: string; assigned: boolean };
-
-export interface StaffMockState {
-  data: OrgStaffData;
-  memberships: Record<string, OrgMembershipDto | null>;
-}

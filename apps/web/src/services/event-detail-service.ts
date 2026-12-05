@@ -7,8 +7,6 @@ import { toLocalizedText } from "./catalog-service";
 import type {
   EventDetail,
   EventDetailDto,
-  EventSession,
-  EventSessionDto,
   PublicEventDetailDto,
   RefundPolicy,
   TicketClass,
@@ -51,16 +49,6 @@ export function toTicketClass(item: TicketClassDto, locale: AppLocale): TicketCl
       type: item.group_discount.discount_type,
       value: item.group_discount.discount_value,
     },
-  };
-}
-
-export function toEventSession(session: EventSessionDto): EventSession {
-  return {
-    id: session.id,
-    startsAt: session.starts_at,
-    endsAt: session.ends_at,
-    status: session.status,
-    availability: session.availability,
   };
 }
 

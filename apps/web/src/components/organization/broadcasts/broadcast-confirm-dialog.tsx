@@ -6,7 +6,7 @@ import type { BroadcastValues } from "@/types/org-broadcast";
 import { useBroadcastCopy } from "./broadcast-copy";
 
 /** Accessible final confirmation repeats the recipient count, channel, scope and scheduled instant. */
-export function BroadcastConfirmDialog({ open, setOpen, values, count, scope, pending, error, onConfirm }: { open: boolean; setOpen: (open: boolean) => void; values: BroadcastValues; count: number; scope: string; pending: boolean; error: boolean; onConfirm: () => void }) {
+export function BroadcastConfirmDialog({ open, setOpen, values, count, scope, pending, error, onConfirm }: { open: boolean; setOpen: (open: boolean) => void; values: BroadcastValues; count: number; scope: string; pending: boolean; error: string | null; onConfirm: () => void }) {
   const t = useBroadcastCopy();
   const f = useOrgFormatters();
   return <ModalOverlay isOpen={open} onOpenChange={(next) => { if (!pending) setOpen(next); }} isKeyboardDismissDisabled={pending} className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 md:items-center md:p-xl">
@@ -20,7 +20,7 @@ export function BroadcastConfirmDialog({ open, setOpen, values, count, scope, pe
           <div><dt className="text-ink-muted">{t.time}</dt><dd>{values.scheduled_at ? `${f.formatTableDateTime(values.scheduled_at)} · ${t.timezone}` : t.now}</dd></div>
         </dl>
         <p className="text-body-sm text-ink-subtle">{t.estimated}</p>
-        {error && <p role="alert" className="text-body-sm text-danger">{t.sendError}</p>}
+        {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
         <div className="flex flex-col-reverse gap-md border-t border-border pt-lg md:flex-row md:justify-end">
           <Button variant="secondary" size="compact" autoFocus disabled={pending} onClick={() => setOpen(false)}>{t.edit}</Button>
           <Button size="compact" disabled={pending} onClick={onConfirm}>{pending ? t.sending : t.send}</Button>

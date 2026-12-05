@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_failure.dart';
 import '../../core/gate_clock.dart';
 import '../../core/theme/checker_tokens.dart';
-import '../../data/mock/lookup_fixtures.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/failure_message.dart';
 import '../../shared/checker_app_bar.dart';
@@ -30,7 +28,7 @@ class ManualLookupScreen extends StatefulWidget {
     required this.dataset,
     required this.store,
     required this.clock,
-    this.repository,
+    required this.repository,
   });
   final String accountId;
   final EventSession session;
@@ -38,8 +36,8 @@ class ManualLookupScreen extends StatefulWidget {
   final TicketStore store;
   final GateClock clock;
 
-  /// Online search source; defaults to mock or unconfigured by build mode.
-  final TicketLookupRepository? repository;
+  /// Online search source.
+  final TicketLookupRepository repository;
 
   @override
   State<ManualLookupScreen> createState() => _ManualLookupScreenState();
@@ -50,11 +48,7 @@ class _ManualLookupScreenState extends State<ManualLookupScreen> {
     accountId: widget.accountId,
     dataset: widget.dataset,
     store: widget.store,
-    repository:
-        widget.repository ??
-        (AppConfig.useMock
-            ? MockTicketLookupRepository()
-            : UnconfiguredTicketLookupRepository()),
+    repository: widget.repository,
   );
   final _phone = TextEditingController();
   final _query = TextEditingController();

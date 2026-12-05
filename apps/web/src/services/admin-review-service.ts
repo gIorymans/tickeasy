@@ -1,6 +1,8 @@
 import { API_PATHS } from "@/config/api";
 import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import { apiRequest } from "@/lib/api/client";
+import { fetchAccountNames, fetchOrganizationsById } from "@/services/admin-directory-service";
+import type { AdminEventModerationResponse, EventReviewRowDto } from "@/types/admin";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
 import {
@@ -108,8 +110,8 @@ export async function updateCatalogSystemParameters(request: UpdateCatalogSystem
  * @throws ApiError when the call failed
  */
 export async function fetchEventReviews(query: EventReviewListQuery, signal?: AbortSignal) {
-  if (query.status === "CHANGE_SUBMITTED") return fetchAdminChangeRequestReviews(query, signal);
-  return fetchEventSubmissions(query, signal);
+  const page = await (query.status === "CHANGE_SUBMITTED" ? fetchAdminChangeRequestReviews(query, signal) : fetchEventSubmissions(query, signal));
+  return { ...page, data: await withNames(page.data) };
 }
 
 /**
@@ -118,8 +120,45 @@ export async function fetchEventReviews(query: EventReviewListQuery, signal?: Ab
  * @throws ApiError when the call failed
  */
 export async function fetchEventReview(id: string, signal?: AbortSignal): Promise<EventReviewDetailDto | null> {
-  if (isChangeRequestId(id)) return fetchAdminChangeRequestReview(id, signal);
-  return fetchEventSubmission(id, signal);
+  const detail = await (isChangeRequestId(id) ? fetchAdminChangeRequestReview(id, signal) : fetchEventSubmission(id, signal));
+  if (!detail) return null;
+  const [[named], organizations] = await Promise.all([withNames([detail]), fetchOrganizationsById([detail.organizer_id])]);
+  const status = organizations.get(detail.organizer_id)?.status;
+  const reviewed: EventReviewDetailDto = { ...named, organizer_status: status && status !== "ACTIVE" ? "LOCKED" : "ACTIVE" };
+  // Pause and removed content exist only on events that passed review.
+  return reviewed.status === "APPROVED" ? { ...reviewed, ...(await fetchModerationState(id, signal)) } : reviewed;
+}
+
+/** Replaces organizer and handler ids with their names; a record Identity cannot read keeps its id. */
+async function withNames<T extends EventReviewRowDto>(rows: T[]): Promise<T[]> {
+  const [organizations, accounts] = await Promise.all([
+    fetchOrganizationsById(rows.map((row) => row.organizer_id)),
+    fetchAccountNames(rows.map((row) => row.assignee?.account_id)),
+  ]);
+  return rows.map((row) => ({
+    ...row,
+    organizer_name: organizations.get(row.organizer_id)?.display_name ?? row.organizer_name,
+    assignee: row.assignee && { ...row.assignee, name: accounts.get(row.assignee.account_id) ?? row.assignee.name },
+  }));
+}
+
+/** Sales pause and removed content of an approved event, as Catalog's admin record holds them. */
+async function fetchModerationState(eventId: string, signal?: AbortSignal): Promise<Partial<EventReviewDetailDto>> {
+  const { data } = await apiRequest<AdminEventModerationResponse>(`${API_PATHS.adminEvents}/${encodeURIComponent(eventId)}`, { signal });
+  const removal = data.contentRemoval;
+  if (!removal) return { is_sales_paused: data.salePaused };
+  const names = await fetchAccountNames([removal.removedBy]);
+  const violation = {
+    is_removed: true,
+    removed_at: removal.removedAt,
+    removed_by: names.get(removal.removedBy) ?? removal.removedBy,
+    reason: removal.reason,
+  };
+  return {
+    is_sales_paused: data.salePaused,
+    banner_violation: removal.removedFields.includes("bannerUrl") ? violation : undefined,
+    description_violation: removal.removedFields.includes("description") ? violation : undefined,
+  };
 }
 
 /**

@@ -57,17 +57,6 @@ export interface SignInResult {
   isPlatformAdmin: boolean;
 }
 
-/**
- * Gateway payload after an email code is sent (sign-up, resend, password reset). Times are in
- * seconds so the client clock does not matter.
- */
-export interface EmailCodeChallengeDto {
-  /** Wait before another code may be requested. */
-  resend_after_seconds: number;
-  /** How long the code stays valid. */
-  expires_in_seconds: number;
-}
-
 /** An email code that was just sent. */
 export interface EmailCodeChallenge {
   email: string;

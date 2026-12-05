@@ -77,6 +77,8 @@ export interface CancelAction {
   isSubmitting: boolean;
   /** Shown in the confirmation dialog, which stays open to try again with the same key. */
   failure: SubmitFailure | null;
+  /** What the request of an `unknown` failure rejected with. */
+  failureCause: unknown;
   /** The gateway refused the order when the request arrived; the dialog closes and the reason shows. */
   rejection: { reason: CancellationBlockedReason | null } | null;
   /** The request was taken: the screen now reports on the cancellation. */
@@ -189,6 +191,7 @@ export function useCancelTicket(ticketId: string): { view: CancelTicketView; act
     },
     isSubmitting: mutation.isPending,
     failure,
+    failureCause: mutation.error,
     rejection,
     isDone: mutation.isSuccess,
     clearFeedback: () => {

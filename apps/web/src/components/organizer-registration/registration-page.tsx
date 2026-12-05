@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { InlineError } from "@/components/feedback/inline-error";
@@ -108,6 +109,7 @@ function RegistrationForm({ application, account }: { application: OrganizerAppl
 
 function ReapplyMessage({ application }: { application: OrganizerApplication }) {
   const t = useTranslations("OrganizerRegistration");
+  const apiMessage = useApiErrorMessage();
   const startNew = useStartNewApplication();
   const isRejected = application.status === "REJECTED";
 
@@ -128,7 +130,7 @@ function ReapplyMessage({ application }: { application: OrganizerApplication }) 
     >
       {startNew.isError && (
         <p role="alert" className="bg-danger-surface p-md text-body-sm text-ink">
-          {t("reapply.failed")}
+          {apiMessage(startNew.error) ?? t("reapply.failed")}
         </p>
       )}
     </StatusMessage>

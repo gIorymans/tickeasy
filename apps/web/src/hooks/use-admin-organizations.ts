@@ -12,6 +12,7 @@ import {
   type OrganizationListQuery,
 } from "@/services/admin-organization-service";
 import { isApiError } from "@/lib/api/api-error";
+import { fetchOrganizationActivity, fetchOrganizationFigures } from "@/services/admin-organization-activity-service";
 import type { OrganizationDetailDto, OrganizationDisplayField } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
@@ -41,7 +42,13 @@ export function useOrganizationCounts(keyword: string) {
 
 /** Full organization record; `null` data means the id does not exist (TASK 13.2). */
 export function useOrganization(id: string | null) {
-  return useQuery<OrganizationDetailDto | null>({
+  const activity = useQuery({
+    queryKey: QUERY_KEYS.adminOrganizationActivity(id ?? ""),
+    queryFn: ({ signal }) => fetchOrganizationActivity(id ?? "", signal),
+    enabled: Boolean(id),
+    retry: retryOnServerError,
+  });
+  const record = useQuery<OrganizationDetailDto | null>({
     queryKey: QUERY_KEYS.adminOrganization(id ?? ""),
     queryFn: ({ signal }) => (id ? fetchOrganization(id, signal) : null),
     enabled: Boolean(id),
@@ -51,6 +58,18 @@ export function useOrganization(id: string | null) {
       query.state.data?.status_history.some((change) => change.sales_sync?.status === "PENDING")
         ? SALES_SYNC_POLL_MS
         : false,
+  });
+  // Identity's record shows as soon as it arrives; the other services fill their figures in after.
+  const data = record.data && activity.data ? { ...record.data, ...activity.data } : record.data;
+  return { ...record, data };
+}
+
+/** Events on sale and unpaid debt of every organization, for the list. */
+export function useOrganizationFigures() {
+  return useQuery({
+    queryKey: QUERY_KEYS.adminOrganizationFigures,
+    queryFn: ({ signal }) => fetchOrganizationFigures(signal),
+    retry: retryOnServerError,
   });
 }
 
@@ -114,4 +133,13 @@ export function useRemoveDisplayContent() {
       removeDisplayContent(id, field, reason),
     (input) => input.id,
   );
+}
+
+/** Largest page Identity answers; enough for a filter dropdown. */
+const FILTER_OPTIONS_SIZE = 100;
+
+/** Approved organizations by name, for the organizer filter of the finance queues. */
+export function useOrganizationFilterOptions() {
+  const query = useOrganizations({ status: "ACTIVE", sort: "legalName", direction: "asc", page: 1, pageSize: FILTER_OPTIONS_SIZE });
+  return query.data?.items.map((organization) => ({ id: organization.id, name: organization.legal_name })) ?? [];
 }

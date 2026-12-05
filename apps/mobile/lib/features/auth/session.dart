@@ -9,7 +9,7 @@ class Session {
     : accountId = _subject(accessToken),
       expiresAt = _expiry(accessToken);
 
-  /// Parses both the documented mock and existing Identity response data.
+  /// Parses `data` of an Identity session response.
   factory Session.fromJson(Map<String, Object?> data) => Session(
     accessToken: jsonString(data, 'accessToken'),
     refreshToken: jsonString(data, 'refreshToken'),

@@ -138,6 +138,7 @@ export function toSettlementQuery(query: SettlementListQuery): string {
   if (query.keyword?.trim()) params.set("keyword", query.keyword.trim());
   if (isUuid(query.organizer)) params.set("orgId", query.organizer ?? "");
   if (isUuid(query.event)) params.set("eventId", query.event ?? "");
+  if (query.nearPayoutDue) params.set("nearPayoutDue", "true");
   return params.toString();
 }
 

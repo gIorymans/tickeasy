@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_failure.dart';
 import '../../core/json_value.dart';
 import 'session.dart';
@@ -16,7 +15,7 @@ class SessionStore {
       accessibility: KeychainAccessibility.first_unlock_this_device,
     ),
   );
-  static const _key = AppConfig.useMock ? 'mock_session_v1' : 'session_v1';
+  static const _key = 'session_v1';
   Future<void> _mutations = Future<void>.value();
 
   Future<void> _mutate(Future<void> Function() operation) {

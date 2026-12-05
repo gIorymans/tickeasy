@@ -2,6 +2,7 @@
 
 import { AlertCircle, Calendar, CheckCircle2, DollarSign, Info, ShieldAlert, Tag, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { AdminCode, AdminDateTime } from "@/components/admin/ui/admin-cells";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
@@ -17,6 +18,35 @@ interface EventChangeDiffProps {
   current: EventVersionSnapshotDto;
   impact?: EventImpactSummaryDto;
   changeReason?: string;
+}
+
+const sameInstant = (a: string | null, b: string | null) => (a && b ? Date.parse(a) === Date.parse(b) : a === b);
+
+function SaleWindow({ from, to }: { from: string | null; to: string | null }) {
+  return (
+    <span>
+      <AdminDateTime value={from} /> – <AdminDateTime value={to} />
+    </span>
+  );
+}
+
+/** One field of the comparison; the proposed value is highlighted only when it differs. */
+function ChangeRow({ label, changed, current, proposed }: { label: string; changed: boolean; current: ReactNode; proposed: ReactNode }) {
+  const tImportant = useTranslations("AdminEventReviewDetail.importantChange");
+  return (
+    <tr className="hover:bg-admin-row-hover">
+      <th scope="row" className="px-admin-md py-3 text-admin-ink-muted font-normal align-top">
+        {label}
+      </th>
+      <td className="px-admin-md py-3 text-admin-ink align-top">{current}</td>
+      <td className={cn("px-admin-md py-3 align-top", changed ? "bg-admin-marker text-admin-on-marker font-medium" : "text-admin-ink")}>
+        <div className="flex flex-col gap-1">
+          {changed && <span className="text-admin-label-sm font-bold uppercase tracking-wider text-admin-ink">[{tImportant("changed")}]</span>}
+          {proposed}
+        </div>
+      </td>
+    </tr>
+  );
 }
 
 /**
@@ -79,7 +109,7 @@ export function EventChangeDiff({
           {tImportant("reasonTitle")}
         </h2>
         <div className="rounded-admin-sm border border-admin-border bg-admin-surface-sunken p-admin-md text-admin-body-md text-admin-ink leading-relaxed">
-          {changeReason || event.change_summary || "Ban tổ chức đề xuất cập nhật thông tin sự kiện để tối ưu trải nghiệm khán giả."}
+          {changeReason || event.change_summary || tImportant("noReason")}
         </div>
       </section>
 
@@ -111,7 +141,7 @@ export function EventChangeDiff({
                   <li key={item.session_id} className="flex items-start justify-between gap-2 border-b border-admin-border/50 pb-1.5 last:border-b-0">
                     <div>
                       <span className="font-medium">Suất {item.session_no}:</span>{" "}
-                      <span className="text-admin-ink-muted">{item.change_description}</span>
+                      <span className="text-admin-ink-muted"><AdminDateTime value={item.change_description || null} /></span>
                     </div>
                     <span className="shrink-0 rounded-admin-sm bg-admin-surface-sunken px-2 py-0.5 font-mono font-semibold text-admin-ink text-admin-label-sm border border-admin-border">
                       {item.tickets_sold.toLocaleString()} vé
@@ -122,6 +152,7 @@ export function EventChangeDiff({
             </div>
 
             {/* Hạng vé bị ảnh hưởng */}
+            {impact.affected_ticket_classes.length > 0 && (
             <div className="rounded-admin-sm border border-admin-border bg-admin-surface p-admin-md">
               <h3 className="text-admin-label-md text-admin-ink-muted mb-admin-sm font-semibold">
                 {tImportant("affectedTicketClasses")}
@@ -140,6 +171,7 @@ export function EventChangeDiff({
                 ))}
               </ul>
             </div>
+            )}
           </div>
         </section>
       )}
@@ -226,6 +258,16 @@ export function EventChangeDiff({
                   </div>
                 </td>
               </tr>
+
+              {current.category_name !== undefined && (
+                <ChangeRow label={tImportant("category")} changed={event.category_name !== current.category_name} current={current.category_name} proposed={event.category_name} />
+              )}
+              <ChangeRow
+                label={tImportant("saleWindow")}
+                changed={!sameInstant(current.sale_start_at, event.sale_start_at) || !sameInstant(current.sale_end_at, event.sale_end_at)}
+                current={<SaleWindow from={current.sale_start_at} to={current.sale_end_at} />}
+                proposed={<SaleWindow from={event.sale_start_at} to={event.sale_end_at} />}
+              />
 
               {/* 3. Lịch suất diễn (hoặc thêm / hủy suất) */}
               <tr className="hover:bg-admin-row-hover">

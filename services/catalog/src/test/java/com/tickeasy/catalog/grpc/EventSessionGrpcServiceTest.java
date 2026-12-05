@@ -12,6 +12,7 @@ import com.tickeasy.catalog.model.entity.EventSession;
 import com.tickeasy.catalog.model.entity.RefundRequest;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.repository.RefundRequestRepository;
 import com.tickeasy.common.enums.EventSessionStatus;
 import com.tickeasy.common.enums.EventStatus;
@@ -50,7 +51,11 @@ class EventSessionGrpcServiceTest {
     eventRepository = mock(EventRepository.class);
     refundRequestRepository = mock(RefundRequestRepository.class);
     grpcService =
-        new EventSessionGrpcService(sessionRepository, eventRepository, refundRequestRepository);
+        new EventSessionGrpcService(
+            sessionRepository,
+            eventRepository,
+            refundRequestRepository,
+            mock(PlatformConfigRepository.class));
   }
 
   @Test

@@ -23,7 +23,7 @@ export function smsMetrics(content: string) {
   return { characters: characters.length, units, unicode, segments };
 }
 
-/** Shared UI and mock validation; scheduled instants must remain in the future at submission. */
+/** Form validation; scheduled instants must remain in the future at submission. */
 export function broadcastIssues(values: BroadcastValues, scheduled: boolean, sessions: string[]) {
   return {
     title: !values.title.trim() || values.title.trim().length > 255,

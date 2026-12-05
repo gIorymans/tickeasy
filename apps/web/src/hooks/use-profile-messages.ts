@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { AVATAR_MAX_MEGABYTES } from "@/config/profile";
@@ -12,15 +13,16 @@ import { toProfileErrorKey } from "@/lib/profile-errors";
  */
 export function useProfileErrorMessages() {
     const t = useTranslations("Profile");
+    const apiMessage = useApiErrorMessage();
 
     /** Saving names, avatar or password, or sending a code; `fallback` covers network failures. */
     const actionError = useCallback(
         (error: unknown, fallback: "saveFailed" | "sendFailed"): string => {
             const key = toProfileErrorKey(error);
             if (key === "personal.avatarInvalid") return t(key, { size: AVATAR_MAX_MEGABYTES });
-            return key ? t(key) : t(fallback);
+            return key ? t(key) : (apiMessage(error) ?? t(fallback));
         },
-        [t],
+        [t, apiMessage],
     );
 
     /** Confirming a code: wrong (with attempts left), expired, locked, or a profile rejection. */
@@ -35,9 +37,9 @@ export function useProfileErrorMessages() {
             if (failure.kind !== "failed") return t(`otp.errors.${failure.kind}`);
             const key = toProfileErrorKey(error);
             if (key === "personal.avatarInvalid") return t("otp.errors.failed");
-            return key ? t(key) : t("otp.errors.failed");
+            return key ? t(key) : (apiMessage(error) ?? t("otp.errors.failed"));
         },
-        [t],
+        [t, apiMessage],
     );
 
     return { actionError, codeError };

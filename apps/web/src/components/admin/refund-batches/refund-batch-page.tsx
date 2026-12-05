@@ -21,6 +21,7 @@ import { useRefundBatch, useRetryRefundBatchItem } from "@/hooks/use-admin-refun
 import { Link } from "@/i18n/navigation";
 import type { AdminStatusTone } from "@/lib/admin/status";
 import type { RefundBatchItemView, RefundBatchView } from "@/types/admin-refund-batches";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const BATCH_TONE: Record<RefundBatchView["status"], AdminStatusTone> = {
   PREPARING: "neutral",
@@ -87,6 +88,7 @@ export function RefundBatchPage() {
 }
 
 function RefundBatchDetail({ batch }: { batch: RefundBatchView }) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminRefundBatches");
   const { formatMoney } = useAdminFormatters();
   const retry = useRetryRefundBatchItem(batch.refundBatchId);
@@ -170,7 +172,7 @@ function RefundBatchDetail({ batch }: { batch: RefundBatchView }) {
         </span>
       </div>
 
-      {retry.isError && <AdminNotice tone="danger" message={t("retryError")} />}
+      {retry.isError && <AdminNotice tone="danger" message={describeError(retry.error, t("retryError"))} />}
 
       <DetailSection title={t("sections.progress")}>
         <DetailFields>

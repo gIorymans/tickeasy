@@ -20,6 +20,11 @@ import org.springframework.http.ResponseEntity;
 class RegistrationControllerTest {
 
   private static class FakeRegistrationService implements RegistrationService {
+    @Override
+    public boolean matchesPendingRegistration(String email, String rawPassword) {
+      return false;
+    }
+
     RegistrationResponse regResponse;
     SendEmailVerificationResponse resendResponse;
     AuthSessionResponse confirmResponse;

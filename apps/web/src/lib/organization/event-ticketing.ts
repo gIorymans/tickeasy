@@ -35,31 +35,42 @@ export function newTicketClass(): DraftTicketClass {
   return { id: crypto.randomUUID(), name: { vi: "", en: "" }, seatType: "GA", zones: [], price: null, currency: "VND", totalQuantity: null, maxPerOrder: null, saleStartAt: null, saleEndAt: null, offers: [] };
 }
 
-/**
- * Ticket total of a class whose zones no other class uses: it is the zones' own capacity, so the
- * organizer does not type it again. Null when the class has no zone yet or shares one, and then the
- * organizer splits the shared zones by hand.
- */
-export function zoneDerivedQuantity(value: DraftTicketing, item: DraftTicketClass): number | null {
-  if (!item.zones.length) return null;
-  const shared = value.ticketClasses.some((other) => other.id !== item.id && other.zones.some((zone) => item.zones.includes(zone)));
-  if (shared) return null;
-  const zones = value.zones.filter((zone) => item.zones.includes(zone.id));
-  if (zones.length !== item.zones.length) return null;
-  const total = zones.reduce((sum, zone) => sum + (zone.type === "GA" ? zone.capacity ?? 0 : zone.seatCount), 0);
-  return total > 0 ? total : null;
+/** Ticket total of a class: the capacity of its zones, so the organizer never types it. 0 without a zone. */
+export function zoneQuantity(zones: DraftZone[], item: DraftTicketClass): number {
+  return zones.filter((zone) => item.zones.includes(zone.id)).reduce((sum, zone) => sum + (zone.type === "GA" ? zone.capacity ?? 0 : zone.seatCount), 0);
 }
 
-/** Applies {@link zoneDerivedQuantity} to every class it covers; others keep the typed total. */
+/**
+ * Sets every class total from its zones. A zone sells through one class only, since its capacity
+ * cannot be split without a typed total; an older draft that shared a zone keeps it on the first class.
+ */
 export function withDerivedQuantities(value: DraftTicketing): DraftTicketing {
   let changed = false;
+  const claimed = new Set<string>();
   const ticketClasses = value.ticketClasses.map((item) => {
-    const derived = zoneDerivedQuantity(value, item);
-    if (derived === null || derived === item.totalQuantity) return item;
+    const zones = item.zones.filter((id) => !claimed.has(id));
+    zones.forEach((id) => claimed.add(id));
+    const totalQuantity = zoneQuantity(value.zones, { ...item, zones });
+    if (zones.length === item.zones.length && totalQuantity === item.totalQuantity) return item;
     changed = true;
-    return { ...item, totalQuantity: derived };
+    return { ...item, zones, totalQuantity };
   });
   return changed ? { ...value, ticketClasses } : value;
+}
+
+/** Ticket types the zones can serve; both while the map has no zone yet. */
+export function availableSeatTypes(zones: DraftZone[]): DraftTicketClass["seatType"][] {
+  const types: DraftTicketClass["seatType"][] = [];
+  if (zones.some((zone) => zone.type === "SEATED")) types.push("NUMBERED");
+  if (zones.some((zone) => zone.type === "GA")) types.push("GA");
+  return types.length ? types : ["NUMBERED", "GA"];
+}
+
+/** Moves classes off a ticket type the map has no zone for, since no quantity could ever be valid there. */
+export function withAvailableSeatTypes(value: DraftTicketing): DraftTicketing {
+  const types = availableSeatTypes(value.zones);
+  if (value.ticketClasses.every((item) => types.includes(item.seatType))) return value;
+  return { ...value, ticketClasses: value.ticketClasses.map((item) => types.includes(item.seatType) ? item : { ...item, seatType: types[0], zones: [] }) };
 }
 
 /** Positive safe integers only; draft fields may remain null while being edited. */
@@ -95,7 +106,8 @@ export function getTicketingIssues(value: DraftTicketing, maxCapacity: number | 
     // The name is written in the event's content language; its translation is optional.
     if (!item.name.vi.trim() && !item.name.en.trim()) add(`${path}.name`, "required");
     if (item.price === null || !Number.isSafeInteger(item.price) || item.price < 0) add(`${path}.price`, "priceInvalid");
-    if (!isPositiveInteger(item.totalQuantity)) add(`${path}.totalQuantity`, "quantityInvalid");
+    // Without a zone the total is 0 and the missing zone is already reported.
+    if (item.zones.length && !isPositiveInteger(item.totalQuantity)) add(`${path}.totalQuantity`, "quantityInvalid");
     const zones = value.zones.filter((zone) => item.zones.includes(zone.id));
     if (!zones.length || zones.length !== item.zones.length || zones.some((zone) => zone.type !== (item.seatType === "NUMBERED" ? "SEATED" : "GA"))) add(`${path}.zones`, "zoneInvalid");
     const available = zones.reduce((sum, zone) => sum + (zone.type === "GA" ? zone.capacity ?? 0 : zone.seatCount), 0);

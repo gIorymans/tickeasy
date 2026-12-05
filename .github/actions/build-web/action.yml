@@ -52,8 +52,6 @@ runs:
         labels: org.opencontainers.image.revision=${{ inputs.revision }}
         build-args: |
           NEXT_PUBLIC_API_BASE_URL=https://api.${{ inputs.domain }}
-          NEXT_PUBLIC_API_MOCK=false
-          NEXT_PUBLIC_IDENTITY_MOCK=false
           NEXT_PUBLIC_SITE_URL=https://${{ inputs.domain }}
           NEXT_PUBLIC_GOONG_API_KEY=${{ inputs.goong-api-key }}
           NEXT_PUBLIC_GOONG_MAPTILES_KEY=${{ inputs.goong-maptiles-key }}

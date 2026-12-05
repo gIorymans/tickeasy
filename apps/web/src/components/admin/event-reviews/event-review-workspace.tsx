@@ -45,9 +45,10 @@ import { EVENT_REVIEW_TONE, EVENT_REVIEW_TYPE_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { EventReviewDetailDto } from "@/types/admin";
 import { EventChangeDiff } from "./event-change-diff";
+import { useRefundCapPercent } from "@/hooks/use-admin-fee-rates";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 import { WaitingRoomSection } from "./waiting-room-control";
 
-const DEFAULT_MAX_REFUND_PERCENT = 80;
 
 const REJECT_REASONS: ConfirmReasonOption[] = [
   { id: "violateContent", label: "Nội dung, tiêu đề hoặc hình ảnh vi phạm pháp luật / thuần phong mỹ tục" },
@@ -67,6 +68,8 @@ const REJECT_CHANGE_REASONS: ConfirmReasonOption[] = [
   { id: "other", label: "Lý do khác" },
 ];
 
+const SESSION_TONE = { SCHEDULED: "info", CANCELLED: "danger", COMPLETED: "neutral" } as const;
+
 /**
  * Screen Duyệt sự kiện & Thay đổi quan trọng & Tra cứu sự kiện (TASK 08 / TASK 09).
  * Hỗ trợ 3 trạng thái:
@@ -79,6 +82,7 @@ const REJECT_CHANGE_REASONS: ConfirmReasonOption[] = [
  * 3. review_type === "NEW_EVENT": Duyệt sự kiện mới với cấu trúc xem trước và checklist 4 tiêu chí.
  */
 export function EventReviewWorkspace({ id: propId }: { id?: string } = {}) {
+  const describeLoadError = useAdminErrorMessage();
   const params = useParams<{ eventId: string }>();
   const id = propId ?? params?.eventId ?? "";
   const t = useTranslations("AdminEventReviewDetail");
@@ -99,7 +103,7 @@ export function EventReviewWorkspace({ id: propId }: { id?: string } = {}) {
       <AdminPage>
         <AdminNotice
           tone="danger"
-          message={t("errorLoading")}
+          message={describeLoadError(eventQuery.error, t("errorLoading"))}
           action={
             <button
               type="button"
@@ -143,6 +147,7 @@ function EventReviewWorkspaceContent({
 }: {
   event: EventReviewDetailDto;
 }) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminEventReviewDetail");
   const tStatus = useTranslations("AdminStatus.eventReview");
   const tTypes = useTranslations("AdminEventReviews.types");
@@ -167,7 +172,8 @@ function EventReviewWorkspaceContent({
   const [isRemoveDescOpen, setIsRemoveDescOpen] = useState(false);
 
   const isOrganizerLocked = event.organizer_status === "LOCKED";
-  const maxRefundPercent = DEFAULT_MAX_REFUND_PERCENT;
+  const maxRefundPercent = useRefundCapPercent();
+  const ticketsSold = event.impact_summary?.total_tickets_sold;
   const isImportantChange = event.review_type === "IMPORTANT_CHANGE";
   const isApproved = event.status === "APPROVED";
   const isRejected = event.status === "REJECTED";
@@ -179,7 +185,7 @@ function EventReviewWorkspaceContent({
   const criteria: DecisionCriterion[] = [
     { id: "content", label: t("criteria.content") },
     { id: "sessions", label: t("criteria.sessions") },
-    { id: "refund", label: t("criteria.refund", { maxRefundPercent }) },
+    { id: "refund", label: maxRefundPercent === null ? t("criteria.refundUnknown") : t("criteria.refund", { maxRefundPercent }) },
     { id: "organizer", label: t("criteria.organizer") },
   ];
 
@@ -214,6 +220,11 @@ function EventReviewWorkspaceContent({
     });
   };
 
+  /** The decision panel reports its own failures; these buttons stand outside it. */
+  const runWithNotice = (task: () => Promise<void>) => {
+    void task().catch((error: unknown) => setNotice({ tone: "danger", message: describeError(error) }));
+  };
+
   const handleApproveImportantChange = async () => {
     await decideMutation.mutateAsync({
       id: event.id,
@@ -222,9 +233,10 @@ function EventReviewWorkspaceContent({
     setIsApproveChangeOpen(false);
     setNotice({
       tone: "success",
-      message: t("successApprovedChange", {
-        count: (event.impact_summary?.total_tickets_sold ?? 0).toLocaleString(),
-      }),
+      message:
+        ticketsSold === undefined
+          ? t("successApprovedChangeNoCount")
+          : t("successApprovedChange", { count: ticketsSold.toLocaleString() }),
     });
   };
 
@@ -276,7 +288,7 @@ function EventReviewWorkspaceContent({
 
   // Check if any refund tier exceeds the maximum allowable refund percent
   const exceededTiers =
-    event.refund_policy.type === "TIME_BASED"
+    event.refund_policy.type === "TIME_BASED" && maxRefundPercent !== null
       ? event.refund_policy.tiers.filter((tier) => tier.refund_percent > maxRefundPercent)
       : [];
 
@@ -417,9 +429,9 @@ function EventReviewWorkspaceContent({
                       </p>
                       <p className="mt-1 max-w-[720px] text-admin-body-sm text-admin-ink-muted">
                         {tRisk("bannerRemovedNotice", {
-                          reason: event.banner_violation?.reason ?? "Vi phạm bản quyền hình ảnh",
-                          time: event.banner_violation?.removed_at ? new Date(event.banner_violation.removed_at).toLocaleString("vi-VN") : "Hôm nay",
-                          admin: event.banner_violation?.removed_by ?? "Lê Hoàng Phương Thảo",
+                          reason: event.banner_violation?.reason ?? "-",
+                          time: event.banner_violation?.removed_at ? new Date(event.banner_violation.removed_at).toLocaleString("vi-VN") : "-",
+                          admin: event.banner_violation?.removed_by ?? "-",
                         })}
                       </p>
                     </div>
@@ -476,7 +488,7 @@ function EventReviewWorkspaceContent({
                     <div>
                       <dt className="text-admin-label-md text-admin-ink-muted">{t("general.saleEndsAt")}</dt>
                       <dd className="mt-0.5 text-admin-body-md text-admin-ink">
-                        <AdminDateTime value={event.nearest_performance_at} />
+                        <AdminDateTime value={event.sale_end_at} />
                       </dd>
                     </div>
                   </dl>
@@ -507,9 +519,9 @@ function EventReviewWorkspaceContent({
                           <p className="font-semibold">Nội dung mô tả đã bị gỡ bỏ do vi phạm</p>
                           <p className="mt-1 text-admin-body-sm text-admin-ink-muted">
                             {tRisk("descriptionRemovedNotice", {
-                              reason: event.description_violation?.reason ?? "Nội dung quảng cáo sai sự thật",
-                              time: event.description_violation?.removed_at ? new Date(event.description_violation.removed_at).toLocaleString("vi-VN") : "Hôm nay",
-                              admin: event.description_violation?.removed_by ?? "Lê Hoàng Phương Thảo",
+                              reason: event.description_violation?.reason ?? "-",
+                              time: event.description_violation?.removed_at ? new Date(event.description_violation.removed_at).toLocaleString("vi-VN") : "-",
+                              admin: event.description_violation?.removed_by ?? "-",
                             })}
                           </p>
                         </div>
@@ -598,9 +610,7 @@ function EventReviewWorkspaceContent({
                               )}
                             </td>
                             <td className="px-admin-md py-2.5">
-                              <span className="inline-flex rounded-admin-sm bg-admin-success-surface px-2 py-0.5 text-admin-label-sm font-medium text-admin-success">
-                                Đã lên lịch
-                              </span>
+                              <AdminStatusTag tone={SESSION_TONE[session.status]} label={t(`sessions.statusValues.${session.status}`)} />
                             </td>
                           </tr>
                         ))}
@@ -761,7 +771,7 @@ function EventReviewWorkspaceContent({
                           </thead>
                           <tbody className="divide-y divide-admin-border bg-admin-surface">
                             {event.refund_policy.tiers.map((tier, idx) => {
-                              const isExceeded = tier.refund_percent > maxRefundPercent;
+                              const isExceeded = maxRefundPercent !== null && tier.refund_percent > maxRefundPercent;
                               return (
                                 <tr key={idx} className={cn("hover:bg-admin-row-hover", isExceeded && "bg-admin-danger-surface/40")}>
                                   <td className="px-admin-md py-2.5 font-medium text-admin-ink">
@@ -771,7 +781,9 @@ function EventReviewWorkspaceContent({
                                     {tier.refund_percent}%
                                   </td>
                                   <td className="px-admin-md py-2.5">
-                                    {isExceeded ? (
+                                    {maxRefundPercent === null ? (
+                                      <span className="text-admin-body-sm text-admin-ink-muted">{t("refundPolicy.capUnknown")}</span>
+                                    ) : isExceeded ? (
                                       <span className="inline-flex items-center gap-1 text-admin-body-sm font-semibold text-admin-danger">
                                         <AlertTriangle size={15} />
                                         {t("refundPolicy.warningExceeded", {
@@ -793,7 +805,7 @@ function EventReviewWorkspaceContent({
                         </table>
                       </div>
 
-                      {exceededTiers.length > 0 && (
+                      {exceededTiers.length > 0 && maxRefundPercent !== null && (
                         <AdminNotice
                           tone="danger"
                           message={`Cảnh báo: Có ${exceededTiers.length} mốc hoàn vé vượt trần quy định của nền tảng (${maxRefundPercent}%). Đề nghị yêu cầu bổ sung hoặc chỉnh sửa lại chính sách hoàn vé.`}
@@ -978,8 +990,12 @@ function EventReviewWorkspaceContent({
               <div className="rounded-admin-sm border border-admin-border bg-admin-surface-sunken p-admin-sm text-admin-body-xs text-admin-ink">
                 <div className="font-semibold text-admin-ink mb-1">Tác động thay đổi:</div>
                 <div className="text-admin-ink-muted">
-                  • {(event.impact_summary?.total_tickets_sold ?? 0).toLocaleString()} người có vé sẽ nhận thông báo.
-                  <br />
+                  {ticketsSold !== undefined && (
+                    <>
+                      • {ticketsSold.toLocaleString()} vé đã bán trong phần bị thay đổi.
+                      <br />
+                    </>
+                  )}
                   • Phiên bản cũ vẫn đang mở bán bình thường.
                 </div>
               </div>
@@ -989,7 +1005,7 @@ function EventReviewWorkspaceContent({
                 {isUnassigned && (
                   <button
                     type="button"
-                    onClick={handleClaim}
+                    onClick={() => runWithNotice(handleClaim)}
                     className={adminButtonVariants({ variant: "primary" })}
                   >
                     Nhận xử lý hồ sơ
@@ -1016,7 +1032,7 @@ function EventReviewWorkspaceContent({
 
                     <button
                       type="button"
-                      onClick={handleRelease}
+                      onClick={() => runWithNotice(handleRelease)}
                       className={adminButtonVariants({ variant: "secondary" })}
                     >
                       Trả về hàng đợi
@@ -1072,9 +1088,7 @@ function EventReviewWorkspaceContent({
         title={tImportant("approveTitle", { name: event.event_name })}
         consequences={[
           tImportant("approveConsequence1"),
-          tImportant("approveConsequence2", {
-            count: (event.impact_summary?.total_tickets_sold ?? 0).toLocaleString(),
-          }),
+          ...(ticketsSold === undefined ? [] : [tImportant("approveConsequence2", { count: ticketsSold.toLocaleString() })]),
           tImportant("approveConsequence3", { rate: event.fee_rate.rate_percent }),
         ]}
         confirmLabel="Xác nhận duyệt thay đổi"

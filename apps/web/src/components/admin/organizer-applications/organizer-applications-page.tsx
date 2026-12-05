@@ -32,6 +32,7 @@ import {
 } from "@/services/admin-organizer-application-service";
 import type { OrganizationType, OrganizerApplicationRow } from "@/types/admin";
 import { useApplicationErrorMessage } from "./use-application-error-message";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const SORTS: readonly ApplicationSortKey[] = ["slaDueAt", "submittedAt", "legalName"];
 const FILTER_KEYS = ["q", "type", "from", "to", "assignee"] as const;
@@ -48,6 +49,7 @@ function isClaimable(row: OrganizerApplicationRow): boolean {
  * quick-look drawer, and CSV export of the selected rows.
  */
 export function OrganizerApplicationsPage() {
+  const describeLoadError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminOrganizerApplications");
   const tStatus = useTranslations("AdminStatus.organizerApplication");
@@ -138,7 +140,7 @@ export function OrganizerApplicationsPage() {
     : query.isError
       ? {
           status: "error",
-          message: t("errorMessage"),
+          message: describeLoadError(query.error, t("errorMessage")),
           onRetry: () => void query.refetch(),
         }
       : { status: "ready" };

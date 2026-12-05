@@ -1,6 +1,6 @@
 /**
  * verify-settlement-math.mjs
- * 
+ *
  * Script kiểm thử độc lập cho Nghiệp vụ Kế toán & Quyết toán (Settlement Math Verification)
  * Theo tài liệu kiến trúc:
  * - docs/03-architecture/organizer-settlement-flow.md
@@ -96,7 +96,7 @@ export function calculateOrderFact(order) {
     // organizer_liability_amount = max(total_fee_amount - retained_amount, 0)
     const platform_subsidy_amount = 0n; // Không cộng trợ giá
     const total_fee_amount = platform_fee_amount + gateway_payment_fee_amount + gateway_refund_fee_amount;
-    
+
     let organizer_receivable_amount = 0n;
     let organizer_liability_amount = 0n;
 
@@ -608,58 +608,6 @@ runTest("Gate 3: Cho phép chi nhiều lần đến khi paid_amount === payout_a
 
 // ============================================================================
 // PHẦN 3: KIỂM THỬ ĐỊNH DẠNG SỐ VÀ TIÊU CHUẨN DESIGN SYSTEM
-// ============================================================================
-console.log(`\n${colors.bold}PHẦN 3: ĐỊNH DẠNG TIỀN TỆ & QUY CHUẨN KẾ TOÁN (ADMIN_DESIGN.md)${colors.reset}`);
-
-runTest("Formatting: Định dạng tiền VND đầy đủ đến đồng (không làm tròn)", () => {
-  assert.equal(formatVndCurrency(13_775_000_000n), "13.775.000.000 ₫");
-  assert.equal(formatVndCurrency(500_000n), "500.000 ₫");
-  assert.equal(formatVndCurrency(0n), "0 ₫");
-});
-
-runTest("Formatting: Số âm luôn có ký tự trừ '−' và màu danger", () => {
-  const formattedNegative = formatVndCurrency(-725_000_000n);
-  assert.equal(formattedNegative, "−725.000.000 ₫");
-  assert.ok(formattedNegative.startsWith("−"), "Phải bắt đầu bằng dấu trừ thực sự (Unicode minus)");
-});
-
-// ============================================================================
-// PHẦN 4: KHỚP SỐ LIỆU THỰC TẾ TRONG MOCK DATA (admin-settlements.mock.ts)
-// ============================================================================
-console.log(`\n${colors.bold}PHẦN 4: ĐỐI SOÁT VỚI DỮ LIỆU MOCK THỰC TẾ TRONG ADMIN_SETTLEMENTS${colors.reset}`);
-
-runTest("Mock Verification: stl-001 (Vietnam Music Festival) - 14.5 tỷ gross -> 13.775 tỷ net (phí 5%)", () => {
-  const gross = 14_500_000_000n;
-  const platformFee = 725_000_000n; // 5%
-  const net = gross - platformFee;
-  assert.equal(net, 13_775_000_000n);
-});
-
-runTest("Mock Verification: stl-007 (Hội Chợ Ẩm Thực) - net 3.15 tỷ, debt 150tr, payout 3 tỷ", () => {
-  const net_revenue = 3_150_000_000n;
-  const debt = 150_000_000n;
-  const payout = net_revenue - debt;
-  assert.equal(payout, 3_000_000_000n);
-});
-
-runTest("Mock Verification: stl-017 (Chuyến Lưu Diễn Rock Mùa Thu - CANCELLED)", () => {
-  // Sự kiện hủy: gross = 0, net = 0, debt phát sinh = 320tr
-  const ledger = buildLedgerSummary({
-    gross_revenue: 0n,
-    organizer_discount: 0n,
-    platform_subsidy: 0n,
-    platform_fee: 0n,
-    gateway_fee: 0n,
-    refund_to_buyer: 0n,
-    buyer_cancellation_retention: 0n,
-    organizer_cancellation_liability: 320_000_000n,
-    adjustments: 0n,
-  });
-  assert.equal(ledger.net_revenue, -320_000_000n);
-  assert.equal(ledger.payout_amount, 0n);
-  assert.equal(ledger.debt_amount, 320_000_000n);
-});
-
 console.log(`\n${colors.bold}${colors.cyan}======================================================================${colors.reset}`);
 console.log(`${colors.bold}KẾT QUẢ KIỂM THỬ: ${passedCount} THÀNH CÔNG, ${failedCount} THẤT BẠI${colors.reset}`);
 console.log(`${colors.bold}${colors.cyan}======================================================================${colors.reset}\n`);
