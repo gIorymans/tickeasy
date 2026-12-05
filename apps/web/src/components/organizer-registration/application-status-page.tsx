@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
@@ -152,6 +153,7 @@ function StatusAction({ application }: { application: OrganizerApplication }) {
   const t = useTranslations("OrganizerRegistration");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const apiMessage = useApiErrorMessage();
   const startNew = useStartNewApplication();
 
   switch (application.status) {
@@ -193,7 +195,7 @@ function StatusAction({ application }: { application: OrganizerApplication }) {
           </Button>
           {startNew.isError && (
             <p role="alert" className="text-body-sm text-danger">
-              {t("reapply.failed")}
+              {apiMessage(startNew.error) ?? t("reapply.failed")}
             </p>
           )}
         </div>

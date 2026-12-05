@@ -16,6 +16,7 @@ import { fromVenueDateTimeInput, toVenueDateTimeInput } from "@/lib/admin/venue-
 import { cn } from "@/lib/cn";
 import type { PromotionDiscountType, PromotionDto, PromotionInput, PromotionScopeType } from "@/types/admin";
 import { PromotionScopeField } from "./promotion-scope-field";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 /** Text the admin types; numbers stay strings until submit so partial input is kept. */
 interface FormValues {
@@ -105,6 +106,8 @@ export function PromotionForm({ promotion, cancelHref, onSubmit }: PromotionForm
   const [showErrors, setShowErrors] = useState(false);
   const [serverErrors, setServerErrors] = useState<PromotionFormErrors>({});
   const [phase, setPhase] = useState<"idle" | "pending" | "failed">("idle");
+  const [failure, setFailure] = useState("");
+  const describeError = useAdminErrorMessage();
   const [publishIntent, setPublishIntent] = useState(false);
   // Fixed while the form is open for the live checks; submitting checks again with the real time.
   const [openedAtMs] = useState(() => Date.now());
@@ -159,6 +162,7 @@ export function PromotionForm({ promotion, cancelHref, onSubmit }: PromotionForm
         setPhase("idle");
         document.getElementById(id(Object.keys(error.errors)[0] ?? "code"))?.focus();
       } else {
+        setFailure(describeError(error, t("failed")));
         setPhase("failed");
       }
     }
@@ -315,7 +319,7 @@ export function PromotionForm({ promotion, cancelHref, onSubmit }: PromotionForm
         </div>
       </section>
 
-      {phase === "failed" && <AdminNotice tone="danger" message={t("failed")} />}
+      {phase === "failed" && <AdminNotice tone="danger" message={failure} />}
       {showErrors && errorCount > 0 && (
         <p role="alert" className="text-admin-body-md text-admin-danger">
           {t("errorSummary", { count: errorCount })}

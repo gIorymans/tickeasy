@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { AuthNotice } from "@/components/feedback/session-ended-notice";
@@ -42,6 +43,7 @@ export function EmailVerificationStep({ challenge: initialChallenge, origin, ret
   const [showIncomplete, setShowIncomplete] = useState(false);
   const confirm = useConfirmEmailCode(returnUrl);
   const resend = useSendEmailCode();
+  const apiMessage = useApiErrorMessage();
 
   const failure = confirm.error ? toOtpFailure(confirm.error) : null;
   const codeIsVoid = needsNewCode(failure);
@@ -115,7 +117,7 @@ export function EmailVerificationStep({ challenge: initialChallenge, origin, ret
           </p>
           {resend.isError && (
             <p role="alert" className="text-body-sm text-danger">
-              {tOtp("resendFailed")}
+              {apiMessage(resend.error) ?? tOtp("resendFailed")}
             </p>
           )}
         </div>

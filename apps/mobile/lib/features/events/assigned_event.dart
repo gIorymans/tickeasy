@@ -84,7 +84,6 @@ class EventSession {
 }
 
 /// A checker-list projection of Catalog event fields and assigned permission.
-/// This is a local mock contract until a checker event endpoint exists.
 class AssignedEvent {
   const AssignedEvent({
     required this.id,

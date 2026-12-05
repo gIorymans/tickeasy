@@ -42,6 +42,7 @@ import type {
   SettlementSortKey,
   SettlementStatus,
 } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const TABS: readonly SettlementStatus[] = [
   "CALCULATED",
@@ -61,19 +62,20 @@ const SORTS: readonly SettlementSortKey[] = [
   "organizerName",
 ];
 
-const FILTER_KEYS = ["q", "organizer", "event", "dMilestone", "nearPayoutDue"] as const;
+const FILTER_KEYS = ["q", "organizer", "event", "nearPayoutDue"] as const;
 
 /**
  * Screen Danh sách quyết toán (TASK 10).
  * Features:
  * - 6 business status tabs with count badges.
- * - Filters: Keyword search with `/` shortcut, Organizer, Event, D-milestone range, Near payout due (<= 3 days).
+ * - Filters Analytics applies: keyword search with `/` shortcut, organizer, event and payout due within three days.
  * - Full 2-way query string synchronization via `useAdminListParams`.
  * - Table columns: Event & STL code, Organizer, D-milestone, Payout deadline SLA, Net revenue, Liabilities, Status.
  * - Keyboard navigation (`j`/`k`/`Enter`), multi-row CSV export, and quick-look 480px drawer.
  * - Responsive stacked cards below 768px, pagination (25/50/100).
  */
 export function SettlementsPage() {
+  const describeError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminSettlements");
   const tStatus = useTranslations("AdminStatus.settlement");
@@ -94,7 +96,7 @@ export function SettlementsPage() {
     keyword: list.filters.q ?? "",
     organizer: list.filters.organizer || null,
     event: list.filters.event || null,
-    dMilestone: list.filters.dMilestone || null,
+    dMilestone: null,
     nearPayoutDue: list.filters.nearPayoutDue === "true",
     sort: list.sort,
     direction: list.direction,
@@ -139,7 +141,6 @@ export function SettlementsPage() {
   const keywordId = useId();
   const organizerId = useId();
   const eventId = useId();
-  const dMilestoneId = useId();
   const nearPayoutDueId = useId();
 
   const rows = query.data?.items ?? [];
@@ -211,7 +212,7 @@ export function SettlementsPage() {
         onError: (error) => {
           setToast({
             tone: "danger",
-            message: error instanceof Error ? error.message : t("errorMessage"),
+            message: describeError(error, t("exportError")),
           });
           setTimeout(() => setToast(null), 4500);
         },
@@ -448,27 +449,6 @@ export function SettlementsPage() {
           </select>
         </div>
 
-        {/* D-Milestone Range */}
-        <div className="flex flex-col gap-admin-xs">
-          <label htmlFor={dMilestoneId} className="text-admin-label-md text-admin-ink-muted">
-            {t("filters.dMilestoneLabel")}
-          </label>
-          <select
-            id={dMilestoneId}
-            value={list.filters.dMilestone ?? ""}
-            onChange={(e) => list.setFilter("dMilestone", e.target.value)}
-            className={cn(
-              "rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md text-admin-body-md text-admin-ink focus:outline-2 focus:-outline-offset-1 focus:outline-admin-info",
-              ADMIN_CONTROL_HEIGHT_CLASS,
-            )}
-          >
-            <option value="">{t("filters.dMilestoneAll")}</option>
-            <option value="D3">{t("filters.dMilestoneD3")}</option>
-            <option value="D7">{t("filters.dMilestoneD7")}</option>
-            <option value="D15">{t("filters.dMilestoneD15")}</option>
-          </select>
-        </div>
-
         {/* Near Payout Due Toggle */}
         <div className="flex items-center gap-2 pb-2">
           <input
@@ -478,10 +458,7 @@ export function SettlementsPage() {
             onChange={(e) => list.setFilter("nearPayoutDue", e.target.checked ? "true" : "")}
             className="size-4 rounded border-admin-border-strong text-admin-info focus:ring-admin-info cursor-pointer"
           />
-          <label
-            htmlFor={nearPayoutDueId}
-            className="text-admin-body-md font-medium text-admin-ink cursor-pointer select-none"
-          >
+          <label htmlFor={nearPayoutDueId} className="text-admin-body-md font-medium text-admin-ink cursor-pointer select-none">
             {t("filters.nearPayoutDue")}
             {nearCount > 0 && (
               <span className="ml-1.5 rounded-full bg-admin-warning-surface px-1.5 py-0.5 text-admin-label-sm font-semibold text-admin-warning">

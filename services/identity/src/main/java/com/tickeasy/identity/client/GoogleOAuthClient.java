@@ -24,10 +24,6 @@ public class GoogleOAuthClient {
 
   /** Exchanges a Google authorization code for a verified Google profile. */
   public GoogleOAuthProfile exchangeCode(String code) {
-    if (properties.isMockEnabled()) {
-      return createMockProfile(code);
-    }
-
     try {
       GoogleTokenResponse tokenResponse = requestToken(code);
       if (tokenResponse == null || !StringUtils.hasText(tokenResponse.getAccessToken())) {
@@ -77,19 +73,5 @@ public class GoogleOAuthClient {
         .body(form)
         .retrieve()
         .body(GoogleTokenResponse.class);
-  }
-
-  private GoogleOAuthProfile createMockProfile(String code) {
-    String normalizedEmail = code.trim().toLowerCase(Locale.ROOT);
-    if (!normalizedEmail.contains("@")) {
-      throw new UnauthorizedException();
-    }
-
-    String localPart = normalizedEmail.substring(0, normalizedEmail.indexOf('@'));
-    return GoogleOAuthProfile.builder()
-        .googleId("mock-" + normalizedEmail)
-        .email(normalizedEmail)
-        .fullName(localPart)
-        .build();
   }
 }

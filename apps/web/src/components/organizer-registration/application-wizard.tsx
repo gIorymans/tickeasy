@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -162,6 +163,7 @@ export function ApplicationWizard({ application, emptyForm }: ApplicationWizardP
     });
   };
 
+  const apiMessage = useApiErrorMessage();
   const submitErrorMessage = (() => {
     if (!submit.error) return null;
     if (!isApiError(submit.error)) return t("submit.failed");
@@ -175,7 +177,7 @@ export function ApplicationWizard({ application, emptyForm }: ApplicationWizardP
       case API_ERROR_CODES.applicationLocked:
         return t("submit.locked");
       default:
-        return t("submit.failed");
+        return apiMessage(submit.error) ?? t("submit.failed");
     }
   })();
 

@@ -3,12 +3,15 @@ import { ApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse, SpringPageDto } from "@/lib/api/types";
 import type { ApplicationDecision, EventReviewListQuery } from "@/services/admin-review-service";
+import { listAdminCategories } from "@/services/admin-catalog-content-service";
 import {
   fetchAdminEventReviewCounts,
   fetchEventSubmission,
   fetchEventSubmissionTabCounts,
 } from "@/services/admin-event-submission-service";
 import type {
+  ChangeRequestImpactResponse,
+  EventImpactSummaryDto,
   EventReviewDetailDto,
   EventReviewListMeta,
   EventReviewRowDto,
@@ -116,14 +119,50 @@ function applyProposal(base: EventReviewDetailDto, cr: EventChangeRequestRespons
   }
 
   if (typeof changes.saleStartAt?.newValue === "string") proposed.sale_start_at = changes.saleStartAt.newValue;
+  if (typeof changes.saleEndAt?.newValue === "string") proposed.sale_end_at = changes.saleEndAt.newValue;
 
   return proposed;
+}
+
+/**
+ * Tickets sold in what an open request would change. Undefined once it is decided, or when Catalog
+ * or Booking cannot count them: the screen then shows no figure rather than zero.
+ */
+async function fetchImpact(cr: EventChangeRequestResponseDto, signal?: AbortSignal): Promise<EventImpactSummaryDto | undefined> {
+  if (!OPEN_STATUSES.includes(cr.status)) return undefined;
+  try {
+    const { data } = await apiRequest<ChangeRequestImpactResponse>(`${BASE}/${encodeURIComponent(cr.id)}/impact`, { signal });
+    return {
+      total_tickets_sold: data.ticketCount,
+      affected_sessions: data.sessions.map((session) => ({
+        session_id: session.sessionId,
+        session_no: session.sessionNo ?? 0,
+        tickets_sold: session.ticketCount,
+        change_description: session.startsAt ?? "",
+      })),
+      // A change request cannot alter ticket classes.
+      affected_ticket_classes: [],
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Names of the old and new category, when the request moves the event to another one. */
+async function fetchCategoryChange(cr: EventChangeRequestResponseDto, signal?: AbortSignal) {
+  const change = cr.requestedChanges?.categoryId;
+  if (!change) return null;
+  const categories = await listAdminCategories(signal);
+  const nameOf = (id: unknown) => categories.find((item) => item.id === id)?.name.vi ?? (typeof id === "string" ? id : "-");
+  return { current: nameOf(change.oldValue), proposed: nameOf(change.newValue) };
 }
 
 /** What the public page shows now, for the "Đang hiển thị" column of the diff. */
 function toSnapshot(detail: EventReviewDetailDto): EventVersionSnapshotDto {
   return {
     event_name: detail.event_name,
+    sale_start_at: detail.sale_start_at,
+    sale_end_at: detail.sale_end_at,
     venue_name: detail.venue_name,
     city_name: detail.city_name,
     sessions: detail.sessions,
@@ -260,6 +299,7 @@ export async function fetchAdminChangeRequestReview(requestId: string, signal?: 
       submitted_at: cr.submittedAt ?? "",
       nearest_performance_at: cr.submittedAt ?? "",
       sale_start_at: null,
+      sale_end_at: null,
       status: tabOf(cr),
       assignee: assigneeOf(cr),
       total_capacity: 0,
@@ -284,8 +324,10 @@ export async function fetchAdminChangeRequestReview(requestId: string, signal?: 
   }
 
   const proposed = applyProposal(base, cr);
+  const [category, impact] = await Promise.all([fetchCategoryChange(cr, signal), fetchImpact(cr, signal)]);
   return {
     ...proposed,
+    ...(category ? { category_name: category.proposed } : {}),
     id: cr.id,
     review_type: "IMPORTANT_CHANGE",
     status: tabOf(cr),
@@ -293,8 +335,9 @@ export async function fetchAdminChangeRequestReview(requestId: string, signal?: 
     assignee: assigneeOf(cr),
     change_summary: cr.reason,
     change_reason: cr.reason,
+    impact_summary: impact,
     review_note: cr.reviewNote ?? null,
-    current_version: toSnapshot(base),
+    current_version: { ...toSnapshot(base), category_name: category?.current },
   };
 }
 

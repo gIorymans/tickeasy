@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -61,6 +62,7 @@ export function RegisterForm({ returnUrl, draft, onRegistered }: RegisterFormPro
     defaultValues: { ...draft, password: "", confirmPassword: "", acceptedTerms: false },
   });
   const password = useWatch({ control, name: "password" });
+  const apiMessage = useApiErrorMessage();
   const email = useWatch({ control, name: "email" });
 
   const submit = (values: RegisterFormValues) => {
@@ -103,7 +105,7 @@ export function RegisterForm({ returnUrl, draft, onRegistered }: RegisterFormPro
         );
       }
       if (!(isApiError(registration.error) && registration.error.code === API_ERROR_CODES.emailTaken)) {
-        return <AuthNotice tone="danger" message={t("errors.failed")} />;
+        return <AuthNotice tone="danger" message={apiMessage(registration.error) ?? t("errors.failed")} />;
       }
     }
     if (google.isError) return <AuthNotice tone="danger" message={t("errors.googleFailed")} />;

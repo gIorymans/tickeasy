@@ -55,12 +55,18 @@ public class AdminSettlementController {
           @Pattern(regexp = Patterns.UUID, message = "ANALYTICS_EVENT_ID_INVALID")
           String eventId,
       @RequestParam(required = false) String keyword,
+      @RequestParam(defaultValue = "false") boolean nearPayoutDue,
       @Valid SortablePageRequest pageRequest) {
     UserContextHolder.require();
     return ResponseEntity.ok(
         ApiResponse.success(
             adminSettlementService.list(
-                status, parseUuid(orgId), parseUuid(eventId), keyword, pageRequest)));
+                status,
+                parseUuid(orgId),
+                parseUuid(eventId),
+                keyword,
+                nearPayoutDue,
+                pageRequest)));
   }
 
   @GetMapping("/settlements/{settlementId}")

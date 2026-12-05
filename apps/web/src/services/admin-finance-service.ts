@@ -21,6 +21,8 @@ import { apiRequest } from "@/lib/api/client";
 import { readContract } from "@/lib/api/contract";
 import type { SpringPageDto } from "@/lib/api/types";
 import { identityDataRequest } from "@/lib/identity/client";
+import { fetchAccountNames, fetchOrganizationsById } from "@/services/admin-directory-service";
+import type { AdminLegalChangeSummaryDto } from "@/types/admin";
 import type {
   AdminOrganizationSummaryApiDto,
   ConfirmPayoutPayload,
@@ -51,6 +53,18 @@ const debtPath = (id: string) => `${API_PATHS.adminDebts}/${encodeURIComponent(i
 async function loadSettlementApi(id: string, signal?: AbortSignal): Promise<SettlementDetailApi> {
   const response = await apiRequest<unknown>(settlementPath(id), { signal });
   return readContract(settlementDetailApiSchema, response.data, "settlement");
+}
+
+const SETTLEMENT_TABS: readonly SettlementStatus[] = ["CALCULATED", "ON_HOLD", "APPROVED", "PARTIALLY_PAID", "PAID", "CANCELLED"];
+const DEBT_TABS = ["UNPAID", "PAID"] as const;
+const TOTAL_PAGE_SIZE = 100;
+/** Open states of a legal or payout change request in Identity. */
+const OPEN_CHANGE_STATUSES = ["PENDING", "REVIEWING", "NEED_INFO"];
+const BANK_FIELDS = ["bankCode", "bankName", "bankAccountNo", "bankAccountHolder"];
+
+export async function loadSettlementPage(query: SettlementListQuery, signal?: AbortSignal) {
+  const response = await apiRequest<unknown>(`${API_PATHS.adminSettlements}?${toSettlementQuery(query)}`, { signal });
+  return readContract(settlementPageApiSchema, response.data, "settlements");
 }
 
 export interface AdminFinanceFilterOption {
@@ -139,19 +153,69 @@ export async function loadAdminSettlements(
   query: SettlementListQuery,
   signal?: AbortSignal,
 ): Promise<{ items: SettlementRowDto[]; meta: SettlementListMeta }> {
-  const response = await apiRequest<unknown>(
-    `${API_PATHS.adminSettlements}?${toSettlementQuery(query)}`,
-    { signal },
-  );
-  const page = readContract(settlementPageApiSchema, response.data, "settlements");
-  return toSettlementListData(page, query);
+  // Analytics has no count endpoint, so every other tab asks for a one-row page and reads its total.
+  const [page, nearDue, counts] = await Promise.all([
+    loadSettlementPage(query, signal),
+    // Across every status, so the figure does not change with the open tab.
+    loadSettlementPage({ ...query, status: "" as SettlementStatus, nearPayoutDue: true, page: 1, pageSize: 1 }, signal),
+    Promise.all(
+      SETTLEMENT_TABS.map(async (status) => [status, (await loadSettlementPage({ ...query, status, page: 1, pageSize: 1 }, signal)).totalElements] as const),
+    ),
+  ]);
+  const data = toSettlementListData(page, query);
+  return {
+    ...data,
+    meta: { ...data.meta, near_payout_due_count: nearDue.totalElements, counts_by_status: Object.fromEntries(counts) as SettlementListMeta["counts_by_status"] },
+  };
+}
+
+/** Payout account Identity holds for the organization, and whether a change to it is still undecided. */
+async function loadPayoutContext(organizationId: string, signal?: AbortSignal) {
+  const [organizations, pending] = await Promise.all([
+    fetchOrganizationsById([organizationId]),
+    Promise.all(
+      OPEN_CHANGE_STATUSES.map((status) =>
+        identityDataRequest<SpringPageDto<AdminLegalChangeSummaryDto>>(`${API_PATHS.adminLegalChanges}?status=${status}&page=0&size=100`, { signal }),
+      ),
+    ).then(
+      (pages) => ({
+        failed: false,
+        change: pages.flatMap((page) => page.content).find((item) => item.organizationId === organizationId && item.changedFields.some((field) => BANK_FIELDS.includes(field))),
+      }),
+      () => ({ failed: true, change: undefined }),
+    ),
+  ]);
+  return { account: organizations.get(organizationId)?.payout_account ?? null, ...pending };
 }
 
 export async function loadAdminSettlement(
   id: string,
   signal?: AbortSignal,
 ): Promise<SettlementDetailDto> {
-  return toSettlementDetail(await loadSettlementApi(id, signal));
+  const detail = toSettlementDetail(await loadSettlementApi(id, signal));
+  const [names, payout] = await Promise.all([
+    fetchAccountNames([
+      detail.held_by?.account_id,
+      detail.approved_by?.account_id,
+      detail.accountant_notes_updated_by?.account_id,
+      ...detail.payouts.map((item) => item.created_by.account_id),
+    ]),
+    loadPayoutContext(detail.organizer_id, signal),
+  ]);
+  const named = <T extends { account_id: string; name: string }>(actor: T): T => ({ ...actor, name: names.get(actor.account_id) ?? actor.name });
+  return {
+    ...detail,
+    held_by: detail.held_by && named(detail.held_by),
+    approved_by: detail.approved_by && named(detail.approved_by),
+    accountant_notes_updated_by: detail.accountant_notes_updated_by && named(detail.accountant_notes_updated_by),
+    payouts: detail.payouts.map((item) => ({ ...item, created_by: named(item.created_by) })),
+    bank_account_info: payout.account
+      ? { bank_name: payout.account.bank_name ?? "-", account_number: payout.account.account_number ?? "-", account_holder: payout.account.account_holder ?? "-" }
+      : undefined,
+    has_pending_bank_change: Boolean(payout.change),
+    pending_bank_change_id: payout.change?.id ?? null,
+    bank_change_check_failed: payout.failed,
+  };
 }
 
 export async function approveAdminSettlement(id: string): Promise<SettlementStatus> {
@@ -235,20 +299,48 @@ export async function createAdminSettlementExport(filters: {
   };
 }
 
+export async function loadDebtPage(query: DebtListQuery, signal?: AbortSignal) {
+  const response = await apiRequest<unknown>(`${API_PATHS.adminDebts}?${toDebtQuery(query)}`, { signal });
+  return readContract(debtPageApiSchema, response.data, "debts");
+}
+
+/** What is still owed under the filters, across every page of unpaid debts. */
+async function loadUncollectedTotal(query: DebtListQuery, signal?: AbortSignal): Promise<number> {
+  let total = 0;
+  for (let page = 1, pages = 1; page <= pages; page += 1) {
+    const data = await loadDebtPage({ ...query, status: "UNPAID", page, pageSize: TOTAL_PAGE_SIZE }, signal);
+    total += data.content.reduce((sum, row) => sum + row.remainingAmount, 0);
+    pages = data.totalPages;
+  }
+  return total;
+}
+
 export async function loadAdminDebts(
   query: DebtListQuery,
   signal?: AbortSignal,
 ): Promise<{ items: DebtRowDto[]; meta: DebtListMeta }> {
-  const response = await apiRequest<unknown>(`${API_PATHS.adminDebts}?${toDebtQuery(query)}`, {
-    signal,
-  });
-  const page = readContract(debtPageApiSchema, response.data, "debts");
-  return toDebtListData(page, query);
+  const [page, uncollected, counts] = await Promise.all([
+    loadDebtPage(query, signal),
+    loadUncollectedTotal(query, signal),
+    Promise.all(DEBT_TABS.map(async (status) => [status, (await loadDebtPage({ ...query, status, page: 1, pageSize: 1 }, signal)).totalElements] as const)),
+  ]);
+  const data = toDebtListData(page, query);
+  return {
+    ...data,
+    meta: { ...data.meta, total_uncollected_amount: uncollected, counts_by_status: { ...data.meta.counts_by_status, ...Object.fromEntries(counts) } },
+  };
 }
 
 export async function loadAdminDebt(id: string, signal?: AbortSignal): Promise<DebtDetailDto> {
   const response = await apiRequest<unknown>(debtPath(id), { signal });
-  return toDebtDetail(readContract(debtDetailApiSchema, response.data, "debt"));
+  const detail = toDebtDetail(readContract(debtDetailApiSchema, response.data, "debt"));
+  const names = await fetchAccountNames(detail.payments.map((payment) => payment.recorded_by?.account_id));
+  return {
+    ...detail,
+    payments: detail.payments.map((payment) =>
+      payment.recorded_by ? { ...payment, recorded_by: { ...payment.recorded_by, name: names.get(payment.recorded_by.account_id) ?? payment.recorded_by.name } } : payment,
+    ),
+  };
 }
 
 export async function recordAdminDebtPayment(

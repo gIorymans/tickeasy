@@ -11,11 +11,13 @@ import type { FeaturedEventDto } from "@/types/admin";
 import { AddFeaturedEventDialog } from "./add-featured-event-dialog";
 import { isProblemState, useEventName } from "./featured-event-cells";
 import { FeaturedEventList } from "./featured-event-list";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 type Feedback = { tone: "success" | "danger"; message: string } | null;
 
 /** Screen Sự kiện nổi bật (TASK 16): pinned list with warnings, reorder, unpin, add by search. */
 export function FeaturedEventsPage() {
+  const describeError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminFeaturedEvents");
   const nameOf = useEventName();
@@ -38,7 +40,7 @@ export function FeaturedEventsPage() {
     next.splice(from, 1);
     next.splice(toIndex, 0, id);
     setAnnouncement(t("moved", { name: nameOf(events[from]), position: toIndex + 1 }));
-    reorder.mutate(next, { onError: () => setFeedback({ tone: "danger", message: t("reorderFailed") }) });
+    reorder.mutate(next, { onError: (error) => setFeedback({ tone: "danger", message: describeError(error, t("reorderFailed")) }) });
   };
 
   const handleUnpin = (event: FeaturedEventDto) => {
@@ -46,7 +48,7 @@ export function FeaturedEventsPage() {
     setPendingIds((current) => new Set(current).add(event.id));
     remove.mutate(event.id, {
       onSuccess: () => setFeedback({ tone: "success", message: t("unpinned", { name }) }),
-      onError: () => setFeedback({ tone: "danger", message: t("unpinFailed", { name }) }),
+      onError: (error) => setFeedback({ tone: "danger", message: describeError(error, t("unpinFailed", { name })) }),
       onSettled: () =>
         setPendingIds((current) => {
           const next = new Set(current);

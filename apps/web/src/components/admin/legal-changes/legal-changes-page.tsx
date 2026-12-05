@@ -30,6 +30,7 @@ import {
 } from "@/services/admin-legal-change-service";
 import type { LegalChangeRow, LegalChangeSupplementField } from "@/types/admin";
 import { useLegalChangeErrorMessage } from "./use-legal-change-error-message";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const SORTS: readonly LegalChangeSortKey[] = ["slaDueAt", "submittedAt"];
 const FILTER_KEYS = ["q", "from", "to", "assignee"] as const;
@@ -46,6 +47,7 @@ function isClaimable(row: LegalChangeRow): boolean {
  * quick-look drawer, and CSV export of the selected rows.
  */
 export function LegalChangesPage() {
+  const describeLoadError = useAdminErrorMessage();
   const tPages = useTranslations("AdminPages");
   const t = useTranslations("AdminLegalChanges");
   const tStatus = useTranslations("AdminStatus.legalChange");
@@ -187,7 +189,7 @@ export function LegalChangesPage() {
     : query.isError
       ? {
           status: "error",
-          message: t("errorMessage"),
+          message: describeLoadError(query.error, t("errorMessage")),
           onRetry: () => void query.refetch(),
         }
       : { status: "ready" };

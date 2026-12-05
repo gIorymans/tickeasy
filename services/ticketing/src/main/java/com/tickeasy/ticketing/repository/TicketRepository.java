@@ -36,6 +36,8 @@ public interface TicketRepository
 
   List<Ticket> findBySessionIdAndStatus(UUID sessionId, Ticket.Status status);
 
+  long countByOrderIdInAndStatus(Collection<UUID> orderIds, Ticket.Status status);
+
   long countBySessionIdAndStatus(UUID sessionId, Ticket.Status status);
 
   long countBySessionIdAndStatusNot(UUID sessionId, Ticket.Status status);

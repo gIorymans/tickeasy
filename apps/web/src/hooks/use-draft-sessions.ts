@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
-import { sessionUtcValue, suggestedCheckin, type SessionTimeField } from "@/lib/organization/event-sessions";
+import { followingEndsAt, sessionUtcValue, suggestedCheckin, type SessionTimeField } from "@/lib/organization/event-sessions";
 
 /** Mutations share the creator form so existing autosave persists UTC session timestamps. */
 export function useDraftSessions() {
@@ -29,11 +29,12 @@ export function useDraftSessions() {
     const session = structuredClone(getValues(`sessions.${index}`));
     setValue(`sessions.${index}.${field}`, value, { shouldDirty: true });
     if (field === "startsAt" && value) {
+      setValue(`sessions.${index}.endsAt`, followingEndsAt(session.startsAt, session.endsAt, value), { shouldDirty: true });
       const previous = session.startsAt ? suggestedCheckin(session.startsAt) : null;
       const suggestion = suggestedCheckin(value);
       for (const checkinField of ["checkinOpensAt", "checkinClosesAt"] as const) {
         // Preserve deliberately adjusted check-in times when a start time changes.
-        if (!session[checkinField] || session[checkinField] === previous?.[checkinField]) setValue(`sessions.${index}.${checkinField}`, suggestion[checkinField], { shouldDirty: true });
+        if (!session[checkinField] || Date.parse(session[checkinField]) === Date.parse(previous?.[checkinField] ?? "")) setValue(`sessions.${index}.${checkinField}`, suggestion[checkinField], { shouldDirty: true });
       }
     }
   };

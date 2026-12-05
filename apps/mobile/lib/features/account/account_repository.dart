@@ -1,4 +1,4 @@
-import '../../core/app_failure.dart';
+import '../../core/gateway_client.dart';
 import '../../core/json_value.dart';
 
 /// The signed-in staff member as shown on the Account screen.
@@ -9,18 +9,21 @@ class AccountProfile {
     this.fullName,
   });
 
-  /// Parses `data` of the profile response: `{ fullName?, email,
-  /// organizationName }` (accounts.full_name is nullable).
+  /// Parses `data` of the account response: `{ fullName?, displayName?, email,
+  /// membership?: { organizationName } }`.
   factory AccountProfile.fromJson(Object? value) {
     final json = jsonObject(value);
-    final name = json['fullName'];
+    final name = json['fullName'] ?? json['displayName'];
     if (name != null && name is! String) {
       throw const FormatException('Invalid fullName');
     }
+    final membership = json['membership'];
     return AccountProfile(
       fullName: name is String && name.isNotEmpty ? name : null,
       email: jsonString(json, 'email'),
-      organizationName: jsonString(json, 'organizationName'),
+      organizationName: membership == null
+          ? '-'
+          : jsonString(jsonObject(membership), 'organizationName'),
     );
   }
 
@@ -34,9 +37,15 @@ abstract interface class AccountRepository {
   Future<AccountProfile> fetchProfile();
 }
 
-/// The profile endpoint is not documented for the Gateway yet; fail explicitly.
-class UnconfiguredAccountRepository implements AccountRepository {
+/// `GET /api/v1/accounts/me` of Identity.
+class GatewayAccountRepository implements AccountRepository {
+  GatewayAccountRepository(this._client);
+  final GatewayClient _client;
+
   @override
-  Future<AccountProfile> fetchProfile() async =>
-      throw const AppFailure(FailureKind.configuration);
+  Future<AccountProfile> fetchProfile() => _client.call(
+    'GET',
+    '/api/v1/accounts/me',
+    (envelope) => AccountProfile.fromJson(envelope['data']),
+  );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { isApiError } from "@/lib/api/api-error";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -170,7 +171,11 @@ export function PersonalProfileForm({
             <ProfileFeedback
                 error={
                     avatarError ||
-                    (avatar.error ? actionError(avatar.error, "saveFailed") : null)
+                    (avatar.error
+                        ? isApiError(avatar.error) && avatar.error.code === "ERR_VALIDATION"
+                            ? t("personal.avatarInvalid", { size: AVATAR_MAX_MEGABYTES })
+                            : actionError(avatar.error, "saveFailed")
+                        : null)
                 }
                 success={
                     avatar.isSuccess

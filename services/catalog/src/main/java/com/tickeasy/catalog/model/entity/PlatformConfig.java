@@ -70,6 +70,9 @@ public class PlatformConfig {
   @Field("eventReviewSlaBusinessDays")
   private Integer eventReviewSlaBusinessDays;
 
+  @Field("maxTicketsPerAccountLimit")
+  private Integer maxTicketsPerAccountLimit;
+
   @LastModifiedDate
   @Field("updatedAt")
   private Instant updatedAt;

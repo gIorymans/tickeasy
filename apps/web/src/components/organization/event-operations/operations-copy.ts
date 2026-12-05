@@ -86,7 +86,7 @@ export type OperationsCopy = typeof vi;
 export function useOperationsCopy() { return useLocale() === "en" ? en : vi; }
 
 /** Map actionable gateway errors without exposing technical exception messages. */
-export function operationErrorMessage(error: unknown, t: OperationsCopy): string | null {
+export function operationErrorMessage(error: unknown, t: OperationsCopy, byCode: string | null = null): string | null {
   if (!error) return null;
   if (!isApiError(error)) return t.operationError;
   if (error.code === "CATALOG_EVENT_PAUSED_BY_ADMIN_FORBIDDEN") return t.pausedByAdmin;
@@ -95,6 +95,8 @@ export function operationErrorMessage(error: unknown, t: OperationsCopy): string
   if (error.code === "CATALOG_REFUND_REQUEST_SCOPE_CONFLICT") return t.claimed;
   if (error.code === "CATALOG_REFUND_REQUEST_SETTLEMENT_PAID_OUT") return t.paidOut;
   if (error.code === "CATALOG_ANALYTICS_UNAVAILABLE") return t.analyticsError;
+  if (byCode) return byCode;
+  if (error.status === 403 || error.status === 401) return t.permissionError;
   if (error.status === 409) return t.stateError;
   return t.operationError;
 }

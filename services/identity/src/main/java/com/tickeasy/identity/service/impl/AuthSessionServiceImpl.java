@@ -15,6 +15,7 @@ import com.tickeasy.identity.repository.AccountRepository;
 import com.tickeasy.identity.service.AuthSessionService;
 import com.tickeasy.identity.service.AuthSessionTokenService;
 import com.tickeasy.identity.service.RefreshTokenService;
+import com.tickeasy.identity.service.RegistrationService;
 import io.jsonwebtoken.Claims;
 import java.time.Instant;
 import java.util.Locale;
@@ -37,6 +38,7 @@ public class AuthSessionServiceImpl implements AuthSessionService {
   private final RefreshTokenService refreshTokenService;
   private final JwtTokenProvider jwtTokenProvider;
   private final RedisService redisService;
+  private final RegistrationService registrationService;
 
   @Override
   @RateLimited(name = "auth", key = "#request.email")
@@ -44,9 +46,17 @@ public class AuthSessionServiceImpl implements AuthSessionService {
     String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
     Account account = accountRepository.findByEmail(normalizedEmail).orElse(null);
 
-    if (account == null
-        || account.getStatus() == AccountStatus.DELETED
-        || !StringUtils.hasText(account.getPasswordHash())
+    // No account yet (or a deleted one): the sign-up may still wait for its email OTP. Only the
+    // password of that sign-up reveals it, so the answer does not tell strangers the email is
+    // known.
+    if (account == null || account.getStatus() == AccountStatus.DELETED) {
+      throw new BusinessException(
+          registrationService.matchesPendingRegistration(normalizedEmail, request.getPassword())
+              ? ErrorCode.AUTH_EMAIL_NOT_VERIFIED
+              : ErrorCode.AUTH_INVALID_CREDENTIALS);
+    }
+
+    if (!StringUtils.hasText(account.getPasswordHash())
         || !passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
       throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS);
     }

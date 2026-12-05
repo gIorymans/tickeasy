@@ -26,7 +26,7 @@ export type HoldFailure =
   | { kind: "orphanSeat" }
   | { kind: "activeReservation" }
   | { kind: "network" }
-  | { kind: "unknown" };
+  | { kind: "unknown"; error?: unknown };
 
 function firstDetail<T>(error: ApiError, isValid: (value: Partial<T>) => boolean): T | null {
   const [detail] = error.details;
@@ -62,7 +62,7 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
       case API_ERROR_CODES.seatUnavailable: {
         // `details[0]` names the seat the gateway refused; the seat refresh drops the others.
         const detail = firstDetail<SeatUnavailableDetailDto>(error, (value) => typeof value.seatId === "string");
-        if (!detail) return { kind: "unknown" };
+        if (!detail) return { kind: "unknown", error };
         const taken = selection.seats.filter((item) => item.id === detail.seatId);
         if (taken.length > 0) store.removeSeats(sessionId, taken.map((item) => item.id));
         return { kind: "seatTaken", labels: [taken[0]?.label ?? detail.label] };
@@ -70,7 +70,7 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
       case API_ERROR_CODES.ticketsSoldOut: {
         const detail = firstDetail<SoldOutDetailDto>(error, (value) => typeof value.ticketTypeId === "string");
         const ticketClass = detail && booking.ticketClasses.find((item) => item.id === detail.ticketTypeId);
-        if (!detail || !ticketClass) return { kind: "unknown" };
+        if (!detail || !ticketClass) return { kind: "unknown", error };
         const remaining = detail.remainingQuantity;
         if (remaining === 0) store.removeClass(sessionId, ticketClass.id);
         else if (ticketClass.seatType === "GA") store.setQuantity(sessionId, ticketClass.id, remaining);
@@ -96,7 +96,7 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
       case API_ERROR_CODES.network:
         return { kind: "network" };
       default:
-        return { kind: "unknown" };
+        return { kind: "unknown", error };
     }
   };
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Coins, Download, Eye, RotateCcw, Search, X } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { DEBT_REASONS } from "@/config/admin-debts";
+import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
+import { CheckCircle2, Coins, Download, RotateCcw, Search } from "lucide-react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 import {
-  AdminCode,
   AdminDateTime,
   AdminMoney,
 } from "@/components/admin/ui/admin-cells";
@@ -29,10 +30,8 @@ import { ADMIN_ROUTES, adminDebtPath, adminSettlementPath } from "@/config/admin
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useAdminListParams } from "@/hooks/use-admin-list-params";
 import { useDebts, useRecordDebtPayment } from "@/hooks/use-admin-debts";
-import { useSettlementOrganizerOptions } from "@/hooks/use-admin-settlements";
-import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
+import { useOrganizationFilterOptions } from "@/hooks/use-admin-organizations";
 import { downloadCsv } from "@/lib/admin/csv";
-import { describeAdminDebtError } from "@/lib/admin/debt-errors";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type {
@@ -40,14 +39,12 @@ import type {
   DebtSortKey,
   DebtStatus,
 } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
-const DEBT_REASON_OPTIONS = ["EVENT_CANCELLATION", "ADJUSTMENT", "OTHER"] as const;
 
 const TABS: readonly DebtStatus[] = [
   "UNPAID",
-  "PARTIALLY_PAID",
   "PAID",
-  "CANCELLED",
 ];
 
 const SORTS: readonly DebtSortKey[] = [
@@ -65,8 +62,8 @@ const FILTER_KEYS = ["q", "reason", "organizer"] as const;
 /**
  * Screen Danh sách công nợ (TASK 12).
  * Features:
- * - 4 business status tabs: UNPAID, PARTIALLY_PAID, PAID, CANCELLED with count badges.
- * - Summary metric banner: "Tổng công nợ chưa thu theo bộ lọc" (from query.data.meta.total_uncollected_amount).
+ * - Status tabs UNPAID and PAID, the two states Analytics stores, with count badges.
+ * - Summary banner: the amount still uncollected under the filters, across all pages.
  * - Filter bar: Keyword search with `/` shortcut, filter by reason, filter by organizer.
  * - Full 2-way query string synchronization via `useAdminListParams`.
  * - Table columns: Organizer, Event, Incurred reason, Original amount, Paid, Remaining (danger negative format), Incurred date (Asia/Ho_Chi_Minh), Status.
@@ -100,9 +97,7 @@ export function DebtsPage() {
     page: list.page,
     pageSize: list.pageSize,
   });
-  const organizerOptionsQuery = useSettlementOrganizerOptions();
-  const organizerOptions = organizerOptionsQuery.data ?? [];
-
+  const organizerOptions = useOrganizationFilterOptions();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<DebtRowDto | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -354,7 +349,7 @@ export function DebtsPage() {
   const filterTabs = TABS.map((tab) => ({
     id: tab,
     label: tStatus(tab),
-    count: countsByStatus ? countsByStatus[tab] : undefined,
+    count: countsByStatus?.[tab],
     href: list.tabHref(tab),
   }));
 
@@ -396,9 +391,6 @@ export function DebtsPage() {
             <div className="flex items-baseline gap-admin-sm mt-0.5">
               <span className="text-admin-title-lg font-bold text-admin-danger font-admin-sans">
                 {formatMoney(totalUncollected)}
-              </span>
-              <span className="text-admin-body-sm text-admin-ink-muted">
-                (chưa thanh toán & trả một phần)
               </span>
             </div>
             <p className="text-admin-body-sm text-admin-ink-subtle mt-1">
@@ -444,10 +436,7 @@ export function DebtsPage() {
         >
           {/* Keyword Search Input */}
           <div className="flex flex-col gap-1 lg:col-span-5">
-            <label
-              htmlFor="debt-keyword"
-              className="text-admin-label-sm font-medium text-admin-ink-muted"
-            >
+            <label htmlFor="debt-keyword" className="text-admin-label-sm font-medium text-admin-ink-muted">
               {t("filters.keywordLabel")}
             </label>
             <div className="relative">
@@ -464,17 +453,10 @@ export function DebtsPage() {
                 )}
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <kbd
-                  aria-hidden
-                  className="rounded border border-admin-border bg-admin-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-admin-ink-subtle"
-                >
+                <kbd aria-hidden className="rounded border border-admin-border bg-admin-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-admin-ink-subtle">
                   /
                 </kbd>
-                <button
-                  type="submit"
-                  aria-label={t("filters.submitSearch")}
-                  className="rounded-admin-sm p-1 text-admin-ink-muted hover:text-admin-ink"
-                >
+                <button type="submit" aria-label={t("filters.submitSearch")} className="rounded-admin-sm p-1 text-admin-ink-muted hover:text-admin-ink">
                   <Search size={16} aria-hidden strokeWidth={2} />
                 </button>
               </div>
@@ -483,10 +465,7 @@ export function DebtsPage() {
 
           {/* Reason Filter Dropdown */}
           <div className="flex flex-col gap-1 lg:col-span-3">
-            <label
-              htmlFor="filter-reason"
-              className="text-admin-label-sm font-medium text-admin-ink-muted"
-            >
+            <label htmlFor="filter-reason" className="text-admin-label-sm font-medium text-admin-ink-muted">
               {t("filters.reasonLabel")}
             </label>
             <select
@@ -499,9 +478,9 @@ export function DebtsPage() {
               )}
             >
               <option value="">{t("filters.reasonAll")}</option>
-              {DEBT_REASON_OPTIONS.map((reasonId) => (
-                <option key={reasonId} value={reasonId}>
-                  {t(`reasons.${reasonId}`)}
+              {DEBT_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {t(`reasons.${reason}`)}
                 </option>
               ))}
             </select>
@@ -770,6 +749,7 @@ function DebtPaymentModal({
   onClose,
   onSuccess,
 }: DebtPaymentModalProps) {
+  const describeError = useAdminErrorMessage();
   const tDialog = useTranslations("AdminDebtDetail.dialogs");
   const { formatMoney } = useAdminFormatters();
   const recordMutation = useRecordDebtPayment();
@@ -856,7 +836,7 @@ function DebtPaymentModal({
 
       onSuccess();
     } catch (err: unknown) {
-      setErrorMessage(describeAdminDebtError(err, "Đã có lỗi xảy ra."));
+      setErrorMessage(describeError(err));
       setIsConfirming(false);
     } finally {
       isSubmitting.current = false;

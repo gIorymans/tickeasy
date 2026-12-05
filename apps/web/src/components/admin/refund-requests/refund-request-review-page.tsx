@@ -18,6 +18,7 @@ import { Link } from "@/i18n/navigation";
 import { isApiError } from "@/lib/api/api-error";
 import type { RefundRequestDto } from "@/types/refund-requests";
 import { REFUND_REQUEST_TONE, refundEventName } from "./refund-request-labels";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 type Session = RefundRequestDto["sessions"][number];
 
@@ -52,6 +53,7 @@ function RefundRequestReview({ request }: { request: RefundRequestDto }) {
   const tBatch = useTranslations("AdminRefundBatches");
   const locale = useLocale();
   const decide = useDecideRefundRequest(request.refundRequestId);
+  const describeAdminError = useAdminErrorMessage();
   const batchQuery = useRefundBatchByRequest(request.refundRequestId);
   const [dialog, setDialog] = useState<"approve" | "reject" | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -60,12 +62,11 @@ function RefundRequestReview({ request }: { request: RefundRequestDto }) {
   const cancels = request.reasonType !== "ORGANIZER_COMPENSATION";
 
   const describeError = (error: unknown) => {
-    if (!isApiError(error)) return t("errors.generic");
+    if (!isApiError(error)) return describeAdminError(error);
     if (error.code === "CATALOG_REFUND_REQUEST_STATUS_INVALID") return t("errors.statusChanged");
     if (error.code === "CATALOG_REFUND_REQUEST_NOT_FOUND") return t("errors.notFound");
     if (error.code === "CATALOG_FINANCE_CONFIG_UNAVAILABLE") return t("errors.financeConfig");
-    if (error.status === 403) return t("errors.forbidden");
-    return t("errors.generic");
+    return describeAdminError(error);
   };
 
   const sessionColumns: DetailColumn<Session>[] = [

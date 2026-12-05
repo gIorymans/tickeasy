@@ -1,4 +1,4 @@
-import { API_BASE_URL, DEV_ACCESS_TOKEN } from "@/config/api";
+import { API_BASE_URL } from "@/config/api";
 import { API_ERROR_CODES, ApiError } from "./api-error";
 import type { ApiErrorBody, ApiResponse, GatewayErrorBody } from "./types";
 
@@ -37,7 +37,6 @@ async function send(path: string, init: RequestInit, accept: string): Promise<Re
       credentials: "include",
       headers: {
         Accept: accept,
-        ...(DEV_ACCESS_TOKEN ? { Authorization: `Bearer ${DEV_ACCESS_TOKEN}` } : {}),
         ...init.headers,
       },
     });

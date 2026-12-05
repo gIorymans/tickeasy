@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -102,6 +103,7 @@ class AuthSessionServiceTest {
   private JwtTokenProvider jwtTokenProvider;
   private PasswordEncoder passwordEncoder;
   private AuthSessionServiceImpl authSessionService;
+  private RegistrationService registrationService;
 
   @BeforeEach
   void setUp() {
@@ -141,6 +143,8 @@ class AuthSessionServiceTest {
                   return Optional.empty();
                 });
 
+    registrationService = Mockito.mock(RegistrationService.class);
+
     authSessionService =
         new AuthSessionServiceImpl(
             accountRepository,
@@ -148,7 +152,8 @@ class AuthSessionServiceTest {
             authSessionTokenService,
             refreshTokenService,
             jwtTokenProvider,
-            redisService);
+            redisService,
+            registrationService);
   }
 
   @Test
@@ -205,6 +210,22 @@ class AuthSessionServiceTest {
         .isInstanceOf(BusinessException.class)
         .matches(
             ex -> ((BusinessException) ex).getErrorCode() == ErrorCode.AUTH_INVALID_CREDENTIALS);
+  }
+
+  @Test
+  void login_pendingRegistration_throwsEmailNotVerified() {
+    Mockito.when(registrationService.matchesPendingRegistration("pending@example.com", "pass"))
+        .thenReturn(true);
+
+    CreateSessionRequest request = new CreateSessionRequest();
+    request.setEmail(" Pending@Example.com ");
+    request.setPassword("pass");
+
+    assertThatThrownBy(() -> authSessionService.login(request))
+        .isInstanceOf(BusinessException.class)
+        .matches(
+            ex -> ((BusinessException) ex).getErrorCode() == ErrorCode.AUTH_EMAIL_NOT_VERIFIED);
+    assertThat(authSessionTokenService.capturedAccount).isNull();
   }
 
   @Test

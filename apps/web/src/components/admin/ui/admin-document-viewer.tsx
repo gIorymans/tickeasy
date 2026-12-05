@@ -14,6 +14,7 @@ import type { DocumentPage, DocumentRecordType } from "@/types/admin";
 import { ADMIN_ICON_CONTROL_CLASS, adminButtonVariants } from "./admin-button-variants";
 import { useDocumentLabel } from "./admin-document-label";
 import { AdminNotice } from "./admin-notice";
+import { useAdminErrorMessage } from "./use-admin-error-message";
 
 /**
  * `document-viewer` for identity cards and registration certificates. Nothing is loaded until the
@@ -30,6 +31,7 @@ export function AdminDocumentViewer({
   recordType: DocumentRecordType;
   recordId: string;
 }) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminUi.documents");
   const queryClient = useQueryClient();
   const open = useMutation({
@@ -48,7 +50,9 @@ export function AdminDocumentViewer({
         <DocumentPages pages={open.data} onReopen={() => open.mutate()} isReopening={open.isPending} />
       ) : (
         <div className="flex flex-col items-start gap-admin-md">
-          {open.isError && <AdminNotice tone="danger" message={t(openErrorKey(open.error))} />}
+          {open.isError && <AdminNotice tone="danger" message={
+            openErrorKey(open.error) === "openFailed" ? describeError(open.error, t("openFailed")) : t(openErrorKey(open.error))
+          } />}
           <button
             type="button"
             disabled={open.isPending}

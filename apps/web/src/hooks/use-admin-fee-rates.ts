@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchFeeRateOverview, saveFeeRates } from "@/services/admin-fee-rates-service";
+import { fetchDefaultFeeRate, fetchFeeRateOverview, saveFeeRates } from "@/services/admin-service";
 import type { FeeRateChangesInput } from "@/types/admin";
 import { QUERY_KEYS } from "./query-keys";
 import { retryOnServerError } from "./use-org-membership";
@@ -19,7 +19,9 @@ export function useFeeRates() {
 export function useSaveFeeRates() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (changes: FeeRateChangesInput) => saveFeeRates(changes),
+    mutationFn: async (changes: FeeRateChangesInput) => await saveFeeRates(changes),
+    // Some changes may have been saved before another one was refused.
+    onError: () => void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminFeeRates }),
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEYS.adminFeeRates, data);
       void queryClient.invalidateQueries({ queryKey: ["admin", "organizations"] });
@@ -27,4 +29,15 @@ export function useSaveFeeRates() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "event-review"] });
     },
   });
+}
+
+/** Highest refund rate an organizer's policy may offer, in percent; null until it has been read. */
+export function useRefundCapPercent(): number | null {
+  const query = useQuery({
+    queryKey: QUERY_KEYS.adminRefundCap,
+    queryFn: async ({ signal }) => await fetchDefaultFeeRate(signal),
+    retry: retryOnServerError,
+  });
+  const basisPoints = query.data?.buyerCancellationMaxRefundRateBp;
+  return basisPoints === undefined || basisPoints === null ? null : basisPoints / 100;
 }

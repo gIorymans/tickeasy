@@ -30,3 +30,9 @@
 @utility text-table-cell {
   font-variant-numeric: tabular-nums;
 }
+
+/* Event creation focuses in ink instead of `info` blue. Matched on body so its portal dialogs follow. */
+body:has([data-event-creator]) :focus-visible,
+body:has([data-event-creator]) [data-date-field][aria-expanded="true"] {
+  outline-color: var(--color-ink);
+}

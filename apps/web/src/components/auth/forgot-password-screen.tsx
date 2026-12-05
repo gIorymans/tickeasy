@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -79,6 +80,7 @@ function ResetRequestForm({ defaultEmail, loginPath, onSent }: ResetRequestFormP
   const t = useTranslations("ForgotPassword");
   const issueMessage = useAuthIssueMessage();
   const request = useRequestPasswordReset();
+  const apiMessage = useApiErrorMessage();
   const {
     register,
     handleSubmit,
@@ -90,7 +92,7 @@ function ResetRequestForm({ defaultEmail, loginPath, onSent }: ResetRequestFormP
 
   return (
     <div className="flex flex-col gap-xl">
-      {request.isError && <AuthNotice tone="danger" message={t("errors.requestFailed")} />}
+      {request.isError && <AuthNotice tone="danger" message={apiMessage(request.error) ?? t("errors.requestFailed")} />}
       <form
         noValidate
         onSubmit={handleSubmit((values) => request.mutate(values.email, { onSuccess: onSent }))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ const serverDesktop = () => false;
 export function SeatTemplateEditorScreen({ templateId }: { templateId?: string }) {
   const t = useSeatMapsCopy();
   const { membership } = useOrgWorkspace();
-  const query = useQuery({ queryKey: ["org-seat-templates", membership.organization.id, templateId], queryFn: () => loadOrgSeatTemplate(membership.organization.id, templateId ?? ""), retry: false, enabled: Boolean(templateId) });
+  const query = useQuery({ queryKey: ["org-seat-templates", membership.organization.id, templateId], queryFn: () => loadOrgSeatTemplate(templateId ?? ""), retry: false, enabled: Boolean(templateId) });
   const [blank] = useState<SeatTemplateDocument>(() => ({ id: "", name: "", zones: [], seats: [], isLocked: false, usedByEventCount: 0 }));
   const initial = templateId ? query.data?.data : blank;
   return <OrgCapabilityGate capability="createEvents"><OrgPageContainer>
@@ -55,17 +56,19 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
   const returnPath = returnToCreator ? `${orgEventEditorPath(search.get("eventId") ?? "new")}?step=3` : "/org/seat-maps";
   const zone = editor.document.zones.find((entry) => entry.id === editor.zoneId);
   const issues = getTemplateIssues(editor.document);
+  const apiMessage = useApiErrorMessage();
+  const [saveRefusal, setSaveRefusal] = useState<string | null>(null);
   const addZone = () => { editor.addZone(t.newZone); setRowsOpen(true); };
   const save = async () => {
     if (saving.current || !editor.valid || !editor.editable) return;
     saving.current = true; setSaveState("saving");
     try {
       const template = { ...editor.document, name: editor.document.name.trim(), zones: editor.document.zones.map((entry) => ({ ...entry, name: entry.name.trim() })), seats: editor.document.seats.map((seat) => ({ ...seat, label: seat.label.trim() })) };
-      const saved = await saveOrgSeatTemplate(membership.organization.id, template);
+      const saved = await saveOrgSeatTemplate(template);
       editor.markSaved(); setSaveState("saved");
       await queryClient.invalidateQueries({ queryKey: ["org-seat-templates", membership.organization.id] });
       router.push(returnToCreator ? `${returnPath}&template=${encodeURIComponent(saved.data.id)}` : "/org/seat-maps");
-    } catch (error) { setSaveState(isApiError(error) && error.code === API_ERROR_CODES.seatMapLocked ? "locked" : "error"); } finally { saving.current = false; }
+    } catch (error) { setSaveRefusal(apiMessage(error)); setSaveState(isApiError(error) && error.code === API_ERROR_CODES.seatMapLocked ? "locked" : "error"); } finally { saving.current = false; }
   };
   return <>
     <header className="flex flex-col gap-lg"><ButtonLink href={returnPath} variant="secondary" size="compact" className="self-start"><ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden />{returnToCreator ? t.backCreator : t.back}</ButtonLink>
@@ -76,7 +79,7 @@ function Editor({ initial, t }: { initial: SeatTemplateDocument; t: SeatMapsCopy
     </header>
     {!desktop && <p className="bg-surface p-lg text-body-sm">{t.desktop}</p>}
     {initial.isLocked && <p className="bg-warning-surface p-lg text-body-sm">{t.lockNotice}</p>}
-    {saveState === "error" && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.saveError}</p>}
+    {saveState === "error" && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{saveRefusal ?? t.saveError}</p>}
     {saveState === "locked" && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.lockNotice}</p>}
     <div className="min-w-0 bg-surface">
       {editor.editable && <div className="border-b border-border p-md"><div className="flex flex-wrap gap-sm" role="group" aria-label={t.canvas}>

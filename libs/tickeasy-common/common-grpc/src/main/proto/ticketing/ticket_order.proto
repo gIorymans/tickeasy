@@ -13,6 +13,10 @@ service TicketOrder {
   // the list is empty until then; an unknown order is also an empty list, never NOT_FOUND.
   rpc ListTicketsByOrder(ListTicketsByOrderRequest) returns (ListTicketsByOrderResponse);
 
+  // Counts the VALID tickets among the given orders, called by Identity for the admin account
+  // record. Unknown orders count as zero.
+  rpc CountValidTickets(CountValidTicketsRequest) returns (CountValidTicketsResponse);
+
   // Atomically locks all VALID tickets of an order into CANCELLATION_PENDING for a buyer
   // cancellation. Idempotent for the same cancellation_id. Returns accepted = false with
   // blocked_reason (e.g. TICKET_ALREADY_CHECKED_IN) if any ticket cannot be cancelled.
@@ -23,6 +27,14 @@ service TicketOrder {
   // proceed. Idempotent if tickets are already VALID or no longer CANCELLATION_PENDING.
   rpc RevertOrderCancellation(RevertOrderCancellationRequest)
       returns (RevertOrderCancellationResponse);
+}
+
+message CountValidTicketsRequest {
+  repeated string order_ids = 1;
+}
+
+message CountValidTicketsResponse {
+  int64 ticket_count = 1;
 }
 
 message ListTicketsByOrderRequest {

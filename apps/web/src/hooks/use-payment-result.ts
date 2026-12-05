@@ -3,11 +3,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
-import { PAYMENT_RESULT_POLL_MS, PAYMENT_RESULT_SLOW_POLL_MS } from "@/config/api";
+import { PAYMENT_RESULT_POLL_MS, PAYMENT_RESULT_SLOW_POLL_MS, PAYMENT_CONFIRM_TIMEOUT_MS } from "@/config/api";
 import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
 import { isFinalPaymentResult } from "@/lib/booking/payment-result";
-import { fetchPaymentOrder, paymentConfirmTimeoutMs } from "@/services/payment-service";
+import { fetchPaymentOrder } from "@/services/payment-service";
 import { useBookingStore } from "@/stores/booking-store";
 import type { PaymentOrder } from "@/types/payment";
 import { useBookingStoreHydrated } from "./use-booking-store-hydrated";
@@ -45,7 +45,7 @@ export function usePaymentResult(orderId: string): PaymentResultView {
   const queryClient = useQueryClient();
   const isHydrated = useBookingStoreHydrated();
   // The wait starts when the buyer lands on the page; a reload starts it again.
-  const [waitDeadline] = useState(() => Date.now() + paymentConfirmTimeoutMs(orderId));
+  const [waitDeadline] = useState(() => Date.now() + PAYMENT_CONFIRM_TIMEOUT_MS);
   const isTimedOut = useIsPast(waitDeadline);
 
   const query = useQuery({

@@ -8,6 +8,8 @@ export const API_ERROR_CODES = {
   sessionExpired: "AUTH_SESSION_EXPIRED",
   sessionRevoked: "AUTH_REFRESH_TOKEN_INVALID",
   accountLocked: "AUTH_ACCOUNT_LOCKED",
+  /** Sign-in: the sign-up still waits for its email code; a new code is sent (rule 2.1). */
+  emailNotVerified: "AUTH_EMAIL_NOT_VERIFIED",
   /** Sign-up: the email already belongs to an account (rule 2.1: one account per email). */
   emailTaken: "AUTH_EMAIL_ALREADY_EXISTS",
   /** The account was removed from the organization after the page loaded (rule 5.3). */

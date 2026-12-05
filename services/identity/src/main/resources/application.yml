@@ -36,6 +36,13 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 tickeasy:
+  identity:
+    booking:
+      grpc-target: ${BOOKING_GRPC_TARGET:localhost:9093}
+      grpc-tls-enabled: ${BOOKING_GRPC_TLS_ENABLED:false}
+    ticketing:
+      grpc-target: ${TICKETING_GRPC_TARGET:localhost:9095}
+      grpc-tls-enabled: ${TICKETING_GRPC_TLS_ENABLED:false}
   outbox:
     enabled: true
   inbox:
@@ -49,7 +56,6 @@ tickeasy:
       redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/oauth/google/callback}
       web-callback-uri: ${GOOGLE_OAUTH_WEB_CALLBACK_URI:http://localhost:3000/api/identity/oauth/google/callback}
       handoff-ttl: ${GOOGLE_OAUTH_HANDOFF_TTL:60s}
-      mock-enabled: ${GOOGLE_OAUTH_MOCK:false}
   encryption:
     aes-key: ${IDENTITY_AES_KEY}
   invitation:

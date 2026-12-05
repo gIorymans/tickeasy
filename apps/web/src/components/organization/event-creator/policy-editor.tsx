@@ -7,6 +7,7 @@ import { IconButton } from "../ui/icon-button";
 import { useEventPolicyConfig } from "@/hooks/use-event-policy-config";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
+import { defaultSaleEndsAt, defaultSaleStartsAt, followingEndsAt, sessionLocalValue } from "@/lib/organization/event-sessions";
 import { getPolicyIssues, type DraftRefundTier, type PolicyIssue } from "@/lib/organization/event-policy";
 import { useOrgWorkspace } from "../org-workspace-context";
 import { SkeletonBlock } from "../ui/skeleton-block";
@@ -20,11 +21,17 @@ export function PolicyEditor({ eventId, values, onEditTickets, ticketWindowInval
   const t = usePolicyCopy();
   const config = useEventPolicyConfig(eventId);
   const { can } = useOrgWorkspace();
-  const { formatRateBp } = useOrgFormatters();
+  const { formatCount, formatRateBp } = useOrgFormatters();
   const { setValue } = useFormContext<EventDraftValues>();
+  const changeSaleTime = (field: "saleStartAt" | "saleEndAt", value: string | null) => {
+    if (field === "saleStartAt" && value) setValue("saleEndAt", followingEndsAt(values.saleStartAt, values.saleEndAt, value, defaultSaleEndsAt), { shouldDirty: true });
+    setValue(field, value, { shouldDirty: true });
+  };
   const cap = config.data?.data.buyerCancellationMaxRefundRateBp ?? null;
-  const issues = getPolicyIssues(values, cap);
-  const error = (field: string) => { const issue = issues.find((entry) => entry.field === field); return issue ? t[issue.key] : undefined; };
+  const ticketLimit = config.data?.data.maxTicketsPerAccountLimit ?? null;
+  const issues = getPolicyIssues(values, cap, ticketLimit);
+  const message = (key: PolicyIssue["key"]) => t[key].replace("{max}", ticketLimit === null ? "" : formatCount(ticketLimit));
+  const error = (field: string) => { const issue = issues.find((entry) => entry.field === field); return issue ? message(issue.key) : undefined; };
   const updateTier = (index: number, patch: Partial<DraftRefundTier>) => setValue("refundPolicy.tiers", values.refundPolicy.tiers.map((tier, i) => i === index ? { ...tier, ...patch } : tier), { shouldDirty: true });
   const focusIssue = (field: string) => {
     const element = document.getElementById(`draft-${field}`);
@@ -33,17 +40,17 @@ export function PolicyEditor({ eventId, values, onEditTickets, ticketWindowInval
     else element?.querySelector<HTMLElement>("input,button")?.focus();
   };
   const issueLabel = (issue: PolicyIssue) => {
-    if (issue.field.startsWith("refundPolicy.tiers.")) return `${t.tier} ${Number(issue.field.split(".")[2]) + 1}: ${t[issue.key]}`;
+    if (issue.field.startsWith("refundPolicy.tiers.")) return `${t.tier} ${Number(issue.field.split(".")[2]) + 1}: ${message(issue.key)}`;
     const label = issue.field === "saleStartAt" ? t.saleStartAt : issue.field === "saleEndAt" ? t.saleEndAt : issue.field.startsWith("salesPolicy") ? t.accountLimit : t.tiers;
-    return `${label}: ${t[issue.key]}`;
+    return `${label}: ${message(issue.key)}`;
   };
   return <div className="flex min-w-0 flex-col gap-2xl">
     <section aria-labelledby="sales-policy-title" className="flex min-w-0 flex-col gap-xl">
       <header className="flex flex-col gap-xs"><h2 id="sales-policy-title" className="text-headline-sm">{t.sales}</h2><p className="text-body-sm text-ink-subtle">{t.salesHint} · {t.timezone}</p></header>
-      <div><div className="grid min-w-0 gap-lg sm:grid-cols-2">{(["saleStartAt", "saleEndAt"] as const).map((field) => <TicketDateField key={field} id={`draft-${field}`} label={t[field]} value={values[field]} onChange={(value) => setValue(field, value, { shouldDirty: true })} error={error(field)} />)}</div></div>
+      <div><div className="grid min-w-0 gap-lg sm:grid-cols-2">{(["saleStartAt", "saleEndAt"] as const).map((field) => <TicketDateField key={field} id={`draft-${field}`} label={t[field]} value={values[field]} defaultValue={sessionLocalValue(field === "saleStartAt" ? defaultSaleStartsAt() : defaultSaleEndsAt(values.saleStartAt ?? defaultSaleStartsAt()))} onChange={(value) => changeSaleTime(field, value)} error={error(field)} />)}</div></div>
       {ticketWindowInvalid && <div className="flex flex-wrap items-center gap-sm text-body-sm text-danger"><p>{t.ticketWindow}</p><Button variant="tertiary" size="compact" onClick={onEditTickets}>{t.editTickets}</Button></div>}
       <TicketNumberField id="draft-salesPolicy.maxTicketsPerAccount" label={t.accountLimit} value={values.salesPolicy.maxTicketsPerAccount} onChange={(value) => setValue("salesPolicy.maxTicketsPerAccount", value, { shouldDirty: true })} error={error("salesPolicy.maxTicketsPerAccount")} hint={t.accountHint} />
-      {([{ key: "waitingRoomEnabled", label: t.waitingRoom, hint: t.waitingRoomHint }, { key: "recipientIdentityRequired", label: t.identity, hint: t.identityHint }] as const).map(({ key, label, hint }) => <div key={key}><label className="flex min-h-tap-min cursor-pointer items-center gap-md text-label-md"><input type="checkbox" className="size-xl shrink-0 accent-ink" checked={values.salesPolicy[key]} onChange={(event) => setValue(`salesPolicy.${key}`, event.target.checked, { shouldDirty: true })} aria-describedby={`policy-${key}-hint`} />{label}</label><p id={`policy-${key}-hint`} className="pl-[calc(var(--spacing-xl)+var(--spacing-md))] text-body-sm text-ink-subtle">{hint}</p></div>)}
+      {([{ key: "recipientIdentityRequired", label: t.identity, hint: t.identityHint }] as const).map(({ key, label, hint }) => <div key={key}><label className="flex min-h-tap-min cursor-pointer items-center gap-md text-label-md"><input type="checkbox" className="size-xl shrink-0 accent-ink" checked={values.salesPolicy[key]} onChange={(event) => setValue(`salesPolicy.${key}`, event.target.checked, { shouldDirty: true })} aria-describedby={`policy-${key}-hint`} />{label}</label><p id={`policy-${key}-hint`} className="pl-[calc(var(--spacing-xl)+var(--spacing-md))] text-body-sm text-ink-subtle">{hint}</p></div>)}
     </section>
     <section aria-labelledby="refund-policy-title" className="flex min-w-0 flex-col gap-lg border-t border-border pt-xl">
       <h2 id="refund-policy-title" className="text-headline-sm">{t.refund}</h2>

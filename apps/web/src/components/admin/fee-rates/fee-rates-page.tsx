@@ -10,7 +10,7 @@ import { AdminTimedNotice } from "@/components/admin/ui/admin-timed-notice";
 import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { useFeeRates, useSaveFeeRates } from "@/hooks/use-admin-fee-rates";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { FeeRateValidationError } from "@/lib/admin/fee-rate";
+import { FeeRateSaveError, FeeRateValidationError } from "@/lib/admin/fee-rate";
 import type { FeeRateOverviewDto, FeeRateScope } from "@/types/admin";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { FeeRateHistory } from "./fee-rate-history";
@@ -19,7 +19,7 @@ import { FeeRateTabs } from "./fee-rate-tabs";
 import { EventsZone, OrganizationsZone, PlatformZone } from "./fee-rate-zones";
 import type { FeeRateDraft } from "./use-fee-rate-draft";
 import { useFeeRateDraft } from "./use-fee-rate-draft";
-import { useFeeRateErrorMessage } from "./use-fee-rate-error-message";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 /** `at` tells two saves apart, so each success notice gets its own countdown. */
 type Feedback = { tone: "success" | "danger"; message: string; at: number } | null;
@@ -53,8 +53,8 @@ export function FeeRatesPage() {
   const t = useTranslations("AdminFeeRates");
   const query = useFeeRates();
   const save = useSaveFeeRates();
+  const describeError = useAdminErrorMessage();
   const draft = useFeeRateDraft(query.data);
-  const describeError = useFeeRateErrorMessage();
   const guard = useLeaveGuard(draft.isDirty, ADMIN_ROUTES.feeRates);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [showInvalid, setShowInvalid] = useState(false);
@@ -95,6 +95,16 @@ export function FeeRatesPage() {
     } finally {
       isRunning.current = false;
     }
+  };
+
+  /** Names the organization or event whose change was refused. */
+  const describeSaveError = (error: unknown) => {
+    if (!(error instanceof FeeRateSaveError)) return describeError(error);
+    const name =
+      query.data?.events.find((item) => item.id === error.targetId)?.name ??
+      query.data?.organizations.find((item) => item.id === error.targetId)?.display_name ??
+      error.targetId;
+    return describeError(error.reason, t("save.refused", { name }));
   };
 
   const dismissButton = (
@@ -196,7 +206,7 @@ export function FeeRatesPage() {
         pendingLabel={t("review.pending")}
         tone="primary"
         onConfirm={handleSave}
-        describeError={describeError}
+        describeError={describeSaveError}
       />
 
       <AdminConfirmDialog
