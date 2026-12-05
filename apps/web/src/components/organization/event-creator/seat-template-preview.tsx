@@ -9,7 +9,7 @@ import { useTicketingCopy } from "./ticketing-copy";
 export function SeatTemplatePreview({ zones, seats }: { zones: DraftZone[]; seats?: TemplateSeat[] }) {
   const t = useTicketingCopy();
   const { formatCount } = useOrgFormatters();
-  if (!zones.length) return <p className="border-y border-border py-xl text-body-sm text-ink-muted">{t.mapEmpty}</p>;
+  if (!zones.length) return <p className="text-body-sm text-ink-muted">{t.mapEmpty}</p>;
   const layout = seats ? getTemplateLayout({ id: "preview", name: "", zones, seats, isLocked: false, usedByEventCount: 0 }) : null;
   return <figure className="flex min-w-0 flex-col gap-lg" aria-label={t.mapPreview}>
     {layout && seats ? <div className="rounded-md bg-neutral p-lg"><svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="block max-h-96 w-full" role="img" aria-label={t.mapPreview}>

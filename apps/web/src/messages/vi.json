@@ -825,7 +825,10 @@
       "netRevenue": "Doanh thu ròng",
       "payoutDue": "Hạn giải ngân",
       "status": "Trạng thái"
-    }
+    },
+    "loading": "Đang tải",
+    "error": "Chưa tải được danh sách này.",
+    "retry": "Thử lại"
   },
   "AdminPages": {
     "inbox": "Việc cần xử lý",
@@ -868,10 +871,10 @@
     "systemBody": "Hệ thống gặp sự cố khi tải nội dung trang này. Thanh điều hướng vẫn dùng được.",
     "errorReference": "Mã tham chiếu: {digest}.",
     "retry": "Thử lại",
-    "loadFailed": "Chưa tải được thông tin tài khoản quản trị. Kiểm tra kết nối mạng rồi thử lại.",
+    "loadFailed": "Chưa tải được thông tin tài khoản quản trị.",
     "toLogin": "Cần đăng nhập để mở khu vực quản trị. Đang chuyển đến trang đăng nhập...",
     "sessionEnded": "Phiên đăng nhập đã kết thúc. Đang chuyển đến trang đăng nhập...",
-    "logoutFailed": "Chưa đăng xuất được. Kiểm tra kết nối mạng rồi thử lại."
+    "logoutFailed": "Chưa đăng xuất được."
   },
   "AdminSearch": {
     "label": "Tìm kiếm toàn nền tảng",
@@ -984,7 +987,7 @@
       "rejectNote": "Ghi chú gửi người nộp",
       "release": "Trả về hàng đợi",
       "releasing": "Đang trả về...",
-      "failed": "Chưa ghi nhận được quyết định. Kiểm tra kết nối mạng rồi thử lại.",
+      "failed": "Chưa ghi nhận được quyết định. Thử lại.",
       "openDecision": "Quyết định ({done, number}/{total, number} tiêu chí)",
       "openDetails": "Xem trạng thái",
       "closeSheet": "Đóng",
@@ -1006,7 +1009,7 @@
       "opening": "Đang mở giấy tờ...",
       "retry": "Mở lại giấy tờ",
       "reopen": "Mở lại",
-      "openFailed": "Chưa mở được giấy tờ. Kiểm tra kết nối mạng rồi thử lại.",
+      "openFailed": "Chưa mở được giấy tờ.",
       "imageFailed": "Không tải được ảnh giấy tờ. Đường dẫn có thể đã hết hạn, mở lại để lấy đường dẫn mới.",
       "none": "Hồ sơ không có giấy tờ nào.",
       "sides": "Chọn giấy tờ",
@@ -1098,7 +1101,6 @@
     "claim": "Nhận xử lý",
     "claiming": "Đang nhận...",
     "claimSuccess": "Đã nhận xử lý hồ sơ {name}.",
-    "claimFailed": "Chưa nhận xử lý được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
     "previousAssignee": "Trước: {name}",
     "drawer": {
       "title": "Chi tiết hồ sơ",
@@ -1114,7 +1116,7 @@
     },
     "emptyMessage": "Không còn hồ sơ ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
-    "errorMessage": "Chưa tải được danh sách hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorMessage": "Chưa tải được danh sách hồ sơ.",
     "csvFileName": "ho-so-ban-to-chuc.csv",
     "csvHeaders": {
       "legalName": "Tên pháp lý",
@@ -1270,7 +1272,7 @@
       "resent": "Đã gửi mã mới tới {email}.",
       "resendFailed": "Chưa gửi lại được mã. Kiểm tra kết nối mạng rồi thử lại.",
       "errors": {
-        "invalid": "Mã xác thực không đúng. Kiểm tra email rồi nhập lại.",
+        "invalid": "Mã xác thực không đúng hoặc đã hết hạn. Kiểm tra email rồi nhập lại, hoặc gửi lại mã.",
         "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
         "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
         "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
@@ -2106,7 +2108,6 @@
   "Profile": {
     "title": "Hồ sơ và bảo mật",
     "intro": "Quản lý thông tin cá nhân và cách bạn đăng nhập Tickeasy.",
-    "mockNotice": "Bản xem trước dùng dữ liệu mô phỏng. SMS, email và thay đổi bảo mật chưa được gửi đến dịch vụ thật.",
     "loading": "Đang tải hồ sơ...",
     "loadError": "Không tải được hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
     "retry": "Thử lại",
@@ -2240,7 +2241,7 @@
       "sending": "Đang gửi mã...",
       "errors": {
         "incomplete": "Nhập đủ {length} số của mã xác thực.",
-        "invalid": "Mã xác thực không đúng. Kiểm tra mã vừa nhận rồi nhập lại.",
+        "invalid": "Mã xác thực không đúng hoặc đã hết hạn. Kiểm tra mã vừa nhận rồi nhập lại, hoặc gửi lại mã.",
         "invalidWithAttempts": "Mã xác thực không đúng. Bạn còn {count} lần thử.",
         "expired": "Mã xác thực đã hết hạn. Gửi lại mã để nhận mã mới.",
         "attemptsExceeded": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
@@ -2304,7 +2305,7 @@
       "consequence2": "Người nộp có thể đăng ký lại bằng hồ sơ mới sau khi khắc phục nguyên nhân."
     },
     "errorNotFound": "Không tìm thấy hồ sơ ban tổ chức.",
-    "errorLoading": "Chưa tải được thông tin hồ sơ. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorLoading": "Chưa tải được thông tin hồ sơ.",
     "loading": "Đang tải hồ sơ ban tổ chức...",
     "resubmitted": "Nộp lại sau bổ sung",
     "retry": "Thử lại",
@@ -2348,8 +2349,7 @@
       "ADMIN_ORG_APP_SUPPLEMENT_FIELDS_INVALID": "Chọn ít nhất một trường cần bổ sung.",
       "ADMIN_ORG_APP_NOTE_INVALID": "Ghi chú là bắt buộc và không quá 2.000 ký tự.",
       "ADMIN_ORG_APP_REJECTION_REASON_INVALID": "Chọn lý do từ chối trong danh mục.",
-      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng.",
-      "generic": "Chưa thực hiện được thao tác. Kiểm tra kết nối mạng rồi thử lại."
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng."
     }
   },
   "AdminLegalChanges": {
@@ -2403,7 +2403,7 @@
     },
     "emptyMessage": "Không còn yêu cầu ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
-    "errorMessage": "Chưa tải được danh sách yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorMessage": "Chưa tải được danh sách yêu cầu thay đổi.",
     "csvFileName": "yeu-cau-thay-doi-phap-ly.csv",
     "csvHeaders": {
       "organization": "Tổ chức",
@@ -2494,7 +2494,7 @@
     "successReleased": "Đã trả yêu cầu về hàng đợi.",
     "successClaimed": "Đã nhận xử lý yêu cầu thay đổi.",
     "errorNotFound": "Không tìm thấy yêu cầu thay đổi pháp lý.",
-    "errorLoading": "Chưa tải được thông tin yêu cầu thay đổi. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorLoading": "Chưa tải được thông tin yêu cầu thay đổi.",
     "loading": "Đang tải yêu cầu thay đổi...",
     "errors": {
       "ADMIN_ORG_CHANGE_ALREADY_CLAIMED": "Yêu cầu đã có admin khác nhận xử lý.",
@@ -2508,8 +2508,7 @@
       "ADMIN_ORG_CHANGE_NOTE_INVALID": "Ghi chú là bắt buộc và không quá 2.000 ký tự.",
       "ADMIN_ORG_CHANGE_REJECTION_REASON_INVALID": "Chọn lý do từ chối trong danh mục.",
       "ORG_TAX_CODE_CHANGE_FORBIDDEN": "Yêu cầu chứa mã số thuế khác với tổ chức nên không thể duyệt.",
-      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng.",
-      "generic": "Chưa thực hiện được thao tác. Kiểm tra kết nối mạng rồi thử lại."
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản không còn quyền Quản lý nền tảng."
     }
   },
   "AdminEventReviews": {
@@ -2551,7 +2550,7 @@
     "claim": "Nhận xử lý",
     "claiming": "Đang nhận...",
     "claimSuccess": "Đã nhận xử lý sự kiện \"{name}\".",
-    "claimFailed": "Chưa nhận xử lý được sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "claimFailed": "Chưa nhận xử lý được sự kiện.",
     "saleStartPrefix": "Mở bán: {date}",
     "drawer": {
       "title": "Thông tin sự kiện",
@@ -2575,7 +2574,7 @@
     },
     "emptyMessage": "Không còn sự kiện ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
-    "errorMessage": "Chưa tải được danh sách sự kiện chờ duyệt. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorMessage": "Chưa tải được danh sách sự kiện chờ duyệt.",
     "csvFileName": "hang-doi-duyet-su-kien.csv",
     "csvHeaders": {
       "eventName": "Tên sự kiện",
@@ -2593,7 +2592,7 @@
   "AdminEventReviewDetail": {
     "backToQueue": "Về hàng đợi duyệt sự kiện",
     "loading": "Đang tải chi tiết sự kiện...",
-    "errorLoading": "Chưa tải được thông tin sự kiện. Kiểm tra kết nối mạng rồi thử lại.",
+    "errorLoading": "Chưa tải được thông tin sự kiện.",
     "errorNotFound": "Không tìm thấy sự kiện cần duyệt.",
     "submittedAtPrefix": "Gửi lúc",
     "nearestPerformancePrefix": "Suất gần nhất",
@@ -2650,7 +2649,12 @@
       "startsAt": "Bắt đầu",
       "endsAt": "Kết thúc",
       "checkIn": "Giờ soát vé",
-      "status": "Trạng thái"
+      "status": "Trạng thái",
+      "statusValues": {
+        "SCHEDULED": "Đã lên lịch",
+        "CANCELLED": "Đã hủy",
+        "COMPLETED": "Đã diễn ra"
+      }
     },
     "ticketClasses": {
       "name": "Tên hạng vé",
@@ -2676,7 +2680,8 @@
       "timeBased": "Hoàn tiền theo mốc thời gian trước sự kiện:",
       "daysBefore": "Trước ít nhất {days} ngày",
       "refundPercent": "Hoàn {percent}% giá vé",
-      "warningExceeded": "Cảnh báo: Tỷ lệ hoàn vé {percent}% vượt mức hoàn tối đa của hệ thống ({maxPercent}%)."
+      "warningExceeded": "Cảnh báo: Tỷ lệ hoàn vé {percent}% vượt mức hoàn tối đa của hệ thống ({maxPercent}%).",
+      "capUnknown": "Chưa đọc được mức trần"
     },
     "promotions": {
       "noPromotions": "Ban tổ chức không cấu hình ưu đãi hay mã giảm giá cho sự kiện này.",
@@ -2702,7 +2707,8 @@
       "content": "Thông tin sự kiện, nội dung mô tả và hình ảnh banner rõ ràng, hợp pháp, không vi phạm tiêu chuẩn cộng đồng.",
       "sessions": "Lịch suất diễn, thời gian mở/kết thúc bán vé và các hạng vé, giá vé, số lượng ghế được cấu hình hợp lệ.",
       "refund": "Chính sách hoàn vé tuân thủ đúng quy định sàn (tỷ lệ hoàn không vượt mức trần {maxRefundPercent}%).",
-      "organizer": "Ban tổ chức có tư cách hợp lệ, tài khoản nhận tiền đã xác minh, không trong tình trạng vi phạm hoặc mạo danh."
+      "organizer": "Ban tổ chức có tư cách hợp lệ, tài khoản nhận tiền đã xác minh, không trong tình trạng vi phạm hoặc mạo danh.",
+      "refundUnknown": "Chính sách hoàn vé tuân thủ đúng quy định sàn (chưa đọc được mức hoàn trần, kiểm tra ở Tham số hệ thống)."
     },
     "supplement": {
       "title": "Yêu cầu ban tổ chức bổ sung thông tin",
@@ -2744,13 +2750,13 @@
       "diffDescription": "Chỉ đánh dấu dạ quang các trường thuộc nhóm phải duyệt lại: tên, địa điểm, lịch suất diễn, hủy suất, tăng giá, giảm số lượng vé, thêm hạng vé mới, chính sách hoàn vé.",
       "reasonTitle": "Lý do thay đổi do Ban tổ chức cung cấp",
       "impactTitle": "Số liệu ảnh hưởng tới người mua vé",
-      "impactSummary": "Có tổng cộng {count} vé đã phát hành chịu ảnh hưởng bởi đề xuất thay đổi này.",
+      "impactSummary": "{count} vé trong các đơn đã thanh toán thuộc phần bị thay đổi.",
       "affectedSessions": "Suất diễn bị ảnh hưởng",
       "affectedTicketClasses": "Hạng vé bị ảnh hưởng",
       "ticketsSoldBadge": "{count} vé đã bán",
       "approveTitle": "Duyệt thay đổi quan trọng cho sự kiện \"{name}\"?",
       "approveConsequence1": "Phiên bản mới sẽ lập tức thay thế phiên bản cũ trên hệ thống.",
-      "approveConsequence2": "{count} người có vé sẽ nhận thông báo thay đổi qua email và thông báo trong ứng dụng.",
+      "approveConsequence2": "{count} vé đã bán thuộc phần bị thay đổi; người mua sẽ nhận thông báo.",
       "approveConsequence3": "Tỷ lệ phí nền tảng giữ nguyên {rate}% theo tỷ lệ đã chốt ban đầu.",
       "rejectTitle": "Từ chối thay đổi sự kiện \"{name}\"?",
       "rejectConsequence1": "Phiên bản đang hiển thị giữ nguyên và tiếp tục bán bình thường.",
@@ -2762,7 +2768,11 @@
         "unsuitableVenue": "Thay đổi địa điểm không đảm bảo điều kiện tổ chức / PCCC",
         "insufficientReason": "Lý do thay đổi của BTC chưa hợp lý hoặc chưa cung cấp đủ bằng chứng",
         "other": "Lý do khác"
-      }
+      },
+      "noReason": "Ban tổ chức không ghi lý do.",
+      "category": "Danh mục",
+      "saleWindow": "Thời gian mở bán",
+      "changed": "Đã đổi"
     },
     "riskControl": {
       "salesPausedWarning": "Sự kiện đang tạm dừng bán vé. Lưu ý: Người mua đang trong phiên thanh toán vẫn được hoàn tất đơn hàng.",
@@ -2783,14 +2793,15 @@
       "descriptionRemovedNotice": "Nội dung mô tả sự kiện đã bị Quản lý nền tảng gỡ bỏ do vi phạm quy định ({reason}). Gỡ lúc {time} bởi {admin}."
     },
     "successApproved": "Sự kiện đã được duyệt thành công. Tỷ lệ phí {rate}% đã được chốt cho toàn bộ vé của sự kiện.",
-    "successApprovedChange": "Đã duyệt thay đổi quan trọng thành công. Phiên bản mới đã thay thế phiên bản cũ. {count} người có vé đã được gửi thông báo.",
+    "successApprovedChange": "Đã duyệt thay đổi quan trọng thành công. Phiên bản mới đã thay thế phiên bản cũ ({count} vé đã bán thuộc phần bị thay đổi).",
     "successRejectedChange": "Đề xuất thay đổi đã bị từ chối. Phiên bản đang hiển thị tiếp tục giữ nguyên.",
     "successBannerRemoved": "Đã gỡ banner sự kiện vi phạm thành công và ghi nhật ký.",
     "successDescriptionRemoved": "Đã gỡ mô tả sự kiện vi phạm thành công và ghi nhật ký.",
     "successRequestedInfo": "Đã gửi yêu cầu bổ sung thông tin tới ban tổ chức.",
     "successRejected": "Sự kiện đã bị từ chối.",
     "successReleased": "Đã trả sự kiện về hàng đợi.",
-    "successClaimed": "Đã nhận xử lý sự kiện."
+    "successClaimed": "Đã nhận xử lý sự kiện.",
+    "successApprovedChangeNoCount": "Đã duyệt thay đổi quan trọng thành công. Phiên bản mới đã thay thế phiên bản cũ."
   },
   "AdminSettlements": {
     "title": "Danh sách quyết toán",
@@ -2881,7 +2892,8 @@
     },
     "emptyMessage": "Không có quyết toán nào ở trạng thái này.",
     "filteredEmptyMessage": "Không tìm thấy quyết toán nào phù hợp với bộ lọc hiện tại.",
-    "errorMessage": "Chưa tải được danh sách quyết toán. Vui lòng thử lại sau."
+    "errorMessage": "Chưa tải được danh sách quyết toán. Vui lòng thử lại sau.",
+    "exportError": "Chưa xuất được tệp."
   },
   "AdminSettlementDetail": {
     "backToList": "Danh sách quyết toán",
@@ -2986,7 +2998,8 @@
       "payoutBlockedBankChange": "Đang bị khóa: Ban tổ chức có yêu cầu đổi tài khoản nhận tiền chưa duyệt.",
       "fullyPaidNotice": "Đã thanh toán đủ toàn bộ doanh thu ròng.",
       "approveDisabledTip": "Chỉ duyệt khi ở trạng thái Đã tính hoặc Tạm giữ.",
-      "payoutDisabledTip": "Chỉ chi tiền khi số liệu đã được duyệt chốt."
+      "payoutDisabledTip": "Chỉ chi tiền khi số liệu đã được duyệt chốt.",
+      "payoutBankCheckFailed": "Chưa kiểm tra được yêu cầu đổi tài khoản nhận tiền nên tạm khóa chi trả. Tải lại trang để thử lại."
     },
     "dialogs": {
       "approveTitle": "Duyệt chốt số liệu quyết toán {code}?",
@@ -3032,10 +3045,9 @@
       "releaseSuccess": "Đã mở lại tạm giữ giải ngân thành công.",
       "payoutSuccess": "Đã ghi nhận giao dịch giải ngân thành công.",
       "copySuccess": "Đã sao chép mã quyết toán vào bộ nhớ tạm.",
-      "actionError": "Đã có lỗi xảy ra. Vui lòng thử lại."
+      "actionError": "Chưa lưu được ghi chú."
     },
     "errors": {
-      "generic": "Không thực hiện được thao tác. Vui lòng thử lại.",
       "pendingRefunds": "Chưa thể duyệt: sự kiện còn yêu cầu hoàn tiền hoặc hủy đơn đang chờ xử lý.",
       "notApprovable": "Quyết toán không ở trạng thái có thể duyệt hoặc vẫn còn khoản tạm giữ đang hoạt động.",
       "exceedsDue": "Số tiền giải ngân vượt quá số còn phải trả.",
@@ -3054,7 +3066,7 @@
     "summary": "{total, plural, =0 {Không có khoản nợ nào} other {{total} khoản công nợ}}.",
     "statusTabsLabel": "Trạng thái công nợ",
     "totalUncollectedAmount": "Tổng công nợ chưa thu theo bộ lọc: {amount}",
-    "totalUncollectedAmountHint": "Bao gồm các khoản chưa trả và đã trả một phần thỏa mãn bộ lọc hiện tại",
+    "totalUncollectedAmountHint": "Cộng mọi khoản chưa trả theo bộ lọc hiện tại.",
     "searchPlaceholder": "Tìm theo mã nợ, ban tổ chức, sự kiện hoặc lý do... (/ để tìm)",
     "filterReason": "Tất cả lý do phát sinh",
     "filterReasonAll": "Tất cả lý do",
@@ -3295,7 +3307,8 @@
       "RETRY_SCHEDULED": "Hẹn thử lại",
       "ACTION_REQUIRED": "Cần xử lý",
       "SUCCEEDED": "Đã hoàn tiền"
-    }
+    },
+    "notFound": "Không tìm thấy lô hoàn tiền."
   },
   "AdminOrganizations": {
     "summary": "{active, number} tổ chức hoạt động, {suspended, number} tạm khóa",
@@ -3414,7 +3427,7 @@
       "pausedBySuspension": "Tạm dừng do khóa tổ chức",
       "empty": "Tổ chức chưa có sự kiện nào.",
       "onSaleCount": "{count, number} đang bán",
-      "unavailable": "Danh sách sự kiện sẽ hiển thị khi hệ thống kết nối với dịch vụ Sự kiện."
+      "unavailable": "Chưa tải được danh sách sự kiện. Tải lại trang để thử lại."
     },
     "settlements": {
       "title": "Kỳ quyết toán",
@@ -3424,7 +3437,7 @@
       "netRevenue": "Doanh thu ròng",
       "status": "Trạng thái",
       "empty": "Tổ chức chưa có kỳ quyết toán nào.",
-      "unavailable": "Kỳ quyết toán sẽ hiển thị khi hệ thống kết nối với dịch vụ Phân tích."
+      "unavailable": "Chưa tải được kỳ quyết toán. Tải lại trang để thử lại."
     },
     "debts": {
       "title": "Công nợ",
@@ -3435,7 +3448,7 @@
       "status": "Trạng thái",
       "empty": "Tổ chức không có công nợ.",
       "unpaidTotal": "Công nợ chưa trả: {amount}",
-      "unavailable": "Công nợ sẽ hiển thị khi hệ thống kết nối với dịch vụ Thanh toán."
+      "unavailable": "Chưa tải được công nợ. Tải lại trang để thử lại."
     },
     "fee": {
       "title": "Tỷ lệ phí",
@@ -3527,7 +3540,6 @@
       "resumePending": "Đang mở bán lại các sự kiện đã bị tạm dừng do khóa tổ chức."
     },
     "errors": {
-      "generic": "Chưa thực hiện được. Kiểm tra kết nối mạng rồi thử lại.",
       "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản của bạn không có quyền thực hiện thao tác này.",
       "ADMIN_ORG_NOT_FOUND": "Không tìm thấy tổ chức.",
       "ADMIN_ORG_REASON_INVALID": "Lý do không được để trống và dài tối đa 2000 ký tự.",
@@ -3629,7 +3641,7 @@
       "orders": "Số đơn hàng",
       "validTickets": "Số vé hợp lệ",
       "readOnly": "Chỉ xem. Không sửa đơn hàng hay vé tại màn này.",
-      "unavailable": "Số đơn hàng và vé sẽ hiển thị khi hệ thống kết nối với dịch vụ Đặt vé và Vé."
+      "unavailable": "Chưa đếm được đơn hàng và vé. Tải lại trang để thử lại."
     },
     "history": {
       "title": "Lịch sử khóa và mở",
@@ -3669,7 +3681,6 @@
       "dismiss": "Đóng"
     },
     "errors": {
-      "generic": "Chưa thực hiện được. Kiểm tra kết nối mạng rồi thử lại.",
       "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản của bạn không có quyền thực hiện thao tác này.",
       "ADMIN_ACCOUNT_NOT_FOUND": "Không tìm thấy tài khoản.",
       "ADMIN_ACCOUNT_REASON_INVALID": "Lý do không được để trống và dài tối đa 1000 ký tự.",
@@ -3741,7 +3752,7 @@
       "create": "Thêm danh mục",
       "save": "Lưu thay đổi",
       "saving": "Đang lưu...",
-      "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại."
+      "failed": "Chưa lưu được."
     }
   },
   "AdminFeaturedEvents": {
@@ -3808,7 +3819,7 @@
         "notPublished": "Sự kiện chưa được công bố nên không ghim được.",
         "cancelled": "Sự kiện đã hủy nên không ghim được.",
         "ended": "Sự kiện đã kết thúc nên không ghim được.",
-        "failed": "Chưa ghim được. Kiểm tra kết nối mạng rồi thử lại.",
+        "failed": "Chưa ghim được.",
         "salePaused": "Sự kiện đang tạm dừng bán nên không ghim được."
       },
       "close": "Đóng",
@@ -3920,7 +3931,7 @@
     "save": "Lưu thay đổi",
     "saving": "Đang lưu...",
     "cancel": "Hủy",
-    "failed": "Chưa lưu được. Kiểm tra kết nối mạng rồi thử lại.",
+    "failed": "Chưa lưu được.",
     "loading": "Đang tải mã giảm giá",
     "notFound": "Không tìm thấy mã giảm giá.",
     "error": "Chưa tải được mã giảm giá.",
@@ -4064,7 +4075,8 @@
       "discard": "Bỏ thay đổi",
       "saved": "Đã lưu tỷ lệ phí. Mức mới áp dụng cho sự kiện được duyệt từ bây giờ.",
       "invalid": "Còn {count, number} ô cần sửa trước khi lưu.",
-      "dismiss": "Đóng"
+      "dismiss": "Đóng",
+      "refused": "Chưa lưu được tỷ lệ của {name}."
     },
     "saveErrors": {
       "generic": "Chưa lưu được tỷ lệ phí. Thử lại.",
@@ -4187,6 +4199,7 @@
   "AdminSystemParameters": {
     "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, tài chính, vận hành và quyết toán. Mỗi nhóm lưu riêng.",
     "groups": {
+      "SALES": {"title": "Bán vé", "consequence": "Giới hạn số vé theo tài khoản cho mỗi sự kiện và theo từng lượt giữ chỗ.", "applies": "Giới hạn tài khoản áp dụng cho lần lưu chính sách bán và duyệt sự kiện từ nay về sau. Giới hạn mỗi lượt áp dụng cho người mua sau khoảng 30 giây.", "saved": "Đã lưu tham số bán vé."},
       "REVIEW": {
         "title": "Duyệt hồ sơ và nhân sự",
         "consequence": "Quyết định hạn xử lý trong hàng đợi duyệt, thời gian ban tổ chức được bổ sung hồ sơ và thời hạn của lời mời nhân sự.",
@@ -4268,6 +4281,7 @@
       }
     },
     "units": {
+      "tickets": "vé",
       "businessDays": "ngày làm việc",
       "days": "ngày",
       "seconds": "giây",
@@ -4280,6 +4294,7 @@
       "afterD": "D+"
     },
     "values": {
+      "tickets": "{count, number} vé",
       "businessDays": "{count, number} ngày làm việc",
       "days": "{count, number} ngày",
       "seconds": "{count, number} giây",
@@ -4555,9 +4570,310 @@
     "errors": {
       "statusChanged": "Yêu cầu đã được quyết định bởi người khác. Tải lại để xem trạng thái mới.",
       "notFound": "Yêu cầu không còn tồn tại.",
-      "financeConfig": "Chưa có cấu hình phí nền tảng nên chưa thể duyệt. Kiểm tra mục Tỷ lệ phí.",
-      "forbidden": "Tài khoản không có quyền thực hiện thao tác này.",
-      "generic": "Chưa thực hiện được thao tác. Thử lại sau ít phút."
+      "financeConfig": "Chưa có cấu hình phí nền tảng nên chưa thể duyệt. Kiểm tra mục Tỷ lệ phí."
     }
+  },
+  "AdminErrors": {
+    "network": "Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.",
+    "server": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
+    "invalid": "Dữ liệu gửi đi chưa hợp lệ. Kiểm tra lại rồi thử lại.",
+    "sessionEnded": "Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại.",
+    "forbidden": "Tài khoản của bạn không có quyền thực hiện việc này.",
+    "notFound": "Không tìm thấy dữ liệu này, có thể đã bị xóa. Tải lại trang để xem hiện trạng.",
+    "conflict": "Dữ liệu đã thay đổi nên thao tác không còn phù hợp. Tải lại trang rồi thử lại.",
+    "unexpected": "Yêu cầu bị từ chối với mã lỗi {code}. Thử lại, nếu vẫn lỗi hãy báo bộ phận kỹ thuật.",
+    "unknown": "Đã xảy ra lỗi ngoài dự kiến. Tải lại trang rồi thử lại.",
+    "codes": {
+      "CLIENT_INVALID_RESPONSE": "Máy chủ trả về dữ liệu không đọc được. Thử lại sau ít phút.",
+      "CLIENT_CONTRACT_MISMATCH": "Máy chủ trả về dữ liệu không đúng định dạng. Hãy báo bộ phận kỹ thuật.",
+      "IDENTITY_PLATFORM_STAFF_REQUIRED": "Tài khoản của bạn không còn quyền quản trị nền tảng.",
+      "CATALOG_EVENT_FEE_ALREADY_LOCKED": "Sự kiện đã được duyệt nên tỷ lệ phí đã chốt, không thể đặt hoặc đổi tỷ lệ riêng. Bỏ thay đổi của sự kiện này rồi lưu lại.",
+      "CATALOG_EVENT_NOT_FOUND": "Sự kiện không còn tồn tại. Tải lại trang để xem danh sách mới.",
+      "CATALOG_FEE_OVERRIDE_DUPLICATE_ACTIVE": "Đối tượng này đã có tỷ lệ riêng đang hiệu lực. Tải lại trang rồi sửa tỷ lệ đó.",
+      "CATALOG_FEE_OVERRIDE_NOT_FOUND": "Tỷ lệ riêng này đã bị xóa. Tải lại trang để xem hiện trạng.",
+      "CATALOG_FEE_RATE_OUT_OF_RANGE": "Tỷ lệ phí nằm ngoài khoảng cho phép.",
+      "CATALOG_INVALID_EFFECTIVE_DATE_RANGE": "Thời điểm kết thúc hiệu lực phải sau thời điểm bắt đầu.",
+      "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "Chưa đọc được cấu hình tài chính của nền tảng. Kiểm tra tham số hệ thống rồi thử lại.",
+      "CATALOG_SYSTEM_PARAMETER_OUT_OF_RANGE": "Giá trị tham số nằm ngoài khoảng cho phép.",
+      "SYSTEM_PARAMETER_VALUE_OUT_OF_RANGE": "Giá trị tham số bị thiếu hoặc nằm ngoài khoảng cho phép.",
+      "SYSTEM_PARAMETER_KEY_INVALID": "Nhóm tham số này không hỗ trợ một giá trị đã gửi. Hãy báo bộ phận kỹ thuật.",
+      "CATALOG_SUBMISSION_ALREADY_CLAIMED": "Sự kiện đã được người khác nhận xử lý.",
+      "CATALOG_SUBMISSION_NOT_ASSIGNED_TO_YOU": "Bạn không phải người đang xử lý sự kiện này. Nhận xử lý trước khi thao tác.",
+      "CATALOG_EVENT_SUBMISSION_NOT_PENDING": "Sự kiện không còn ở trạng thái chờ duyệt. Tải lại trang để xem trạng thái mới.",
+      "CATALOG_EVENT_CONCURRENT_UPDATE": "Sự kiện vừa được cập nhật ở nơi khác. Tải lại trang rồi thử lại.",
+      "CATALOG_EVENT_SESSIONS_REQUIRED": "Sự kiện chưa có suất diễn nên chưa thể duyệt. Từ chối và nêu lý do để ban tổ chức bổ sung.",
+      "CATALOG_EVENT_TICKET_TYPES_REQUIRED": "Sự kiện chưa có hạng vé nên chưa thể duyệt. Từ chối và nêu lý do để ban tổ chức bổ sung.",
+      "CATALOG_REFUND_POLICY_RATE_INVALID": "Chính sách hoàn vé của sự kiện vượt mức hoàn cho phép. Từ chối và yêu cầu ban tổ chức chỉnh lại.",
+      "CATALOG_REJECTION_REASON_REQUIRED": "Cần nhập lý do từ chối.",
+      "CATALOG_REVIEW_UNSUPPORTED": "Loại hồ sơ này không hỗ trợ thao tác vừa chọn.",
+      "CATALOG_CHANGE_REQUEST_ALREADY_CLAIMED": "Yêu cầu thay đổi đã được người khác nhận xử lý.",
+      "CATALOG_CHANGE_REQUEST_NOT_ASSIGNED_TO_YOU": "Bạn không phải người đang xử lý yêu cầu thay đổi này. Nhận xử lý trước khi thao tác.",
+      "CATALOG_CHANGE_REQUEST_NOT_PENDING": "Yêu cầu thay đổi đã được xử lý xong hoặc đã rút. Tải lại trang để xem trạng thái mới.",
+      "CATALOG_CHANGE_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu thay đổi này.",
+      "CATALOG_EVENT_STATUS_NOT_EDITABLE": "Trạng thái hiện tại của sự kiện không cho phép áp dụng thay đổi.",
+      "CATALOG_CATEGORY_INVALID": "Danh mục trong thay đổi không còn dùng được.",
+      "CATALOG_SESSION_NOT_FOUND": "Suất diễn trong thay đổi không còn tồn tại.",
+      "CATALOG_SESSION_END_BEFORE_START": "Suất diễn trong thay đổi có giờ kết thúc trước giờ bắt đầu.",
+      "CATALOG_SESSION_CHECKIN_WINDOW_INVALID": "Khung giờ soát vé của suất diễn trong thay đổi chưa hợp lệ.",
+      "CATALOG_EVENT_SALE_WINDOW_REQUIRED": "Sự kiện chưa có thời gian mở bán.",
+      "CATALOG_MODERATION_REASON_REQUIRED": "Cần nhập lý do, trong giới hạn độ dài cho phép.",
+      "CATALOG_MODERATION_INVALID_TARGET": "Nội dung được chọn không thể gỡ.",
+      "CATALOG_CATEGORY_NOT_FOUND": "Danh mục không còn tồn tại. Tải lại trang để xem danh sách mới.",
+      "CATALOG_CATEGORY_CONCURRENT_UPDATE": "Danh mục vừa được người khác cập nhật. Tải lại trang rồi thử lại.",
+      "CATALOG_CATEGORY_ORDER_MISMATCH": "Danh sách danh mục đã thay đổi. Tải lại trang rồi sắp xếp lại.",
+      "CATALOG_FEATURED_EVENT_NOT_FOUND": "Sự kiện này không còn được ghim. Tải lại trang để xem danh sách mới.",
+      "CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE": "Danh sách nổi bật vừa được người khác cập nhật. Tải lại trang rồi thử lại.",
+      "CATALOG_FEATURED_EVENT_ORDER_MISMATCH": "Danh sách nổi bật đã thay đổi. Tải lại trang rồi sắp xếp lại.",
+      "ERR_VOUCHER_NOT_FOUND": "Mã giảm giá không còn tồn tại.",
+      "ERR_VOUCHER_CODE_TAKEN": "Mã này đã được dùng cho một chương trình khác.",
+      "ERR_VOUCHER_CODE_LOCKED": "Không thể đổi mã của chương trình đã phát hành.",
+      "ERR_VOUCHER_CODE_INVALID": "Mã gồm 3 đến 50 ký tự chữ, số, gạch ngang hoặc gạch dưới.",
+      "ERR_VOUCHER_DISCOUNT_INVALID": "Mức giảm chưa hợp lệ.",
+      "ERR_VOUCHER_PERIOD_INVALID": "Thời gian hiệu lực chưa hợp lệ: bắt đầu phải trước kết thúc, và kết thúc phải ở tương lai.",
+      "ERR_VOUCHER_LIMIT_INVALID": "Giới hạn lượt dùng hoặc giá trị đơn tối thiểu chưa hợp lệ.",
+      "ERR_VOUCHER_TARGET_INVALID": "Phạm vi áp dụng chưa hợp lệ. Chọn lại danh mục hoặc sự kiện.",
+      "ERR_VOUCHER_STATUS_TRANSITION_INVALID": "Mã không thể chuyển sang trạng thái này, có thể đã hết hạn hoặc hết lượt dùng.",
+      "BOOKING_REFUND_BATCH_NOT_FOUND": "Không tìm thấy đợt hoàn tiền này.",
+      "BOOKING_REFUND_BATCH_ITEM_NOT_FOUND": "Không tìm thấy khoản hoàn tiền này trong đợt.",
+      "BOOKING_REFUND_ITEM_NOT_RETRYABLE": "Khoản hoàn tiền này không còn ở trạng thái có thể thử lại.",
+      "ANALYTICS_DEBT_NOT_FOUND": "Không tìm thấy khoản công nợ này.",
+      "ANALYTICS_DEBT_ALREADY_PAID": "Khoản công nợ đã được thanh toán đủ.",
+      "ANALYTICS_DEBT_PAYMENT_PENDING": "Đang có một khoản chuyển tiền chờ xác nhận. Xử lý khoản đó trước.",
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH": "Số tiền phải đúng bằng số nợ còn lại.",
+      "ANALYTICS_DEBT_PAYMENT_AMOUNT_INVALID": "Số tiền thanh toán chưa hợp lệ.",
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN": "Mã tham chiếu giao dịch này đã được ghi nhận trước đó.",
+      "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_INVALID": "Mã tham chiếu giao dịch chưa hợp lệ.",
+      "ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID": "Thời điểm chuyển khoản chưa hợp lệ.",
+      "ANALYTICS_DEBT_PAYMENT_NOTE_INVALID": "Ghi chú quá dài hoặc chưa hợp lệ.",
+      "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID": "Chứng từ phải là tệp PNG, JPEG hoặc PDF trong giới hạn dung lượng.",
+      "ANALYTICS_DEBT_PAYMENT_NOT_FOUND": "Không tìm thấy khoản thanh toán này.",
+      "ANALYTICS_DEBT_PAYMENT_NOT_PENDING": "Khoản thanh toán đã được xử lý trước đó. Tải lại trang để xem trạng thái mới.",
+      "ANALYTICS_DEBT_PAYMENT_REJECT_REASON_REQUIRED": "Cần nhập lý do từ chối khoản thanh toán.",
+      "STORAGE_ERROR": "Chưa lưu được tệp đính kèm. Thử lại sau ít phút.",
+      "ANALYTICS_SETTLEMENT_NOT_FOUND": "Không tìm thấy kỳ quyết toán này.",
+      "ANALYTICS_SETTLEMENT_ALREADY_PAID_OUT": "Kỳ quyết toán đã chi trả xong nên không thể thay đổi.",
+      "ANALYTICS_SETTLEMENT_NOT_HOLDABLE": "Trạng thái hiện tại của kỳ quyết toán không cho phép tạm giữ.",
+      "ANALYTICS_SETTLEMENT_HOLD_RELEASED": "Lệnh tạm giữ này đã được gỡ.",
+      "ANALYTICS_SETTLEMENT_STATUS_INVALID": "Trạng thái kỳ quyết toán không phù hợp với thao tác này. Tải lại trang rồi thử lại.",
+      "ANALYTICS_SETTLEMENT_EXPORT_UNAVAILABLE": "Chức năng xuất tệp đang tạm gián đoạn. Thử lại sau ít phút.",
+      "ANALYTICS_BOOKING_UNAVAILABLE": "Chưa lấy được dữ liệu từ dịch vụ Đặt vé. Thử lại sau ít phút.",
+      "ANALYTICS_CATALOG_UNAVAILABLE": "Chưa lấy được dữ liệu từ dịch vụ Sự kiện. Thử lại sau ít phút."
+    }
+  },
+  "ApiErrors": {
+    "ERR_RATE_LIMIT_EXCEEDED": "Bạn thao tác quá nhanh. Chờ ít phút rồi thử lại.",
+    "ERR_FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+    "ERR_ORGANIZATION_REQUIRED": "Tài khoản không còn thuộc tổ chức đang hoạt động. Tải lại trang để kiểm tra quyền.",
+    "ERR_UPLOAD_TOO_LARGE": "Tệp tải lên vượt quá dung lượng cho phép.",
+    "ERR_STORAGE": "Chưa lưu được tệp. Thử lại sau ít phút.",
+    "ERR_IDEMPOTENCY_REQUEST_IN_PROGRESS": "Yêu cầu trước đó vẫn đang được xử lý. Chờ giây lát rồi tải lại để xem kết quả.",
+    "AUTH_EMAIL_ALREADY_EXISTS": "Email này đã được đăng ký.",
+    "AUTH_INVALID_CREDENTIALS": "Email hoặc mật khẩu không đúng.",
+    "AUTH_ACCOUNT_LOCKED": "Tài khoản đã bị khóa. Liên hệ bộ phận hỗ trợ.",
+    "AUTH_LOGIN_RATE_LIMITED": "Bạn đã đăng nhập sai quá nhiều lần. Chờ ít phút rồi thử lại.",
+    "AUTH_OTP_INVALID_OR_EXPIRED": "Mã xác thực không đúng hoặc đã hết hạn.",
+    "AUTH_OTP_MAX_ATTEMPTS": "Bạn đã nhập sai mã quá số lần cho phép. Gửi lại mã để nhận mã mới.",
+    "AUTH_TERMS_NOT_ACCEPTED": "Bạn cần đồng ý với Điều khoản sử dụng và Chính sách dữ liệu cá nhân.",
+    "ACCOUNT_CURRENT_PASSWORD_INCORRECT": "Mật khẩu hiện tại không đúng.",
+    "ACCOUNT_DELETION_NOT_ELIGIBLE": "Chưa thể xóa tài khoản vì còn nghĩa vụ chưa hoàn tất.",
+    "ACCOUNT_STEPUP_REQUIRED": "Phiên xác thực đã hết hạn. Xác thực lại rồi thử tiếp.",
+    "ACCOUNT_CONSTRAINT_CHECK_UNAVAILABLE": "Chưa kiểm tra được điều kiện xóa tài khoản. Thử lại sau.",
+    "ORG_APP_PLATFORM_STAFF_FORBIDDEN": "Tài khoản quản lý nền tảng không thể đăng ký ban tổ chức.",
+    "ORG_APP_ALREADY_IN_ORGANIZATION": "Tài khoản này đã thuộc một tổ chức hoặc đang có hồ sơ chờ xử lý.",
+    "ORG_APP_TAX_CODE_EXISTS": "Mã số thuế này đã được tổ chức khác hoặc một hồ sơ đang chờ sử dụng.",
+    "ORG_APP_INVALID_STATE": "Hồ sơ không thể sửa hoặc gửi ở trạng thái hiện tại. Tải lại trang để xem trạng thái mới.",
+    "ORG_APP_FIELD_LOCKED": "Chỉ được sửa những mục được yêu cầu bổ sung.",
+    "ORG_APP_INCOMPLETE": "Hồ sơ còn thiếu thông tin pháp lý, ngân hàng hoặc giấy tờ bắt buộc.",
+    "BOOKING_SESSION_NOT_FOUND": "Không tìm thấy suất diễn này.",
+    "BOOKING_SESSION_NOT_ON_SALE": "Suất diễn này hiện không mở bán (đã hủy, đã bắt đầu hoặc sự kiện ngừng bán).",
+    "BOOKING_SALE_NOT_STARTED": "Sự kiện chưa mở bán vé.",
+    "BOOKING_SALE_ENDED": "Thời gian bán vé đã kết thúc.",
+    "BOOKING_SALES_PAUSED": "Ban tổ chức đang tạm ngừng bán vé.",
+    "BOOKING_TICKET_TYPE_NOT_ON_SALE": "Có hạng vé đã chọn đang ngoài thời gian bán. Chọn lại hạng vé khác.",
+    "BOOKING_MAX_PER_ORDER_EXCEEDED": "Số vé của một hạng vượt quá giới hạn mỗi đơn. Giảm số lượng rồi thử lại.",
+    "BOOKING_TICKET_LIMIT_EXCEEDED": "Số vé vượt quá giới hạn mỗi tài khoản cho sự kiện này.",
+    "BOOKING_ORPHAN_SEAT": "Lựa chọn này để lại một ghế trống đơn lẻ. Chọn lại ghế.",
+    "BOOKING_RESERVATION_ALREADY_ACTIVE": "Bạn đang giữ vé cho sự kiện này. Tiếp tục hoặc hủy lượt giữ đó trước.",
+    "BOOKING_SEAT_UNAVAILABLE": "Ghế bạn chọn vừa được người khác giữ hoặc mua. Chọn ghế khác.",
+    "BOOKING_TICKETS_SOLD_OUT": "Hạng vé đã chọn không còn đủ vé.",
+    "BOOKING_SEAT_NOT_FOUND": "Ghế đã chọn không còn được bán trong suất này. Tải lại sơ đồ ghế.",
+    "BOOKING_TICKET_TYPE_NOT_FOUND": "Hạng vé đã chọn không còn thuộc sự kiện. Tải lại trang.",
+    "BOOKING_ITEMS_REQUIRED": "Chọn ít nhất một ghế hoặc một vé.",
+    "BOOKING_ITEMS_TOO_MANY": "Bạn chọn quá nhiều vé trong một lượt giữ. Giảm số lượng.",
+    "BOOKING_INVENTORY_UNAVAILABLE": "Kho vé của suất này chưa sẵn sàng. Thử lại sau giây lát.",
+    "BOOKING_RESERVATION_NOT_FOUND": "Lượt giữ vé không còn. Chọn vé lại.",
+    "BOOKING_RESERVATION_EXPIRED": "Thời gian giữ vé đã hết. Chọn vé lại.",
+    "BOOKING_RESERVATION_RELEASED": "Lượt giữ vé đã được hủy. Chọn vé lại.",
+    "BOOKING_RECIPIENT_REQUIRED": "Nhập thông tin người nhận vé trước khi tạo đơn.",
+    "BOOKING_VOUCHER_FREE_ORDER": "Mã giảm giá không áp dụng cho vé miễn phí.",
+    "BOOKING_FREE_ORDER_UNSUPPORTED": "Chưa hỗ trợ đơn có tổng tiền 0 ₫. Bỏ vé miễn phí hoặc mã giảm giá.",
+    "BOOKING_PRICE_CHANGED": "Số tiền cần trả vừa thay đổi. Kiểm tra lại trước khi thanh toán.",
+    "BOOKING_EVENT_CANCELLED": "Sự kiện đã bị hủy.",
+    "BOOKING_ORDER_NOT_FOUND": "Không tìm thấy đơn hàng.",
+    "BOOKING_ORDER_ALREADY_PAID": "Đơn hàng đã được thanh toán.",
+    "BOOKING_ORDER_CANCELLED": "Đơn hàng đã bị hủy.",
+    "BOOKING_ORDER_PAYMENT_EXPIRED": "Đã hết thời gian thanh toán đơn hàng. Chọn vé lại.",
+    "BOOKING_RESERVATION_ALREADY_ORDERED": "Lượt giữ vé này đã có đơn hàng. Xem trong Đơn hàng của tôi.",
+    "BOOKING_PAYMENT_UNAVAILABLE": "Cổng thanh toán đang tạm thời không liên lạc được. Thử lại sau giây lát.",
+    "BOOKING_TICKETING_UNAVAILABLE": "Chưa kiểm tra được trạng thái vé. Thử lại sau giây lát.",
+    "PAYMENT_METHOD_NOT_FOUND": "Phương thức thanh toán không còn tồn tại. Chọn phương thức khác.",
+    "PAYMENT_METHOD_INACTIVE": "Phương thức thanh toán đang tạm ngừng. Chọn phương thức khác.",
+    "PAYMENT_PROVIDER_UNSUPPORTED": "Phương thức thanh toán này chưa dùng được. Chọn phương thức khác.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Cổng thanh toán đang không phản hồi. Thử lại sau giây lát.",
+    "PAYMENT_ORDER_ALREADY_PAID": "Đơn hàng đã được thanh toán.",
+    "BOOKING_CANCELLATION_REJECTED": "Đơn không đủ điều kiện hủy theo chính sách hoặc trạng thái vé.",
+    "BOOKING_CANCELLATION_EXISTS": "Đơn này đã có yêu cầu hủy. Tải lại để xem trạng thái.",
+    "TICKET_NOT_FOUND": "Không tìm thấy vé.",
+    "TICKET_ACCESS_DENIED": "Vé này thuộc tài khoản khác.",
+    "TICKET_BOOKING_UNAVAILABLE": "Chưa xác minh được chủ vé. Thử lại sau giây lát.",
+    "TICKET_CATALOG_UNAVAILABLE": "Chưa lấy được lịch diễn. Thử lại sau giây lát.",
+    "TICKET_SESSION_NOT_FOUND": "Suất diễn của vé này không còn tồn tại.",
+    "NOTIFICATION_ORDER_NOT_FOUND": "Không tìm thấy đơn hàng.",
+    "NOTIFICATION_ORDER_ACCESS_DENIED": "Đơn hàng này thuộc tài khoản khác.",
+    "NOTIFICATION_ORDER_NOT_PAID": "Chỉ đơn đã thanh toán mới có vé để gửi.",
+    "NOTIFICATION_TICKETS_NOT_ISSUED": "Vé của đơn đang được phát hành. Thử lại sau ít phút.",
+    "NOTIFICATION_TICKET_EMAIL_RATE_LIMITED": "Bạn vừa yêu cầu gửi email vé quá nhiều lần. Thử lại sau.",
+    "NOTIFICATION_BOOKING_UNAVAILABLE": "Chưa xác minh được đơn hàng. Thử lại sau giây lát.",
+    "NOTIFICATION_NOT_FOUND": "Thông báo không còn tồn tại.",
+    "ORG_NOT_MEMBER": "Tài khoản không còn là thành viên của tổ chức.",
+    "ORG_REPRESENTATIVE_REQUIRED": "Chỉ người đại diện tổ chức được thực hiện thao tác này.",
+    "ORG_CONSTRAINT_CHECK_UNAVAILABLE": "Chưa kiểm tra được điều kiện của tổ chức. Thử lại sau.",
+    "CATALOG_ORGANIZATION_REQUIRED": "Tài khoản không còn thuộc tổ chức đang hoạt động.",
+    "CATALOG_ORGANIZATION_SUSPENDED": "Tổ chức đang bị tạm ngưng nên không thể tạo hoặc gửi duyệt sự kiện.",
+    "CATALOG_IDENTITY_UNAVAILABLE": "Chưa xác minh được quyền của bạn. Thử lại sau giây lát.",
+    "NOTIFICATION_IDENTITY_UNAVAILABLE": "Chưa xác minh được quyền của bạn. Thử lại sau giây lát.",
+    "ANALYTICS_IDENTITY_UNAVAILABLE": "Chưa xác minh được quyền của bạn. Thử lại sau giây lát.",
+    "ORG_EVENT_FORBIDDEN": "Bạn không được phân công cho sự kiện này.",
+    "CATALOG_EVENT_NOT_FOUND": "Không tìm thấy sự kiện.",
+    "CATALOG_EVENT_STATE_CONFLICT": "Trạng thái sự kiện không cho phép thao tác này. Tải lại để xem trạng thái mới.",
+    "CATALOG_EVENT_STATUS_NOT_EDITABLE": "Sự kiện ở trạng thái này không thể chỉnh sửa.",
+    "CATALOG_EVENT_REVIEW_REQUIRED": "Thay đổi quan trọng cần được Tickeasy duyệt.",
+    "CATALOG_EVENT_CHANGE_REQUIRES_APPROVAL": "Muốn đổi mục này trên sự kiện đã duyệt, hãy gửi yêu cầu thay đổi.",
+    "CATALOG_EVENT_CONCURRENT_UPDATE": "Sự kiện vừa được thay đổi ở nơi khác. Tải lại rồi thử lại.",
+    "CATALOG_EVENT_NAME_REQUIRED": "Nhập tên sự kiện.",
+    "CATALOG_EVENT_CATEGORY_REQUIRED": "Chọn danh mục sự kiện.",
+    "CATALOG_EVENT_VENUE_REQUIRED": "Nhập địa điểm tổ chức.",
+    "CATALOG_EVENT_SLUG_INVALID": "Đường dẫn sự kiện chỉ gồm chữ thường, chữ số và dấu gạch nối.",
+    "CATALOG_LOCALIZED_TEXT_REQUIRED": "Nhập nội dung bằng ít nhất một ngôn ngữ.",
+    "CATALOG_VENUE_NAME_REQUIRED": "Nhập tên địa điểm.",
+    "CATALOG_VENUE_ADDRESS_REQUIRED": "Nhập địa chỉ địa điểm.",
+    "CATALOG_VENUE_CITY_REQUIRED": "Chọn tỉnh/thành phố.",
+    "CATALOG_VENUE_LOCATION_REQUIRED": "Chọn vị trí địa điểm trên bản đồ.",
+    "CATALOG_VENUE_COORDINATES_INVALID": "Tọa độ địa điểm không hợp lệ. Chọn lại vị trí.",
+    "CATALOG_FAQ_QUESTION_REQUIRED": "Câu hỏi thường gặp còn thiếu câu hỏi.",
+    "CATALOG_FAQ_ANSWER_REQUIRED": "Câu hỏi thường gặp còn thiếu câu trả lời.",
+    "CATALOG_BANNER_REQUIRED": "Chọn ảnh bìa.",
+    "CATALOG_BANNER_TOO_LARGE": "Ảnh bìa không được vượt quá 5 MB.",
+    "CATALOG_BANNER_TYPE_INVALID": "Ảnh bìa phải là PNG hoặc JPEG.",
+    "CATALOG_BANNER_CORRUPT": "Không đọc được ảnh bìa. Chọn tệp khác.",
+    "CATALOG_BANNER_DIMENSIONS_INVALID": "Ảnh bìa không được vượt quá 40 megapixel.",
+    "CATALOG_STORAGE_UNAVAILABLE": "Chưa lưu được ảnh bìa. Thử lại sau.",
+    "CATALOG_EVENT_BANNER_REQUIRED": "Thêm ảnh bìa trước khi gửi duyệt.",
+    "CATALOG_EVENT_SESSIONS_REQUIRED": "Sự kiện cần ít nhất một suất diễn.",
+    "CATALOG_EVENT_TICKET_TYPES_REQUIRED": "Sự kiện cần ít nhất một hạng vé.",
+    "CATALOG_EVENT_SALE_WINDOW_REQUIRED": "Nhập thời gian mở và đóng bán vé trước khi gửi duyệt.",
+    "CATALOG_EVENT_SUBMIT_INVALID_STATUS": "Chỉ sự kiện nháp hoặc bị từ chối mới gửi duyệt được.",
+    "CATALOG_EVENT_SUBMISSION_NOT_PENDING": "Sự kiện không có hồ sơ đang chờ duyệt. Tải lại trang.",
+    "CATALOG_SESSION_NOT_FOUND": "Không tìm thấy suất diễn. Tải lại trang.",
+    "CATALOG_SESSION_START_IN_PAST": "Thời gian bắt đầu suất diễn phải ở tương lai.",
+    "CATALOG_SESSION_END_BEFORE_START": "Thời gian kết thúc suất diễn phải sau thời gian bắt đầu.",
+    "CATALOG_SESSION_CHECKIN_WINDOW_INVALID": "Check-in phải mở trước giờ diễn và đóng sau đó, chậm nhất 24 giờ sau khi kết thúc.",
+    "CATALOG_SESSION_STATE_CONFLICT": "Trạng thái suất diễn không cho phép thao tác này.",
+    "CATALOG_TICKET_TYPE_NOT_FOUND": "Không tìm thấy hạng vé. Tải lại trang.",
+    "CATALOG_TICKET_TYPE_INPUT_INVALID": "Cấu hình hạng vé chưa hợp lệ.",
+    "CATALOG_TICKET_TYPE_NAME_REQUIRED": "Nhập tên hạng vé.",
+    "CATALOG_TICKET_TYPE_NAME_TOO_LONG": "Tên hạng vé tối đa 255 ký tự.",
+    "CATALOG_TICKET_TYPE_PRICE_INVALID": "Giá vé không được âm.",
+    "CATALOG_TICKET_TYPE_QUANTITY_INVALID": "Số lượng vé phải lớn hơn 0.",
+    "CATALOG_TICKET_TYPE_ZONES_REQUIRED": "Hạng vé cần ít nhất một khu vực.",
+    "CATALOG_TICKET_TYPE_ZONE_NOT_FOUND": "Khu vực của hạng vé không có trong sơ đồ đã chọn.",
+    "CATALOG_TICKET_TYPE_ZONE_TYPE_MISMATCH": "Loại vé không khớp với loại khu vực đã chọn.",
+    "CATALOG_TICKET_TYPE_QUANTITY_EXCEEDS_CAPACITY": "Số lượng vé vượt sức chứa của khu vực tự do.",
+    "CATALOG_TICKET_TYPE_MAX_PER_ORDER_INVALID": "Giới hạn vé mỗi đơn phải lớn hơn 0.",
+    "CATALOG_TICKET_TYPE_MAX_PER_ORDER_EXCEEDS_QUANTITY": "Giới hạn vé mỗi đơn không được vượt tổng số lượng.",
+    "CATALOG_TICKET_TYPE_SALE_WINDOW_INVALID": "Thời gian đóng bán của hạng vé phải sau thời gian mở bán.",
+    "CATALOG_TICKET_TYPE_SALE_OUTSIDE_EVENT_WINDOW": "Thời gian bán của hạng vé phải nằm trong thời gian bán của sự kiện.",
+    "CATALOG_PRICE_TIER_NOT_FOUND": "Không tìm thấy mức giá. Tải lại trang.",
+    "CATALOG_PRICE_TIER_INPUT_INVALID": "Cấu hình mức giá chưa hợp lệ.",
+    "CATALOG_PRICE_TIER_PRICE_NOT_DISCOUNTED": "Giá ưu đãi phải thấp hơn giá vé gốc.",
+    "CATALOG_PRICE_TIER_QUANTITY_EXCEEDS_TOTAL": "Số vé của mức giá không được vượt tổng số vé.",
+    "CATALOG_PRICE_TIER_TIME_WINDOW_INVALID": "Khung thời gian của mức giá chưa đầy đủ hoặc không hợp lệ.",
+    "CATALOG_PRICE_TIER_TIME_OUTSIDE_SALE_WINDOW": "Khung thời gian của mức giá phải nằm trong thời gian bán vé.",
+    "CATALOG_PRICE_TIER_TIME_OVERLAP": "Khung thời gian bị trùng với mức giá khác của hạng vé.",
+    "CATALOG_GROUP_DISCOUNT_NOT_FOUND": "Không tìm thấy ưu đãi nhóm. Tải lại trang.",
+    "CATALOG_GROUP_DISCOUNT_CONFLICT": "Hạng vé này đã có ưu đãi nhóm.",
+    "CATALOG_GROUP_DISCOUNT_AMOUNT_EXCEEDS_ORDER_VALUE": "Số tiền giảm phải thấp hơn giá trị đơn ở số vé tối thiểu.",
+    "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_EXCEEDS_ORDER_LIMIT": "Số vé tối thiểu vượt giới hạn vé mỗi đơn của hạng.",
+    "CATALOG_GROUP_DISCOUNT_MIN_QUANTITY_INVALID": "Số vé tối thiểu phải từ 2 trở lên.",
+    "CATALOG_GROUP_DISCOUNT_RATE_INVALID": "Tỷ lệ giảm phải lớn hơn 0% và nhỏ hơn 100%.",
+    "CATALOG_SALES_POLICY_MAX_TICKETS_INVALID": "Số vé tối đa mỗi tài khoản phải từ 1 đến giới hạn của nền tảng.",
+    "CATALOG_SALES_POLICY_SALE_WINDOW_INVALID": "Thời gian bán cần đủ hai mốc và đóng bán phải sau mở bán.",
+    "CATALOG_REFUND_POLICY_DESCRIPTION_REQUIRED": "Nhập mô tả chính sách hoàn vé.",
+    "CATALOG_REFUND_POLICY_DESCRIPTION_INVALID": "Mô tả chính sách hoàn vé cần cả tiếng Việt và tiếng Anh, tối đa 2000 ký tự.",
+    "CATALOG_REFUND_POLICY_TIERS_INVALID": "Các mức hoàn vé chưa hợp lệ.",
+    "CATALOG_REFUND_POLICY_HOURS_INVALID": "Số giờ trước suất diễn không được âm.",
+    "CATALOG_REFUND_POLICY_HOURS_DUPLICATED": "Các mức hoàn vé không được trùng số giờ.",
+    "CATALOG_REFUND_POLICY_RATE_INVALID": "Tỷ lệ hoàn vượt giới hạn của nền tảng.",
+    "CATALOG_REFUND_POLICY_RATE_ORDER_INVALID": "Tỷ lệ hoàn không được tăng khi càng gần giờ diễn.",
+    "CATALOG_FINANCE_CONFIG_UNAVAILABLE": "Chưa lấy được cấu hình phí của nền tảng. Thử lại sau.",
+    "CATALOG_SEAT_MAP_NOT_FOUND": "Không tìm thấy sơ đồ ghế.",
+    "CATALOG_SEAT_MAP_LOCKED": "Sơ đồ ghế đã khóa và không thể sửa.",
+    "CATALOG_SEAT_MAP_IN_USE": "Sơ đồ ghế đang được một suất diễn sử dụng.",
+    "CATALOG_SEAT_MAP_NAME_REQUIRED": "Nhập tên sơ đồ ghế.",
+    "CATALOG_SEAT_MAP_NAME_TOO_LONG": "Tên sơ đồ ghế tối đa 255 ký tự.",
+    "CATALOG_ZONES_REQUIRED": "Sơ đồ cần ít nhất một khu vực.",
+    "CATALOG_ZONE_ID_DUPLICATED": "Mã khu vực không được trùng nhau.",
+    "CATALOG_ZONE_NAME_REQUIRED": "Nhập tên khu vực.",
+    "CATALOG_ZONE_NAME_TOO_LONG": "Tên khu vực tối đa 255 ký tự.",
+    "CATALOG_GA_CAPACITY_INVALID": "Khu vực tự do cần sức chứa lớn hơn 0.",
+    "CATALOG_SEATED_ZONE_EMPTY": "Mỗi khu ngồi cần ít nhất một ghế.",
+    "CATALOG_SEAT_LABEL_DUPLICATED": "Tên ghế không được trùng nhau.",
+    "CATALOG_SEAT_LABEL_TOO_LONG": "Tên ghế tối đa 64 ký tự.",
+    "CATALOG_SEAT_ROW_TOO_LONG": "Tên hàng ghế tối đa 32 ký tự.",
+    "CATALOG_SEAT_POSITION_DUPLICATED": "Có hai ghế trùng vị trí.",
+    "CATALOG_CHANGE_REQUEST_ALREADY_PENDING": "Sự kiện đang có một yêu cầu thay đổi chờ duyệt.",
+    "CATALOG_CHANGE_REQUEST_NOT_PENDING": "Yêu cầu thay đổi không còn chờ duyệt. Tải lại trang.",
+    "CATALOG_CHANGE_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu thay đổi.",
+    "CATALOG_CHANGE_REQUEST_EMPTY_DIFF": "Chưa có thay đổi hợp lệ nào để gửi duyệt.",
+    "CATALOG_CHANGE_REQUEST_REASON_REQUIRED": "Nhập lý do thay đổi.",
+    "CATALOG_EVENT_CANNOT_PAUSE_SALE": "Không thể tạm ngừng bán ở trạng thái hiện tại.",
+    "CATALOG_EVENT_CANNOT_RESUME_SALE": "Sự kiện hiện không ở trạng thái tạm ngừng bán.",
+    "CATALOG_REFUND_REQUEST_SCOPE_CONFLICT": "Có suất diễn đã nằm trong một yêu cầu hoàn tiền chưa xong.",
+    "CATALOG_REFUND_REQUEST_SETTLEMENT_PAID_OUT": "Sự kiện đã được chi quyết toán nên không nhận thêm yêu cầu hoàn tiền.",
+    "CATALOG_REFUND_REQUEST_EVENT_NOT_ELIGIBLE": "Chỉ sự kiện đã duyệt, đang bán hoặc đã kết thúc mới được yêu cầu hoàn tiền.",
+    "CATALOG_REFUND_REQUEST_SESSION_NOT_FOUND": "Có suất diễn không thuộc sự kiện này. Tải lại trang.",
+    "CATALOG_REFUND_REQUEST_NO_SESSION": "Sự kiện không có suất diễn để hoàn tiền.",
+    "CATALOG_REFUND_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu hoàn tiền.",
+    "CATALOG_ANALYTICS_UNAVAILABLE": "Chưa kiểm tra được trạng thái quyết toán. Thử lại sau.",
+    "ERR_VOUCHER_NOT_FOUND": "Mã giảm giá không còn tồn tại hoặc thuộc tổ chức khác.",
+    "ERR_VOUCHER_CODE_TAKEN": "Mã này đã được sử dụng. Chọn mã khác.",
+    "ERR_VOUCHER_CODE_INVALID": "Mã gồm 3 đến 50 chữ cái, chữ số, dấu gạch nối hoặc gạch dưới.",
+    "ERR_VOUCHER_CODE_LOCKED": "Không thể đổi mã của voucher đã phát hành.",
+    "ERR_VOUCHER_DISCOUNT_INVALID": "Phần trăm giảm phải từ 1 đến 100 kèm mức giảm tối đa; số tiền giảm phải lớn hơn 0.",
+    "ERR_VOUCHER_PERIOD_INVALID": "Thời gian bắt đầu phải trước thời gian kết thúc, và kết thúc ở tương lai.",
+    "ERR_VOUCHER_LIMIT_INVALID": "Giới hạn sử dụng chưa hợp lệ. Tổng lượt dùng không được thấp hơn số đã dùng.",
+    "ERR_VOUCHER_TICKET_TYPE_INVALID": "Hạng vé áp dụng không hợp lệ.",
+    "ERR_VOUCHER_STATUS_TRANSITION_INVALID": "Không thể đổi trạng thái voucher (còn nháp, hết hạn hoặc hết lượt).",
+    "NOTIFICATION_BROADCAST_NO_RECIPIENTS": "Không có người mua nào phù hợp với đối tượng đã chọn.",
+    "NOTIFICATION_BROADCAST_SCHEDULE_INVALID": "Thời gian hẹn gửi phải cách hiện tại ít nhất 1 phút và tối đa 1 năm.",
+    "NOTIFICATION_BROADCAST_SESSION_NOT_FOUND": "Suất diễn đã chọn không thuộc sự kiện hoặc chưa có người mua.",
+    "NOTIFICATION_BROADCAST_ALREADY_STARTED": "Thông báo đã bắt đầu gửi nên không thể hủy.",
+    "NOTIFICATION_BROADCAST_NOT_FOUND": "Không tìm thấy thông báo của sự kiện này.",
+    "NOTIFICATION_BROADCAST_TITLE_INVALID": "Tiêu đề bắt buộc, tối đa 255 ký tự.",
+    "NOTIFICATION_BROADCAST_CONTENT_INVALID": "Nội dung bắt buộc, tối đa 5000 ký tự.",
+    "TICKET_EXPORT_NOT_FOUND": "Không tìm thấy tệp xuất. Tạo lại tệp.",
+    "TICKET_EXPORT_STORAGE_UNAVAILABLE": "Kho tệp xuất đang tạm thời không khả dụng. Thử lại sau.",
+    "TICKET_EXPORT_FAILED": "Tạo tệp xuất không thành công. Thử lại.",
+    "ANALYTICS_SETTLEMENT_NOT_FOUND": "Không tìm thấy quyết toán.",
+    "ANALYTICS_SETTLEMENT_EXPORT_UNAVAILABLE": "Chưa xuất được tệp quyết toán. Thử lại sau.",
+    "ANALYTICS_DEBT_NOT_FOUND": "Không tìm thấy công nợ.",
+    "ANALYTICS_DEBT_ALREADY_PAID": "Công nợ đã được thanh toán đủ.",
+    "ANALYTICS_DEBT_PAYMENT_PENDING": "Đã có một lần báo chuyển khoản đang chờ xác minh.",
+    "ANALYTICS_DEBT_PAYMENT_AMOUNT_MISMATCH": "Số tiền phải bằng đúng công nợ còn lại.",
+    "ANALYTICS_DEBT_PAYMENT_BANK_TRANS_REF_TAKEN": "Mã giao dịch này đã được dùng.",
+    "ANALYTICS_DEBT_PAYMENT_PAID_AT_INVALID": "Thời điểm chuyển khoản không được ở tương lai.",
+    "ANALYTICS_DEBT_PAYMENT_PROOF_INVALID": "Chứng từ phải là PNG, JPEG hoặc PDF, tối đa 10 MB.",
+    "ANALYTICS_BOOKING_UNAVAILABLE": "Chưa kiểm tra được trạng thái hoàn tiền. Thử lại sau.",
+    "ANALYTICS_CATALOG_UNAVAILABLE": "Chưa lấy được dữ liệu sự kiện. Thử lại sau."
   }
 }

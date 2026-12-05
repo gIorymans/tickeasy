@@ -15,7 +15,7 @@ export type AdminAccess =
   /** Expired, revoked or locked: the global session watcher sends the admin to sign-in. */
   | { status: "sessionEnded" }
   | { status: "forbidden" }
-  | { status: "error"; retry: () => void }
+  | { status: "error"; error: unknown; retry: () => void }
   | { status: "granted"; staff: PlatformStaff };
 
 /**
@@ -69,5 +69,5 @@ export function useAdminAccess(pathname: string): AdminAccess {
   if (isApiError(error) && error.code === API_ERROR_CODES.platformStaffRequired) {
     return { status: "forbidden" };
   }
-  return { status: "error", retry: () => void refetch() };
+  return { status: "error", error, retry: () => void refetch() };
 }

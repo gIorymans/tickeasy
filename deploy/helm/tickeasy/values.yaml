@@ -156,6 +156,9 @@ components:
     replicas: 1
     env:
       WEB_BASE_URL: "https://{{ .Values.infra.domain }}"
+      # Purchase figures of the admin account record.
+      BOOKING_GRPC_TARGET: booking:9093
+      TICKETING_GRPC_TARGET: ticketing:9095
       GOOGLE_REDIRECT_URI: "https://api.{{ .Values.infra.domain }}/api/v1/oauth/google/callback"
       GOOGLE_OAUTH_WEB_CALLBACK_URI: "https://{{ .Values.infra.domain }}/api/identity/oauth/google/callback"
       # Empty without integrations.googleOauth, which keeps the prod profile starting.
@@ -211,6 +214,7 @@ components:
     replicas: 1
     env:
       PAYMENT_GRPC_TARGET: payment:9094
+      CATALOG_GRPC_TARGET: catalog:9092
       TICKETING_GRPC_TARGET: ticketing:9095
 
   payment:

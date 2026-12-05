@@ -4,11 +4,9 @@ import { API_ERROR_CODES, ApiError, isApiError } from "@/lib/api/api-error";
 import { apiRequest } from "@/lib/api/client";
 import type {
   Checkout,
-  CheckoutItemDto,
   CheckoutLine,
   CheckoutLineResponseDto,
   CheckoutPricing,
-  CheckoutPricingDto,
   CheckoutRecipientResponseDto,
   CheckoutResponseDto,
   Recipient,
@@ -23,29 +21,6 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 function reservationPath(reservationId: string, child: string): string {
   return `${API_PATHS.reservations}/${encodeURIComponent(reservationId)}/${child}`;
-}
-
-export function toCheckoutPricing(dto: CheckoutPricingDto): CheckoutPricing {
-  return {
-    subtotal: dto.subtotal_amount,
-    groupDiscount: dto.group_discount_amount,
-    voucher: dto.voucher && { code: dto.voucher.code, discount: dto.voucher.discount_amount },
-    discount: dto.discount_amount,
-    payable: dto.payable_amount,
-  };
-}
-
-/** Priced tickets of a hold or an order, localized for the UI language. */
-export function toCheckoutLines(items: CheckoutItemDto[], locale: AppLocale): CheckoutLine[] {
-  return items.map((item, index) => ({
-    key: item.seat_id ?? `${item.ticket_class_id}:${index}`,
-    ticketClassId: item.ticket_class_id,
-    className: item.ticket_class_name[locale],
-    seatLabel: item.seat_label,
-    quantity: item.quantity,
-    unitPrice: item.sale_price,
-    amount: item.amount,
-  }));
 }
 
 function toRealRecipient(dto: CheckoutRecipientResponseDto): Recipient {

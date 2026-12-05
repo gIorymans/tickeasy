@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
@@ -35,6 +36,7 @@ const MOBILE_SUMMARY_ID = "payment-summary";
 function useFailureNotice(failure: PayFailure | null, methodName: string, sessionId: string): ReactNode {
   const t = useTranslations("Booking.payment");
   const { formatPrice } = useEventFormatters();
+  const apiMessage = useApiErrorMessage();
   if (!failure) return null;
 
   switch (failure.kind) {
@@ -59,6 +61,8 @@ function useFailureNotice(failure: PayFailure | null, methodName: string, sessio
           }
         />
       );
+    case "unknown":
+      return <InlineError message={apiMessage(failure.error) ?? t("failure.unknown", { method: methodName })} />;
     default:
       return <InlineError message={t(`failure.${failure.kind}`, { method: methodName })} />;
   }

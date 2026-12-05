@@ -41,8 +41,8 @@ const STAFF_ERROR_MESSAGES: Record<string, string> = {
 };
 
 /** Vietnamese message for a staff or invitation error code; unknown codes get a generic message. */
-export function staffErrorMessage(code: string | null | undefined): string {
-  return (code && STAFF_ERROR_MESSAGES[code]) || "Thao tác không thành công. Dữ liệu có thể đã thay đổi, hãy tải lại.";
+export function staffErrorMessage(code: string | null | undefined, byCode: string | null = null): string {
+  return (code && STAFF_ERROR_MESSAGES[code]) || byCode || "Thao tác không thành công. Dữ liệu có thể đã thay đổi, hãy tải lại.";
 }
 
 /** Other managers may only be changed by the representative; self changes use leaving. */

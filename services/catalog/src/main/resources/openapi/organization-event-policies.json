@@ -769,9 +769,14 @@
               "integer",
               "null"
             ],
-            "minimum": 2,
-            "maximum": 4,
-            "description": "Per-account ticket limit for the event; null keeps the platform default"
+            "minimum": 1,
+            "description": "Per-account ticket limit for the event, at most the platform limit; null keeps the platform limit"
+          },
+          "platformMaxTicketsPerAccount": {
+            "type": "integer",
+            "readOnly": true,
+            "minimum": 1,
+            "description": "Platform limit configured by the administrator; only in responses"
           },
           "waitingRoomEnabled": {
             "type": "boolean"

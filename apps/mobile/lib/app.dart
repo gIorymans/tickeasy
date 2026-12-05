@@ -3,12 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'core/app_config.dart';
 import 'core/app_preferences.dart';
 import 'core/gate_clock.dart';
+import 'core/gateway_client.dart';
 import 'core/theme/checker_theme.dart';
-import 'data/mock/checker_fixtures.dart';
-import 'data/mock/checkin_fixtures.dart';
 import 'features/scan/checkin_repository.dart';
 import 'features/scan/scan_controller.dart';
 import 'features/scan/scan_screen.dart';
@@ -20,6 +18,7 @@ import 'features/events/event_cache.dart';
 import 'features/events/event_controller.dart';
 import 'features/events/event_list_screen.dart';
 import 'features/events/event_repository.dart';
+import 'features/lookup/ticket_lookup_repository.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_repository.dart';
 import 'features/account/account_screen.dart';
@@ -48,18 +47,16 @@ class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
   final _tickets = TicketStore();
   final _store = SessionStore();
   late final AuthController _auth;
+  late final _gateway = GatewayClient(
+    accessToken: () => _auth.session?.accessToken,
+  );
   late final AppPreferences _preferences;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _auth = AuthController(
-      AppConfig.useMock ? MockAuthRepository(_clock) : GatewayAuthRepository(),
-      _store,
-      _cache,
-      _clock,
-    );
+    _auth = AuthController(GatewayAuthRepository(), _store, _cache, _clock);
     _preferences = AppPreferences(_store);
     unawaited(_initialize());
   }
@@ -84,6 +81,7 @@ class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _auth.dispose();
+    _gateway.close();
     _preferences.dispose();
     unawaited(_cache.close());
     unawaited(_tickets.close());
@@ -111,6 +109,7 @@ class _ScannerAppState extends State<ScannerApp> with WidgetsBindingObserver {
           return AssignedNavigator(
             key: ValueKey(session.accountId),
             accountId: session.accountId,
+            gateway: _gateway,
             clock: _clock,
             cache: _cache,
             tickets: _tickets,
@@ -128,6 +127,7 @@ class AssignedNavigator extends StatefulWidget {
   const AssignedNavigator({
     super.key,
     required this.accountId,
+    required this.gateway,
     required this.clock,
     required this.cache,
     required this.tickets,
@@ -135,6 +135,7 @@ class AssignedNavigator extends StatefulWidget {
     required this.onLogout,
   });
   final String accountId;
+  final GatewayClient gateway;
   final GateClock clock;
   final EventCache cache;
   final TicketStore tickets;
@@ -150,16 +151,14 @@ class AssignedNavigator extends StatefulWidget {
 class _AssignedNavigatorState extends State<AssignedNavigator>
     with WidgetsBindingObserver {
   late final EventController _events;
-  late final TicketRepository _ticketRepository = AppConfig.useMock
-      ? MockTicketRepository(widget.clock)
-      : UnconfiguredTicketRepository();
+  late final TicketRepository _ticketRepository = GatewayTicketRepository(
+    widget.gateway,
+  );
   final _navigator = GlobalKey<NavigatorState>();
   bool _canPop = false;
   late final SyncController _sync = SyncController(
     queue: widget.tickets,
-    repository: AppConfig.useMock
-        ? MockSyncRepository()
-        : UnconfiguredSyncRepository(),
+    repository: GatewaySyncRepository(widget.gateway),
     clock: widget.clock,
     accountId: widget.accountId,
     onSessionsRemoved: (ids) =>
@@ -168,9 +167,7 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
   final _shownRevoked = <String>{};
 
   AccountController _createAccountController() => AccountController(
-    repository: AppConfig.useMock
-        ? MockAccountRepository()
-        : UnconfiguredAccountRepository(),
+    repository: GatewayAccountRepository(widget.gateway),
     sync: _sync,
     clearDeviceData: () async {
       await widget.tickets.clearAccount(widget.accountId);
@@ -205,9 +202,7 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _events = EventController(
-      AppConfig.useMock
-          ? MockEventRepository(widget.clock, widget.cache, widget.accountId)
-          : UnconfiguredEventRepository(),
+      GatewayEventRepository(widget.gateway),
       widget.cache,
       widget.clock,
       widget.accountId,
@@ -291,13 +286,7 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
                       onStart: (session, dataset) {
                         final scanController = ScanController(
                           store: widget.tickets,
-                          repository: AppConfig.useMock
-                              ? MockCheckinRepository(
-                                  widget.tickets,
-                                  widget.accountId,
-                                  dataset,
-                                )
-                              : UnconfiguredCheckinRepository(),
+                          repository: GatewayCheckinRepository(widget.gateway),
                           accountId: widget.accountId,
                           dataset: dataset,
                         );
@@ -311,6 +300,9 @@ class _AssignedNavigatorState extends State<AssignedNavigator>
                                 store: widget.tickets,
                                 clock: widget.clock,
                                 preferences: widget.preferences,
+                                lookup: GatewayTicketLookupRepository(
+                                  widget.gateway,
+                                ),
                               ),
                             ),
                           ),

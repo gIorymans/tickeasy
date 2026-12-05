@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useTranslations } from "next-intl";
 import type { BookingClassOption, SelectionIssue } from "@/lib/booking/ticket-selection";
 import type { SessionBooking } from "@/types/booking";
@@ -17,6 +18,7 @@ function joinLabels(labels: readonly string[]): string {
  * the summary and the phone bar say the same thing.
  */
 export function useBookingMessages(booking: SessionBooking) {
+  const apiMessage = useApiErrorMessage();
   const t = useTranslations("Booking");
   const { describeDate, formatTime } = useEventFormatters();
   const { maxTicketsPerAccount: max } = booking.event;
@@ -82,7 +84,7 @@ export function useBookingMessages(booking: SessionBooking) {
       case "network":
         return t("hold.failure.network");
       case "unknown":
-        return t("hold.failure.unknown");
+        return apiMessage(failure.error) ?? t("hold.failure.unknown");
       // The paused notice and the earlier-hold dialog replace the message.
       case "salePaused":
       case "activeReservation":

@@ -142,8 +142,7 @@ function toOrderLines(items: ApiOrderItem[]): CheckoutLine[] {
  * Turns the hold into an order waiting for payment and opens its payment session. The gateway does
  * it in two Booking calls, `POST /api/v1/orders` then `POST /api/v1/orders/{id}/payment-sessions`,
  * each with an `Idempotency-Key` derived from the one given (the second adds the method), so a
- * double click, a retry or a reload never makes a second order or transaction. Mock mode makes both
- * in one call.
+ * double click, a retry or a reload never makes a second order or transaction.
  * @param request what the buyer confirmed on step 3
  * @param idempotencyKey same value for every attempt of the same request
  * @param context session of the hold, to recover an order whose key was lost

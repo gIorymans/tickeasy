@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -35,7 +36,7 @@ const errorCodeOf = (error: unknown) => (isApiError(error) ? error.code : null);
  * sent a code and moves to the OTP step (rule 2.1). On success the account goes back to
  * `returnUrl` or its default page.
  */
-export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFormProps) {
+export function SignInForm({ onEmailNotVerified }: SignInFormProps) {
   const t = useTranslations("Login");
   const tAuth = useTranslations("Auth");
   const tSession = useTranslations("SessionEnded");
@@ -48,7 +49,7 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
   const signIn = useSignIn(returnUrl);
   const sendCode = useSendEmailCode();
   const google = useGoogleSignIn(returnUrl);
-  void _onEmailNotVerified;
+  const apiMessage = useApiErrorMessage();
   const {
     register,
     handleSubmit,
@@ -74,7 +75,17 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
   const submit = (values: SignInFormValues) => {
     google.reset();
     sendCode.reset();
-    signIn.mutate(values);
+    signIn.mutate(
+      values,
+      {
+        onError: (error) => {
+          const code = errorCodeOf(error);
+          if (code === API_ERROR_CODES.emailNotVerified) {
+            sendCode.mutate(values.email.trim(), { onSuccess: onEmailNotVerified });
+          }
+        },
+      },
+    );
   };
 
   const failureCode = errorCodeOf(signIn.error);
@@ -85,10 +96,17 @@ export function SignInForm({ onEmailNotVerified: _onEmailNotVerified }: SignInFo
       if (failureCode === API_ERROR_CODES.accountLocked) {
         return <AuthNotice tone="danger" message={tSession("locked")} showSupport />;
       }
+      if (failureCode === API_ERROR_CODES.emailNotVerified) {
+        return sendCode.isError ? <AuthNotice tone="danger" message={apiMessage(sendCode.error) ?? t("errors.sendCodeFailed")} /> : null;
+      }
       return (
         <AuthNotice
           tone="danger"
-          message={failureCode === API_ERROR_CODES.invalidCredentials ? t("errors.invalidCredentials") : t("errors.failed")}
+          message={
+            failureCode === API_ERROR_CODES.invalidCredentials
+              ? t("errors.invalidCredentials")
+              : (apiMessage(signIn.error) ?? t("errors.failed"))
+          }
         />
       );
     }

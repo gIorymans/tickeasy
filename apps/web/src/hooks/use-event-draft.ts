@@ -8,6 +8,11 @@ import { emptyEventDraft, getEventDraftIssues, type EventDraftValues } from "@/l
 import { fetchCategories, fetchCities } from "@/services/catalog-service";
 import { deleteEventDraft, loadEventDraft, saveEventDraft } from "@/services/event-draft-service";
 
+/** The creator has no control for venue capacity or the waiting room, so older drafts must not keep them. */
+function withoutRetiredSettings(values: EventDraftValues): EventDraftValues {
+  return { ...values, venue: { ...values.venue, maxCapacity: null }, salesPolicy: { ...values.salesPolicy, waitingRoomEnabled: false } };
+}
+
 /** Form state, local persistence and reference-data loading for event information. */
 export function useEventDraft(storageKey: string, locale: AppLocale, initialValues?: EventDraftValues) {
   const form = useForm<EventDraftValues>({ defaultValues: emptyEventDraft() });
@@ -29,7 +34,7 @@ export function useEventDraft(storageKey: string, locale: AppLocale, initialValu
     let active = true;
     loadEventDraft(storageKey).then(({ data }) => {
       if (!active) return;
-      const initial = data?.values ?? initialValues ?? emptyEventDraft();
+      const initial = withoutRetiredSettings(data?.values ?? initialValues ?? emptyEventDraft());
       reset(initial); lastSaved.current = JSON.stringify(initial);
       setSavedAt(data?.updatedAt ?? null); setSaveState(data ? "saved" : "idle"); setLoadState("ready");
     }).catch(() => { if (active) setLoadState("error"); });

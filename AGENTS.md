@@ -25,7 +25,7 @@
 Backend (Maven multi-module từ thư mục gốc, Java 21; `mvn` mặc định trên máy có thể là Java 8, phải trỏ JDK 21):
 
 - `mvn clean package -DskipTests`: build tất cả; `mvn -pl services/<tên> -am clean package`: build một service kèm module phụ thuộc.
-- `.\run.ps1 [service...]`: chạy service (cổng 8081-8087 theo thứ tự identity → notification); `-Install` build trước khi chạy, `-List` liệt kê.
+- `.\run.ps1 [service...]`: chạy service (cổng 8081-8087 theo thứ tự identity → notification; `fe` là Web App cổng 3000, chỉ chạy khi nêu tên); `-Install` build trước khi chạy, `-List` liệt kê, `-d` chạy ngầm (log ở `.tools/run-logs`, dừng bằng `-Stop`), `-t` mở mỗi service một tab Windows Terminal.
 
 Hạ tầng dev (chi tiết: [infra/README.md](infra/README.md)). Chạy từ thư mục gốc, cần PowerShell trên Windows:
 

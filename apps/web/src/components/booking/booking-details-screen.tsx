@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
@@ -46,7 +47,11 @@ function CheckoutReady({ checkout, account }: { checkout: Checkout; account: Acc
   const failureRef = useRef<HTMLDivElement>(null);
   const summaryAnchor = useSummaryAnchor();
 
-  const failureMessage = proceed.failure ? t(`continueFailure.${proceed.failure.kind}`) : null;
+  const apiMessage = useApiErrorMessage();
+  const failureMessage = proceed.failure
+    ? ((proceed.failure.kind === "unknown" ? apiMessage(proceed.failure.error) : null) ??
+      t(`continueFailure.${proceed.failure.kind}`))
+    : null;
   const action: ContinueActionState = {
     formId: RECIPIENT_FORM_ID,
     isSubmitting: proceed.isSubmitting,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { Button } from "@/components/ui/button";
 import { useOrgRefundRequests } from "@/hooks/use-org-event-operations";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
@@ -24,6 +25,7 @@ const STATUS_TONE: Record<RefundRequestStatus, StatusTone> = {
  */
 export function RefundRequestsSection({ eventId }: { eventId: string }) {
   const t = useOperationsCopy();
+  const apiMessage = useApiErrorMessage();
   const query = useOrgRefundRequests(eventId);
   const requests = query.data?.content;
   if (requests?.length === 0) return null;
@@ -33,7 +35,7 @@ export function RefundRequestsSection({ eventId }: { eventId: string }) {
       <Button variant="tertiary" size="compact" className="px-0" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? t.refreshing : t.refresh}</Button>
     </div>
     {query.isPending && <div role="status" className="flex flex-col gap-sm"><p className="text-body-sm">{t.loadingRefunds}</p><SkeletonBlock className="h-3xl" /></div>}
-    {query.isError && <p role="alert" className="text-body-sm text-danger">{t.refundLoadError}</p>}
+    {query.isError && <p role="alert" className="text-body-sm text-danger">{apiMessage(query.error) ?? t.refundLoadError}</p>}
     {requests?.map((request) => <RefundRequestItem key={request.refundRequestId} request={request} />)}
   </section>;
 }

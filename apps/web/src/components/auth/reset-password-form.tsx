@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -40,6 +41,7 @@ export function ResetPasswordForm({ challenge: initialChallenge, onChangeEmail, 
   const [sendCount, setSendCount] = useState(0);
   const confirm = useConfirmPasswordReset();
   const resend = useRequestPasswordReset();
+  const apiMessage = useApiErrorMessage();
   const {
     control,
     register,
@@ -89,7 +91,7 @@ export function ResetPasswordForm({ challenge: initialChallenge, onChangeEmail, 
         minutes: Math.round(challenge.expiresInSeconds / 60),
       })}
     >
-      {failure?.kind === "failed" && <AuthNotice tone="danger" message={t("errors.resetFailed")} />}
+      {failure?.kind === "failed" && <AuthNotice tone="danger" message={apiMessage(confirm.error) ?? t("errors.resetFailed")} />}
       <form noValidate onSubmit={handleSubmit(submit)} className="flex flex-col gap-xl">
         <div className="flex flex-col gap-sm">
           <Controller
@@ -121,7 +123,7 @@ export function ResetPasswordForm({ challenge: initialChallenge, onChangeEmail, 
           </p>
           {resend.isError && (
             <p role="alert" className="text-body-sm text-danger">
-              {tAuth("otp.resendFailed")}
+              {apiMessage(resend.error) ?? tAuth("otp.resendFailed")}
             </p>
           )}
         </div>

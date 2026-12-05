@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { isApiError } from "@/lib/api/api-error";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 const KNOWN_CODES = [
   "ADMIN_ORG_APP_ALREADY_CLAIMED",
@@ -28,8 +29,9 @@ function knownCode(error: unknown): KnownCode | null {
 /** Turns a refused review decision into a message for the admin, by Identity error code. */
 export function useApplicationErrorMessage(): (error: unknown) => string {
   const t = useTranslations("AdminOrganizerApplicationReview.errors");
+  const describeAdminError = useAdminErrorMessage();
   return (error) => {
     const code = knownCode(error);
-    return code ? t(code) : t("generic");
+    return code ? t(code) : describeAdminError(error);
   };
 }

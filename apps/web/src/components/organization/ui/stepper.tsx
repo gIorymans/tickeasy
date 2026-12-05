@@ -12,6 +12,8 @@ interface StepperProps {
   isDone: (index: number) => boolean;
   /** Opens a completed step or the current one; later steps open through "Tiếp tục" only. */
   onSelect: (index: number) => void;
+  /** `primary` paints the current and completed steps ticket yellow (event creation). */
+  tone?: "ink" | "primary";
   className?: string;
 }
 
@@ -20,7 +22,8 @@ interface StepperProps {
  * other: organizer registration and event creation. The current step is ink, done steps have a
  * check, later steps are muted. Phones show "Bước 3/5 · Tên bước" with a thin progress bar.
  */
-export function Stepper({ labels, currentIndex, isDone, onSelect, className }: StepperProps) {
+export function Stepper({ labels, currentIndex, isDone, onSelect, tone = "ink", className }: StepperProps) {
+  const yellow = tone === "primary";
   const t = useTranslations("Stepper");
   const total = labels.length;
 
@@ -32,7 +35,7 @@ export function Stepper({ labels, currentIndex, isDone, onSelect, className }: S
         </p>
         <div aria-hidden className="h-xs w-full rounded-full bg-border">
           <div
-            className="h-full rounded-full bg-ink transition-[width] duration-120 ease-out"
+            className={cn("h-full rounded-full transition-[width] duration-120 ease-out", yellow ? "bg-primary" : "bg-ink")}
             style={{ width: `${((currentIndex + 1) / total) * 100}%` }}
           />
         </div>
@@ -49,7 +52,7 @@ export function Stepper({ labels, currentIndex, isDone, onSelect, className }: S
                 aria-hidden
                 className={cn(
                   "inline-flex size-xl shrink-0 items-center justify-center rounded-full text-label-sm",
-                  isCurrent ? "bg-on-ink text-ink" : done ? "bg-ink text-on-ink" : "border border-border-strong",
+                  isCurrent ? "bg-on-ink text-ink" : done ? (yellow ? "bg-primary text-on-primary" : "bg-ink text-on-ink") : "border border-border-strong",
                 )}
               >
                 {done ? <Check size={14} strokeWidth={2.25} /> : index + 1}
@@ -60,7 +63,7 @@ export function Stepper({ labels, currentIndex, isDone, onSelect, className }: S
           );
           const stepClass = cn(
             "inline-flex h-tap-min items-center gap-sm rounded-sm px-sm text-label-md transition-colors duration-120 ease-out",
-            isCurrent ? "bg-ink text-on-ink" : done ? "bg-surface text-ink" : "bg-surface text-ink-muted",
+            isCurrent ? (yellow ? "bg-primary text-on-primary" : "bg-ink text-on-ink") : done ? "bg-surface text-ink" : "bg-surface text-ink-muted",
           );
           return (
             <li key={label} className="flex">

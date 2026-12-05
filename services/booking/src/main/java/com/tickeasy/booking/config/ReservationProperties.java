@@ -22,7 +22,7 @@ public class ReservationProperties {
   private Duration retention = Duration.ofHours(1);
 
   /** Account limit of events whose sales policy keeps the platform default (null). */
-  private int defaultMaxTicketsPerAccount = 4;
+  private int defaultMaxTicketsPerAccount = 1_000;
 
   /**
    * Lifetime of the cached event, session and ticket types of a session. A sales pause or a new

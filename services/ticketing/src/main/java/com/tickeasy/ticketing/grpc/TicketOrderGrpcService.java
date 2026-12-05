@@ -1,5 +1,7 @@
 package com.tickeasy.ticketing.grpc;
 
+import com.tickeasy.common.grpc.ticketing.CountValidTicketsRequest;
+import com.tickeasy.common.grpc.ticketing.CountValidTicketsResponse;
 import com.tickeasy.common.grpc.ticketing.ListTicketsByOrderRequest;
 import com.tickeasy.common.grpc.ticketing.ListTicketsByOrderResponse;
 import com.tickeasy.common.grpc.ticketing.OrderTicket;
@@ -48,6 +50,22 @@ public class TicketOrderGrpcService extends TicketOrderGrpc.TicketOrderImplBase 
             response.addTickets(orderTicket);
           }
           return response.build();
+        });
+  }
+
+  @Override
+  public void countValidTickets(
+      CountValidTicketsRequest request, StreamObserver<CountValidTicketsResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          List<UUID> orderIds =
+              request.getOrderIdsList().stream().map(id -> parseUuid(id, "order_ids")).toList();
+          long count =
+              orderIds.isEmpty()
+                  ? 0
+                  : ticketRepository.countByOrderIdInAndStatus(orderIds, Ticket.Status.VALID);
+          return CountValidTicketsResponse.newBuilder().setTicketCount(count).build();
         });
   }
 

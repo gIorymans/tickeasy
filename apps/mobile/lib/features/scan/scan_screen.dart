@@ -18,6 +18,7 @@ import '../../shared/checker_system_overlay.dart';
 import '../../shared/status_message.dart';
 import '../events/assigned_event.dart';
 import '../lookup/manual_lookup_screen.dart';
+import '../lookup/ticket_lookup_repository.dart';
 import '../sync/sync_controller.dart';
 import '../sync/sync_scope.dart';
 import '../tickets/offline_ticket.dart';
@@ -35,6 +36,7 @@ class ScanScreen extends StatefulWidget {
     required this.store,
     required this.clock,
     required this.preferences,
+    required this.lookup,
   });
   final ScanController controller;
   final AvailableEvent event;
@@ -42,6 +44,7 @@ class ScanScreen extends StatefulWidget {
   final TicketStore store;
   final GateClock clock;
   final AppPreferences preferences;
+  final TicketLookupRepository lookup;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -107,6 +110,7 @@ class _ScanScreenState extends State<ScanScreen> {
   void _openManual() => unawaited(
     _push(
       ManualLookupScreen(
+        repository: widget.lookup,
         accountId: _c.accountId,
         session: widget.session,
         dataset: _c.dataset,

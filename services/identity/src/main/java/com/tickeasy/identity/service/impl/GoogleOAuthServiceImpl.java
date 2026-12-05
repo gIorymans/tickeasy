@@ -55,7 +55,7 @@ public class GoogleOAuthServiceImpl implements GoogleOAuthService {
   @Override
   public GoogleAuthorizationResponse createAuthorization(String redirectUri, String returnUrl) {
     validateRedirectUri(redirectUri);
-    if (!properties.isMockEnabled() && !StringUtils.hasText(properties.getClientId())) {
+    if (!StringUtils.hasText(properties.getClientId())) {
       throw new BusinessException(ErrorCode.INTERNAL_ERROR);
     }
 

@@ -25,6 +25,7 @@ export function useEventReview(
   const [action, setAction] = useState<"submit" | "delete" | null>(null);
   const [error, setError] = useState<"submit" | "delete" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [cause, setCause] = useState<unknown>(null);
   const active = useRef(false);
   const submissionId = useRef<string | null>(null);
   const router = useRouter();
@@ -33,7 +34,7 @@ export function useEventReview(
     mutationKey: ["org", "event-review", eventId],
     mutationFn: (operation: () => Promise<void>) => operation(),
   });
-  const run = async (kind: "submit" | "delete", cap?: number) => {
+  const run = async (kind: "submit" | "delete") => {
     if (active.current) return;
     active.current = true;
     setAction(kind);
@@ -58,6 +59,7 @@ export function useEventReview(
       if (isApiError(failure) && failure.code === "CATALOG_ORGANIZATION_SUSPENDED") {
         await client.invalidateQueries({ queryKey: QUERY_KEYS.orgMembership });
       }
+      setCause(failure);
       setError(kind);
       active.current = false;
       setAction(null);
@@ -66,9 +68,10 @@ export function useEventReview(
   return {
     action,
     error,
+    cause,
     deleteOpen,
     setDeleteOpen,
-    submit: (cap: number) => run("submit", cap),
+    submit: () => run("submit"),
     remove: () => run("delete"),
   };
 }

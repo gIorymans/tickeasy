@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus } from "lucide-react";
@@ -21,21 +22,22 @@ export function SeatTemplateListScreen() {
   const t = useSeatMapsCopy();
   const { membership } = useOrgWorkspace();
   const organizationId = membership.organization.id;
-  const query = useQuery({ queryKey: ["org-seat-templates", organizationId], queryFn: () => loadOrgSeatTemplates(organizationId), retry: false });
+  const query = useQuery({ queryKey: ["org-seat-templates", organizationId], queryFn: () => loadOrgSeatTemplates(), retry: false });
   const queryClient = useQueryClient();
   const router = useRouter();
   const { formatCount } = useOrgFormatters();
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
-  const [duplicateFailed, setDuplicateFailed] = useState(false);
+  const [duplicateFailure, setDuplicateFailure] = useState<string | null>(null);
+  const apiMessage = useApiErrorMessage();
   const duplicate = async (template: OrgSeatTemplate) => {
     if (duplicatingId) return;
-    setDuplicatingId(template.id); setDuplicateFailed(false);
+    setDuplicatingId(template.id); setDuplicateFailure(null);
     try {
       const copy = { ...structuredClone(template), id: crypto.randomUUID(), name: `${template.name} · ${t.copySuffix}`, isLocked: false, usedByEventCount: 0 };
-      const saved = await duplicateOrgSeatTemplate(organizationId, template.id, copy);
+      const saved = await duplicateOrgSeatTemplate(template.id, copy);
       await queryClient.invalidateQueries({ queryKey: ["org-seat-templates", organizationId] });
       router.push(`/org/seat-maps/${encodeURIComponent(saved.data.id)}`);
-    } catch { setDuplicateFailed(true); } finally { setDuplicatingId(null); }
+    } catch (error) { setDuplicateFailure(apiMessage(error) ?? t.duplicateError); } finally { setDuplicatingId(null); }
   };
   const name = (template: OrgSeatTemplate) => <Link href={`/org/seat-maps/${encodeURIComponent(template.id)}`} className="inline-flex min-h-tap-min items-center break-words text-label-md underline-offset-4 hover:underline">{template.name}</Link>;
   const status = (template: OrgSeatTemplate) => <StatusTag tone="neutral">{template.isLocked ? t.locked : t.editable}</StatusTag>;
@@ -53,6 +55,6 @@ export function SeatTemplateListScreen() {
     {query.isPending && <div role="status" className="flex flex-col gap-lg bg-surface p-xl"><p className="text-body-sm">{t.loading}</p><SkeletonBlock className="h-table-row" /><SkeletonBlock className="h-table-row" /></div>}
     {query.isError && <div role="alert" className="flex flex-col items-start gap-lg bg-danger-surface p-xl"><p>{t.loadError}</p><Button variant="secondary" size="compact" disabled={query.isFetching} onClick={() => void query.refetch()}>{t.retry}</Button></div>}
     {query.isSuccess && (query.data.data.length ? <DataTable caption={t.title} columns={columns} rows={query.data.data} getRowKey={(row) => row.id} phoneLayout={{ type: "stack", title: name, status, figureColumnIds: ["zones", "seats", "general", "usage", "actions"] }} stickyTopClassName="top-header-height" /> : <p className="bg-surface p-xl text-body-md">{t.empty}</p>)}
-    {duplicateFailed && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{t.duplicateError}</p>}
+    {duplicateFailure && <p role="alert" className="bg-danger-surface p-lg text-body-sm text-danger">{duplicateFailure}</p>}
   </OrgPageContainer></OrgCapabilityGate>;
 }

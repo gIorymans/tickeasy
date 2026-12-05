@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { adminButtonVariants } from "./admin-button-variants";
 import { AdminNotice } from "./admin-notice";
 import { ADMIN_OVERLAY_ROOT_CLASS } from "./admin-overlay";
+import { useAdminErrorMessage } from "./use-admin-error-message";
 
 export interface ConfirmReasonOption {
   id: string;
@@ -41,7 +42,7 @@ interface AdminConfirmDialogProps {
   tone: "danger" | "primary";
   /** Runs the action; a rejection keeps the dialog open with an error. */
   onConfirm: (input: AdminConfirmInput) => Promise<void>;
-  /** Message for a refused action, by its error; without it the dialog shows the generic failure. */
+  /** Message for a refused action, by its error; without it the shared admin message is used. */
   describeError?: (error: unknown) => string;
 }
 
@@ -71,6 +72,7 @@ function ConfirmModal({
   describeError,
 }: AdminConfirmDialogProps) {
   const t = useTranslations("AdminUi.confirm");
+  const describeAdminError = useAdminErrorMessage();
   const noteId = useId();
   const noteErrorId = useId();
   const reasonErrorId = useId();
@@ -111,7 +113,7 @@ function ConfirmModal({
       onClose();
     } catch (error) {
       isRunning.current = false;
-      setFailure(describeError ? describeError(error) : null);
+      setFailure((describeError ?? describeAdminError)(error));
       setPhase("failed");
     }
   };
@@ -201,7 +203,7 @@ function ConfirmModal({
             </div>
           )}
 
-          {phase === "failed" && <AdminNotice tone="danger" message={failure ?? t("failed")} />}
+          {phase === "failed" && failure && <AdminNotice tone="danger" message={failure} />}
 
           <div className="flex flex-wrap justify-between gap-admin-sm pt-admin-sm">
             {/* Initial focus on "Hủy", the safe choice (ADMIN_DESIGN.md Components, dialog). */}

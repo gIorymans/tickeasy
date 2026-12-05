@@ -311,7 +311,7 @@ class AdminDebtServiceImplTest {
                 settlementRow(secondSettlementId, "STL-202611-0008", "Ten B", "Name B", "Org B")));
 
     PageResponse<AdminDebtSummaryResponse> page =
-        service.list(null, null, null, new SortablePageRequest());
+        service.list(null, null, null, null, null, new SortablePageRequest());
 
     assertThat(page.getContent()).hasSize(2);
     AdminDebtSummaryResponse firstRow = page.getContent().get(0);
@@ -340,7 +340,7 @@ class AdminDebtServiceImplTest {
     when(settlementRepository.findAllById(any())).thenReturn(List.of());
 
     PageResponse<AdminDebtSummaryResponse> page =
-        service.list(null, null, null, new SortablePageRequest());
+        service.list(null, null, null, null, null, new SortablePageRequest());
 
     assertThat(page.getContent()).hasSize(1);
     AdminDebtSummaryResponse row = page.getContent().get(0);

@@ -56,7 +56,7 @@ tickeasy:
     reservation:
       hold-ttl: ${RESERVATION_HOLD_TTL:10m}
       retention: ${RESERVATION_RETENTION:1h}
-      default-max-tickets-per-account: ${RESERVATION_DEFAULT_MAX_TICKETS_PER_ACCOUNT:4}
+      default-max-tickets-per-account: ${RESERVATION_DEFAULT_MAX_TICKETS_PER_ACCOUNT:1000}
       context-cache-ttl: ${BOOKING_CONTEXT_CACHE_TTL:30s}
       seat-cache-ttl: ${BOOKING_SEAT_CACHE_TTL:5m}
     order:
@@ -68,6 +68,10 @@ tickeasy:
       expiry-batch-size: ${ORDER_EXPIRY_BATCH_SIZE:50}
       # Past its first batch, a run yields when this share of the pool is in use or a request waits.
       expiry-pool-busy-ratio: ${ORDER_EXPIRY_POOL_BUSY_RATIO:0.75}
+    catalog:
+      grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
+      grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
+      grpc-deadline-ms: ${CATALOG_GRPC_DEADLINE_MS:1000}
     payment:
       grpc-target: ${PAYMENT_GRPC_TARGET:localhost:9094}
       grpc-tls-enabled: ${PAYMENT_GRPC_TLS_ENABLED:false}

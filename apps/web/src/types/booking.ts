@@ -1,5 +1,5 @@
-import type { EventStatus, LocalizedTextDto } from "./catalog";
-import type { EventSession, EventSessionDto, EventSessionStatus, TicketClass, TicketClassDto } from "./event-detail";
+import type { EventStatus } from "./catalog";
+import type { EventSession, EventSessionStatus, TicketClass } from "./event-detail";
 
 // Assumed gateway payloads of booking step 1 (FR22, FR23). docs/03-architecture has no reservation
 // flow yet (ticket-reservation-flow.md is empty), so the contract below is inferred from
@@ -43,71 +43,10 @@ export interface SeatMapDto {
   zones: SeatMapZoneDto[];
 }
 
-/** Assumed: GA counter (`inventory_ga`) or free seats of one ticket class in this session. */
-export interface TicketInventoryDto {
-  ticket_class_id: string;
-  remaining_quantity: number;
-}
-
-/** Hold of the current account that is still valid (Redis `reservation`). */
-export interface ReservationSummaryDto {
-  id: string;
-  session_id: string;
-  /** UTC ISO 8601. */
-  expires_at: string;
-}
-
-/**
- * Assumed: `GET /api/v1/event-sessions/{sessionId}/booking-context`, everything step 1 needs in
- * one read. Ticket classes reuse the event detail payload so prices match the event page.
- */
-export interface SessionBookingDto {
-  event: {
-    id: string;
-    slug: string;
-    name: LocalizedTextDto;
-    venue_name: LocalizedTextDto;
-    status: EventStatus;
-    is_sale_paused: boolean;
-    max_tickets_per_account: number;
-  };
-  session: EventSessionDto;
-  ticket_classes: TicketClassDto[];
-  inventory: TicketInventoryDto[];
-  /** Null when the event sells GA tickets only. */
-  seat_map: SeatMapDto | null;
-  /** Assumed: tickets of paid orders this account already has for the event (rule 2.1 limit). */
-  purchased_ticket_count: number;
-  /** Assumed: a hold of this account for any session of the event, if one is still valid. */
-  active_reservation: ReservationSummaryDto | null;
-}
-
 /** Response `meta` of booking reads: the gateway clock, so countdowns follow server time. */
 export interface ServerTimeMeta {
   /** UTC ISO 8601. */
   server_time: string;
-}
-
-/**
- * State of one seat for other buyers: `UNAVAILABLE` covers sold seats and seats another buyer
- * holds (booking-reservation-business 2.2), which the buyer cannot tell apart or pick.
- */
-export type SeatStatus = "AVAILABLE" | "UNAVAILABLE";
-
-/** Assumed: `GET /api/v1/event-sessions/{sessionId}/seats?zone_id=`, polled for live updates. */
-export interface SeatDto {
-  id: string;
-  zone_id: string;
-  /** `seats.row`, e.g. `F`. */
-  row: string;
-  /** `seats.col`, the seat number. */
-  col: number;
-  /** `seats.label`, e.g. `F5`. */
-  label: string;
-  /** Assumed: grid position from the seat map builder; a gap in `x` is an aisle. */
-  x: number;
-  y: number;
-  status: SeatStatus;
 }
 
 /** Assumed body of `POST /api/v1/reservations`. */
@@ -115,23 +54,6 @@ export interface CreateReservationRequestDto {
   session_id: string;
   seat_ids: string[];
   ga_items: { ticket_class_id: string; quantity: number }[];
-}
-
-export interface ReservationItemDto {
-  ticket_class_id: string;
-  seat_id: string | null;
-  seat_label: string | null;
-  quantity: number;
-}
-
-/** Assumed: response of `POST /api/v1/reservations` and `GET /api/v1/reservations/{id}`. */
-export interface ReservationDto {
-  id: string;
-  session_id: string;
-  event_id: string;
-  /** UTC ISO 8601; the hold lasts 10 minutes (booking-reservation-business 2.2). */
-  expires_at: string;
-  items: ReservationItemDto[];
 }
 
 /** `details[0]` of `BOOKING_SEAT_UNAVAILABLE` (409, booking 03): the seat that was refused. */
@@ -153,8 +75,7 @@ export interface AccountLimitDetailDto {
 }
 
 // Real Booking payloads behind the gateway (docs/09-apis/requests/booking/01-05): camelCase, one
-// envelope `{ data }`. The snake_case DTOs above only feed the mock; the service maps both to the
-// UI models below.
+// envelope `{ data }`; the service maps them to the UI models below.
 
 /** Booking `LocalizedText`: English is optional. */
 export interface BookingLocalizedTextDto {

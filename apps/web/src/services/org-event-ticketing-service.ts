@@ -73,8 +73,8 @@ const toCustomZone = (zone: CustomZoneDto): DraftZone => ({ id: zone.id, name: z
 export async function fetchOrgEventTicketing(eventId: string, seatMapTemplateId: string | null, customZones: CustomZoneDto[]): Promise<DraftTicketing> {
   const [ticketClasses, template] = await Promise.all([
     fetchOrgTicketClasses(eventId),
-    // The organization id only serves the browser mock; the gateway takes it from the access token.
-    seatMapTemplateId ? loadOrgSeatTemplate("", seatMapTemplateId) : null,
+    // The gateway takes the organization from the access token.
+    seatMapTemplateId ? loadOrgSeatTemplate(seatMapTemplateId) : null,
   ]);
   const own = new Map(customZones.map((zone) => [zone.id, toCustomZone(zone)]));
   const templateZones = template?.data?.zones ?? [];
@@ -164,7 +164,7 @@ async function syncZones(eventId: string, ticketing: DraftTicketing): Promise<vo
   const { templateId, zones } = ticketing;
   if (templateId) await apiRequest<unknown>(`${eventPath(eventId)}/seat-map`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ seatMapId: templateId }) });
   else await apiRequest<unknown>(`${eventPath(eventId)}/seat-map`, { method: "DELETE" });
-  const template = templateId ? (await loadOrgSeatTemplate("", templateId)).data : null;
+  const template = templateId ? (await loadOrgSeatTemplate(templateId)).data : null;
   const own = zones.filter((zone) => {
     if (zone.type !== "GA") return false;
     const inherited = template?.zones.find((item) => item.id === zone.id);

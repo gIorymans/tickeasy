@@ -1,4 +1,5 @@
 "use client";
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ export function GroupOffers({ data, eventId, readOnly }: { data: OrgPromotionsDt
 }
 
 function GroupOfferEditor({ data, eventId, initial, onClose }: { data: OrgPromotionsDto; eventId: string; initial: OrgGroupOfferDto | null; onClose: () => void }) {
-  const t = usePromotionsCopy(); const locale = useLocale() === "en" ? "en" : "vi"; const client = useQueryClient();
+  const t = usePromotionsCopy(); const locale = useLocale() === "en" ? "en" : "vi"; const client = useQueryClient(); const apiMessage = useApiErrorMessage();
   const [values, setValues] = useState<GroupOfferValues>(initial ?? { ticket_class_id: "", minimum_quantity: 4, discount_type: "PERCENTAGE", discount_value: null });
   const [attempted, setAttempted] = useState(false);
   const ticket = data.ticket_classes.find((item) => item.id === values.ticket_class_id);
@@ -35,7 +36,7 @@ function GroupOfferEditor({ data, eventId, initial, onClose }: { data: OrgPromot
   return <form className="flex max-w-reading-max flex-col gap-lg border-t border-border pt-xl" noValidate onSubmit={(event) => { event.preventDefault(); setAttempted(true); if (!Object.keys(issues).length && !mutation.isPending) mutation.mutate(); }}>
     <h4 className="text-label-lg">{initial ? t.editGroup : t.addGroup}</h4><fieldset disabled={mutation.isPending} className="flex min-w-0 flex-col gap-lg"><TicketField id="group-class" label={t.groupClass} error={error("ticket_class_id")}><select id="group-class" className={CREATOR_INPUT} value={values.ticket_class_id} aria-invalid={!!error("ticket_class_id")} aria-describedby={error("ticket_class_id") ? "group-class-error" : undefined} onChange={(event) => patch("ticket_class_id", event.target.value)}><option value="">{t.chooseClass}</option>{data.ticket_classes.filter((item) => (item.price ?? 0) > 0 && (item.maxPerOrder ?? 0) >= 2).map((item) => <option key={item.id} value={item.id}>{item.name[locale]}</option>)}</select></TicketField>
     <TicketNumberField id="group-minimum" label={t.groupMinimum} value={values.minimum_quantity} onChange={(value) => patch("minimum_quantity", value)} error={error("minimum_quantity")} hint={`${t.groupLimit}${ticket ? `: ${ticket.maxPerOrder}` : ""}`} />
-    <div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketField id="group-type" label={t.type}><select id="group-type" className={CREATOR_INPUT} value={values.discount_type} onChange={(event) => patch("discount_type", event.target.value === "PERCENTAGE" ? "PERCENTAGE" : "FIXED_AMOUNT")}><option value="PERCENTAGE">{t.percentage}</option><option value="FIXED_AMOUNT">{t.fixed}</option></select></TicketField><TicketNumberField id="group-value" label={values.discount_type === "PERCENTAGE" ? `${t.value} (%)` : t.value} value={values.discount_value} onChange={(value) => patch("discount_value", value)} money={values.discount_type === "FIXED_AMOUNT"} error={error("discount_value")} /></div>
-    {mutation.isError && <p role="alert" className="text-body-sm text-danger">{(isApiError(mutation.error) && t.groupSaveErrors[mutation.error.code]) || t.saveError}</p>}<div className="flex flex-wrap gap-md"><Button type="submit" variant="secondary" size="compact">{mutation.isPending ? t.saving : t.saveGroup}</Button><Button variant="tertiary" size="compact" onClick={onClose}>{t.cancel}</Button></div></fieldset>
+    <div className="grid min-w-0 gap-lg sm:grid-cols-2"><TicketField id="group-type" label={t.type}><select id="group-type" className={CREATOR_INPUT} value={values.discount_type} onChange={(event) => patch("discount_type", event.target.value === "PERCENTAGE" ? "PERCENTAGE" : "FIXED_AMOUNT")}><option value="PERCENTAGE">{t.percentage}</option><option value="FIXED_AMOUNT">{t.fixed}</option></select></TicketField><TicketNumberField id="group-value" label={values.discount_type === "PERCENTAGE" ? `${t.value} (%)` : t.value} value={values.discount_value} onChange={(value) => patch("discount_value", value)} money={values.discount_type === "FIXED_AMOUNT"} decimal={values.discount_type === "PERCENTAGE"} error={error("discount_value")} /></div>
+    {mutation.isError && <p role="alert" className="text-body-sm text-danger">{(isApiError(mutation.error) && t.groupSaveErrors[mutation.error.code]) || apiMessage(mutation.error) || t.saveError}</p>}<div className="flex flex-wrap gap-md"><Button type="submit" variant="secondary" size="compact">{mutation.isPending ? t.saving : t.saveGroup}</Button><Button variant="tertiary" size="compact" onClick={onClose}>{t.cancel}</Button></div></fieldset>
   </form>;
 }

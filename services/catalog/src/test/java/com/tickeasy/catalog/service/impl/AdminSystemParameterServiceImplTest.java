@@ -101,7 +101,8 @@ class AdminSystemParameterServiceImplTest {
   }
 
   @Test
-  @DisplayName("Operations group exposes the same five keys as the legacy endpoint")
+  @DisplayName(
+      "Operations group exposes the legacy endpoint keys, the review SLA and the account limit")
   void operationsDefaults() {
     SystemParameterGroupResponse response = service.getGroup("operations");
 
@@ -112,7 +113,8 @@ class AdminSystemParameterServiceImplTest {
             entry("waitingRoomThreshold", 5_000),
             entry("checkinWindowBeforeMinutes", 120),
             entry("checkinWindowAfterMinutes", 60),
-            entry("eventReviewSlaBusinessDays", 2));
+            entry("eventReviewSlaBusinessDays", 2),
+            entry("maxTicketsPerAccountLimit", 1_000));
   }
 
   @Test

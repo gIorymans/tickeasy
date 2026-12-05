@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { useAttendeesCopy } from "./attendees-copy";
 export function AttendeesScreen() {
     const event = useProfileEvent();
     const t = useAttendeesCopy();
+    const apiMessage = useApiErrorMessage();
     const f = useOrgFormatters();
     const state = useOrgAttendees(event.id, event.sessions[0]?.id ?? "");
     const { query, exportMutation, isSearchPending } = state;
@@ -110,7 +112,7 @@ export function AttendeesScreen() {
                     role="alert"
                     className="bg-danger-surface p-lg text-body-sm text-danger"
                 >
-                    {t.exportError}
+                    {apiMessage(exportMutation.error) ?? t.exportError}
                 </p>
             )}
             {loading || query.isError ? (

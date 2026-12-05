@@ -44,7 +44,7 @@ public enum PlatformSystemParameterGroup {
               PlatformConfig::getReservationTtlSeconds,
               PlatformConfig::setReservationTtlSeconds),
           new Definition(
-              "maxTicketsPerOrderDefault",
+              Keys.HOLD_TICKET_LIMIT,
               1,
               50,
               10,
@@ -77,7 +77,14 @@ public enum PlatformSystemParameterGroup {
               10,
               2,
               PlatformConfig::getEventReviewSlaBusinessDays,
-              PlatformConfig::setEventReviewSlaBusinessDays)));
+              PlatformConfig::setEventReviewSlaBusinessDays),
+          new Definition(
+              Keys.ACCOUNT_TICKET_LIMIT,
+              1,
+              100_000,
+              1_000,
+              PlatformConfig::getMaxTicketsPerAccountLimit,
+              PlatformConfig::setMaxTicketsPerAccountLimit)));
 
   private final String code;
   private final String configKey;
@@ -108,6 +115,16 @@ public enum PlatformSystemParameterGroup {
 
   public List<Definition> getDefinitions() {
     return List.copyOf(definitions.values());
+  }
+
+  /** Highest per-account ticket limit an event may set, also the limit of events that set none. */
+  public static Definition accountTicketLimit() {
+    return OPERATIONS.definition(Keys.ACCOUNT_TICKET_LIMIT);
+  }
+
+  /** Most tickets one booking hold may take. */
+  public static Definition holdTicketLimit() {
+    return OPERATIONS.definition(Keys.HOLD_TICKET_LIMIT);
   }
 
   public Definition definition(String key) {
@@ -149,5 +166,7 @@ public enum PlatformSystemParameterGroup {
 
   private static final class Keys {
     static final String REFUND_CEILING = "buyerCancellationMaxRefundRateBp";
+    static final String HOLD_TICKET_LIMIT = "maxTicketsPerOrderDefault";
+    static final String ACCOUNT_TICKET_LIMIT = "maxTicketsPerAccountLimit";
   }
 }

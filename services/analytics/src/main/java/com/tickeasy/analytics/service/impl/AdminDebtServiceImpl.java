@@ -20,6 +20,9 @@ import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.jpa.PageMapper;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -56,8 +60,14 @@ public class AdminDebtServiceImpl implements AdminDebtService {
 
   @Override
   public PageResponse<AdminDebtSummaryResponse> list(
-      String status, UUID orgId, UUID eventId, SortablePageRequest pageRequest) {
+      String status,
+      UUID orgId,
+      UUID eventId,
+      String reason,
+      String keyword,
+      SortablePageRequest pageRequest) {
     OrganizerDebt.Status statusFilter = parseStatus(status);
+    OrganizerDebt.Reason reasonFilter = parseReason(reason);
     List<Specification<OrganizerDebt>> specs = new ArrayList<>();
     if (statusFilter != null) {
       specs.add((root, query, cb) -> cb.equal(root.get("status"), statusFilter));
@@ -67,6 +77,13 @@ public class AdminDebtServiceImpl implements AdminDebtService {
     }
     if (eventId != null) {
       specs.add((root, query, cb) -> cb.equal(root.get("eventId"), eventId));
+    }
+    if (reasonFilter != null) {
+      specs.add((root, query, cb) -> cb.equal(root.get("reason"), reasonFilter));
+    }
+    String trimmedKeyword = blankToNull(keyword);
+    if (trimmedKeyword != null) {
+      specs.add(matchesKeyword(trimmedKeyword));
     }
 
     Page<OrganizerDebt> page =
@@ -279,6 +296,47 @@ public class AdminDebtServiceImpl implements AdminDebtService {
       settlements.put(settlement.getId(), settlement);
     }
     return settlements;
+  }
+
+  /** A debt carries no names of its own, so those are matched on its settlement. */
+  private static Specification<OrganizerDebt> matchesKeyword(String keyword) {
+    String escaped =
+        keyword
+            .toLowerCase(Locale.ROOT)
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_");
+    String pattern = "%" + escaped + "%";
+    return (root, query, cb) -> {
+      Subquery<UUID> named = query.subquery(UUID.class);
+      Root<Settlement> settlement = named.from(Settlement.class);
+      named
+          .select(settlement.get("id"))
+          .where(
+              cb.or(
+                  Stream.of("settlementNumber", "eventNameVi", "eventNameEn", "organizerName")
+                      .map(
+                          field ->
+                              cb.like(
+                                  cb.lower(cb.coalesce(settlement.<String>get(field), "")),
+                                  pattern,
+                                  '\\'))
+                      .toArray(Predicate[]::new)));
+      return cb.or(
+          cb.like(cb.lower(root.get("id").as(String.class)), pattern, '\\'),
+          root.get("settlementId").in(named));
+    };
+  }
+
+  private static OrganizerDebt.Reason parseReason(String reason) {
+    if (reason == null || reason.isBlank()) {
+      return null;
+    }
+    try {
+      return OrganizerDebt.Reason.valueOf(reason.trim().toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+    }
   }
 
   private static OrganizerDebt.Status parseStatus(String status) {

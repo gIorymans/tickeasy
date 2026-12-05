@@ -48,10 +48,9 @@ function toRequestBody(template: OrgSeatTemplate): string {
 
 /**
  * Lists the seat-map templates of the current organization.
- * @param _organizationId kept for caller compatibility; the gateway takes it from the access token
  * @throws ApiError when the request fails
  */
-export async function loadOrgSeatTemplates(_organizationId: string): Promise<ApiResponse<OrgSeatTemplate[]>> {
+export async function loadOrgSeatTemplates(): Promise<ApiResponse<OrgSeatTemplate[]>> {
   const response = await apiRequest<SeatMapDto[]>(API_PATHS.orgSeatMaps);
   return { data: response.data.map(toTemplate), meta: {} };
 }
@@ -61,7 +60,7 @@ export async function loadOrgSeatTemplates(_organizationId: string): Promise<Api
  * @returns null data when no such template exists for this organization
  * @throws ApiError when the request fails for another reason
  */
-export async function loadOrgSeatTemplate(_organizationId: string, templateId: string): Promise<ApiResponse<OrgSeatTemplate | null>> {
+export async function loadOrgSeatTemplate(templateId: string): Promise<ApiResponse<OrgSeatTemplate | null>> {
   try {
     const response = await apiRequest<SeatMapDto>(`${API_PATHS.orgSeatMaps}/${encodeURIComponent(templateId)}`);
     return { data: toTemplate(response.data), meta: {} };
@@ -76,7 +75,7 @@ export async function loadOrgSeatTemplate(_organizationId: string, templateId: s
  * @returns the saved template with its final id
  * @throws ApiError `CATALOG_SEAT_MAP_LOCKED` when an event selected the template meanwhile; failures remain visible to the editor
  */
-export async function saveOrgSeatTemplate(_organizationId: string, template: OrgSeatTemplate): Promise<ApiResponse<OrgSeatTemplate>> {
+export async function saveOrgSeatTemplate(template: OrgSeatTemplate): Promise<ApiResponse<OrgSeatTemplate>> {
   const response = await apiRequest<SeatMapDto>(template.id ? `${API_PATHS.orgSeatMaps}/${encodeURIComponent(template.id)}` : API_PATHS.orgSeatMaps, {
     method: template.id ? "PUT" : "POST",
     headers: { "Content-Type": "application/json" },
@@ -90,7 +89,7 @@ export async function saveOrgSeatTemplate(_organizationId: string, template: Org
  * @returns the copy with its final id
  * @throws ApiError when the source template is gone or the name is rejected
  */
-export async function duplicateOrgSeatTemplate(_organizationId: string, sourceId: string, copy: OrgSeatTemplate): Promise<ApiResponse<OrgSeatTemplate>> {
+export async function duplicateOrgSeatTemplate(sourceId: string, copy: OrgSeatTemplate): Promise<ApiResponse<OrgSeatTemplate>> {
   const response = await apiRequest<SeatMapDto>(`${API_PATHS.orgSeatMaps}/${encodeURIComponent(sourceId)}/duplicates`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

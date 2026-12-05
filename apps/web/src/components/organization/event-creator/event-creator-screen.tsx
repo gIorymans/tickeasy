@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -68,6 +69,7 @@ function ExistingEventCreator({ eventId }: { eventId: string }) {
 function EventCreatorForm({ eventId, initialValues, source }: { eventId: string; initialValues?: EventDraftValues; source?: OrgEventDto }) {
   const t = useCreatorCopy();
   const reviewCopy = useReviewCopy();
+  const apiMessage = useApiErrorMessage();
   const policyConfig = useEventPolicyConfig(eventId);
   const locale = useLocale() as AppLocale;
   const search = useSearchParams();
@@ -113,14 +115,15 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
   const sessionsInvalid = values.sessions.length === 0 || values.sessions.some((session) => getSessionIssues(session).length > 0);
   const ticketingInvalid = getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).length > 0;
   const cap = policyConfig.data?.data.buyerCancellationMaxRefundRateBp ?? null;
+  const ticketLimit = policyConfig.data?.data.maxTicketsPerAccountLimit ?? null;
   const ticketWindowInvalid = getTicketingIssues(values.ticketing, values.venue.maxCapacity, values.saleStartAt, values.saleEndAt).some((issue) => issue.key === "offerTime");
-  const policyInvalid = getPolicyIssues(values, cap).length > 0 || !policyConfig.isSuccess || ticketWindowInvalid;
+  const policyInvalid = getPolicyIssues(values, cap, ticketLimit).length > 0 || !policyConfig.isSuccess || ticketWindowInvalid;
   const currentInvalid = stepIndex === 0 ? issues.length > 0 || !referenceReady : stepIndex === 1 ? sessionsInvalid : stepIndex === 2 ? ticketingInvalid : policyInvalid;
   const focusIssue = (issue: DraftIssue) => {
     requestAnimationFrame(() => {
       const target = document.getElementById(`draft-${issue.field}`);
       target?.scrollIntoView({ block: "center" });
-      if (target?.matches("input,textarea,select,[contenteditable]")) target.focus();
+      if (target?.matches("input,textarea,select,button,[contenteditable]")) target.focus();
       else target?.querySelector<HTMLElement>("button,input")?.focus();
     });
   };
@@ -134,7 +137,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
     if (key === "rules" && issue.field.startsWith("rules.")) return `${t.required} ${t.ruleNumber.toLocaleLowerCase(locale)} ${Number(issue.field.split(".")[1]) + 1}`;
     return `${t.required} ${t.labels[key].toLocaleLowerCase(locale)}`;
   };
-  const reviewIssues = useReviewIssues(values, cap, issues.map((issue) => ({ field: issue.field, label: issueLabel(issue) })));
+  const reviewIssues = useReviewIssues(values, cap, ticketLimit, issues.map((issue) => ({ field: issue.field, label: issueLabel(issue) })));
   const editReview = (index: number, field?: string) => {
     if (review.action) return;
     selectStep(index, field); setFurthestStep(4);
@@ -144,7 +147,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
   const saveTime = draft.savedAt ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(draft.savedAt)) : "";
   const next = async () => {
     if (stepIndex === 4) {
-      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action) await review.submit(cap);
+      if (!reviewIssues.length && referenceReady && policyConfig.isSuccess && cap !== null && !isSuspended && !review.action) await review.submit();
       return;
     }
     if (currentInvalid || stepIndex > 3) return;
@@ -160,8 +163,8 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
     {draft.loadState === "loading" && <div role="status" className="flex max-w-reading-max flex-col gap-xl"><p className="text-body-sm">{t.loading}</p><SkeletonBlock className="h-tap-min" /><SkeletonBlock className="h-[192px]" /></div>}
     {draft.loadState === "error" && <div role="alert" className="flex flex-col items-start gap-lg bg-danger-surface p-xl"><p>{t.loadError}</p><Button variant="secondary" size="compact" onClick={draft.retryLoad}>{t.retry}</Button></div>}
     {draft.loadState === "ready" && <>
-      <Stepper labels={t.steps} currentIndex={stepIndex} isDone={(index) => index < furthestStep && (index === 0 ? issues.length === 0 : index === 1 ? !sessionsInvalid : index === 2 ? !ticketingInvalid : !policyInvalid)} onSelect={selectStep} className="bg-surface p-lg" />
-      <div className="grid min-w-0 gap-xl lg:grid-cols-12">
+      <Stepper tone="primary" labels={t.steps} currentIndex={stepIndex} isDone={(index) => index < furthestStep && (index === 0 ? issues.length === 0 : index === 1 ? !sessionsInvalid : index === 2 ? !ticketingInvalid : !policyInvalid)} onSelect={selectStep} className="bg-surface p-lg" />
+      <div data-event-creator className="grid min-w-0 gap-xl lg:grid-cols-12">
         <div className="min-w-0 max-w-reading-max lg:col-span-8">
           <FormProvider {...form}>
             <form noValidate aria-busy={review.action !== null} onBlur={() => void draft.save()} onSubmit={(event) => { event.preventDefault(); void next(); }} className="flex flex-col gap-xl bg-surface p-lg md:p-xl">
@@ -192,10 +195,10 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
                 {stepIndex === 4 && <>
                   {!referenceReady && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reference.isError ? t.referenceError : reference.isPending ? t.loading : t.noReference}</p>{reference.isError && <Button variant="secondary" size="compact" disabled={reference.isFetching} onClick={() => void reference.refetch()}>{t.retry}</Button>}</div>}
                   {!policyConfig.isSuccess && <div role="status" className="flex flex-col items-start gap-sm text-body-sm text-danger"><p>{reviewCopy.loadError}</p><Button variant="secondary" size="compact" onClick={() => void policyConfig.refetch()} disabled={policyConfig.isFetching}>{reviewCopy.retry}</Button></div>}
-                  {review.error === "submit" && <p role="alert" className="text-body-sm text-danger">{reviewCopy.submitError}</p>}
+                  {review.error === "submit" && <p role="alert" className="text-body-sm text-danger">{apiMessage(review.cause) ?? reviewCopy.submitError}</p>}
                   {isSuspended && <p id="review-suspended" className="text-body-sm text-warning">{reviewCopy.suspended} {membership.organization.suspensionReason}</p>}
                 </>}
-                {sync.error && <p role="alert" className="text-body-sm text-danger">{sync.error === "create-first" ? t.syncCreateFirst : t.syncError}</p>}
+                {sync.error && <p role="alert" className="text-body-sm text-danger">{sync.error === "create-first" ? t.syncCreateFirst : (apiMessage(sync.cause) ?? t.syncError)}</p>}
                 <div className="flex flex-wrap items-center justify-between gap-md">{stepIndex > 0 ? <Button variant="secondary" size="compact" onClick={() => selectStep(stepIndex - 1)}><ArrowLeft className="size-5" strokeWidth={1.75} aria-hidden="true" />{t.previous}</Button> : <span />}
                   <div className="flex flex-wrap items-center justify-end gap-lg">
                   <p role="status" className="flex items-center gap-xs text-body-sm text-ink-subtle">{draft.saveState === "saved" && <Check className="size-4" strokeWidth={2} aria-hidden="true" />}{draft.saveState === "saving" ? t.saving : draft.saveState === "saved" ? `${t.saved} ${saveTime}` : draft.saveState === "error" ? null : t.unsaved}</p>
@@ -212,7 +215,7 @@ function EventCreatorForm({ eventId, initialValues, source }: { eventId: string;
         <aside className="hidden min-w-0 lg:col-span-4 lg:block"><div className="sticky top-[calc(var(--spacing-header-height)+var(--spacing-xl))] flex flex-col gap-lg"><h2 className="text-label-lg">{t.preview}</h2>{!previewOpen && preview}</div></aside>
       </div>
     </>}
-    <ConfirmDestructiveDialog isOpen={review.deleteOpen} onOpenChange={review.setDeleteOpen} title={reviewCopy.deleteTitle} confirmLabel={reviewCopy.delete} pendingLabel={reviewCopy.deleting} keepLabel={reviewCopy.keep} isPending={review.action === "delete"} errorMessage={review.error === "delete" ? reviewCopy.deleteError : null} onConfirm={() => void review.remove()}><p className="text-body-sm">{reviewCopy.deleteHint}</p><p className="break-words text-label-md">{localized(values.name, locale) || reviewCopy.missing}</p></ConfirmDestructiveDialog>
+    <ConfirmDestructiveDialog isOpen={review.deleteOpen} onOpenChange={review.setDeleteOpen} title={reviewCopy.deleteTitle} confirmLabel={reviewCopy.delete} pendingLabel={reviewCopy.deleting} keepLabel={reviewCopy.keep} isPending={review.action === "delete"} errorMessage={review.error === "delete" ? (apiMessage(review.cause) ?? reviewCopy.deleteError) : null} onConfirm={() => void review.remove()}><p className="text-body-sm">{reviewCopy.deleteHint}</p><p className="break-words text-label-md">{localized(values.name, locale) || reviewCopy.missing}</p></ConfirmDestructiveDialog>
     <ModalOverlay isOpen={previewOpen} onOpenChange={setPreviewOpen} isDismissable className="fixed inset-0 z-50 bg-ink/40">
       <Modal className="h-dvh w-full overflow-y-auto bg-surface outline-none"><Dialog className="outline-none"><div className="sticky top-0 z-10 flex items-center justify-between gap-lg border-b border-border bg-surface p-lg"><Heading slot="title" className="text-label-lg">{t.preview}</Heading><Button variant="tertiary" size="compact" autoFocus onClick={() => setPreviewOpen(false)}>{t.previewClose}</Button></div>{preview}</Dialog></Modal>
     </ModalOverlay>

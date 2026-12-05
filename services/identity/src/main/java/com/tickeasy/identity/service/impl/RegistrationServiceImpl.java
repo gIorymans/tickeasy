@@ -186,6 +186,12 @@ public class RegistrationServiceImpl implements RegistrationService {
     return authSessionTokenService.createSession(account);
   }
 
+  @Override
+  public boolean matchesPendingRegistration(String email, String rawPassword) {
+    PendingRegistration pending = getPendingRegistration(email);
+    return pending != null && passwordEncoder.matches(rawPassword, pending.getPasswordHash());
+  }
+
   private String generateOtpCode() {
     if (StringUtils.hasText(fixedOtpCode)) {
       return fixedOtpCode;

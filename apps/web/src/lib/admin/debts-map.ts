@@ -27,6 +27,12 @@ const SORT_FIELDS: Record<DebtSortKey, string> = {
   eventName: "createdAt",
 };
 
+/** Analytics names of the reasons the queue can be filtered by. */
+const REASON_PARAM: Partial<Record<DebtReasonType, string>> = {
+  EVENT_CANCELLATION: "EVENT_CANCELLED_GATEWAY_FEE_COMPENSATION",
+  ADJUSTMENT: "BUYER_CANCELLATION_FEE_SHORTFALL",
+};
+
 const STATUS_PARAM: Record<DebtStatus, string | null> = {
   UNPAID: "UNPAID",
   PARTIALLY_PAID: "UNPAID",
@@ -97,6 +103,9 @@ export function toDebtQuery(query: DebtListQuery): string {
   const status = STATUS_PARAM[query.status];
   if (status) params.set("status", status);
   if (isUuid(query.organizer)) params.set("orgId", query.organizer ?? "");
+  if (query.keyword?.trim()) params.set("keyword", query.keyword.trim());
+  const reason = query.reason ? REASON_PARAM[query.reason as DebtReasonType] : undefined;
+  if (reason) params.set("reason", reason);
   return params.toString();
 }
 

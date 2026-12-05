@@ -251,6 +251,15 @@ public class ReservationServiceImpl implements ReservationService {
       }
       total += entry.getValue();
     }
+    // Every type carries the same per-hold cap, which also bounds the seats of all types together.
+    int seatCap =
+        seats.stream()
+            .mapToInt(seat -> ticketTypes.get(seat.ticketTypeId()).maxPerOrder())
+            .max()
+            .orElse(0);
+    if (seats.size() > seatCap) {
+      throw new BusinessException(ErrorCode.BOOKING_ITEMS_TOO_MANY);
+    }
     return total;
   }
 

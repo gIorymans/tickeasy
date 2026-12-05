@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -54,6 +55,7 @@ function DebtPaymentHistory({ payments }: { payments: OrgDebtPaymentDto[] }) {
 function DebtPaymentForm({ debtId, amount }: { debtId: string; amount: number }) {
   const f = useOrgFormatters();
   const submit = useSubmitDebtPayment(debtId);
+  const apiMessage = useApiErrorMessage();
   const [proof, setProof] = useState<File | null>(null);
   const [proofError, setProofError] = useState<string | null>(null);
   const form = useForm<DebtPaymentFormValues>({
@@ -88,7 +90,7 @@ function DebtPaymentForm({ debtId, amount }: { debtId: string; amount: number })
       errorMessage={proofError} isDisabled={pending} />
     <TextAreaField label="Ghi chú" optionalText="(không bắt buộc)" rows={3} maxLength={2000} disabled={pending}
       error={errors.note?.message} {...form.register("note")} />
-    {submit.isError && <p role="alert" className="text-body-sm text-danger">{debtPaymentErrorMessage(submit.error)}</p>}
+    {submit.isError && <p role="alert" className="text-body-sm text-danger">{debtPaymentErrorMessage(submit.error, apiMessage(submit.error))}</p>}
     <Button type="submit" size="compact" disabled={pending} className="self-start">{pending ? "Đang gửi..." : "Gửi xác nhận chuyển khoản"}</Button>
   </form>;
 }

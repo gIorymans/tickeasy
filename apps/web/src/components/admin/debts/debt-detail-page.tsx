@@ -1,17 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
   Coins,
-  FileText,
   History,
   Link as LinkIcon,
   Receipt,
-  Scale,
 } from "lucide-react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +21,6 @@ import {
 } from "@/components/admin/ui/admin-cells";
 import {
   adminButtonVariants,
-  ADMIN_CONTROL_HEIGHT_CLASS,
 } from "@/components/admin/ui/admin-button-variants";
 import { AdminAuditLog } from "@/components/admin/ui/admin-audit-log";
 import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
@@ -42,10 +39,10 @@ import {
   useRejectDebtPayment,
   useVerifyDebtPayment,
 } from "@/hooks/use-admin-debts";
-import { describeAdminDebtError } from "@/lib/admin/debt-errors";
 import { DEBT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
 import type { DebtDetailDto, DebtPaymentRecordDto } from "@/types/admin";
+import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 
 interface DebtDetailPageProps {
   id: string;
@@ -63,6 +60,7 @@ interface DebtDetailPageProps {
  * - Footer: System audit log (AdminAuditLog).
  */
 export function DebtDetailPage({ id }: DebtDetailPageProps) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminDebtDetail");
   const tDebts = useTranslations("AdminDebts");
   const tStatus = useTranslations("AdminStatus.debt");
@@ -516,9 +514,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
                                   await verifyMutation.mutateAsync({ debtId: debt.id, paymentId: p.id });
                                   showToast(t("paymentHistory.verifySuccess"));
                                 } catch (error) {
-                                  setPaymentActionError(
-                                    describeAdminDebtError(error, t("paymentHistory.actionError")),
-                                  );
+                                  setPaymentActionError(describeError(error, t("paymentHistory.actionError")));
                                 }
                               }}
                               disabled={verifyMutation.isPending}
@@ -596,7 +592,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
         confirmLabel={t("paymentHistory.reject")}
         pendingLabel={t("paymentHistory.rejecting")}
         tone="danger"
-        describeError={(error) => describeAdminDebtError(error, t("paymentHistory.actionError"))}
+        describeError={(error) => describeError(error, t("paymentHistory.actionError"))}
         onConfirm={async ({ note }) => {
           if (!rejectTarget) return;
           await rejectMutation.mutateAsync({
@@ -627,6 +623,7 @@ function DebtPaymentDetailModal({
   onClose,
   onSuccess,
 }: DebtPaymentDetailModalProps) {
+  const describeError = useAdminErrorMessage();
   const t = useTranslations("AdminDebtDetail.dialogs");
   const { formatMoney } = useAdminFormatters();
   const recordMutation = useRecordDebtPayment();
@@ -711,7 +708,7 @@ function DebtPaymentDetailModal({
 
       onSuccess();
     } catch (err: unknown) {
-      setErrorMessage(describeAdminDebtError(err, "Đã có lỗi xảy ra."));
+      setErrorMessage(describeError(err));
       setIsConfirming(false);
     } finally {
       isSubmitting.current = false;
@@ -954,7 +951,8 @@ function DebtPaymentDetailModal({
 
               <div className="flex flex-col gap-1">
                 <label htmlFor="pay-detail-proof" className="text-admin-label-md text-admin-ink font-medium">
-                  {t("proofLabel")} <span className="text-admin-danger">*</span>
+                  {t("proofLabel")}{" "}
+                  {<span className="text-admin-danger">*</span>}
                 </label>
                 <input
                   id="pay-detail-proof"

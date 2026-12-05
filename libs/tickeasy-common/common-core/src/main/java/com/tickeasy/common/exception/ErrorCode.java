@@ -261,7 +261,7 @@ public enum ErrorCode {
   CATALOG_SALES_POLICY_MAX_TICKETS_INVALID(
       "CATALOG_SALES_POLICY_MAX_TICKETS_INVALID",
       400,
-      "Maximum tickets per account must be between 2 and 4"),
+      "Maximum tickets per account must be between 1 and the platform limit"),
   CATALOG_SALES_POLICY_SALE_WINDOW_INVALID(
       "CATALOG_SALES_POLICY_SALE_WINDOW_INVALID",
       400,
@@ -481,7 +481,7 @@ public enum ErrorCode {
   BOOKING_ITEMS_REQUIRED(
       "BOOKING_ITEMS_REQUIRED", 400, "Select at least one seat or general admission ticket"),
   BOOKING_ITEMS_TOO_MANY(
-      "BOOKING_ITEMS_TOO_MANY", 400, "seatIds and gaItems must each have at most 10 entries"),
+      "BOOKING_ITEMS_TOO_MANY", 400, "Too many seats or ticket lines for one hold"),
   BOOKING_SEAT_ID_INVALID(
       "BOOKING_SEAT_ID_INVALID", 400, "Every seat ID must be a 24-character hexadecimal ObjectId"),
   BOOKING_SEAT_DUPLICATED("BOOKING_SEAT_DUPLICATED", 400, "seatIds must not repeat a seat"),
@@ -492,7 +492,7 @@ public enum ErrorCode {
   BOOKING_TICKET_TYPE_DUPLICATED(
       "BOOKING_TICKET_TYPE_DUPLICATED", 400, "gaItems must not repeat a ticket type"),
   BOOKING_QUANTITY_INVALID(
-      "BOOKING_QUANTITY_INVALID", 400, "quantity is required and must be between 1 and 10"),
+      "BOOKING_QUANTITY_INVALID", 400, "quantity is required and must be between 1 and 50"),
   BOOKING_SEAT_NOT_FOUND(
       "BOOKING_SEAT_NOT_FOUND", 404, "Seat does not exist in this session or is not for sale"),
   BOOKING_TICKET_TYPE_NOT_FOUND(
@@ -787,6 +787,7 @@ public enum ErrorCode {
   AUTH_EMAIL_ALREADY_EXISTS("AUTH_EMAIL_ALREADY_EXISTS", 409, "Email is already registered"),
   AUTH_INVALID_CREDENTIALS("AUTH_INVALID_CREDENTIALS", 401, "Invalid email or password"),
   AUTH_ACCOUNT_LOCKED("AUTH_ACCOUNT_LOCKED", 403, "Account is locked"),
+  AUTH_EMAIL_NOT_VERIFIED("AUTH_EMAIL_NOT_VERIFIED", 403, "Email has not been verified yet"),
   AUTH_LOGIN_RATE_LIMITED(
       "AUTH_LOGIN_RATE_LIMITED", 429, "Too many failed login attempts, please try again later"),
   AUTH_OTP_INVALID_OR_EXPIRED("AUTH_OTP_INVALID_OR_EXPIRED", 400, "OTP is invalid or has expired"),

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/purity */
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export function InvitationScreen({ invitationId }: { invitationId: string }) {
   const [state, setState] = useState<"loading" | "ready" | "done" | "missing" | "error">("loading");
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<{ text: string; needsSignIn: boolean } | null>(null);
+  const apiMessage = useApiErrorMessage();
   const returnPath = `/invitations/${encodeURIComponent(invitationId)}`;
 
   const fetchInvitation = (signal?: AbortSignal) =>
@@ -59,7 +61,7 @@ export function InvitationScreen({ invitationId }: { invitationId: string }) {
       // Signed out, or signed in with another email: both are fixed by signing in as the invitee.
       const needsSignIn = isApiError(cause) && (cause.status === 401 || code === "ORG_INVITATION_EMAIL_MISMATCH");
       const signedOut = isApiError(cause) && cause.status === 401;
-      setActionError({ text: signedOut ? "Hãy đăng nhập bằng email được mời để trả lời lời mời." : (code && INVITEE_MESSAGE[code]) || staffErrorMessage(code), needsSignIn });
+      setActionError({ text: signedOut ? "Hãy đăng nhập bằng email được mời để trả lời lời mời." : (code && INVITEE_MESSAGE[code]) || staffErrorMessage(code, apiMessage(cause)), needsSignIn });
       // The invitation may have expired, been revoked or answered meanwhile: show its current state.
       if (isApiError(cause) && (cause.status === 409 || cause.status === 410)) {
         const fresh = await loadInvitation(invitationId).catch(() => null);

@@ -1,4 +1,4 @@
-/** Base URL of the API Gateway, the single entry point for buyer requests. */
+/** Base URL of the API Gateway, the single entry point for buyer requests; empty means same origin. */
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 /**
@@ -15,10 +15,9 @@ export const API_PATHS = {
   sessions: "/api/v1/sessions",
   currentSession: "/api/v1/sessions/current",
   /**
-   * Sign-up, email OTP, password reset and Google sign-in (business rule 2.1). Not yet specified in
-   * docs/03-architecture; served by mocks until the gateway contract exists.
-   * The same-origin OAuth start route requests `GET ${googleAuthorization}`, then the server-side
-   * callback exchanges a one-time code and stores the resulting session in HttpOnly cookies.
+   * Sign-up, email OTP, password reset and Google sign-in (business rule 2.1). The same-origin
+   * OAuth start route requests `GET ${googleAuthorization}`, then the server-side callback
+   * exchanges a one-time code and stores the resulting session in HttpOnly cookies.
    */
   registrations: "/api/v1/registrations",
   emailVerifications: "/api/v1/email-verifications",
@@ -46,8 +45,7 @@ export const API_PATHS = {
    */
   adminWaitingRoomSessions: "/api/v1/admin/waiting-room/sessions",
   /**
-   * Booking step 1 (FR22, FR23). Not yet specified in docs/03-architecture; served by mocks until
-   * the gateway contract exists. Per session: `${eventSessions}/{id}/booking-context` and
+   * Booking step 1 (FR22, FR23). Per session: `${eventSessions}/{id}/booking-context` and
    * `${eventSessions}/{id}/seats?zone_id=`. A hold is created with `POST ${reservations}`, read at
    * `${reservations}/{id}` and released early with `DELETE ${reservations}/{id}`.
    * Step 2 (FR23, FR24): `GET ${reservations}/{id}/checkout` prices the hold,
@@ -57,8 +55,7 @@ export const API_PATHS = {
   eventSessions: "/api/v1/event-sessions",
   reservations: "/api/v1/reservations",
   /**
-   * Booking step 3 (FR25). Not yet specified in docs/03-architecture; served by mocks until the
-   * gateway contract exists. `GET ${paymentMethods}` lists the payment methods;
+   * Booking step 3 (FR25). `GET ${paymentMethods}` lists the payment methods;
    * `POST ${orders}` with an `Idempotency-Key` header turns the hold into an order and opens its
    * payment transaction.
    * Payment result (TASK 10): `GET ${orders}/{id}` reads the order, its latest payment transaction
@@ -74,20 +71,17 @@ export const API_PATHS = {
    */
   orders: "/api/v1/orders",
   /**
-   * "Vé của tôi" (FR26). Not yet specified in docs/03-architecture; served by mocks until the
-   * gateway contract exists. `GET ${myTickets}?timeframe=upcoming` answers every ticket of a session
+   * "Vé của tôi" (FR26). `GET ${myTickets}?timeframe=upcoming` answers every ticket of a session
    * not over yet; `timeframe=past&page=&page_size=` pages through the others, newest first.
    */
   myTickets: "/api/v1/accounts/me/tickets",
   /**
    * QR credential of one ticket: `GET ${tickets}/{ticketId}/qr-credential` (dynamic-qr-flow.md 1.1).
-   * Ticket detail (TASK 12): `GET ${tickets}/{ticketId}`, not yet specified in docs/03-architecture;
-   * served by mocks until the gateway contract exists.
+   * Ticket detail (TASK 12): `GET ${tickets}/{ticketId}`, not yet specified in docs/03-architecture.
    */
   tickets: "/api/v1/tickets",
   /**
-   * Organization workspace. Not yet specified in docs/03-architecture; served by mocks until
-   * the gateway contract exists. One event is read at `${orgEvents}/{eventId}`.
+   * Organization workspace. One event is read at `${orgEvents}/{eventId}`.
    */
   currentMembership: "/api/v1/memberships/current",
   orgEvents: "/api/v1/organizations/current/events",
@@ -98,16 +92,14 @@ export const API_PATHS = {
   /** Analytics debts of the current organization; transfers are reported at `${orgDebts}/{id}/payments` (multipart). */
   orgDebts: "/api/v1/organizations/current/debts",
   /**
-   * Organizer registration (business rules 3.1-3.4). Not yet specified in docs/03-architecture;
-   * served by mocks until the gateway contract exists.
+   * Organizer registration (business rules 3.1-3.4). Not yet specified in docs/03-architecture.
    */
   organizerApplication: "/api/v1/organizer-applications/current",
   organizerApplications: "/api/v1/organizer-applications",
   organizerContract: "/api/v1/organizer-contracts/current",
   banks: "/api/v1/banks",
   /**
-   * Platform admin area. Not yet specified in docs/03-architecture; served by mocks until the
-   * gateway contract exists. The staff record answers 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` for
+   * Platform admin area. The staff record answers 403 `IDENTITY_PLATFORM_STAFF_REQUIRED` for
    * accounts without a platform role (identity `platform_staff_roles`).
    */
   currentPlatformStaff: "/api/v1/platform-staff/me",
@@ -218,7 +210,7 @@ export const ADMIN_QUEUE_COUNTS_REFRESH_MS = 60_000;
 
 /**
  * How often the gateway pushes the waiting room position over SSE (`WAITING_ROOM_EVENT_INTERVAL`
- * on the gateway); the mock pushes at the same pace.
+ * on the gateway).
  */
 export const WAITING_ROOM_UPDATE_MS = 5_000;
 

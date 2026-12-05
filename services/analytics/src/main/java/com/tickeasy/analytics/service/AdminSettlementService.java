@@ -16,8 +16,18 @@ import java.util.UUID;
 
 public interface AdminSettlementService {
 
+  /**
+   * One page of settlements.
+   *
+   * @param nearPayoutDue only unpaid settlements whose payout is due within three days or overdue
+   */
   PageResponse<AdminSettlementSummaryResponse> list(
-      String status, UUID orgId, UUID eventId, String keyword, SortablePageRequest pageRequest);
+      String status,
+      UUID orgId,
+      UUID eventId,
+      String keyword,
+      boolean nearPayoutDue,
+      SortablePageRequest pageRequest);
 
   AdminSettlementDetailResponse get(UUID settlementId);
 

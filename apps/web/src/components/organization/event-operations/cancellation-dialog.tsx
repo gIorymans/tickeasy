@@ -1,5 +1,6 @@
 "use client";
 
+import { useApiErrorMessage } from "@/hooks/use-api-error-message";
 import { Button } from "@/components/ui/button";
 import { useOrgCancellation } from "@/hooks/use-org-event-operations";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
@@ -19,6 +20,7 @@ const ANNOUNCEMENT_MAX = 5000;
  */
 export function CancellationDialog({ event, sessionId, sessionLabel, onClose }: { event: OrgEvent; sessionId: string | null; sessionLabel: string; onClose: () => void }) {
   const t = useOperationsCopy();
+  const apiMessage = useApiErrorMessage();
   const template = `${t.templateStart} ${sessionId ? `${t.templateSession} ${sessionLabel} ·` : t.templateEvent} “${event.name}”. ${t.templateEnd}`;
   const state = useOrgCancellation(event.id, sessionId, template, onClose);
   const { impact, quote, submit } = state;
@@ -31,12 +33,12 @@ export function CancellationDialog({ event, sessionId, sessionLabel, onClose }: 
     pendingLabel={t.cancelling} keepLabel={sessionId ? t.keepSession : t.keepEvent}
     onConfirm={state.confirm} isPending={submit.isPending}
     isConfirmDisabled={state.blocked}
-    errorMessage={operationErrorMessage(submit.error, t)}
+    errorMessage={operationErrorMessage(submit.error, t, apiMessage(submit.error))}
   >
     <p className="text-body-sm text-ink-muted">{event.name}</p>
     <p className="text-body-sm">{sessionId ? t.sessionScope : t.eventScope}</p>
     {impact.isPending && <div role="status" className="flex flex-col gap-sm"><p className="text-body-sm">{t.impactLoading}</p><SkeletonBlock className="h-4xl" /></div>}
-    {impact.isError && <div className="flex flex-col items-start gap-sm"><p role="alert" className="text-body-sm text-danger">{t.impactError}</p><Button variant="secondary" size="compact" disabled={impact.isFetching} onClick={() => void impact.refetch()}>{t.retry}</Button></div>}
+    {impact.isError && <div className="flex flex-col items-start gap-sm"><p role="alert" className="text-body-sm text-danger">{apiMessage(impact.error) ?? t.impactError}</p><Button variant="secondary" size="compact" disabled={impact.isFetching} onClick={() => void impact.refetch()}>{t.retry}</Button></div>}
     {quote && !impact.isError && <ImpactSummary quote={quote} />}
     <p className="bg-warning-surface p-lg text-body-sm">{t.reviewHint}</p>
     <TextField id="cancellation-reason" label={t.reason} helper={t.reasonHelper} error={reasonMissing ? t.reasonError : null} value={state.reason} maxLength={REASON_MAX} rows={3} disabled={submit.isPending} onChange={state.changeReason} onBlur={() => state.setTouched(true)} />
