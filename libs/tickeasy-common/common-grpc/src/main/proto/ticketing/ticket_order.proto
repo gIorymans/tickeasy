@@ -27,6 +27,11 @@ service TicketOrder {
   // proceed. Idempotent if tickets are already VALID or no longer CANCELLATION_PENDING.
   rpc RevertOrderCancellation(RevertOrderCancellationRequest)
       returns (RevertOrderCancellationResponse);
+
+  // Checks whether a buyer has at least one VALID ticket for a session that has not ended yet,
+  // called by Identity before allowing account deletion.
+  rpc HasUpcomingValidTickets(HasUpcomingValidTicketsRequest)
+      returns (HasUpcomingValidTicketsResponse);
 }
 
 message CountValidTicketsRequest {
@@ -73,4 +78,12 @@ message RevertOrderCancellationRequest {
 
 message RevertOrderCancellationResponse {
   int32 reverted_ticket_count = 1;
+}
+
+message HasUpcomingValidTicketsRequest {
+  string buyer_account_id = 1;
+}
+
+message HasUpcomingValidTicketsResponse {
+  bool has_upcoming_valid_tickets = 1;
 }

@@ -3,8 +3,10 @@ package com.tickeasy.booking.grpc;
 import com.tickeasy.booking.model.entity.Order;
 import com.tickeasy.booking.model.entity.OrderCancellation;
 import com.tickeasy.booking.model.entity.RefundBatch;
+import com.tickeasy.booking.model.entity.RefundBatchItem;
 import com.tickeasy.booking.repository.OrderCancellationRepository;
 import com.tickeasy.booking.repository.OrderRepository;
+import com.tickeasy.booking.repository.RefundBatchItemRepository;
 import com.tickeasy.booking.repository.RefundBatchRepository;
 import com.tickeasy.common.grpc.booking.BookingOrderGrpc;
 import com.tickeasy.common.grpc.booking.CheckEventSettlementEligibilityRequest;
@@ -13,6 +15,8 @@ import com.tickeasy.common.grpc.booking.GetOrderRequest;
 import com.tickeasy.common.grpc.booking.GetOrderResponse;
 import com.tickeasy.common.grpc.booking.GetSessionRefundImpactRequest;
 import com.tickeasy.common.grpc.booking.GetSessionRefundImpactResponse;
+import com.tickeasy.common.grpc.booking.HasPendingRefundsRequest;
+import com.tickeasy.common.grpc.booking.HasPendingRefundsResponse;
 import com.tickeasy.common.grpc.booking.ListBuyerOrderIdsRequest;
 import com.tickeasy.common.grpc.booking.ListBuyerOrderIdsResponse;
 import com.tickeasy.common.grpc.booking.SessionRefundImpact;
@@ -46,6 +50,7 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
   private final OrderRepository orderRepository;
   private final OrderCancellationRepository orderCancellationRepository;
   private final RefundBatchRepository refundBatchRepository;
+  private final RefundBatchItemRepository refundBatchItemRepository;
 
   @Override
   public void getOrder(GetOrderRequest request, StreamObserver<GetOrderResponse> observer) {
@@ -144,6 +149,25 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
                     .setPlatformFeeAmount(view.getPlatformFeeAmount()));
           }
           return response.build();
+        });
+  }
+
+  @Override
+  public void hasPendingRefunds(
+      HasPendingRefundsRequest request, StreamObserver<HasPendingRefundsResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID buyerAccountId = parseUuid(request.getBuyerAccountId(), "buyer_account_id");
+          boolean hasPendingCancellations =
+              orderCancellationRepository.existsByBuyerAccountIdAndStatusIn(
+                  buyerAccountId, PENDING_CANCELLATION_STATUSES);
+          boolean hasPendingRefundItems =
+              refundBatchItemRepository.existsByBuyerAccountIdAndStatusNot(
+                  buyerAccountId, RefundBatchItem.Status.SUCCEEDED);
+          return HasPendingRefundsResponse.newBuilder()
+              .setHasPendingRefunds(hasPendingCancellations || hasPendingRefundItems)
+              .build();
         });
   }
 
