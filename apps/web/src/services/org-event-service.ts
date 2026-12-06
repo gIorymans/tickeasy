@@ -34,6 +34,7 @@ interface EventDto {
   saleStartAt: string | null;
   saleEndAt: string | null;
   rejectionNote: string | null;
+  contentRemoval: { removedFields: string[]; reason: string; removedAt: string } | null;
 }
 
 /** Gateway payload of `EventSessionResponse`. */
@@ -69,12 +70,26 @@ function toWorkspaceFields(status: OrgEventStatusDto, salePaused: boolean, sessi
     status, is_sale_paused: salePaused,
     sessions: sessions.map((session) => ({ id: session.id, starts_at: session.startsAt, status: session.status })),
     paused_by_name: null, paused_at: null, fee_rate_bp: null, fee_locked_at: null,
-    rejection_note: rejectionNote, change_request: null, has_settlement: false,
+    rejection_note: rejectionNote, change_request: null, has_settlement: false, content_removal: null,
   };
 }
 
 function toEventDto(event: EventDto, sessions: EventSessionDto[]): OrgEventDto {
-  return { id: event.id, slug: event.slug, name: event.name, venue: { name: event.venue.name, city: event.venue.city }, ...toWorkspaceFields(event.status, event.salePaused, sessions, event.rejectionNote) };
+  return { id: event.id, slug: event.slug, name: event.name, venue: { name: event.venue.name, city: event.venue.city }, ...toWorkspaceFields(event.status, event.salePaused, sessions, event.rejectionNote), content_removal: toContentRemoval(event) };
+}
+
+/** Removed fields the organizer has not filled again; the notice goes away once all are replaced. */
+function toContentRemoval(event: EventDto): OrgEventDto["content_removal"] {
+  const removal = event.contentRemoval;
+  if (!removal) return null;
+  const isEmpty: Record<string, boolean> = {
+    bannerUrl: !event.bannerUrl,
+    description: !event.description?.vi && !event.description?.en,
+    rules: !event.rules?.vi && !event.rules?.en,
+    faqs: event.faqs.length === 0,
+  };
+  const fields = removal.removedFields.filter((field) => isEmpty[field] ?? false);
+  return fields.length === 0 ? null : { fields, reason: removal.reason, removed_at: removal.removedAt };
 }
 
 /** The catalog answers its generic codes where the workspace screens expect specific ones. */

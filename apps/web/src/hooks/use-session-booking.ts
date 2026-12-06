@@ -5,7 +5,8 @@ import { useLocale } from "next-intl";
 import { useEffect } from "react";
 import { waitingRoomPath } from "@/config/routes";
 import { useRouter } from "@/i18n/navigation";
-import { API_ERROR_CODES, isApiError } from "@/lib/api/api-error";
+import { isApiError } from "@/lib/api/api-error";
+import { isAdmissionRequired, withInstantAdmission } from "@/lib/waiting-room/instant-admission";
 import { fetchSessionBooking } from "@/services/booking-service";
 import { QUERY_KEYS } from "./query-keys";
 
@@ -27,11 +28,16 @@ export function useSessionBooking(sessionId: string) {
 
   const query = useQuery({
     queryKey: QUERY_KEYS.bookingContext(sessionId, locale),
-    queryFn: ({ signal }) => fetchSessionBooking({ sessionId, locale, signal }),
+    // A buyer without a pass who would not have to wait gets one here, so step 1 loads without a
+    // detour through the waiting room.
+    queryFn: ({ signal }) =>
+      withInstantAdmission(sessionId, () => fetchSessionBooking({ sessionId, locale, signal })),
     retry: (failureCount, error) => isTransientBookingError(error) && failureCount < 2,
   });
 
-  const needsAdmission = isApiError(query.error) && query.error.code === API_ERROR_CODES.admissionRequired;
+  // With cacheComponents this page stays mounted (hidden) after leaving for the queue and keeps
+  // the old 403; only act on it once the refetch on showing the page again has settled.
+  const needsAdmission = !query.isFetching && isAdmissionRequired(query.error);
   useEffect(() => {
     // Replace, so Back from the queue does not return to a step the buyer cannot open.
     if (needsAdmission) router.replace(waitingRoomPath(sessionId));

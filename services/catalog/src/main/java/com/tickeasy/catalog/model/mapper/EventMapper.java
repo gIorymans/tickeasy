@@ -132,7 +132,13 @@ public class EventMapper {
         event.getRevision(),
         event.getStatus() == EventStatus.REJECTED && event.getApproval() != null
             ? event.getApproval().getReviewNote()
-            : null);
+            : null,
+        event.getContentRemoval() == null
+            ? null
+            : new EventResponse.ContentRemoval(
+                event.getContentRemoval().getRemovedFields(),
+                event.getContentRemoval().getReason(),
+                event.getContentRemoval().getRemovedAt()));
   }
 
   public Event.Venue toVenue(EventVenueRequest request) {

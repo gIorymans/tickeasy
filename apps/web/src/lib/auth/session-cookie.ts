@@ -13,6 +13,9 @@ export const REFRESH_COOKIE_NAME = "tickeasy_refresh";
  */
 export const REFRESH_COOKIE_PATH = "/api";
 
+/** Same-origin route that renews the session from the refresh cookie (`app/api/session/refresh`). */
+export const SESSION_REFRESH_PATH = "/api/session/refresh";
+
 /** Path the refresh cookie used before, cleared so a stale copy never shadows the current one. */
 const LEGACY_REFRESH_COOKIE_PATH = "/api/identity";
 

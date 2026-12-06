@@ -5,6 +5,7 @@ import { useFormContext, useWatch, type FieldPath } from "react-hook-form";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { cn } from "@/lib/cn";
 import { useCreatorCopy } from "./creator-copy";
+import { useEditorReadOnly } from "./read-only-context";
 import { otherLocale, type ContentLocale } from "@/lib/i18n/localized-text";
 
 export const CREATOR_INPUT = "min-h-tap-min w-full rounded-sm border border-border-strong bg-surface px-md py-sm text-body-md text-ink disabled:bg-neutral";
@@ -51,6 +52,7 @@ export function CreatorTextField({ path, label, multiline = false, hint, lang, m
 }) {
   const { register, control } = useFormContext<EventDraftValues>();
   const t = useCreatorCopy();
+  const readOnly = useEditorReadOnly();
   const [touched, setTouched] = useState(false);
   const value = useWatch({ control, name: path });
   const invalid = !optional && touched && typeof value === "string" && !value.trim();
@@ -60,7 +62,7 @@ export function CreatorTextField({ path, label, multiline = false, hint, lang, m
     "aria-invalid": invalid || undefined, "aria-describedby": [hint ? `${id}-hint` : "", invalid ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined,
     className: cn(CREATOR_INPUT, multiline && "min-h-[128px] resize-y", invalid && "border-danger") };
   return <div className="flex min-w-0 flex-col gap-sm">
-    <div className="flex items-end justify-between gap-sm"><label htmlFor={id} className="flex flex-wrap items-center gap-sm text-label-md text-ink">{label}{reviewFlag && <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{reviewFlag}</span>}</label>{actions && <div className="-mb-sm flex">{actions}</div>}</div>
+    <div className="flex items-end justify-between gap-sm"><label htmlFor={id} className="flex flex-wrap items-center gap-sm text-label-md text-ink">{label}{reviewFlag && !readOnly && <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{reviewFlag}</span>}</label>{actions && <div className="-mb-sm flex">{actions}</div>}</div>
     {multiline ? <textarea {...props} rows={4} /> : <input {...props} type="text" />}
     {hint && <p id={`${id}-hint`} className="text-body-sm text-ink-subtle">{hint}</p>}
     {invalid && <p id={`${id}-error`} className="text-body-sm text-danger">{t.required} {label.toLocaleLowerCase()}.</p>}

@@ -21,12 +21,11 @@ export function ProfileOtp({ action, onSuccess, onBack, danger = false, onBusyCh
   useEffect(() => { onBusyChange?.(pending); }, [pending, onBusyChange]);
   const error = send.error ?? confirm.error;
   return <div className="flex flex-col gap-lg" aria-busy={pending}>
-    <p className="text-body-sm text-ink-muted">Xác thực bằng mã gửi tới email của tài khoản đang đăng nhập. Mã có hiệu lực 5 phút, tối đa 5 lần thử.</p>
+    <p className="text-body-sm text-ink-muted">Mã 6 số gửi tới email của bạn, hiệu lực 5 phút.</p>
     {!send.data ? <Button size="compact" variant={danger ? "secondary" : "primary"} disabled={pending} onClick={() => send.mutate()}>{send.isPending ? "Đang gửi mã..." : "Gửi mã xác thực"}</Button> : <>
       <OtpInput label="Mã xác thực" description={`Mã gửi tới ${send.data.destination}`} value={code} onChange={(value) => { setCode(value); confirm.reset(); }} isDisabled={pending} />
       <ResendCodeButton key={send.data.id} waitSeconds={send.data.resend_after_seconds} isPending={pending} onResend={async () => { try { await send.mutateAsync(); } catch { /* Mutation error is rendered below, preserving the code. */ } }} />
       <Button size="compact" variant={danger ? "danger" : "primary"} disabled={pending || code.length !== 6} onClick={() => confirm.mutate()}>{confirm.isPending ? "Đang xác thực..." : danger ? "Xác thực và gửi yêu cầu đóng" : "Xác thực và xác nhận"}</Button>
-      {code.length !== 6 && <p className="text-body-sm text-ink-subtle">Nhập đủ 6 chữ số để xác nhận.</p>}
     </>}
     {error && <p role="alert" className="text-body-sm text-danger">{profileErrorMessage(error)}</p>}
     <Button variant="secondary" size="compact" disabled={pending} onClick={onBack}>{danger ? "Giữ tổ chức" : "Quay lại biểu mẫu"}</Button>

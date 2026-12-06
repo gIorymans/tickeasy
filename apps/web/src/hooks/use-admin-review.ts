@@ -162,8 +162,9 @@ export function useDecideLegalChange() {
 }
 
 /** Audit log of a record, newest first. */
-export function useAuditLog(recordId: string) {
+export function useAuditLog(recordId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: QUERY_KEYS.adminAuditLog(recordId),
     queryFn: ({ signal }) => fetchAuditLog(recordId, signal),
     retry: retryOnServerError,

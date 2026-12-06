@@ -4,7 +4,6 @@ import { ApiError } from "@/lib/api/api-error";
 import { identityDataRequest } from "@/lib/identity/client";
 import { inviteStaffSchema } from "@/lib/organization/staff";
 import { fetchOrgEventLedger } from "@/services/org-event-service";
-import type { LocalizedTextDto } from "@/types/catalog";
 import type { OrgRoleCode } from "@/types/organization";
 import type { OrgInvitation, OrgInvitationStatus, OrgStaffData, OrgStaffMember, StaffCommand } from "@/types/org-staff";
 
@@ -145,14 +144,14 @@ function toInvitationDetail(dto: InvitationDetailDto): OrgInvitation {
 async function readAssignedEventNames(
   members: MemberDto[],
   signal?: AbortSignal,
-): Promise<{ id: string; name: LocalizedTextDto }[]> {
+): Promise<OrgStaffData["events"]> {
   const hasAssignments = members.some(
     (member) => member.roleCode !== "ORG_MANAGER" && member.eventIds?.length,
   );
   if (!hasAssignments) return [];
   try {
     const events = await fetchOrgEventLedger("vi", signal);
-    return events.map(({ id, name }) => ({ id, name }));
+    return events.map(({ id, name, venue, status, is_sale_paused, sessions }) => ({ id, name, venue, status, is_sale_paused, sessions }));
   } catch (error) {
     if (signal?.aborted) throw error;
     return [];

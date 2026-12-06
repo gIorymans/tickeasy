@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 import {
-  AdminCode,
   AdminDateTime,
   AdminEmptyValue,
 } from "@/components/admin/ui/admin-cells";
@@ -18,6 +17,7 @@ import {
   type AdminTableState,
 } from "@/components/admin/ui/admin-data-table";
 import { AdminDrawer } from "@/components/admin/ui/admin-drawer";
+import { EventReviewDrawerDetail } from "./event-review-drawer-detail";
 import { AdminFilterTabs } from "@/components/admin/ui/admin-filter-tabs";
 import { AdminNotice } from "@/components/admin/ui/admin-notice";
 import { AdminPagination } from "@/components/admin/ui/admin-pagination";
@@ -65,14 +65,14 @@ export function EventReviewsPage() {
   const t = useTranslations("AdminEventReviews");
   const tStatus = useTranslations("AdminStatus.eventReview");
   const tTable = useTranslations("AdminUi.table");
-  const { formatDateTime, formatMoney } = useAdminFormatters();
+  const { formatDateTime } = useAdminFormatters();
 
   const list = useAdminListParams({
     tabs: TABS,
     defaultTab: "NEW_SUBMITTED",
     sorts: SORTS,
-    defaultSort: "nearestPerformanceAt",
-    defaultDirection: "asc",
+    defaultSort: "submittedAt",
+    defaultDirection: "desc",
     filterKeys: FILTER_KEYS,
   });
 
@@ -503,79 +503,7 @@ export function EventReviewsPage() {
         title={preview?.event_name ?? ""}
         detailHref={preview ? adminEventReviewPath(preview.id) : ADMIN_ROUTES.eventReviews}
       >
-        {preview && (
-          <div className="flex flex-col gap-admin-lg">
-            {preview.change_summary && (
-              <AdminNotice
-                tone="warning"
-                message={preview.change_summary}
-              />
-            )}
-
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-admin-lg gap-y-admin-md text-admin-body-md">
-              <dt className="text-admin-ink-muted">{t("drawer.status")}</dt>
-              <dd>
-                <AdminStatusTag
-                  tone={EVENT_REVIEW_TONE[preview.status]}
-                  label={tStatus(preview.status)}
-                />
-              </dd>
-              <dt className="text-admin-ink-muted">{t("drawer.reviewType")}</dt>
-              <dd>
-                <AdminStatusTag
-                  tone={EVENT_REVIEW_TYPE_TONE[preview.review_type]}
-                  label={t(`types.${preview.review_type}`)}
-                />
-              </dd>
-              <dt className="text-admin-ink-muted">{t("drawer.eventCode")}</dt>
-              <dd className="group/row">
-                <AdminCode value={preview.id} />
-              </dd>
-              <dt className="text-admin-ink-muted">{t("drawer.organizer")}</dt>
-              <dd className="font-medium">{preview.organizer_name}</dd>
-              <dt className="text-admin-ink-muted">{t("drawer.category")}</dt>
-              <dd>{preview.category_name}</dd>
-              <dt className="text-admin-ink-muted">{t("drawer.venue")}</dt>
-              <dd>{preview.venue_name}, {preview.city_name}</dd>
-              <dt className="text-admin-ink-muted">{t("drawer.submittedAt")}</dt>
-              <dd>
-                <AdminDateTime value={preview.submitted_at} />
-              </dd>
-              <dt className="text-admin-ink-muted">{t("drawer.nearestPerformance")}</dt>
-              <dd>
-                <AdminDateTime value={preview.nearest_performance_at} />
-              </dd>
-              {preview.sale_start_at && (
-                <>
-                  <dt className="text-admin-ink-muted">{t("drawer.saleStart")}</dt>
-                  <dd>
-                    <AdminDateTime value={preview.sale_start_at} />
-                  </dd>
-                </>
-              )}
-              <dt className="text-admin-ink-muted">{t("drawer.sessionCount")}</dt>
-              <dd>{preview.session_count}</dd>
-              <dt className="text-admin-ink-muted">{t("drawer.totalCapacity")}</dt>
-              <dd>{preview.total_capacity.toLocaleString()}</dd>
-              <dt className="text-admin-ink-muted">{t("drawer.priceRange")}</dt>
-              <dd>
-                {formatMoney(preview.min_price)} – {formatMoney(preview.max_price)}
-              </dd>
-              <dt className="text-admin-ink-muted">{t("drawer.assignee")}</dt>
-              <dd>
-                {preview.assignee ? (
-                  isMine(preview) ? (
-                    <span className="font-medium text-admin-ink">{tTable("mine")}</span>
-                  ) : (
-                    preview.assignee.name
-                  )
-                ) : (
-                  <span className="text-admin-ink-muted">{t("drawer.unassigned")}</span>
-                )}
-              </dd>
-            </dl>
-          </div>
-        )}
+        {preview && <EventReviewDrawerDetail row={preview} isMine={isMine(preview)} />}
       </AdminDrawer>
     </AdminPage>
   );

@@ -55,7 +55,7 @@ export function AdminDrawer({ isOpen, onClose, title, detailHref, children }: Ad
               <X aria-hidden size={20} strokeWidth={1.75} />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-admin-lg md:p-admin-xl">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none p-admin-lg md:p-admin-xl">{children}</div>
           <div className="border-t border-admin-border p-admin-lg md:px-admin-xl">
             <Link href={detailHref} className={adminButtonVariants({ variant: "secondary" })}>
               {t("openDetail")}

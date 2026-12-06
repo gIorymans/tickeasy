@@ -1,5 +1,6 @@
 package com.tickeasy.catalog.model.dto.event;
 
+import com.tickeasy.catalog.model.dto.seatmap.SeatMapResponse;
 import com.tickeasy.catalog.model.entity.Event.ApprovalStatus;
 import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.enums.FeeSource;
@@ -30,7 +31,9 @@ public record AdminEventSubmissionDetailResponse(
     Integer feeRateBp,
     FeeSource feeSource,
     Instant feeLockedAt,
-    Long revision) {
+    Long revision,
+    LocalizedText category,
+    List<SeatMapResponse> seatMaps) {
 
   /** Audit information about the submission and review process. */
   public record ApprovalInfoResponse(

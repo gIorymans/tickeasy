@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.outbox.InboxService;
+import com.tickeasy.notification.service.EmailContent;
 import com.tickeasy.notification.service.EmailSender;
 import java.time.Instant;
 import java.util.UUID;
@@ -46,6 +47,7 @@ class AccountEventsConsumerTest {
     private String lastPurpose;
     private String lastSubject;
     private String lastBody;
+    private String lastHtml;
     private int sendOtpCallCount = 0;
 
     @Override
@@ -56,12 +58,13 @@ class AccountEventsConsumerTest {
     }
 
     @Override
-    public void sendOtpEmail(String to, String purpose, String subject, String body) {
+    public void sendOtpEmail(String to, String purpose, EmailContent content) {
       this.sendOtpCallCount++;
       this.lastTo = to;
       this.lastPurpose = purpose;
-      this.lastSubject = subject;
-      this.lastBody = body;
+      this.lastSubject = content.subject();
+      this.lastBody = content.text();
+      this.lastHtml = content.html();
     }
   }
 
@@ -107,6 +110,11 @@ class AccountEventsConsumerTest {
     assertThat(fakeEmailSender.lastPurpose).isEqualTo("REGISTRATION");
     assertThat(fakeEmailSender.lastSubject).contains("đăng ký tài khoản");
     assertThat(fakeEmailSender.lastBody).contains("456789").contains("10 phút");
+    assertThat(fakeEmailSender.lastHtml)
+        .startsWith("<!DOCTYPE html>")
+        .contains("456789")
+        .contains("10 phút")
+        .contains("Tickeasy");
   }
 
   @Test

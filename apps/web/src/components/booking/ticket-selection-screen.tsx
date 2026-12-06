@@ -143,9 +143,6 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
           <HoldFailure message={failureMessage} className="lg:hidden" />
           <TicketClassPicker
             options={summary.options}
-            maxTicketsPerAccount={booking.event.maxTicketsPerAccount}
-            purchasedTicketCount={booking.purchasedTicketCount}
-            accountAllowance={summary.accountAllowance}
             messages={messages}
             onQuantityChange={changeQuantity}
             onChooseSeats={chooseSeats}

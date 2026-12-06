@@ -1,5 +1,6 @@
 package com.tickeasy.notification.service.impl;
 
+import com.tickeasy.notification.service.EmailContent;
 import com.tickeasy.notification.service.EmailSender;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,11 +26,11 @@ public class LoggingEmailSender implements EmailSender {
   }
 
   @Override
-  public void sendOtpEmail(String to, String purpose, String subject, String body) {
+  public void sendOtpEmail(String to, String purpose, EmailContent content) {
     log.info(
         "[DEV EMAIL SENDER] Delivered OTP email to: {}, purpose: {}, subject: {}",
         to,
         purpose,
-        subject);
+        content.subject());
   }
 }

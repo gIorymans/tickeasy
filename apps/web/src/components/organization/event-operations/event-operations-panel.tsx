@@ -33,9 +33,9 @@ export function EventOperationsPanel() {
         {session.status === "CANCELLED" ? <StatusTag tone="negative">{t.cancelled}</StatusTag>
           : session.status === "COMPLETED" ? <StatusTag tone="neutral">{t.completed}</StatusTag>
           : claimed.has(session.id) ? <StatusTag tone="waiting">{t.pendingRefund}</StatusTag>
-          : <Button variant="tertiary" size="compact" className="px-0 text-danger" disabled={!editable} onClick={() => setTarget({ sessionId: session.id, label: label(session.startsAt) })}>{t.cancelSession}</Button>}
+          : <Button variant="secondary" size="compact" className="border-danger text-danger" disabled={!editable} onClick={() => setTarget({ sessionId: session.id, label: label(session.startsAt) })}>{t.cancelSession}</Button>}
       </div>)}
-      <div className="flex flex-col items-start gap-sm p-lg"><p className="text-body-sm text-ink-muted">{t.eventScope}</p><Button variant="tertiary" size="compact" className="px-0 text-danger" disabled={eventBlocked} aria-describedby={eventBlocked ? "cancel-event-blocked" : undefined} onClick={() => setTarget({ sessionId: null, label: t.allSessions })}>{t.cancelEvent}</Button>{eventBlocked && <p id="cancel-event-blocked" className="text-body-sm text-ink-subtle">{blockedReason}</p>}</div>
+      <div className="flex flex-col items-start gap-sm p-lg"><p className="text-body-sm text-ink-muted">{t.eventScope}</p><Button variant="secondary" size="compact" className="border-danger text-danger" disabled={eventBlocked} aria-describedby={eventBlocked ? "cancel-event-blocked" : undefined} onClick={() => setTarget({ sessionId: null, label: t.allSessions })}>{t.cancelEvent}</Button>{eventBlocked && <p id="cancel-event-blocked" className="text-body-sm text-ink-subtle">{blockedReason}</p>}</div>
     </div>
     {target && <CancellationDialog key={target.sessionId ?? "event"} event={event} sessionId={target.sessionId} sessionLabel={target.label} onClose={() => setTarget(null)} />}
   </section>;
