@@ -24,6 +24,8 @@ import com.tickeasy.common.grpc.catalog.CheckinEventSummary;
 import com.tickeasy.common.grpc.catalog.EventSessionSummary;
 import com.tickeasy.common.grpc.catalog.GetSessionRequest;
 import com.tickeasy.common.grpc.catalog.GetSessionResponse;
+import com.tickeasy.common.grpc.catalog.HasUnfinishedEventsRequest;
+import com.tickeasy.common.grpc.catalog.HasUnfinishedEventsResponse;
 import com.tickeasy.common.grpc.catalog.ListCheckinEventsRequest;
 import com.tickeasy.common.grpc.catalog.ListCheckinEventsResponse;
 import com.tickeasy.common.grpc.catalog.ListSessionsByEventRequest;
@@ -318,6 +320,46 @@ class EventSessionGrpcServiceTest {
     assertThat(error).isInstanceOf(StatusRuntimeException.class);
     StatusRuntimeException statusException = (StatusRuntimeException) error;
     assertThat(statusException.getStatus().getCode()).isEqualTo(expectedCode);
+  }
+
+  @Test
+  void hasUnfinishedEventsReturnsRepositoryFlagForValidOrgId() {
+    UUID orgId = UUID.randomUUID();
+    when(eventRepository.existsByOrgIdAndStatusInAndDeletedAtIsNull(
+            orgId,
+            java.util.EnumSet.of(
+                EventStatus.DRAFT,
+                EventStatus.PENDING_APPROVAL,
+                EventStatus.APPROVED,
+                EventStatus.PUBLISHED)))
+        .thenReturn(true, false);
+
+    RecordingObserver<HasUnfinishedEventsResponse> trueObserver = new RecordingObserver<>();
+    grpcService.hasUnfinishedEvents(
+        HasUnfinishedEventsRequest.newBuilder().setOrganizationId(orgId.toString()).build(),
+        trueObserver);
+    assertThat(trueObserver.error).isNull();
+    assertThat(trueObserver.completed).isTrue();
+    assertThat(trueObserver.value.getHasUnfinishedEvents()).isTrue();
+
+    RecordingObserver<HasUnfinishedEventsResponse> falseObserver = new RecordingObserver<>();
+    grpcService.hasUnfinishedEvents(
+        HasUnfinishedEventsRequest.newBuilder().setOrganizationId(orgId.toString()).build(),
+        falseObserver);
+    assertThat(falseObserver.error).isNull();
+    assertThat(falseObserver.completed).isTrue();
+    assertThat(falseObserver.value.getHasUnfinishedEvents()).isFalse();
+  }
+
+  @Test
+  void hasUnfinishedEventsRejectsMalformedOrgIdWithInvalidArgument() {
+    RecordingObserver<HasUnfinishedEventsResponse> observer = new RecordingObserver<>();
+    grpcService.hasUnfinishedEvents(
+        HasUnfinishedEventsRequest.newBuilder().setOrganizationId("not-a-uuid").build(), observer);
+
+    assertThat(observer.completed).isFalse();
+    assertStatus(observer.error, Status.Code.INVALID_ARGUMENT);
+    verifyNoInteractions(eventRepository);
   }
 
   private static final class RecordingObserver<T> implements StreamObserver<T> {
