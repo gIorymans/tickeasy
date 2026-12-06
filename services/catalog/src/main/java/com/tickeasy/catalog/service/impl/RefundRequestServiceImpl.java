@@ -26,6 +26,7 @@ import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.repository.RefundRequestRepository;
 import com.tickeasy.catalog.repository.RefundRequestSessionClaimRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.RefundRequestService;
 import com.tickeasy.catalog.service.support.AfterCommitExecutor;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
@@ -45,6 +46,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
@@ -91,6 +93,7 @@ public class RefundRequestServiceImpl implements RefundRequestService {
   private final MongoOutboxWriter outboxWriter;
   private final PublicEventCache publicEventCache;
   private final AfterCommitExecutor afterCommitExecutor;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Override
   public PageResponse<RefundRequestResponse> listForOrganization(
@@ -179,7 +182,11 @@ public class RefundRequestServiceImpl implements RefundRequestService {
             hold.settlementId(),
             hold.holdId(),
             hold.approvalRevoked()));
-    afterCommitExecutor.executeAfterCommit(() -> publicEventCache.evictDetail(event.getSlug()));
+    afterCommitExecutor.executeAfterCommit(
+        () -> {
+          publicEventCache.evictDetail(event.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(event.getId()));
+        });
     log.info(
         "Refund request {} submitted for event {} covering {} sessions, {} paused",
         refundRequestId,
@@ -295,7 +302,11 @@ public class RefundRequestServiceImpl implements RefundRequestService {
             finance.getFinanceConfigVersion(),
             finance.getCurrency() == null ? DEFAULT_CURRENCY : finance.getCurrency()));
     if (event != null) {
-      afterCommitExecutor.executeAfterCommit(() -> publicEventCache.evictDetail(event.getSlug()));
+      afterCommitExecutor.executeAfterCommit(
+          () -> {
+            publicEventCache.evictDetail(event.getSlug());
+            eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(event.getId()));
+          });
     }
     log.info("Refund request {} approved by admin {}", refundRequestId, adminId);
     return RefundRequestMapper.toResponse(

@@ -2,6 +2,7 @@ package com.tickeasy.catalog.lifecycle;
 
 import com.tickeasy.catalog.cache.PublicEventCache;
 import com.tickeasy.catalog.model.entity.Event;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.common.enums.EventStatus;
 import java.time.Instant;
 import java.util.List;
@@ -9,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -34,6 +36,7 @@ import org.springframework.stereotype.Component;
 public class EventSaleOpeningScheduler {
   private final MongoTemplate mongo;
   private final PublicEventCache publicCache;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Value("${tickeasy.catalog.sale-opening.batch-size:200}")
   private int batchSize;
@@ -90,6 +93,7 @@ public class EventSaleOpeningScheduler {
     boolean changed = mongo.updateFirst(query, update, Event.class).getModifiedCount() > 0;
     if (changed) {
       publicCache.evictDetail(event.getSlug());
+      eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(event.getId()));
     }
     return changed;
   }

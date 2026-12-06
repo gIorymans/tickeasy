@@ -19,6 +19,7 @@ import com.tickeasy.catalog.outbox.MongoOutboxWriter;
 import com.tickeasy.catalog.repository.CategoryRepository;
 import com.tickeasy.catalog.repository.EventChangeRequestRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.EventChangeRequestService;
 import com.tickeasy.catalog.service.support.AfterCommitExecutor;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
@@ -39,6 +40,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -66,6 +68,7 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
   private final MongoOutboxWriter mongoOutboxWriter;
   private final AfterCommitExecutor afterCommitExecutor;
   private final PublicEventCache publicEventCache;
+  private final ApplicationEventPublisher eventPublisher;
   private final LocalizedTextMapper localizedTextMapper;
   private final EventMapper eventMapper;
   private final ObjectMapper objectMapper;
@@ -599,7 +602,10 @@ public class EventChangeRequestServiceImpl implements EventChangeRequestService 
     mongoOutboxWriter.enqueue(updatedEvent.getId(), EVENT_CHANGE_APPROVED_TYPE, payload);
 
     afterCommitExecutor.executeAfterCommit(
-        () -> publicEventCache.evictDetail(updatedEvent.getSlug()));
+        () -> {
+          publicEventCache.evictDetail(updatedEvent.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(updatedEvent.getId()));
+        });
 
     return EventChangeRequestResponse.fromEntity(updatedCr);
   }

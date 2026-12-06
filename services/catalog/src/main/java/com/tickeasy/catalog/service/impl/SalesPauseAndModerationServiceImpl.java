@@ -10,6 +10,7 @@ import com.tickeasy.catalog.model.dto.event.SalesPauseRequest;
 import com.tickeasy.catalog.model.dto.event.SalesPauseStateResponse;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.outbox.MongoOutboxWriter;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.SalesPauseAndModerationService;
 import com.tickeasy.catalog.service.support.AfterCommitExecutor;
 import com.tickeasy.catalog.service.support.EventAccessLoader;
@@ -23,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -51,6 +53,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
   private final RedisService redisService;
   private final PublicEventCache publicEventCache;
   private final AfterCommitExecutor afterCommitExecutor;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Override
   @Transactional
@@ -180,7 +183,11 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
       throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
     }
 
-    afterCommitExecutor.executeAfterCommit(() -> publicEventCache.evictDetail(updated.getSlug()));
+    afterCommitExecutor.executeAfterCommit(
+        () -> {
+          publicEventCache.evictDetail(updated.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(updated.getId()));
+        });
 
     return new ContentRemovalResponse(
         updated.getId().toString(), removedFields, reason, adminId, now, updated.getRevision());
@@ -227,6 +234,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
         () -> {
           redisService.set(salesPausedKey(eventId), SALES_PAUSED_REDIS_VALUE);
           publicEventCache.evictDetail(updated.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(updated.getId()));
         });
 
     return toSalesPauseStateResponse(updated);
@@ -274,6 +282,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
         () -> {
           redisService.delete(salesPausedKey(eventId));
           publicEventCache.evictDetail(updated.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(updated.getId()));
         });
 
     return toSalesPauseStateResponse(updated);

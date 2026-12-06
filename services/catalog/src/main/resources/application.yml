@@ -70,7 +70,7 @@ tickeasy:
       index-name: ${CATALOG_SEARCH_INDEX_NAME:catalog-events-v2}
       batch-size: ${CATALOG_SEARCH_BATCH_SIZE:200}
       initial-delay: ${CATALOG_SEARCH_INITIAL_DELAY:10s}
-      sync-delay: ${CATALOG_SEARCH_SYNC_DELAY:30s}
+      sync-delay: ${CATALOG_SEARCH_SYNC_DELAY:5m}
     # Moves approved events to PUBLISHED once their sale start time has passed.
     sale-opening:
       enabled: ${CATALOG_SALE_OPENING_ENABLED:true}

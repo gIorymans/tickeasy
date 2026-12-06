@@ -54,7 +54,7 @@ public class EventSearchSynchronizer {
    */
   @Scheduled(
       initialDelayString = "${tickeasy.catalog.search.initial-delay:10s}",
-      fixedDelayString = "${tickeasy.catalog.search.sync-delay:30s}")
+      fixedDelayString = "${tickeasy.catalog.search.sync-delay:5m}")
   public void synchronize() {
     if (!properties.isPeriodicSyncEnabled()) {
       return;
@@ -107,11 +107,49 @@ public class EventSearchSynchronizer {
     }
   }
 
-  /** Synchronizes a single event projection immediately or deletes it if no longer searchable. */
+  /**
+   * Synchronizes a single event projection by ID, or deletes it if missing, deleted, or no longer
+   * searchable. Failures are logged at WARN so source writes are unaffected; periodic
+   * reconciliation will catch up.
+   */
+  public void synchronizeEvent(UUID eventId) {
+    if (eventId == null) {
+      return;
+    }
+    try {
+      Event event = mongo.findById(eventId, Event.class);
+      if (event == null) {
+        elasticsearch.delete(eventId.toString(), EventSearchDocument.class);
+        return;
+      }
+      synchronizeEventInternal(event);
+    } catch (RuntimeException exception) {
+      log.warn(
+          "Immediate catalog search sync failed for event {}; periodic reconciliation will retry",
+          eventId,
+          exception);
+    }
+  }
+
+  /**
+   * Synchronizes a single event projection immediately or deletes it if no longer searchable.
+   * Failures are logged at WARN so source writes are unaffected.
+   */
   public void synchronizeEvent(Event event) {
     if (event == null || event.getId() == null) {
       return;
     }
+    try {
+      synchronizeEventInternal(event);
+    } catch (RuntimeException exception) {
+      log.warn(
+          "Immediate catalog search sync failed for event {}; periodic reconciliation will retry",
+          event.getId(),
+          exception);
+    }
+  }
+
+  private void synchronizeEventInternal(Event event) {
     String docId = event.getId().toString();
     if (event.getDeletedAt() != null || !SEARCHABLE_STATUSES.contains(event.getStatus())) {
       elasticsearch.delete(docId, EventSearchDocument.class);

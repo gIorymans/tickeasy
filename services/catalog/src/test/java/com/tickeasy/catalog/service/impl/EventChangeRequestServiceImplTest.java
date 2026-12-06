@@ -124,6 +124,7 @@ public class EventChangeRequestServiceImplTest {
             fakeOutboxWriter,
             afterCommitExecutor,
             fakePublicCache,
+            event -> {},
             localizedTextMapper,
             eventMapper,
             objectMapper);
