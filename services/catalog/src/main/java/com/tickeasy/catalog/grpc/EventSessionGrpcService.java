@@ -12,6 +12,7 @@ import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.repository.RefundRequestRepository;
+import com.tickeasy.common.enums.EventStatus;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.grpc.ErrorMappingInterceptor;
 import com.tickeasy.common.grpc.catalog.CheckEventPendingRefundsRequest;
@@ -24,6 +25,8 @@ import com.tickeasy.common.grpc.catalog.GetSalesLimitsRequest;
 import com.tickeasy.common.grpc.catalog.GetSalesLimitsResponse;
 import com.tickeasy.common.grpc.catalog.GetSessionRequest;
 import com.tickeasy.common.grpc.catalog.GetSessionResponse;
+import com.tickeasy.common.grpc.catalog.HasUnfinishedEventsRequest;
+import com.tickeasy.common.grpc.catalog.HasUnfinishedEventsResponse;
 import com.tickeasy.common.grpc.catalog.ListCheckinEventsRequest;
 import com.tickeasy.common.grpc.catalog.ListCheckinEventsResponse;
 import com.tickeasy.common.grpc.catalog.ListSessionsByEventRequest;
@@ -35,6 +38,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -57,6 +61,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBase {
+
+  private static final Set<EventStatus> UNFINISHED_EVENT_STATUSES =
+      EnumSet.of(
+          EventStatus.DRAFT,
+          EventStatus.PENDING_APPROVAL,
+          EventStatus.APPROVED,
+          EventStatus.PUBLISHED);
 
   private final EventSessionRepository sessions;
   private final EventRepository events;
@@ -105,6 +116,24 @@ public class EventSessionGrpcService extends EventSessionGrpc.EventSessionImplBa
       CheckEventPendingRefundsRequest request,
       StreamObserver<CheckEventPendingRefundsResponse> observer) {
     respond(observer, () -> buildPendingRefundsResponse(request.getEventId()));
+  }
+
+  @Override
+  public void hasUnfinishedEvents(
+      HasUnfinishedEventsRequest request, StreamObserver<HasUnfinishedEventsResponse> observer) {
+    respond(observer, () -> buildHasUnfinishedEventsResponse(request.getOrganizationId()));
+  }
+
+  private HasUnfinishedEventsResponse buildHasUnfinishedEventsResponse(String organizationId) {
+    if (organizationId == null || !organizationId.matches(Patterns.UUID)) {
+      throw Status.INVALID_ARGUMENT
+          .withDescription("Organization id must be a canonical UUID")
+          .asRuntimeException();
+    }
+    UUID orgId = UUID.fromString(organizationId);
+    boolean hasUnfinished =
+        events.existsByOrgIdAndStatusInAndDeletedAtIsNull(orgId, UNFINISHED_EVENT_STATUSES);
+    return HasUnfinishedEventsResponse.newBuilder().setHasUnfinishedEvents(hasUnfinished).build();
   }
 
   private GetSessionResponse buildResponse(String sessionId) {
