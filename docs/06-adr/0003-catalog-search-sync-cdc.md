@@ -1,6 +1,6 @@
 # ADR-0003: Đồng bộ chỉ mục tìm kiếm sự kiện bằng MongoDB Change Stream
 
-- **Trạng thái**: Accepted
+- **Trạng thái**: Superseded by [ADR-0007](0007-catalog-search-hybrid-sync.md)
 - **Ngày**: 2026-11-01
 - **Người quyết định**: Team Tickeasy
 

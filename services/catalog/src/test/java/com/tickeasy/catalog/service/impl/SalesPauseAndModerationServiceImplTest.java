@@ -85,7 +85,8 @@ public class SalesPauseAndModerationServiceImplTest {
             fakeOutboxWriter,
             fakeRedisService,
             fakePublicCache,
-            afterCommitExecutor);
+            afterCommitExecutor,
+            event -> {});
 
     currentEvent = buildSampleEvent(EventStatus.APPROVED);
     mongoTemplate.currentEvent = currentEvent;

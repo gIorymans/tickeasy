@@ -76,4 +76,7 @@ public interface EventRepositoryCustom {
 
   /** Slugs of the undeleted events of one category, for public cache eviction. */
   List<String> findUndeletedSlugsByCategory(ObjectId categoryId);
+
+  /** IDs of the undeleted events of one category, for search projection synchronization. */
+  List<UUID> findUndeletedIdsByCategory(ObjectId categoryId);
 }
