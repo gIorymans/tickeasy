@@ -33,4 +33,15 @@ public interface OrderCancellationRepository extends JpaRepository<OrderCancella
   long countByEventIdAndStatusIn(
       @Param("eventId") UUID eventId,
       @Param("statuses") Collection<OrderCancellation.Status> statuses);
+
+  @Query(
+      """
+      select (count(c) > 0) from OrderCancellation c, Order o
+      where c.orderId = o.id
+        and o.buyerAccountId = :buyerAccountId
+        and c.status in :statuses
+      """)
+  boolean existsByBuyerAccountIdAndStatusIn(
+      @Param("buyerAccountId") UUID buyerAccountId,
+      @Param("statuses") Collection<OrderCancellation.Status> statuses);
 }

@@ -2,6 +2,8 @@ package com.tickeasy.ticketing.grpc;
 
 import com.tickeasy.common.grpc.ticketing.CountValidTicketsRequest;
 import com.tickeasy.common.grpc.ticketing.CountValidTicketsResponse;
+import com.tickeasy.common.grpc.ticketing.HasUpcomingValidTicketsRequest;
+import com.tickeasy.common.grpc.ticketing.HasUpcomingValidTicketsResponse;
 import com.tickeasy.common.grpc.ticketing.ListTicketsByOrderRequest;
 import com.tickeasy.common.grpc.ticketing.ListTicketsByOrderResponse;
 import com.tickeasy.common.grpc.ticketing.OrderTicket;
@@ -10,12 +12,16 @@ import com.tickeasy.common.grpc.ticketing.PrepareOrderCancellationResponse;
 import com.tickeasy.common.grpc.ticketing.RevertOrderCancellationRequest;
 import com.tickeasy.common.grpc.ticketing.RevertOrderCancellationResponse;
 import com.tickeasy.common.grpc.ticketing.TicketOrderGrpc;
+import com.tickeasy.ticketing.exception.TicketException;
+import com.tickeasy.ticketing.model.dto.SessionSchedule;
 import com.tickeasy.ticketing.model.entity.Ticket;
 import com.tickeasy.ticketing.repository.TicketRepository;
 import com.tickeasy.ticketing.service.TicketCancellationService;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -30,6 +36,9 @@ public class TicketOrderGrpcService extends TicketOrderGrpc.TicketOrderImplBase 
 
   private final TicketRepository ticketRepository;
   private final TicketCancellationService ticketCancellationService;
+  private final BookingOrderAdapter bookingOrderAdapter;
+  private final CatalogSessionAdapter catalogSessionAdapter;
+  private final Clock clock;
 
   @Override
   public void listTicketsByOrder(
@@ -103,6 +112,46 @@ public class TicketOrderGrpcService extends TicketOrderGrpc.TicketOrderImplBase 
               .setRevertedTicketCount(revertedCount)
               .build();
         });
+  }
+
+  @Override
+  public void hasUpcomingValidTickets(
+      HasUpcomingValidTicketsRequest request,
+      StreamObserver<HasUpcomingValidTicketsResponse> observer) {
+    respond(
+        observer,
+        () -> {
+          UUID buyerAccountId = parseUuid(request.getBuyerAccountId(), "buyer_account_id");
+          boolean hasUpcoming = checkUpcomingValidTickets(buyerAccountId);
+          return HasUpcomingValidTicketsResponse.newBuilder()
+              .setHasUpcomingValidTickets(hasUpcoming)
+              .build();
+        });
+  }
+
+  private boolean checkUpcomingValidTickets(UUID buyerAccountId) {
+    try {
+      List<UUID> paidOrderIds = bookingOrderAdapter.listPaidOrderIds(buyerAccountId);
+      if (paidOrderIds.isEmpty()) {
+        return false;
+      }
+      List<UUID> sessionIds =
+          ticketRepository.findDistinctSessionIdsByOrderIdInAndStatus(
+              paidOrderIds, Ticket.Status.VALID);
+      if (sessionIds.isEmpty()) {
+        return false;
+      }
+      Instant now = clock.instant();
+      for (UUID sessionId : sessionIds) {
+        SessionSchedule session = catalogSessionAdapter.getSession(sessionId);
+        if (!session.endsAt().isBefore(now)) {
+          return true;
+        }
+      }
+      return false;
+    } catch (TicketException ex) {
+      throw Status.UNAVAILABLE.withDescription(ex.getErrorCode().name()).asRuntimeException();
+    }
   }
 
   private static UUID parseUuid(String value, String field) {

@@ -245,4 +245,61 @@ test.describe("A3 — Buyer Profile, Avatar & Password (deletion deferred under 
       await expect(page.getByText("Mật khẩu hiện tại chưa đúng. Nhập lại.")).toBeVisible();
     });
   });
+
+  test("buyer checks deletion eligibility (200) and deletes disposable account end-to-end", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    if (!baseURL) throw new Error("baseURL is required");
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const email = `e2e-a1-delete-${suffix}@tickeasy.test`;
+
+    await createDisposableBuyer(baseURL, env, email, INITIAL_PASSWORD);
+
+    const meProbe = page.waitForResponse(
+      (res) =>
+        res.request().method() === "GET" &&
+        new URL(res.url()).pathname === "/api/identity/accounts/me",
+    );
+    await page.goto("/login?returnUrl=%2Fprofile", { waitUntil: "domcontentloaded" });
+    await meProbe;
+
+    const loginRes = await submitLoginForm(page, email, INITIAL_PASSWORD);
+    expect(loginRes.status()).toBe(200);
+    await page.waitForURL(/\/profile(?:\?|$)/);
+
+    const eligibilityPromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "GET" &&
+        new URL(res.url()).pathname === "/api/identity/accounts/me/deletion-eligibility",
+    );
+    await page.getByRole("button", { name: "Kiểm tra điều kiện xóa" }).click();
+    const eligibilityRes = await eligibilityPromise;
+    expect(eligibilityRes.status()).toBe(200);
+    const eligibilityBody = (await eligibilityRes.json()) as {
+      data?: {
+        eligible?: boolean;
+        reasons?: Array<{ code: string; message: string }>;
+      };
+    };
+    expect(eligibilityBody.data?.eligible).toBe(true);
+    expect(eligibilityBody.data?.reasons).toEqual([]);
+
+    await expect(page.getByText(/Tài khoản không còn ràng buộc\./)).toBeVisible();
+
+    const deletePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "DELETE" &&
+        new URL(res.url()).pathname === "/api/identity/accounts/me",
+    );
+    await page.getByRole("button", { name: "Xóa tài khoản" }).click();
+    const deleteRes = await deletePromise;
+    expect(deleteRes.status()).toBe(200);
+    const deleteBody = (await deleteRes.json()) as { data?: { deleted?: boolean } };
+    expect(deleteBody.data?.deleted).toBe(true);
+
+    await expect(page.getByText("Tài khoản đã được xóa")).toBeVisible();
+  });
 });
