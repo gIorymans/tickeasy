@@ -24,6 +24,9 @@ export const buttonVariants = cva(
         // The label is padded away from the slash, so white text stays on the blue.
         zalopay:
           "relative overflow-hidden rounded-sm bg-zalopay-blue pl-[16px] pr-[22%] text-label-lg text-on-zalopay before:pointer-events-none before:absolute before:inset-y-0 before:right-0 before:w-[20%] before:bg-zalopay-green before:[clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)] hover:brightness-110 active:brightness-95 disabled:bg-border disabled:text-ink-muted disabled:before:hidden",
+        // Entry point to a destructive action (e.g. leaving an organization): red outline that fills on hover.
+        "danger-outline":
+          "rounded-sm border-[1.5px] border-danger bg-surface px-[20px] text-label-lg text-danger hover:bg-danger hover:text-on-ink disabled:border-border disabled:text-ink-muted disabled:hover:bg-surface",
         // Only inside a destructive confirmation dialog.
         danger:
           "rounded-sm bg-danger px-[20px] text-label-lg text-on-ink hover:bg-danger-hover disabled:bg-border disabled:text-ink-muted",
@@ -34,8 +37,8 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      { variant: ["primary", "secondary", "danger", "momo", "zalopay"], size: "regular", className: "h-3xl" },
-      { variant: ["primary", "secondary", "danger", "momo", "zalopay"], size: "compact", className: "h-tap-min" },
+      { variant: ["primary", "secondary", "danger", "danger-outline", "momo", "zalopay"], size: "regular", className: "h-3xl" },
+      { variant: ["primary", "secondary", "danger", "danger-outline", "momo", "zalopay"], size: "compact", className: "h-tap-min" },
     ],
     defaultVariants: { variant: "primary", size: "regular" },
   },

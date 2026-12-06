@@ -6,9 +6,7 @@ import { OrderSummary } from "@/components/booking/order-summary";
 import { PriceBreakdown } from "@/components/booking/price-breakdown";
 import { Container } from "@/components/layout/container";
 import { usePaymentResult, type PaymentResultView } from "@/hooks/use-payment-result";
-import type { CalendarEntry } from "@/lib/calendar/session-calendar";
 import type { PaymentOrder } from "@/types/payment";
-import { AddToCalendar } from "./add-to-calendar";
 import {
   ConfirmingPanel,
   FailedPanel,
@@ -50,23 +48,6 @@ function viewTitleKey(view: PaymentResultView): ResultTitleKey | null {
   }
 }
 
-function useCalendarEntry(order: PaymentOrder): CalendarEntry {
-  const t = useTranslations("PaymentResult.calendar");
-  return {
-    uid: `${order.id}@tickeasy`,
-    title: order.event.name,
-    startsAt: order.sessionStartsAt,
-    endsAt: order.sessionEndsAt,
-    location: [order.event.venueName, order.event.venueAddress].filter(Boolean).join(", "),
-    description: t("description", { code: order.id }),
-  };
-}
-
-function PaidContent({ order }: { order: PaymentOrder }) {
-  const entry = useCalendarEntry(order);
-  return <PaidPanel order={order} calendar={<AddToCalendar entry={entry} />} />;
-}
-
 function ResultPanel({ view }: { view: Exclude<PaymentResultView, { kind: "loading" }> }) {
   switch (view.kind) {
     case "notFound":
@@ -78,7 +59,7 @@ function ResultPanel({ view }: { view: Exclude<PaymentResultView, { kind: "loadi
     case "final": {
       const { order } = view;
       const { result } = order;
-      if (result.kind === "paid") return <PaidContent order={order} />;
+      if (result.kind === "paid") return <PaidPanel order={order} />;
       if (result.kind === "failed") return <FailedPanel order={order} result={result} />;
       if (result.kind === "lateRefund") return <LateRefundPanel order={order} result={result} />;
       return null;

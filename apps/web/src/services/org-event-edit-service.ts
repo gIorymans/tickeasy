@@ -50,12 +50,18 @@ export async function loadApprovedEventEdit(eventId: string): Promise<OrgEventEd
  * - What buyers see and the catalog lets change at once (description, FAQs, banner) is saved right away.
  * - What the reviewer approved (name, venue) goes in one change request with the `reason`, and the public
  *   event keeps the approved version until it is accepted.
- * Only the information section is connected; sessions and ticket classes still answer as unavailable.
- * @throws ApiError `CLIENT_CATALOG_EDIT_UNAVAILABLE` for a section that is not connected, or any gateway failure
+ * - Performance times have nothing immediate: every change goes in a change request.
+ * Ticket classes still answer as unavailable: the catalog fixes them at the first approval and its
+ * change request carries no ticket class field.
+ * @throws ApiError `CLIENT_CATALOG_EDIT_UNAVAILABLE` for ticket classes, or any gateway failure
  */
 export async function saveApprovedEventEdit(eventId: string, next: EventDraftValues, section: EventEditSection, reason: string | null): Promise<OrgEventEditData> {
-  if (section !== "info") throw new ApiError("CLIENT_CATALOG_EDIT_UNAVAILABLE", "Editing this section is not available yet", 503);
+  if (section === "ticketClasses") throw new ApiError("CLIENT_CATALOG_EDIT_UNAVAILABLE", "Editing this section is not available yet", 503);
   const data = await loadApprovedEventEdit(eventId);
+  if (section === "sessions") {
+    if (reason !== null) await requestSessionChanges(eventId, data.values.sessions, next.sessions, reason);
+    return loadApprovedEventEdit(eventId);
+  }
   const current = immediateEventEdit(data.values, next, section);
 
   if (current.bannerUrl !== data.values.bannerUrl && current.bannerUrl.startsWith("data:")) {
@@ -88,6 +94,28 @@ export async function saveApprovedEventEdit(eventId: string, next: EventDraftVal
     });
   }
   return loadApprovedEventEdit(eventId);
+}
+
+const shift = (value: string | null, by: number) => value === null ? null : new Date(Date.parse(value) + by).toISOString();
+
+/**
+ * Sends the performances whose times changed in one change request. The check-in window moves by the
+ * same amount as the start, so doors still open and close at the same distance from the show.
+ */
+async function requestSessionChanges(eventId: string, current: EventDraftValues["sessions"], next: EventDraftValues["sessions"], reason: string): Promise<void> {
+  const sessions = next.flatMap((session) => {
+    const previous = current.find((item) => item.id === session.id);
+    if (!previous || !session.startsAt || !session.endsAt) return [];
+    if (sameTime(previous.startsAt, session.startsAt) && sameTime(previous.endsAt, session.endsAt)) return [];
+    const moved = previous.startsAt ? Date.parse(session.startsAt) - Date.parse(previous.startsAt) : 0;
+    return [{ sessionId: session.id, startsAt: session.startsAt, endsAt: session.endsAt, checkinOpensAt: shift(previous.checkinOpensAt, moved), checkinClosesAt: shift(previous.checkinClosesAt, moved) }];
+  });
+  if (!sessions.length) return;
+  await apiRequest(`${eventPath(eventId)}/change-requests`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ sessions, reason: reason.trim() }) });
+}
+
+function sameTime(a: string | null, b: string | null): boolean {
+  return a === b || (a !== null && b !== null && Date.parse(a) === Date.parse(b));
 }
 
 /**

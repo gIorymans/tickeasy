@@ -62,6 +62,16 @@ public class WaitingRoomRedisRepository {
           str(global_alerts), remaining_of(sid)}
       end
 
+      -- Buyers let in straight from join during the current admission window. The batch of the
+      -- same window admits that many fewer, so the room never lets more than one batch through
+      -- per interval however buyers arrive.
+      local function direct_window(sid, now, interval)
+        local window = math.floor(now / interval) * interval
+        local d = redis.call('HMGET', state_key(sid), 'directWindow', 'directCount')
+        if tonumber(d[1] or '-1') ~= window then return window, 0 end
+        return window, tonumber(d[2] or '0')
+      end
+
       -- {status, entryId, sessionId, accountId, position, seq, passId, passExpiresAt, remaining}
       local function entry_view(entry_id)
         local e = redis.call('HMGET', entry_key(entry_id),
@@ -88,7 +98,19 @@ public class WaitingRoomRedisRepository {
           local sid, acc, new_entry, new_pass = ARGV[1], ARGV[2], ARGV[3], ARGV[4]
           local pass_ttl, entry_ttl = tonumber(ARGV[5]), tonumber(ARGV[6])
           local admitted_ttl, alert_expiry = tonumber(ARGV[7]), tonumber(ARGV[8])
+          local batch, interval = tonumber(ARGV[9]), tonumber(ARGV[10])
           local ue = user_entry_key(sid, acc)
+
+          local function admit_now(now)
+            local pk = pass_key(new_pass)
+            redis.call('HSET', pk, 'accountId', acc, 'sessionId', sid)
+            redis.call('EXPIRE', pk, pass_ttl)
+            redis.call('HSET', entry_key(new_entry), 'status', 'ADMITTED', 'sessionId', sid,
+              'accountId', acc, 'passId', new_pass, 'passExpiresAt', str(now + pass_ttl * 1000),
+              'createdAt', str(now))
+            redis.call('EXPIRE', entry_key(new_entry), admitted_ttl)
+            redis.call('SET', ue, new_entry, 'EX', admitted_ttl)
+          end
 
           -- One live entry per buyer and session: reloads and extra tabs get the same entry
           -- instead of a second place in the queue.
@@ -104,18 +126,22 @@ public class WaitingRoomRedisRepository {
           local now = now_ms()
           local state = session_state(sid, now, alert_expiry)
           if state[2] == '0' then
-            local pk = pass_key(new_pass)
-            redis.call('HSET', pk, 'accountId', acc, 'sessionId', sid)
-            redis.call('EXPIRE', pk, pass_ttl)
-            redis.call('HSET', entry_key(new_entry), 'status', 'ADMITTED', 'sessionId', sid,
-              'accountId', acc, 'passId', new_pass, 'passExpiresAt', str(now + pass_ttl * 1000),
-              'createdAt', str(now))
-            redis.call('EXPIRE', entry_key(new_entry), admitted_ttl)
-            redis.call('SET', ue, new_entry, 'EX', admitted_ttl)
+            admit_now(now)
           else
             local remaining = tonumber(state[6])
             if remaining and remaining <= 0 then
               return {'SOLD_OUT', 'SOLD_OUT', '', sid, acc, '', '', '', '', state[6]}
+            end
+            -- Nobody is waiting and this window's batch still has room: queueing would only make
+            -- the buyer wait for the next tick, so the pass is issued now and counted in the batch.
+            local window, used = direct_window(sid, now, interval)
+            if state[3] == '0' and used < batch then
+              redis.call('HSET', state_key(sid), 'directWindow', str(window),
+                'directCount', str(used + 1))
+              admit_now(now)
+              local view = entry_view(new_entry)
+              table.insert(view, 1, 'CREATED')
+              return view
             end
             local seq = redis.call('HINCRBY', state_key(sid), 'seq', 1)
             redis.call('ZADD', queue_key(sid), seq, new_entry)
@@ -165,7 +191,9 @@ public class WaitingRoomRedisRepository {
             return {'SOLD_OUT', '0'}
           end
 
-          local popped = redis.call('ZPOPMIN', qk, batch)
+          local _, direct = direct_window(sid, now, interval)
+          if direct >= batch then return {'ADMITTED', '0'} end
+          local popped = redis.call('ZPOPMIN', qk, batch - direct)
           local admitted = 0
           local last_seq = nil
           for i = 1, #popped, 2 do
@@ -267,7 +295,9 @@ public class WaitingRoomRedisRepository {
   /**
    * Puts the buyer into the session's waiting room, or returns the buyer's live entry.
    *
-   * <p>When the room is off the entry is admitted at once with a fresh pass. When it is on and
+   * <p>When the room is off the entry is admitted at once with a fresh pass. When it is on, a buyer
+   * who finds the queue empty is also admitted at once while the current admission window still has
+   * room (counted against that window's batch); otherwise the buyer is queued. When it is on and
    * inventory is known to be zero, no entry is created.
    *
    * @param sessionId event session id
@@ -284,7 +314,9 @@ public class WaitingRoomRedisRepository {
             seconds(properties.getPassTtl()),
             seconds(properties.getEntryTtl()),
             seconds(properties.getAdmittedEntryTtl()),
-            String.valueOf(properties.getAlertExpiry().toMillis()));
+            String.valueOf(properties.getAlertExpiry().toMillis()),
+            String.valueOf(properties.getAdmissionBatchSize()),
+            String.valueOf(properties.getAdmissionInterval().toMillis()));
     return run(JOIN_SCRIPT, args)
         .map(values -> new JoinResult(values.get(0), EntryView.of(values.subList(1, 10))));
   }

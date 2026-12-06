@@ -1,6 +1,7 @@
 import type { AccountStatus } from "./account";
 import type { OrgRoleCode } from "./organization";
 import type { AdminQueueKey } from "@/config/admin-routes";
+import type { OrgSeatTemplate } from "@/lib/organization/seat-template";
 import type {
   ApproveChangeRequestDto,
   CatalogSystemParametersResponseDto,
@@ -1055,6 +1056,10 @@ export interface EventReviewDetailDto extends EventReviewRowDto {
   sessions: EventReviewSessionDto[];
   ticket_classes: EventReviewTicketClassDto[];
   seat_map: EventReviewSeatMapDto | null;
+  /** The seat map as the organizer configured it, with seat positions, for the read-only drawing. */
+  seat_template?: OrgSeatTemplate | null;
+  /** Review steps taken from the catalog approval record (claim, approve, reject), newest first. */
+  audit_entries?: AuditEntry[];
   refund_policy: EventReviewRefundPolicyDto;
   vouchers: EventReviewVoucherDto[];
   fee_rate: EventReviewFeeRateDto;

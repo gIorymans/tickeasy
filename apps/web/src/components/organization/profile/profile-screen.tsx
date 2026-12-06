@@ -14,11 +14,11 @@ import { ClosureSection } from "./closure-section";
 export function OrgProfileScreen() {
   const { query, save, refresh } = useOrgProfile();
   const data = query.data;
-  return <Container className="flex min-w-0 flex-col gap-2xl py-2xl">
-    <header className="flex flex-col gap-sm"><h1 className="text-headline-lg">Hồ sơ tổ chức</h1><p className="max-w-reading-max text-body-md text-ink-muted">Quản lý thông tin hiển thị, hồ sơ pháp lý và trách nhiệm của Người đại diện.</p></header>
+  return <Container className="flex min-w-0 flex-col gap-xl py-2xl">
+    <h1 className="text-headline-lg">Hồ sơ tổ chức</h1>
     {query.isPending && <div role="status" aria-label="Đang tải hồ sơ tổ chức" className="flex flex-col gap-lg bg-surface p-xl"><SkeletonBlock className="h-xl w-1/2" /><SkeletonBlock className="h-3xl" /><SkeletonBlock className="h-4xl" /></div>}
     {query.isError && <div className="flex flex-col items-start gap-md bg-danger-surface p-lg"><p role="alert" className="text-body-sm">{profileErrorMessage(query.error)}</p><Button variant="secondary" size="compact" onClick={() => void query.refetch()}>Thử lại</Button></div>}
-    {query.isSuccess && !data && <section className="flex flex-col items-start gap-md bg-surface p-xl"><p className="text-body-md">Chưa có dữ liệu hồ sơ tổ chức. Liên hệ Người đại diện nếu hồ sơ chưa được đồng bộ.</p><Button variant="secondary" size="compact" onClick={() => void query.refetch()}>Tải lại hồ sơ</Button></section>}
+    {query.isSuccess && !data && <section className="flex flex-col items-start gap-md bg-surface p-xl"><p className="text-body-md">Chưa có dữ liệu hồ sơ tổ chức.</p><Button variant="secondary" size="compact" onClick={() => void query.refetch()}>Tải lại hồ sơ</Button></section>}
     {data && <><DisplayForm initial={data.display} onSave={(values) => save.mutateAsync(values)} /><LegalSection data={data} refresh={refresh} /><RepresentativeSection data={data} refresh={refresh} /><ClosureSection data={data} refresh={refresh} /></>}
   </Container>;
 }

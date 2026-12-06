@@ -3,7 +3,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { matchesPathPrefix, PROTECTED_PATH_PREFIXES } from "@/config/routes";
 import { routing } from "@/i18n/routing";
 import { buildLoginPath } from "@/lib/auth/return-url";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/session-cookie";
+import { SESSION_COOKIE_NAME, SESSION_REFRESH_PATH } from "@/lib/auth/session-cookie";
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
@@ -26,9 +26,17 @@ export default function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
 
   if (isProtected && !request.cookies.has(SESSION_COOKIE_NAME)) {
-    const loginPath = buildLoginPath(`${pathname}${request.nextUrl.search}`);
+    const search = new URLSearchParams(request.nextUrl.search);
+    search.delete("_rsc");
+    const query = search.size > 0 ? `?${search}` : "";
     const localePrefix = locale && locale !== routing.defaultLocale ? `/${locale}` : "";
-    return NextResponse.redirect(new URL(`${localePrefix}${loginPath}`, request.url));
+    const loginPath = `${localePrefix}${buildLoginPath(`${pathname}${query}`)}`;
+    // The access cookie expires with its 15-minute token; the refresh cookie (readable only under
+    // /api) may still hold the session. Renew it there and come back, or land on sign-in.
+    const refreshUrl = new URL(SESSION_REFRESH_PATH, request.url);
+    refreshUrl.searchParams.set("next", `${request.nextUrl.pathname}${query}`);
+    refreshUrl.searchParams.set("login", loginPath);
+    return NextResponse.redirect(refreshUrl);
   }
 
   return handleI18nRouting(request);

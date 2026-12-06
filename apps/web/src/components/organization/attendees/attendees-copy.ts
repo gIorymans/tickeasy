@@ -16,7 +16,6 @@ const vi = {
     timezone: "Giờ Việt Nam (GMT+7)",
     export: "Xuất danh sách",
     exporting: "Đang xuất danh sách...",
-    privacy: "Số điện thoại và email được che một phần trong bảng và tệp CSV.",
     exportScope: "Xuất toàn bộ vé theo suất diễn và bộ lọc đang chọn.",
     exportError:
         "Chưa xuất được danh sách. Hãy thử xuất lại; bộ lọc được giữ nguyên.",
@@ -68,8 +67,6 @@ const en: typeof vi = {
     timezone: "Vietnam time (GMT+7)",
     export: "Export attendees",
     exporting: "Exporting attendees...",
-    privacy:
-        "Phone numbers and emails are partially masked in the table and CSV file.",
     exportScope:
         "Export all tickets matching the selected session and filters.",
     exportError:

@@ -91,9 +91,10 @@ export async function getWaitingRoomState(sessionId: string, signal?: AbortSigna
 }
 
 /**
- * Switches the waiting room of one session (platform admin): `ON` queues every new buyer, `OFF`
- * admits them at once, `AUTO` follows the SigNoz alerts again. Buyers already queued keep draining
- * in batches either way.
+ * Switches the waiting room of one session (platform admin): `ON` queues new buyers (one who finds
+ * the queue empty while the current batch has room is admitted at once), `OFF` admits them at
+ * once, `AUTO` follows the SigNoz alerts again. Buyers already queued keep draining in batches
+ * either way.
  * @returns the session's waiting room state after the command
  * @throws ApiError `ERR_WAITING_ROOM_ADMIN_REQUIRED` (403), `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400),
  *   `ERR_WAITING_ROOM_UNAVAILABLE` (503)

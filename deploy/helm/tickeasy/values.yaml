@@ -159,6 +159,9 @@ components:
       # Purchase figures of the admin account record.
       BOOKING_GRPC_TARGET: booking:9093
       TICKETING_GRPC_TARGET: ticketing:9095
+      # Organization closure constraints.
+      CATALOG_GRPC_TARGET: catalog:9092
+      ANALYTICS_GRPC_TARGET: analytics:9096
       GOOGLE_REDIRECT_URI: "https://api.{{ .Values.infra.domain }}/api/v1/oauth/google/callback"
       GOOGLE_OAUTH_WEB_CALLBACK_URI: "https://{{ .Values.infra.domain }}/api/identity/oauth/google/callback"
       # Empty without integrations.googleOauth, which keeps the prod profile starting.

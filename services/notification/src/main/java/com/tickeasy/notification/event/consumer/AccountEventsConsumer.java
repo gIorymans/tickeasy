@@ -7,6 +7,7 @@ import com.tickeasy.common.event.KafkaTopics;
 import com.tickeasy.common.outbox.InboxService;
 import com.tickeasy.notification.service.EmailSender;
 import com.tickeasy.notification.service.InvitationEmailTemplate;
+import com.tickeasy.notification.service.OtpEmailTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -72,10 +73,7 @@ public class AccountEventsConsumer {
         envelope.eventId());
 
     int expiryMinutes = Math.max(1, expiresInSeconds / 60);
-    String subject = resolveSubject(purpose);
-    String body = resolveBody(purpose, otp, expiryMinutes);
-
-    emailSender.sendOtpEmail(email, purpose, subject, body);
+    emailSender.sendOtpEmail(email, purpose, OtpEmailTemplate.render(purpose, otp, expiryMinutes));
   }
 
   private void handleInvitationSent(EventEnvelope envelope) {
@@ -104,34 +102,5 @@ public class AccountEventsConsumer {
     log.info("Processing ORGANIZATION_INVITATION_SENT, event_id: {}", envelope.eventId());
     InvitationEmailTemplate.Rendered rendered = InvitationEmailTemplate.render(data);
     emailSender.sendHtmlEmail(email, rendered.subject(), rendered.text(), rendered.html());
-  }
-
-  private String resolveSubject(String purpose) {
-    return switch (purpose) {
-      case "REGISTRATION" -> "[Tickeasy] Mã xác thực đăng ký tài khoản";
-      case "PASSWORD_RESET" -> "[Tickeasy] Mã xác thực đặt lại mật khẩu";
-      case "STEP_UP" -> "[Tickeasy] Mã xác thực bảo mật tài khoản";
-      case "REPRESENTATIVE_TRANSFER" -> "[Tickeasy] Mã xác thực chuyển người đại diện tổ chức";
-      default -> "[Tickeasy] Mã xác thực OTP";
-    };
-  }
-
-  private String resolveBody(String purpose, String otp, int expiryMinutes) {
-    String purposeDescription =
-        switch (purpose) {
-          case "REGISTRATION" -> "đăng ký tài khoản Tickeasy";
-          case "PASSWORD_RESET" -> "đặt lại mật khẩu Tickeasy";
-          case "STEP_UP" -> "thao tác bảo mật trên Tickeasy";
-          case "REPRESENTATIVE_TRANSFER" -> "chuyển người đại diện tổ chức trên Tickeasy";
-          default -> "xác thực tài khoản";
-        };
-
-    return String.format(
-        "Xin chào,\n\n"
-            + "Mã xác thực %s của bạn là: %s.\n"
-            + "Mã có hiệu lực trong %d phút. Vui lòng không chia sẻ mã này với bất kỳ ai.\n\n"
-            + "Trân trọng,\n"
-            + "Đội ngũ Tickeasy.",
-        purposeDescription, otp, expiryMinutes);
   }
 }

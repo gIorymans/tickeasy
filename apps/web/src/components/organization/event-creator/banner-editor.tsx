@@ -5,6 +5,7 @@ import { useFormContext } from "react-hook-form";
 import { FileDropZone } from "@/components/organization/ui/file-drop-zone";
 import type { EventDraftValues } from "@/lib/organization/event-draft";
 import { useCreatorCopy } from "./creator-copy";
+import { useEditorReadOnly } from "./read-only-context";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -21,6 +22,7 @@ export function BannerEditor() {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestNumber = useRef(0);
+  const readOnly = useEditorReadOnly();
   const previewCanvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!candidate) return;
@@ -61,7 +63,7 @@ export function BannerEditor() {
   return <div id="draft-bannerUrl" className="flex flex-col gap-lg">
     <FileDropZone label={t.labels.banner} acceptedTypes={ACCEPTED_TYPES} formatsLabel="JPG, PNG" maxBytes={MAX_BYTES}
       recommendation={t.bannerHint} file={null} existingFile={bannerUrl ? { name: bannerName, thumbnailUrl: bannerUrl } : null}
-      onFileChange={(file) => void chooseFile(file)} errorMessage={error} isDisabled={processing} />
+      onFileChange={(file) => void chooseFile(file)} errorMessage={error} isDisabled={processing} isReadOnly={readOnly} />
     {processing && <p role="status" className="text-body-sm text-ink-subtle">{t.processingImage}</p>}
     {candidate && <section className="flex flex-col gap-md" aria-labelledby="banner-crop-title">
       <h3 id="banner-crop-title" className="text-label-md">{t.bannerCrop}</h3>

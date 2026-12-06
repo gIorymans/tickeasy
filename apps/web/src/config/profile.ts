@@ -11,3 +11,6 @@ export const PROFILE_PATHS = {
     verifications: "/api/v1/accounts/me/verifications",
     eligibility: "/api/v1/accounts/me/deletion-eligibility",
 } as const;
+
+/** Smallest organization logo side, in pixels: matches the "tối thiểu 400 x 400" asked at registration. */
+export const LOGO_MIN_SIZE = 400;

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useController, useFormContext } from "react-hook-form";
 import { FileDropZone } from "@/components/organization/ui/file-drop-zone";
+import { LOGO_MIN_SIZE } from "@/config/profile";
 import type { ApplicationFormValues } from "@/lib/organizer/application-form";
 import { loadDocumentPreview, peekDocumentPreview, saveDocumentPreview } from "@/lib/organizer/document-previews";
 import { uploadApplicationDocument } from "@/services/organizer-application-service";
@@ -104,6 +105,8 @@ export function DocumentField({ field, label, rule, recommendation, isOptional =
         errorMessage={upload.isError ? (apiMessage(upload.error) ?? t("upload.failed")) : error}
         isDisabled={isLocked || upload.isPending}
         notice={notice}
+        thumbnailShape={field === "logo" ? "square" : "wide"}
+        minImageSize={field === "logo" ? LOGO_MIN_SIZE : undefined}
       />
       {upload.isPending && (
         <p role="status" className="text-body-sm text-ink-subtle">

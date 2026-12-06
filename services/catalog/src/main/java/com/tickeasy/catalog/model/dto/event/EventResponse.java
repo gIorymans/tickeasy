@@ -28,7 +28,11 @@ public record EventResponse(
     Instant createdAt,
     Instant updatedAt,
     Long revision,
-    String rejectionNote) {
+    String rejectionNote,
+    ContentRemoval contentRemoval) {
+
+  /** Last removal of violating content by an administrator, so the organizer can replace it. */
+  public record ContentRemoval(List<String> removedFields, String reason, Instant removedAt) {}
 
   /** General admission zone of this event, added to or overriding those of its template. */
   public record CustomZone(String id, String name, String color, Integer capacity) {}

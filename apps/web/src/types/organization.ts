@@ -71,6 +71,8 @@ export interface OrgEventDto {
   fee_locked_at: string | null;
   /** Admin note when the first approval was rejected (`events.approval.reviewNote`), verbatim. */
   rejection_note: string | null;
+  /** Content an administrator removed (`events.contentRemoval`) that the organizer has not replaced yet. */
+  content_removal: { fields: string[]; reason: string; removed_at: string } | null;
   /** Latest `event_change_requests` entry that is still pending or was rejected. */
   change_request: {
     status: "PENDING" | "REJECTED";
@@ -109,6 +111,7 @@ export interface OrgEvent {
   feeRateBp: number | null;
   feeLockedAt: string | null;
   rejectionNote: string | null;
+  contentRemoval: { fields: string[]; reason: string; removedAt: string } | null;
   changeRequest: {
     status: "PENDING" | "REJECTED";
     submittedAt: string;

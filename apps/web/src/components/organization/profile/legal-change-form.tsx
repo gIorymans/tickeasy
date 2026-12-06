@@ -32,9 +32,8 @@ export function LegalChangeForm({ data, onClose, onSuccess }: { data: OrgProfile
       setAction({ type: "legal", values, reason: reason.trim(), documents: upload ? [upload.document] : [] });
     } catch (cause) { setError(profileErrorMessage(cause)); }
   });
-  return <ProfileDialog title="Yêu cầu thay đổi pháp lý và tài khoản nhận tiền" pending={pending} onClose={onClose}>
-    <p className="bg-info-surface p-lg text-body-sm">Thông tin cũ tiếp tục có hiệu lực đến khi Quản lý nền tảng duyệt. Đổi tài khoản nhận tiền sẽ thông báo tới mọi Quản lý tổ chức; kỳ quyết toán chờ chi chưa được ghi nhận đã chi trước khi yêu cầu được xử lý.</p>
-    <p className="text-body-sm text-ink-muted">Mã số thuế: <span className="font-mono">{data.tax_code ?? "Chưa có"}</span>. Không thể thay đổi; pháp nhân mới phải đăng ký tổ chức mới.</p>
+  return <ProfileDialog title="Yêu cầu thay đổi pháp lý" pending={pending} onClose={onClose}>
+    <p className="bg-info-surface p-lg text-body-sm">Thông tin cũ vẫn có hiệu lực đến khi được duyệt. Mã số thuế không thể thay đổi.</p>
     {action ? <>
       <h3 className="text-label-lg">Xem lại đề xuất</h3>
       <dl className="flex flex-col gap-md text-body-sm">{(Object.keys(LEGAL_FIELD_LABELS) as (keyof OrgLegalValues)[]).filter((key) => action.type === "legal" && action.values[key] !== data.legal[key]).map((key) => <div key={key} className="border-b border-border pb-md"><dt className="text-label-md">{LEGAL_FIELD_LABELS[key]}</dt><dd className="mt-xs flex flex-col gap-xs break-words"><s className="text-ink-subtle">{data.legal[key] ?? "Chưa có"}</s><strong className="font-semibold">{action.type === "legal" ? action.values[key] : ""}</strong></dd></div>)}</dl>
@@ -42,8 +41,8 @@ export function LegalChangeForm({ data, onClose, onSuccess }: { data: OrgProfile
       {file && <p className="break-all text-body-sm">Giấy tờ: {file.name}</p>}
       <ProfileOtp action={action} onBack={() => setAction(null)} onSuccess={onSuccess} onBusyChange={setBusy} />
     </> : <form noValidate onSubmit={prepare} className="flex flex-col gap-lg" aria-busy={pending}>
-      {(Object.keys(LEGAL_FIELD_LABELS) as (keyof OrgLegalValues)[]).map((key) => <TextField key={key} label={LEGAL_FIELD_LABELS[key]} size="compact" maxLength={key === "bank_account_number" ? 20 : 200} inputMode={key === "bank_account_number" ? "numeric" : undefined} helper={key === "bank_account_holder" ? "Phải khớp tên pháp lý. Doanh nghiệp dùng tài khoản doanh nghiệp; cá nhân dùng tài khoản chính chủ." : undefined} disabled={pending} error={form.formState.errors[key]?.message} {...form.register(key)} />)}
-      <FileDropZone label="Giấy tờ chứng minh thay đổi" formatsLabel="JPG, PNG, WebP" acceptedTypes={AVATAR_MIME_TYPES} maxBytes={AVATAR_MAX_BYTES} recommendation="ảnh rõ nét, đủ các thông tin cần đối chiếu" file={file} onFileChange={setFile} isDisabled={pending} />
+      {(Object.keys(LEGAL_FIELD_LABELS) as (keyof OrgLegalValues)[]).map((key) => <TextField key={key} label={LEGAL_FIELD_LABELS[key]} size="compact" maxLength={key === "bank_account_number" ? 20 : 200} inputMode={key === "bank_account_number" ? "numeric" : undefined} helper={key === "bank_account_holder" ? "Phải khớp tên pháp lý." : undefined} disabled={pending} error={form.formState.errors[key]?.message} {...form.register(key)} />)}
+      <FileDropZone label="Giấy tờ chứng minh thay đổi" formatsLabel="JPG, PNG, WebP" acceptedTypes={AVATAR_MIME_TYPES} maxBytes={AVATAR_MAX_BYTES} file={file} onFileChange={setFile} isDisabled={pending} />
       <TextAreaField label="Lý do thay đổi" value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} />
       {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
       <Button size="compact" type="submit" disabled={pending}>{pending ? "Đang chuẩn bị..." : "Xem lại và xác thực OTP"}</Button>
