@@ -33,6 +33,7 @@ import { useDebts, useRecordDebtPayment } from "@/hooks/use-admin-debts";
 import { useOrganizationFilterOptions } from "@/hooks/use-admin-organizations";
 import { downloadCsv } from "@/lib/admin/csv";
 import { DEBT_TONE } from "@/lib/admin/status";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { cn } from "@/lib/cn";
 import type {
   DebtRowDto,
@@ -175,10 +176,10 @@ export function DebtsPage() {
     ];
 
     const dataRows = rowsToExport.map((row) => [
-      row.debt_code,
+      formatDisplayCode("debt", row.id, row.debt_code),
       row.organizer_name,
       row.event_name,
-      row.settlement_number || "-",
+      row.settlement_number ? formatDisplayCode("settlement", row.settlement_id, row.settlement_number) : "-",
       row.reason_type,
       row.reason_detail || "-",
       String(row.original_amount ?? row.amount),
@@ -205,7 +206,7 @@ export function DebtsPage() {
             {row.organizer_name}
           </span>
           <span className="font-admin-mono text-admin-label-sm text-admin-ink-muted">
-            {row.debt_code}
+            {formatDisplayCode("debt", row.id, row.debt_code)}
           </span>
         </div>
       ),
@@ -222,7 +223,7 @@ export function DebtsPage() {
           </span>
           {row.settlement_number && (
             <span className="text-admin-body-sm text-admin-ink-subtle truncate">
-              Kỳ QT: <span className="font-admin-mono">{row.settlement_number}</span>
+              Kỳ QT: <span className="font-admin-mono">{formatDisplayCode("settlement", row.settlement_id, row.settlement_number)}</span>
             </span>
           )}
         </div>
@@ -541,7 +542,7 @@ export function DebtsPage() {
         rows={currentItems}
         state={tableState}
         getRowKey={(row) => row.id}
-        getRowLabel={(row) => `${row.debt_code} - ${row.organizer_name}`}
+        getRowLabel={(row) => `${formatDisplayCode("debt", row.id, row.debt_code)} - ${row.organizer_name}`}
         getRowHref={(row) => adminDebtPath(row.id)}
         onPreviewRow={handlePreview}
         activeRowKey={preview?.id}
@@ -587,7 +588,7 @@ export function DebtsPage() {
       <AdminDrawer
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-        title={preview?.debt_code ?? t("drawer.title")}
+        title={preview ? formatDisplayCode("debt", preview.id, preview.debt_code) : t("drawer.title")}
         detailHref={preview ? adminDebtPath(preview.id) : ADMIN_ROUTES.debts}
       >
         {preview && (
@@ -650,7 +651,7 @@ export function DebtsPage() {
               <div className="py-2.5 flex justify-between">
                 <dt className="text-admin-ink-subtle">Mã công nợ:</dt>
                 <dd className="font-admin-mono font-medium text-admin-ink">
-                  {preview.debt_code}
+                  {formatDisplayCode("debt", preview.id, preview.debt_code)}
                 </dd>
               </div>
               <div className="py-2.5 flex justify-between">
@@ -673,7 +674,7 @@ export function DebtsPage() {
                       href={preview.settlement_id ? adminSettlementPath(preview.settlement_id) : "#"}
                       className="font-admin-mono text-admin-primary hover:underline"
                     >
-                      {preview.settlement_number}
+                      {formatDisplayCode("settlement", preview.settlement_id, preview.settlement_number)}
                     </a>
                   </dd>
                 </div>
@@ -914,7 +915,7 @@ function DebtPaymentModal({
           <div className="mt-admin-md rounded-admin-sm bg-admin-surface-sunken p-admin-md border border-admin-border text-admin-body-sm flex flex-col gap-1">
             <div className="flex justify-between">
               <span className="text-admin-ink-subtle">Mã công nợ:</span>
-              <span className="font-admin-mono font-medium text-admin-ink">{debt.debt_code}</span>
+              <span className="font-admin-mono font-medium text-admin-ink">{formatDisplayCode("debt", debt.id, debt.debt_code)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-admin-ink-subtle">Ban tổ chức:</span>

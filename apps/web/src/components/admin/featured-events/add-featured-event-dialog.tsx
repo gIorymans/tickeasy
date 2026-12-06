@@ -10,6 +10,7 @@ import { ADMIN_OVERLAY_ROOT_CLASS } from "@/components/admin/ui/admin-overlay";
 import { useAddFeaturedEvent, useFeaturableEventSearch } from "@/hooks/use-admin-featured-events";
 import { useDebouncedValue } from "@/hooks/use-debounce";
 import { cn } from "@/lib/cn";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { FeaturedEventError } from "@/lib/admin/featured-events";
 import type { FeaturedEventDto } from "@/types/admin";
 import { FeaturedEventBanner } from "./featured-event-banner";
@@ -155,7 +156,7 @@ export function AddFeaturedEventDialog({ onClose, onPinned }: AddFeaturedEventDi
                       <FeaturedEventBanner url={event.banner_url} name={nameOf(event)} />
                       <div className="flex min-w-0 flex-col gap-admin-xs">
                         <span className="break-words text-admin-body-md text-admin-ink">{nameOf(event)}</span>
-                        <span className="font-admin-mono text-admin-label-sm break-all text-admin-ink-muted">{event.id}</span>
+                        <span className="font-admin-mono text-admin-label-sm break-all text-admin-ink-muted">{formatDisplayCode("event", event.id)}</span>
                         {event.organizer_name && (
                           <span className="text-admin-body-sm text-admin-ink-muted">{event.organizer_name}</span>
                         )}

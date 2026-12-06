@@ -7,6 +7,7 @@ import { adminDebtPath, adminSettlementPath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { Link } from "@/i18n/navigation";
 import { DEBT_TONE, ORGANIZATION_EVENT_TONE, SETTLEMENT_TONE } from "@/lib/admin/status";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type {
   DebtRowDto,
   OrganizationDetailDto,
@@ -119,7 +120,7 @@ export function SettlementsSection({ organization }: OrganizationProp) {
             header: t("number"),
             cell: (row) => (
               <Link href={adminSettlementPath(row.id)} className={`font-admin-mono ${LINK_CLASS}`}>
-                {row.settlement_number}
+                {formatDisplayCode("settlement", row.id, row.settlement_number)}
               </Link>
             ),
           },
@@ -165,7 +166,7 @@ export function DebtsSection({ organization }: OrganizationProp) {
             header: t("code"),
             cell: (row) => (
               <Link href={adminDebtPath(row.id)} className={`font-admin-mono ${LINK_CLASS}`}>
-                {row.debt_code}
+                {formatDisplayCode("debt", row.id, row.debt_code)}
               </Link>
             ),
           },

@@ -33,6 +33,7 @@ import { ADMIN_OVERLAY_ROOT_CLASS } from "@/components/admin/ui/admin-overlay";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { ADMIN_ROUTES, adminLegalChangePath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { DEFAULT_SLA_DUE_SOON_HOURS } from "@/lib/admin/sla";
 import {
   useApproveSettlement,
@@ -202,7 +203,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
           </Link>
           <span aria-hidden>/</span>
           <span className="font-admin-mono text-admin-ink font-medium">
-            {settlement.settlement_number}
+            {formatDisplayCode("settlement", settlement.id, settlement.settlement_number)}
           </span>
         </div>
 
@@ -211,7 +212,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
           <div className="flex flex-wrap items-center justify-between gap-admin-md">
             <div className="flex flex-col gap-admin-xs">
               <div className="flex items-center gap-admin-sm">
-                <AdminCode value={settlement.settlement_number} />
+                <AdminCode value={formatDisplayCode("settlement", settlement.id, settlement.settlement_number)} />
                 <AdminStatusTag
                   tone={SETTLEMENT_TONE[settlement.status]}
                   label={tStatus(settlement.status)}
@@ -1006,7 +1007,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       <AdminConfirmDialog
         isOpen={isApproveOpen}
         onClose={() => setIsApproveOpen(false)}
-        title={t("dialogs.approveTitle", { code: settlement.settlement_number })}
+        title={t("dialogs.approveTitle", { code: formatDisplayCode("settlement", settlement.id, settlement.settlement_number) })}
         consequences={[
           t("dialogs.approveBody1", { amount: formatMoney(settlement.net_revenue) }),
           t("dialogs.approveBody2"),
@@ -1026,7 +1027,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       <AdminConfirmDialog
         isOpen={isHoldOpen}
         onClose={() => setIsHoldOpen(false)}
-        title={t("dialogs.holdTitle", { code: settlement.settlement_number })}
+        title={t("dialogs.holdTitle", { code: formatDisplayCode("settlement", settlement.id, settlement.settlement_number) })}
         consequences={[t("dialogs.holdBody")]}
         note={{
           label: t("dialogs.holdReasonLabel"),
@@ -1050,7 +1051,7 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
       <AdminConfirmDialog
         isOpen={isReleaseOpen}
         onClose={() => setIsReleaseOpen(false)}
-        title={t("dialogs.releaseTitle", { code: settlement.settlement_number })}
+        title={t("dialogs.releaseTitle", { code: formatDisplayCode("settlement", settlement.id, settlement.settlement_number) })}
         consequences={[t("dialogs.releaseBody")]}
         note={{
           label: t("dialogs.releaseNoteLabel"),

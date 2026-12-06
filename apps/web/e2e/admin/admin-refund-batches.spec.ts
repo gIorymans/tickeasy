@@ -1,4 +1,5 @@
 import path from "node:path";
+import { formatDisplayCode } from "../../src/lib/format/display-code";
 import { test, expect } from "../fixtures/guard";
 import {
   cleanupE2eRefundBatch,
@@ -61,15 +62,15 @@ test.describe.serial("C7: Admin lô hoàn tiền — xem tiến độ, tra theo 
     expect(byRequestBody.data?.totalItems).toBe(2);
 
     // Xác nhận hiển thị tiêu đề, trạng thái và bảng các khoản hoàn tiền
-    await expect(page.getByText(seeded.refundBatchId)).toBeVisible();
+    await expect(page.getByText(formatDisplayCode("refundBatch", seeded.refundBatchId))).toBeVisible();
     await expect(page.getByText("EVENT_CANCELLED")).toBeVisible();
 
-    const succeededRow = page.locator("tr", { hasText: seeded.succeededOrderId });
+    const succeededRow = page.locator("tr", { hasText: formatDisplayCode("order", seeded.succeededOrderId) });
     await expect(succeededRow).toBeVisible();
     await expect(succeededRow).toContainText("Đã hoàn tiền");
     await expect(succeededRow.getByRole("button", { name: "Thử lại" })).toHaveCount(0);
 
-    const actionRequiredRow = page.locator("tr", { hasText: seeded.actionRequiredOrderId });
+    const actionRequiredRow = page.locator("tr", { hasText: formatDisplayCode("order", seeded.actionRequiredOrderId) });
     await expect(actionRequiredRow).toBeVisible();
     await expect(actionRequiredRow).toContainText("Cần xử lý");
     await expect(actionRequiredRow).toContainText("PROVIDER_MANUAL_INTERVENTION_REQUIRED");

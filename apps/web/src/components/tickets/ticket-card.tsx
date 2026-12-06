@@ -9,6 +9,7 @@ import { StubPerforation } from "@/components/ui/stub-perforation";
 import { ticketDetailPath } from "@/config/routes";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { Link } from "@/i18n/navigation";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { qrOpensAt, ticketDisplayStatus, venueLine } from "@/lib/tickets/ticket-groups";
 import type { Ticket, TicketGroup } from "@/types/ticket";
 import { TicketNotices } from "./ticket-notices";
@@ -157,7 +158,7 @@ export function TicketCard({ card, now, hasQrShortcut = false }: TicketCardProps
           {/* The code staff type to look a ticket up by hand, as on the ticket detail. */}
           <p className="flex flex-col gap-xs border-t border-border pt-md">
             <span className="text-label-sm text-ink-subtle">{t("ticketCode")}</span>
-            <span className="font-mono text-code-md break-all text-ink">{ticket.id}</span>
+            <span className="font-mono text-code-md break-all text-ink">{formatDisplayCode("ticket", ticket.id)}</span>
           </p>
           <div className="flex min-h-3xl items-center">{action}</div>
         </div>

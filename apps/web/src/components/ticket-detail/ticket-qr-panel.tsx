@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { QrPanelView } from "@/hooks/use-ticket-detail";
 import { useTicketFormatters } from "@/hooks/use-ticket-formatters";
 import { cn } from "@/lib/cn";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { qrStateTag, type TicketQrState } from "@/lib/tickets/ticket-detail";
 import { DynamicQrFrame } from "./dynamic-qr-frame";
 import { TicketEventThumbnail } from "./ticket-event-thumbnail";
@@ -68,7 +69,7 @@ function TicketCode({ ticketId }: { ticketId: string }) {
   return (
     <p className={cn(TEXT_INSET, "flex flex-col items-center gap-xs text-center")}>
       <span className="text-label-sm text-ink-subtle">{t("ticketCode")}</span>
-      <span className="font-mono text-code-md break-all text-ink">{ticketId}</span>
+      <span className="font-mono text-code-md break-all text-ink">{formatDisplayCode("ticket", ticketId)}</span>
     </p>
   );
 }
