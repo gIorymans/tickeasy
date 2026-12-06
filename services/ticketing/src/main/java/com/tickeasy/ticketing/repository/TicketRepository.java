@@ -38,6 +38,12 @@ public interface TicketRepository
 
   long countByOrderIdInAndStatus(Collection<UUID> orderIds, Ticket.Status status);
 
+  @Query(
+      "select distinct t.sessionId from Ticket t "
+          + "where t.orderId in :orderIds and t.status = :status")
+  List<UUID> findDistinctSessionIdsByOrderIdInAndStatus(
+      @Param("orderIds") Collection<UUID> orderIds, @Param("status") Ticket.Status status);
+
   long countBySessionIdAndStatus(UUID sessionId, Ticket.Status status);
 
   long countBySessionIdAndStatusNot(UUID sessionId, Ticket.Status status);

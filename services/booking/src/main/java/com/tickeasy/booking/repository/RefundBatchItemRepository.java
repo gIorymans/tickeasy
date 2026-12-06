@@ -46,6 +46,16 @@ public interface RefundBatchItemRepository extends JpaRepository<RefundBatchItem
 
   @Query(
       """
+      select (count(i) > 0) from RefundBatchItem i, Order o
+      where i.orderId = o.id
+        and o.buyerAccountId = :buyerAccountId
+        and i.status <> :status
+      """)
+  boolean existsByBuyerAccountIdAndStatusNot(
+      @Param("buyerAccountId") UUID buyerAccountId, @Param("status") RefundBatchItem.Status status);
+
+  @Query(
+      """
             select i.id from RefundBatchItem i, RefundBatch b
             where i.refundBatchId = b.id
               and b.status = :batchStatus
