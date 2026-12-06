@@ -1,6 +1,7 @@
 package com.tickeasy.catalog.service.impl;
 
 import com.tickeasy.catalog.cache.PublicEventCache;
+import com.tickeasy.catalog.event.payload.EventContentRemovedPayload;
 import com.tickeasy.catalog.event.payload.EventSalesPausedPayload;
 import com.tickeasy.catalog.event.payload.EventSalesResumedPayload;
 import com.tickeasy.catalog.exception.EventException;
@@ -19,6 +20,7 @@ import com.tickeasy.common.enums.UserRole;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.redis.service.RedisService;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +43,7 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
 
   private static final String EVENT_SALES_PAUSED_TYPE = "EVENT_SALES_PAUSED";
   private static final String EVENT_SALES_RESUMED_TYPE = "EVENT_SALES_RESUMED";
+  private static final String EVENT_CONTENT_REMOVED_TYPE = "EVENT_CONTENT_REMOVED";
   private static final String SALES_PAUSED_KEY_PREFIX = "event:";
   private static final String SALES_PAUSED_KEY_SUFFIX = ":sales_paused";
   private static final String SALES_PAUSED_REDIS_VALUE = "true";
@@ -183,6 +186,19 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
       throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
     }
 
+    mongoOutboxWriter.enqueue(
+        eventId,
+        EVENT_CONTENT_REMOVED_TYPE,
+        new EventContentRemovedPayload(
+            updated.getId(),
+            updated.getOrgId(),
+            eventName(updated),
+            recipients(updated),
+            removedFields,
+            reason,
+            adminId,
+            now));
+
     afterCommitExecutor.executeAfterCommit(
         () -> {
           publicEventCache.evictDetail(updated.getSlug());
@@ -286,6 +302,26 @@ public class SalesPauseAndModerationServiceImpl implements SalesPauseAndModerati
         });
 
     return toSalesPauseStateResponse(updated);
+  }
+
+  /** The creator and the submitter: the people who answer for the event content. */
+  private static List<UUID> recipients(Event event) {
+    Set<UUID> ids = new LinkedHashSet<>();
+    if (event.getCreatedBy() != null) {
+      ids.add(event.getCreatedBy());
+    }
+    if (event.getApproval() != null && event.getApproval().getSubmittedBy() != null) {
+      ids.add(event.getApproval().getSubmittedBy());
+    }
+    return List.copyOf(ids);
+  }
+
+  private static String eventName(Event event) {
+    if (event.getName() == null) {
+      return null;
+    }
+    String vi = event.getName().getVi();
+    return vi != null && !vi.isBlank() ? vi : event.getName().getEn();
   }
 
   private Event requireActiveEvent(UUID eventId) {

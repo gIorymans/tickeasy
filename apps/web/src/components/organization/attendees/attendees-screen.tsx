@@ -61,7 +61,7 @@ export function AttendeesScreen() {
                         variant="secondary"
                         size="compact"
                         disabled={!canExport}
-                        aria-describedby="attendees-export-scope attendees-privacy"
+                        aria-describedby="attendees-export-scope"
                         onClick={() =>
                             exportMutation.mutate({ headers, formatRow })
                         }
@@ -77,9 +77,6 @@ export function AttendeesScreen() {
                     </p>
                 </div>
             </header>
-            <p id="attendees-privacy" className="text-body-sm text-ink-muted">
-                {t.privacy}
-            </p>
             <AttendeesFilters
                 event={event}
                 filters={state.filters}

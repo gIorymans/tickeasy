@@ -14,6 +14,7 @@ import com.tickeasy.catalog.model.dto.event.RefundPolicyResponse;
 import com.tickeasy.catalog.model.dto.event.RejectSubmissionRequest;
 import com.tickeasy.catalog.model.dto.event.SalesPolicyResponse;
 import com.tickeasy.catalog.model.dto.event.TicketTypeResponse;
+import com.tickeasy.catalog.model.dto.seatmap.SeatMapResponse;
 import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.model.entity.Event.ApprovalInfo;
@@ -26,6 +27,7 @@ import com.tickeasy.catalog.model.mapper.EventSessionMapper;
 import com.tickeasy.catalog.model.mapper.LocalizedTextMapper;
 import com.tickeasy.catalog.model.mapper.RefundPolicyMapper;
 import com.tickeasy.catalog.model.mapper.SalesPolicyMapper;
+import com.tickeasy.catalog.model.mapper.SeatMapMapper;
 import com.tickeasy.catalog.model.mapper.TicketTypeMapper;
 import com.tickeasy.catalog.outbox.MongoOutboxWriter;
 import com.tickeasy.catalog.repository.EventSessionRepository;
@@ -67,6 +69,7 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
   private static final String CURRENCY_VND = "VND";
   private static final String FIRST_REFUND_POLICY_VERSION = "refund-policy-v1";
   private static final String FINANCE_DEFAULTS_KEY = "FINANCE_DEFAULTS";
+  private static final SeatMapMapper SEAT_MAP_MAPPER = new SeatMapMapper();
 
   private final MongoTemplate mongoTemplate;
   private final EventSessionRepository eventSessionRepository;
@@ -489,7 +492,35 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         resolvedFee.feeRateBp(),
         resolvedFee.feeSource(),
         event.getFeeLockedAt(),
-        event.getRevision());
+        event.getRevision(),
+        categoryName(event),
+        seatMapSummaries(sessions));
+  }
+
+  private LocalizedText categoryName(Event event) {
+    if (event.getCategoryId() == null) {
+      return null;
+    }
+    Category category = mongoTemplate.findById(event.getCategoryId(), Category.class);
+    if (category == null || category.getName() == null) {
+      return null;
+    }
+    return new LocalizedText(category.getName().getVi(), category.getName().getEn());
+  }
+
+  /** Seat maps the sessions use, with their seats, as the organizer configured them. */
+  private List<SeatMapResponse> seatMapSummaries(List<EventSession> sessions) {
+    if (sessions == null) {
+      return List.of();
+    }
+    return sessions.stream()
+        .map(EventSession::getSeatMapId)
+        .filter(java.util.Objects::nonNull)
+        .distinct()
+        .map(seatMapRepository::findById)
+        .flatMap(Optional::stream)
+        .map(map -> SEAT_MAP_MAPPER.toResponse(map, seatRepository.findBySeatMapId(map.getId())))
+        .toList();
   }
 
   private EventResponse.Venue mapVenueResponse(Event.Venue venue) {

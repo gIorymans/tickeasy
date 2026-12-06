@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { API_ERROR_CODES, isApiError, type ApiError } from "@/lib/api/api-error";
 import { getSessionEndReason } from "@/lib/auth/session-end-reason";
 import type { TicketSelection } from "@/lib/booking/ticket-selection";
+import { withInstantAdmission } from "@/lib/waiting-room/instant-admission";
 import { createReservation } from "@/services/booking-service";
 import { useBookingStore } from "@/stores/booking-store";
 import type {
@@ -101,14 +102,18 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
   };
 
   const mutation = useMutation({
+    // The pass may have expired or the room switched on since step 1 opened; a buyer who would
+    // not have to wait gets a fresh pass and the hold goes through without leaving the page.
     mutationFn: () =>
-      createReservation({
-        session_id: sessionId,
-        seat_ids: selection.seats.map((seat) => seat.id),
-        ga_items: Object.entries(selection.quantities)
-          .filter(([, quantity]) => quantity > 0)
-          .map(([ticketClassId, quantity]) => ({ ticket_class_id: ticketClassId, quantity })),
-      }),
+      withInstantAdmission(sessionId, () =>
+        createReservation({
+          session_id: sessionId,
+          seat_ids: selection.seats.map((seat) => seat.id),
+          ga_items: Object.entries(selection.quantities)
+            .filter(([, quantity]) => quantity > 0)
+            .map(([ticketClassId, quantity]) => ({ ticket_class_id: ticketClassId, quantity })),
+        }),
+      ),
     onSuccess: (reservation) => {
       useBookingStore.getState().setReservation(reservation);
       refreshBooking();

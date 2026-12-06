@@ -80,9 +80,6 @@ function TicketClassRow({ option, messages, onQuantityChange, onChooseSeats, isL
 
 interface TicketClassPickerProps {
   options: BookingClassOption[];
-  maxTicketsPerAccount: number;
-  purchasedTicketCount: number;
-  accountAllowance: number;
   messages: BookingMessages;
   onQuantityChange: (ticketClassId: string, quantity: number) => void;
   onChooseSeats: (zoneId: string) => void;
@@ -93,13 +90,10 @@ interface TicketClassPickerProps {
 /**
  * Ticket classes of the session (`ticket-class-row`): GA classes get a quantity stepper, numbered
  * classes a "Chọn ghế" button that opens their zone on the seat map. Classes that cannot be bought
- * stay listed with their state. The account limit is shown up front, not hidden.
+ * stay listed with their state.
  */
 export function TicketClassPicker({
   options,
-  maxTicketsPerAccount,
-  purchasedTicketCount,
-  accountAllowance,
   messages,
   onQuantityChange,
   onChooseSeats,
@@ -113,12 +107,6 @@ export function TicketClassPicker({
         <h2 id="booking-classes-heading" className="text-headline-sm text-ink">
           {t("heading")}
         </h2>
-        <p className="text-body-sm text-ink-muted">{t("accountLimit", { max: maxTicketsPerAccount })}</p>
-        {purchasedTicketCount > 0 && (
-          <p className="text-body-sm text-ink-muted">
-            {t("purchased", { purchased: purchasedTicketCount, allowance: accountAllowance })}
-          </p>
-        )}
       </div>
       <ul className="-mx-margin-mobile divide-y divide-border md:mx-0">
         {options.map((option) => (

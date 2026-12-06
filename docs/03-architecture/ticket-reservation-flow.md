@@ -4,7 +4,7 @@
 
 **1.1. Luồng điều phối phòng chờ ảo (Virtual Waiting Room)**
 
-Phòng chờ ảo hoạt động như một van điều tiết lưu lượng (Traffic Throttle) bảo vệ hệ thống đặt vé. Phòng chờ được tự động kích hoạt thông qua cảnh báo (Alert Rule) từ SigNoz dựa trên các metric thời gian thực do OpenTelemetry Java Agent thu thập (gồm lưu lượng RPS, độ trễ downstream p95/p99, tỷ lệ lỗi 5xx và độ bão hòa tài nguyên của Booking Service / Database), hoặc được ban tổ chức / admin chủ động bật thủ công trước giờ mở bán các sự kiện flash-sale. Khi kích hoạt, SigNoz Alertmanager bắn Alert Webhook tới API Gateway để cập nhật trạng thái phòng chờ trên Redis. Người mua được xếp vào hàng đợi có thứ tự công bằng (FIFO thông qua Redis Sorted Set) và nhận cập nhật vị trí theo thời gian thực qua kênh SSE (Server-Sent Events). Chỉ những người mua đến lượt mới được cấp thẻ thông hành có thời hạn (Queue Pass) để chuyển tiếp vào giao diện chọn chỗ và giữ vé. Khi tồn kho vé còn 0, Gateway tự động đóng hàng đợi và thông báo hết vé cho toàn bộ người đang xếp hàng.
+Phòng chờ ảo hoạt động như một van điều tiết lưu lượng (Traffic Throttle) bảo vệ hệ thống đặt vé. Phòng chờ được tự động kích hoạt thông qua cảnh báo (Alert Rule) từ SigNoz dựa trên các metric thời gian thực do OpenTelemetry Java Agent thu thập (gồm lưu lượng RPS, độ trễ downstream p95/p99, tỷ lệ lỗi 5xx và độ bão hòa tài nguyên của Booking Service / Database), hoặc được ban tổ chức / admin chủ động bật thủ công trước giờ mở bán các sự kiện flash-sale. Khi kích hoạt, SigNoz Alertmanager bắn Alert Webhook tới API Gateway để cập nhật trạng thái phòng chờ trên Redis. Người mua được xếp vào hàng đợi có thứ tự công bằng (FIFO thông qua Redis Sorted Set) và nhận cập nhật vị trí theo thời gian thực qua kênh SSE (Server-Sent Events). Chỉ những người mua đến lượt mới được cấp thẻ thông hành có thời hạn (Queue Pass) để chuyển tiếp vào giao diện chọn chỗ và giữ vé. Ngoại lệ: người mua vào lúc hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ được cấp thẻ thông hành ngay, đi thẳng vào giao diện chọn vé mà không thấy màn hình phòng chờ; lượt này được tính vào hạn ngạch $N$ của chu kỳ đó. Khi tồn kho vé còn 0, Gateway tự động đóng hàng đợi và thông báo hết vé cho toàn bộ người đang xếp hàng.
 
 ```mermaid
 ---
@@ -55,7 +55,11 @@ sequenceDiagram
             RD-->>GW: remainingTickets = 0
             GW-->>Web: 200 OK: status = SOLD_OUT, remainingTickets = 0
             Web-->>Buyer: Hiển thị thông báo: Rất tiếc, vé đã bán hết cho suất diễn này
-        else Còn vé
+        else Còn vé, hàng đợi trống và đợt xả của chu kỳ hiện tại còn chỗ
+            GW->>RD: Cấp tức thì Access Pass, tính vào hạn ngạch N của chu kỳ hiện tại
+            GW-->>Web: 200 OK: inQueue = false, passId
+            Web-->>Buyer: Điều hướng trực tiếp vào màn hình chọn ghế và số lượng vé, không hiển thị phòng chờ
+        else Còn vé, có người đang chờ hoặc đợt xả của chu kỳ hiện tại đã đủ N
             GW->>RD: Đẩy người mua vào hàng chờ nguyên tử (ZADD waiting_room:queue:{sessionId} timestamp userId)
             GW->>RD: Lấy vị trí xếp hàng (ZRANK) và tồn kho hiện tại
             RD-->>GW: queuePosition, totalInQueue, remainingTickets
@@ -171,7 +175,7 @@ sequenceDiagram
 
     BK->>RD: Thực thi Lua script giữ chỗ nguyên tử (TTL = 600s)
     Note over BK,RD: Với Seated: SET seat_lock:{sessionId}:{seatId} bookingId NX EX 600<br/>Với GA: Kiểm tra inventory_ga:{sessionId}:{classId} >= qty và trừ tồn kho<br/>Lưu thông tin tạm giữ vào booking:{bookingId} (buyerAccountId, sessionId, items, expiresAt)
-  
+
     break Bị xung đột ghế hoặc hết vé GA (Lua script trả về thất bại)
         RD-->>BK: SEAT_ALREADY_LOCKED / OUT_OF_STOCK
         BK-->>GW: 409 SEAT_UNAVAILABLE
@@ -332,7 +336,7 @@ sequenceDiagram
     Note over BK,KF: Booking Service tiêu thụ sự kiện PAYMENT_SUCCEEDED
     KF-)BK: Nhận sự kiện PAYMENT_SUCCEEDED
     BK->>DB: UPDATE orders SET status = PAID, paid_at = paidAt WHERE id = orderId AND status = PENDING_PAYMENT
-  
+
     alt Đơn hàng cập nhật thành PAID thành công
         BK->>RD: Xóa key giữ chỗ tạm thời (seat_lock:{sessionId}:{seatId}, booking:{bookingId})
         opt Có áp dụng voucher
@@ -591,7 +595,7 @@ flowchart TD
 - **Quy trình kích hoạt tự động qua SigNoz Alert Rule & Webhook:**
 
   - SigNoz Alert Rule liên tục đánh giá 4 nhóm chỉ số trên theo chu kỳ 15 giây. Khi bất kỳ chỉ số nào vi phạm ngưỡng (`status: firing`), Alertmanager của SigNoz gửi HTTP POST Webhook tới API Gateway:
-  - API Gateway xác thực secret, thực thi ghi cờ nguyên tử trên Redis: `SET waiting_room:enabled:{sessionId} true` (hoặc cờ toàn cục nếu cảnh báo liên quan đến tài nguyên nền tảng) kèm metadata lý do kích hoạt. Mọi lượt truy cập mới sau thời điểm này đều được đưa vào hàng chờ ảo.
+  - API Gateway xác thực secret, thực thi ghi cờ nguyên tử trên Redis: `SET waiting_room:enabled:{sessionId} true` (hoặc cờ toàn cục nếu cảnh báo liên quan đến tài nguyên nền tảng) kèm metadata lý do kích hoạt. Từ thời điểm này, lượt truy cập mới được đưa vào hàng chờ ảo, trừ khi hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ (xem Thuật toán xả hàng).
 - **Quy trình xả hàng có kiểm soát và tắt tự động (Graceful Auto-Drain & Recovery):**
 
   - Khi các chỉ số từ OpenTelemetry hạ nhiệt về mức an toàn liên tục trong 600 giây, SigNoz gửi Webhook với `status: "resolved"`.
@@ -608,6 +612,7 @@ flowchart TD
 - **Thuật toán xả hàng linh hoạt (Dynamic Admission Controller):**
 
   - Định kỳ mỗi khoảng thời gian (5-10 giây), một đợt gồm $N$ người mua đầu hàng chờ được rút khỏi Sorted Set (`ZPOPMIN`) và được cấp thẻ `passId` lưu vào `waiting_room:pass:{passId}` với TTL 5 phút.
+  - Vào thẳng khi không ai phải chờ: nếu người mua vào lúc hàng đợi trống (`ZCARD == 0`) và số lượt đã cấp trong chu kỳ hiện tại còn dưới $N$, Gateway cấp `passId` ngay trong lệnh join thay vì xếp hàng rồi chờ đợt xả kế tiếp. Số lượt cấp thẳng được đếm theo chu kỳ (`directWindow`, `directCount` trong `waiting_room:state:{sessionId}`) và đợt xả của cùng chu kỳ rút bớt đúng số đó, nên tổng lượt vào mỗi chu kỳ vẫn không vượt $N$. Vì chỉ cấp thẳng khi không ai đang chờ, người đến sau không bao giờ vượt người đang xếp hàng.
   - Hạn ngạch xả $N$ (Admission Batch Size) tự động co giãn theo độ trễ $p95$ báo cáo từ OpenTelemetry: khi $p95 < 200$ ms, nâng $N$ để xả nhanh; khi $p95$ tăng cao tiệm cận 500 ms, tự động giảm $N$ để giảm áp lực tức thời cho Booking Service.
 - **Thẻ thông hành `passId` (Multi-use Pass):**
 

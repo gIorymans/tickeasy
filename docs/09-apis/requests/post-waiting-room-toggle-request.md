@@ -35,7 +35,8 @@ Content-Type: application/json
 @buyerToken = {{loginBuyer.response.body.data.accessToken}}
 
 ### Bật phòng chờ thủ công trước giờ mở bán
-# Mong đợi: 200, data.mode = ON, data.enabled = true. Người mua vào sau đó được xếp hàng.
+# Mong đợi: 200, data.mode = ON, data.enabled = true. Người mua vào sau đó được xếp hàng, trừ khi hàng
+# đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ thì được cấp pass ngay.
 POST {{baseUrl}}/api/v1/admin/waiting-room/sessions/{{sessionId}}/toggle
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json

@@ -19,9 +19,12 @@ import { AdminNotice } from "./admin-notice";
 export function AdminAuditLog({
   recordId,
   subject = "application",
+  entries: providedEntries,
 }: {
   recordId: string;
   subject?: "application" | "changeRequest";
+  /** Entries the page already holds (events: from the catalog approval record); skips the Identity call. */
+  entries?: AuditEntry[];
 }) {
   const t = useTranslations("AdminUi.audit");
   const actions = subject === "changeRequest" ? "changeRequestActions" : "actions";
@@ -62,7 +65,10 @@ export function AdminAuditLog({
     }
   };
   const titleId = useId();
-  const query = useAuditLog(recordId);
+  const fetched = useAuditLog(recordId, providedEntries === undefined);
+  const query = providedEntries
+    ? { isPending: false, isError: false, isSuccess: true, refetch: () => undefined, data: providedEntries }
+    : fetched;
   // Identity already returns the log newest first.
   const entries = query.data ?? [];
 

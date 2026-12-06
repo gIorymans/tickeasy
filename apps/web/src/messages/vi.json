@@ -487,7 +487,17 @@
       "adminNote": "Ghi chú của admin:",
       "pausedTitle": "Đã tạm dừng bán lúc {time}, {date} bởi {name}.",
       "pausedBySuspensionTitle": "Đã tạm dừng bán lúc {time}, {date} do tổ chức bị tạm khóa.",
-      "pausedBody": "Người đang giữ chỗ vẫn thanh toán được trong 10 phút."
+      "pausedBody": "Người đang giữ chỗ vẫn thanh toán được trong 10 phút.",
+      "contentRemovedTitle": "Quản trị viên đã gỡ nội dung vi phạm lúc {time}, {date}",
+      "contentRemovedBody": "Nội dung đã gỡ: {fields}. Người mua hiện không thấy phần này trên trang sự kiện.",
+      "contentRemovedAction": "Cập nhật lại nội dung",
+      "contentRemovedHint": "Thay bằng nội dung phù hợp; thông báo này tự ẩn khi mọi phần đã được bổ sung.",
+      "contentFields": {
+        "bannerUrl": "ảnh banner",
+        "description": "mô tả",
+        "rules": "quy định tham gia",
+        "faqs": "câu hỏi thường gặp"
+      }
     },
     "tabsLabel": "Các mục của sự kiện",
     "tabs": {
@@ -528,10 +538,13 @@
     "dropHint": "Kéo tệp vào đây hoặc",
     "choose": "Chọn tệp",
     "replace": "Thay tệp",
+    "remove": "Gỡ tệp",
     "constraints": "{formats} · tối đa {size}",
     "recommendation": "Khuyến nghị {value}",
     "errorType": "Tệp phải có định dạng {formats}.",
     "errorSize": "Tệp lớn hơn {size}. Chọn tệp nhỏ hơn.",
+    "errorDimensions": "Ảnh chỉ {width} x {height} px, sẽ bị mờ khi hiển thị. Chọn ảnh tối thiểu {min} x {min} px.",
+    "errorUnreadable": "Không đọc được ảnh này. Chọn tệp ảnh khác.",
     "thumbnail": "Ảnh thu nhỏ của {name}",
     "dropZone": "Vùng thả tệp: {label}"
   },
@@ -775,8 +788,8 @@
     "retrying": "Đang thử lại..."
   },
   "AdminInbox": {
-    "loading": "Đang tải...",
-    "error": "Không tải được danh sách. Vui lòng thử lại.",
+    "loading": "Đang tải",
+    "error": "Chưa tải được danh sách này.",
     "viewAll": "Xem tất cả {count, number}",
     "viewAllPending": "Xem tất cả",
     "retry": "Thử lại",
@@ -825,10 +838,7 @@
       "netRevenue": "Doanh thu ròng",
       "payoutDue": "Hạn giải ngân",
       "status": "Trạng thái"
-    },
-    "loading": "Đang tải",
-    "error": "Chưa tải được danh sách này.",
-    "retry": "Thử lại"
+    }
   },
   "AdminPages": {
     "inbox": "Việc cần xử lý",
@@ -2570,7 +2580,30 @@
       "priceRange": "Khoảng giá vé",
       "assignee": "Người xử lý",
       "unassigned": "Chưa phân công",
-      "changeSummary": "Nội dung thay đổi đề xuất"
+      "changeSummary": "Nội dung thay đổi đề xuất",
+      "saleEnd": "Kết thúc bán",
+      "ticketClasses": "Hạng vé",
+      "seatMap": "Sơ đồ ghế",
+      "noSeatMap": "Không dùng sơ đồ ghế",
+      "sessions": "Lịch suất diễn",
+      "refundPolicy": "Chính sách hoàn vé",
+      "noRefund": "Không hoàn vé",
+      "refundTier": "Trước {days} ngày: hoàn {percent}%",
+      "feeRate": "Phí nền tảng",
+      "reviewNote": "Ghi chú duyệt",
+      "changeReason": "Lý do thay đổi",
+      "organizerLocked": "Tổ chức đang bị tạm khóa.",
+      "salesPaused": "Sự kiện đang tạm dừng bán.",
+      "detailLoading": "Đang tải thêm thông tin...",
+      "detailError": "Chưa tải được chi tiết sự kiện. Mở trang chi tiết để xem đầy đủ.",
+      "quantity": "{count} vé",
+      "sessionCancelled": "Đã hủy",
+      "groupGeneral": "Thông tin chung",
+      "groupSchedule": "Thời gian",
+      "groupTickets": "Vé",
+      "groupPolicy": "Cấu hình bán",
+      "groupHandling": "Xử lý",
+      "salePeriod": "Thời gian bán vé"
     },
     "emptyMessage": "Không còn sự kiện ở trạng thái này.",
     "filteredEmptyMessage": "Không có kết quả với bộ lọc đang chọn.",
@@ -3205,8 +3238,8 @@
       "cancelledTip": "Khoản nợ này đã bị bãi bỏ, không ghi nhận thêm thanh toán."
     },
     "dialogs": {
-      "missingProof": "Vui lòng đính kèm chứng từ chuyển khoản.",
-      "proofLabel": "Chứng từ chuyển khoản",
+      "missingProof": "Vui lòng chọn tệp chứng từ chuyển khoản.",
+      "proofLabel": "Chứng từ chuyển khoản (PNG, JPEG hoặc PDF)",
       "proofHint": "Ảnh JPG, PNG hoặc file PDF của giao dịch ngân hàng.",
       "recordTitle": "Ghi nhận thanh toán công nợ",
       "recordSubtitle": "Hỗ trợ ban tổ chức thanh toán theo từng đợt linh hoạt hoặc tất toán toàn bộ dứt điểm.",
@@ -3238,9 +3271,7 @@
       "docUrlPlaceholder": "https://...",
       "noteLabel": "Ghi chú đợt thanh toán",
       "notePlaceholder": "Ví dụ: Thanh toán đợt 1 tiền hoàn vé MoMo...",
-      "proofLabel": "Chứng từ chuyển khoản (PNG, JPEG hoặc PDF)",
       "proofHelper": "Bắt buộc khi ghi nhận với API thật. Tối đa 10 MB.",
-      "missingProof": "Vui lòng chọn tệp chứng từ chuyển khoản.",
       "invalidAmount": "Số tiền trả phải lớn hơn 0 và không vượt quá số nợ còn lại ({remaining}).",
       "missingRef": "Vui lòng nhập mã tham chiếu giao dịch ngân hàng.",
       "invalidPaidAt": "Thời điểm thanh toán không hợp lệ hoặc ở tương lai."
@@ -3307,8 +3338,7 @@
       "RETRY_SCHEDULED": "Hẹn thử lại",
       "ACTION_REQUIRED": "Cần xử lý",
       "SUCCEEDED": "Đã hoàn tiền"
-    },
-    "notFound": "Không tìm thấy lô hoàn tiền."
+    }
   },
   "AdminOrganizations": {
     "summary": "{active, number} tổ chức hoạt động, {suspended, number} tạm khóa",
@@ -4199,7 +4229,12 @@
   "AdminSystemParameters": {
     "intro": "Các mốc thời gian và giới hạn dùng chung cho duyệt hồ sơ, tài chính, vận hành và quyết toán. Mỗi nhóm lưu riêng.",
     "groups": {
-      "SALES": {"title": "Bán vé", "consequence": "Giới hạn số vé theo tài khoản cho mỗi sự kiện và theo từng lượt giữ chỗ.", "applies": "Giới hạn tài khoản áp dụng cho lần lưu chính sách bán và duyệt sự kiện từ nay về sau. Giới hạn mỗi lượt áp dụng cho người mua sau khoảng 30 giây.", "saved": "Đã lưu tham số bán vé."},
+      "SALES": {
+        "title": "Bán vé",
+        "consequence": "Giới hạn số vé theo tài khoản cho mỗi sự kiện và theo từng lượt giữ chỗ.",
+        "applies": "Giới hạn tài khoản áp dụng cho lần lưu chính sách bán và duyệt sự kiện từ nay về sau. Giới hạn mỗi lượt áp dụng cho người mua sau khoảng 30 giây.",
+        "saved": "Đã lưu tham số bán vé."
+      },
       "REVIEW": {
         "title": "Duyệt hồ sơ và nhân sự",
         "consequence": "Quyết định hạn xử lý trong hàng đợi duyệt, thời gian ban tổ chức được bổ sung hồ sơ và thời hạn của lời mời nhân sự.",
@@ -4286,7 +4321,6 @@
       "days": "ngày",
       "seconds": "giây",
       "minutes": "phút",
-      "tickets": "vé",
       "people": "người",
       "percent": "%",
       "basisPoints": "%",
@@ -4299,7 +4333,6 @@
       "days": "{count, number} ngày",
       "seconds": "{count, number} giây",
       "minutes": "{count, number} phút",
-      "tickets": "{count, number} vé",
       "people": "{count, number} người",
       "afterD": "D+{count, number}"
     },

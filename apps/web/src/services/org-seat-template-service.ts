@@ -5,7 +5,7 @@ import type { ApiResponse } from "@/lib/api/types";
 import { SEAT_PITCH, type OrgSeatTemplate, type TemplateSeat } from "@/lib/organization/seat-template";
 
 /** Gateway payload of `SeatMapResponse`; seats created before layouts were stored have no position. */
-interface SeatMapDto {
+export interface SeatMapDto {
   id: string;
   name: string;
   locked: boolean;
@@ -30,7 +30,8 @@ function toSeats(dto: SeatMapDto): TemplateSeat[] {
   });
 }
 
-function toTemplate(dto: SeatMapDto): OrgSeatTemplate {
+/** Maps a catalog `SeatMapResponse` (also returned to admins in the event review detail). */
+export function toTemplate(dto: SeatMapDto): OrgSeatTemplate {
   return {
     id: dto.id, name: dto.name, isLocked: dto.locked, usedByEventCount: dto.usedByEventCount,
     seats: toSeats(dto),

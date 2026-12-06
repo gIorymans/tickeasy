@@ -4,16 +4,16 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Rea
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import { Eye, Minus, Plus, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui/button";
 import { getTemplateLayout, hasLowZoneContrast, SEAT_SIZE, type SeatTemplateDocument } from "@/lib/organization/seat-template";
 import type { SeatTemplateEditor } from "@/hooks/use-seat-template-editor";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import type { SeatMapsCopy } from "./seat-maps-copy";
+import { IconButton } from "../ui/icon-button";
 
-interface CanvasProps { editor: SeatTemplateEditor; t: SeatMapsCopy; readOnly: boolean }
+interface CanvasProps { editor: SeatTemplateEditor; t: SeatMapsCopy }
 
 /** Real template geometry; no animation or momentum is applied while panning or zooming. */
-export function SeatTemplateCanvas({ editor, t, readOnly }: CanvasProps) {
+export function SeatTemplateCanvas({ editor, t }: CanvasProps) {
   const { formatCount } = useOrgFormatters();
   const transform = useRef<ReactZoomPanPinchRef>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -49,14 +49,14 @@ export function SeatTemplateCanvas({ editor, t, readOnly }: CanvasProps) {
   };
   return <section ref={canvas} tabIndex={editor.editable ? 0 : undefined} aria-label={t.canvas} className="flex min-w-0 flex-col" onKeyDown={keyboard}>
     <div className="flex flex-wrap items-center justify-between gap-sm border-b border-border bg-surface p-md">
-      <div className="flex flex-wrap items-center gap-sm"><Button variant="tertiary" size="compact" disabled={scale <= 0.75} onClick={() => transform.current?.zoomOut(0.25, 0)} aria-label={t.zoomOut}><Minus className="size-5" strokeWidth={1.75} aria-hidden />{t.zoomOut}</Button><output aria-label={t.zoom} className="min-w-12 text-center text-label-md tabular-nums">{Math.round(scale * 100)}%</output><Button variant="tertiary" size="compact" disabled={scale >= 2} onClick={() => transform.current?.zoomIn(0.25, 0)} aria-label={t.zoomIn}><Plus className="size-5" strokeWidth={1.75} aria-hidden />{t.zoomIn}</Button></div>
-      <Button variant="secondary" size="compact" aria-pressed={editor.buyerView} onClick={() => editor.setBuyerView(!editor.buyerView)}>{editor.buyerView ? <Pencil className="size-5" strokeWidth={1.75} aria-hidden /> : <Eye className="size-5" strokeWidth={1.75} aria-hidden />}{editor.buyerView ? t.edit : t.buyer}</Button>
+      <div className="flex flex-wrap items-center gap-sm"><IconButton icon={Minus} label={t.zoomOut} disabled={scale <= 0.75} onClick={() => transform.current?.zoomOut(0.25, 0)} /><output aria-label={t.zoom} className="min-w-12 text-center text-label-md tabular-nums">{Math.round(scale * 100)}%</output><IconButton icon={Plus} label={t.zoomIn} disabled={scale >= 2} onClick={() => transform.current?.zoomIn(0.25, 0)} /></div>
+      <IconButton icon={editor.buyerView ? Pencil : Eye} label={editor.buyerView ? t.edit : t.buyer} aria-pressed={editor.buyerView} onClick={() => editor.setBuyerView(!editor.buyerView)} />
     </div>
     {editor.buyerView && <div className="flex flex-wrap items-center gap-lg bg-surface px-lg py-md text-body-sm"><span className="flex items-center gap-sm"><span className="size-5 rounded-sm border border-border-strong bg-seat-unavailable" aria-hidden />{t.unavailable}</span><p className="text-ink-muted">{t.buyerHint}</p></div>}
     <div className="overflow-hidden bg-neutral">
       <TransformWrapper ref={transform} initialScale={1} minScale={0.75} maxScale={2} limitToBounds centerZoomedOut doubleClick={{ disabled: true }} wheel={{ activationKeys: ["Control", "Meta"], step: 0.1 }} panning={{ velocityDisabled: true, excluded: editor.editable ? ["seat-control", "zone-control"] : [] }} onTransform={(_, state) => setScale(state.scale)}>
         <TransformComponent wrapperStyle={{ width: "100%", height: "480px" }} contentStyle={{ padding: "var(--spacing-lg)" }}>
-          <svg width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} className="block select-none" role="group" aria-label={t.canvas} aria-describedby={!readOnly && !editor.document.isLocked ? "seat-keyboard-help" : undefined}>
+          <svg width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} className="block select-none" role="group" aria-label={t.canvas}>
             <rect x={48} y={24} width={544} height={40} rx={4} className="fill-surface stroke-border-strong" />
             <text x={320} y={49} textAnchor="middle" className="fill-ink text-label-md">{t.stage}</text>
             {layout.zones.map((zone) => {
@@ -92,7 +92,7 @@ export function SeatTemplateCanvas({ editor, t, readOnly }: CanvasProps) {
         </TransformComponent>
       </TransformWrapper>
     </div>
-    <div className="flex flex-col gap-sm border-t border-border bg-surface p-lg text-body-sm text-ink-subtle"><p>{t.zoomHint}{editor.editable && ` ${t.dragHint}`}</p>{!readOnly && !editor.document.isLocked && <p id="seat-keyboard-help">{t.keyboard}</p>}</div>
+    <div className="flex flex-col gap-sm border-t border-border bg-surface p-lg text-body-sm text-ink-subtle"><p>{t.zoomHint}{editor.editable && ` ${t.dragHint}`}</p></div>
   </section>;
 }
 
