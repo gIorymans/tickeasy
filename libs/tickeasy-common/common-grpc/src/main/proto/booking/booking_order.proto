@@ -26,6 +26,10 @@ service BookingOrder {
   // (organizer-refund-request-flow.md). Read only. Sessions without paid orders are absent.
   rpc GetSessionRefundImpact(GetSessionRefundImpactRequest)
       returns (GetSessionRefundImpactResponse);
+
+  // Checks whether a buyer still has unresolved cancellations or refund batch items before
+  // Identity allows account deletion.
+  rpc HasPendingRefunds(HasPendingRefundsRequest) returns (HasPendingRefundsResponse);
 }
 
 message GetOrderRequest {
@@ -83,4 +87,12 @@ message SessionRefundImpact {
 
 message GetSessionRefundImpactResponse {
   repeated SessionRefundImpact sessions = 1;
+}
+
+message HasPendingRefundsRequest {
+  string buyer_account_id = 1;
+}
+
+message HasPendingRefundsResponse {
+  bool has_pending_refunds = 1;
 }
