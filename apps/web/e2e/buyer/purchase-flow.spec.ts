@@ -1,3 +1,4 @@
+import { formatDisplayCode } from "../../src/lib/format/display-code";
 import { test, expect } from "../fixtures/guard";
 import { createBffContext } from "../helpers/auth";
 import {
@@ -96,7 +97,7 @@ test.describe("D2: luồng mua vé đầu-cuối", () => {
       await expect(page.getByRole("heading", { name: "Thanh toán thành công" })).toBeVisible({
         timeout: 60_000,
       });
-      await expect(page.getByText(orderId)).toBeVisible();
+      await expect(page.getByText(formatDisplayCode("order", orderId))).toBeVisible();
       await expect(page.getByText("Email nhận vé", { exact: true })).toBeVisible();
 
       // 7. "Vé của tôi": Ticketing issued one ticket per bought seat.

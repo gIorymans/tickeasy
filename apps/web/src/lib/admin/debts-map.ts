@@ -102,7 +102,7 @@ export function toDebtQuery(query: DebtListQuery): string {
   });
   const status = STATUS_PARAM[query.status];
   if (status) params.set("status", status);
-  if (isUuid(query.organizer)) params.set("orgId", query.organizer ?? "");
+  if (query.organizer && isUuid(query.organizer)) params.set("orgId", query.organizer);
   if (query.keyword?.trim()) params.set("keyword", query.keyword.trim());
   const reason = query.reason ? REASON_PARAM[query.reason as DebtReasonType] : undefined;
   if (reason) params.set("reason", reason);
