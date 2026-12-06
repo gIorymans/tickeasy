@@ -32,6 +32,7 @@ import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.repository.PlatformConfigRepository;
 import com.tickeasy.catalog.repository.SeatMapRepository;
 import com.tickeasy.catalog.repository.SeatRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.AdminEventSubmissionService;
 import com.tickeasy.catalog.service.FeeResolutionService;
 import com.tickeasy.catalog.service.FeeResolutionService.ResolvedFee;
@@ -48,6 +49,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -75,6 +77,7 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
   private final MongoOutboxWriter mongoOutboxWriter;
   private final AfterCommitExecutor afterCommitExecutor;
   private final PublicEventCache publicEventCache;
+  private final ApplicationEventPublisher eventPublisher;
   private final LocalizedTextMapper localizedTextMapper;
   private final SalesPolicyMapper salesPolicyMapper;
   private final RefundPolicyMapper refundPolicyMapper;
@@ -285,7 +288,11 @@ public class AdminEventSubmissionServiceImpl implements AdminEventSubmissionServ
         buildApprovedPayload(updated, sessions, feeRateBp, feeSource, now);
     mongoOutboxWriter.enqueue(eventId, EVENT_APPROVED_TYPE, payload);
 
-    afterCommitExecutor.executeAfterCommit(() -> publicEventCache.evictDetail(updated.getSlug()));
+    afterCommitExecutor.executeAfterCommit(
+        () -> {
+          publicEventCache.evictDetail(updated.getSlug());
+          eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(updated.getId()));
+        });
 
     return toSubmissionResponse(updated);
   }

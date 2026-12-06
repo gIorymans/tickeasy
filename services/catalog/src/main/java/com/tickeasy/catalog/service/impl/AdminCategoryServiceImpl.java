@@ -12,6 +12,7 @@ import com.tickeasy.catalog.model.entity.Category;
 import com.tickeasy.catalog.model.mapper.CategoryMapper;
 import com.tickeasy.catalog.repository.CategoryRepository;
 import com.tickeasy.catalog.repository.EventRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.AdminCategoryService;
 import com.tickeasy.common.exception.ErrorCode;
 import java.text.Normalizer;
@@ -23,9 +24,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.mongodb.MongoTransactionManager;
@@ -43,6 +46,7 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
   private final EventRepository events;
   private final CategoryMapper mapper;
   private final PublicEventCache publicCache;
+  private final ApplicationEventPublisher eventPublisher;
   private final TransactionTemplate transaction;
 
   /** Wires the repositories and a transaction template on the Catalog transaction manager. */
@@ -51,11 +55,13 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
       EventRepository events,
       CategoryMapper mapper,
       PublicEventCache publicCache,
+      ApplicationEventPublisher eventPublisher,
       @Qualifier("catalogTransactionManager") MongoTransactionManager transactionManager) {
     this.categories = categories;
     this.events = events;
     this.mapper = mapper;
     this.publicCache = publicCache;
+    this.eventPublisher = eventPublisher;
     this.transaction = new TransactionTemplate(transactionManager);
   }
 
@@ -123,6 +129,10 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
     // The public event detail embeds the category slug and name; drop them after commit.
     List<String> slugs = events.findUndeletedSlugsByCategory(categoryId);
     slugs.forEach(publicCache::evictDetail);
+    List<UUID> eventIds = events.findUndeletedIdsByCategory(categoryId);
+    if (!eventIds.isEmpty()) {
+      eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(Set.copyOf(eventIds)));
+    }
     return saved;
   }
 

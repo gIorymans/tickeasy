@@ -141,6 +141,16 @@ public class EventRepositoryCustomImpl implements EventRepositoryCustom {
     return found.stream().map(Event::getSlug).toList();
   }
 
+  @Override
+  public List<UUID> findUndeletedIdsByCategory(ObjectId categoryId) {
+    Criteria criteria = Criteria.where("categoryId").is(categoryId);
+    criteria.and("deletedAt").is(null);
+    Query query = Query.query(criteria);
+    query.fields().include("_id");
+    List<Event> found = mongo.find(query, Event.class);
+    return found.stream().map(Event::getId).toList();
+  }
+
   /** One row of the per-category count; {@code _id} holds the grouped category ID. */
   record CategoryCount(ObjectId id, long count) {}
 

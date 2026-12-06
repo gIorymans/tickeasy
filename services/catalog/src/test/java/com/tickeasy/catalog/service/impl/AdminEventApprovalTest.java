@@ -108,6 +108,7 @@ public abstract class AdminEventApprovalTest {
             fakeOutboxWriter,
             afterCommitExecutor,
             fakePublicCache,
+            event -> {},
             localizedTextMapper,
             salesPolicyMapper,
             refundPolicyMapper,

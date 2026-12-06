@@ -4,12 +4,14 @@ import com.tickeasy.catalog.cache.PublicEventCache;
 import com.tickeasy.catalog.exception.EventException;
 import com.tickeasy.catalog.model.entity.Event;
 import com.tickeasy.catalog.repository.EventRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.common.exception.ErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class GuardedEventWriter {
   private final EventRepository events;
   private final PublicEventCache publicCache;
+  private final ApplicationEventPublisher eventPublisher;
 
   /** Stores the content fields held by {@code event} and returns the stored document. */
   public Event updateContent(Event event) {
@@ -32,6 +35,7 @@ public class GuardedEventWriter {
             .updateContentIfUnchanged(event)
             .orElseThrow(() -> new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE));
     publicCache.evictDetail(event.getSlug());
+    eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(event.getId()));
     return stored;
   }
 
@@ -98,5 +102,6 @@ public class GuardedEventWriter {
       throw new EventException(ErrorCode.CATALOG_EVENT_CONCURRENT_UPDATE);
     }
     publicCache.evictDetail(event.getSlug());
+    eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(event.getId()));
   }
 }

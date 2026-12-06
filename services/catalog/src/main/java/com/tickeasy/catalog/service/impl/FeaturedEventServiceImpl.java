@@ -13,6 +13,7 @@ import com.tickeasy.catalog.model.mapper.FeaturedEventMapper;
 import com.tickeasy.catalog.repository.EventRepository;
 import com.tickeasy.catalog.repository.EventSessionRepository;
 import com.tickeasy.catalog.repository.FeaturedEventRepository;
+import com.tickeasy.catalog.search.EventSearchSyncRequestedEvent;
 import com.tickeasy.catalog.service.FeaturedEventService;
 import com.tickeasy.common.enums.EventSessionStatus;
 import com.tickeasy.common.enums.EventStatus;
@@ -30,6 +31,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.mongodb.MongoTransactionManager;
@@ -50,6 +52,7 @@ public class FeaturedEventServiceImpl implements FeaturedEventService {
   private final OrganizationDirectoryAdapter organizations;
   private final FeaturedEventMapper mapper;
   private final PublicEventCache publicCache;
+  private final ApplicationEventPublisher eventPublisher;
   private final TransactionTemplate transaction;
 
   /** Wires the repositories and a transaction template on the Catalog transaction manager. */
@@ -60,6 +63,7 @@ public class FeaturedEventServiceImpl implements FeaturedEventService {
       OrganizationDirectoryAdapter organizations,
       FeaturedEventMapper mapper,
       PublicEventCache publicCache,
+      ApplicationEventPublisher eventPublisher,
       @Qualifier("catalogTransactionManager") MongoTransactionManager transactionManager) {
     this.featuredEvents = featuredEvents;
     this.events = events;
@@ -67,6 +71,7 @@ public class FeaturedEventServiceImpl implements FeaturedEventService {
     this.organizations = organizations;
     this.mapper = mapper;
     this.publicCache = publicCache;
+    this.eventPublisher = eventPublisher;
     this.transaction = new TransactionTemplate(transactionManager);
   }
 
@@ -114,6 +119,7 @@ public class FeaturedEventServiceImpl implements FeaturedEventService {
       throw new FeaturedEventException(ErrorCode.CATALOG_FEATURED_EVENT_CONCURRENT_UPDATE);
     }
     publicCache.evictDetail(event.getSlug());
+    eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(eventId));
     return saved;
   }
 
@@ -125,6 +131,7 @@ public class FeaturedEventServiceImpl implements FeaturedEventService {
     }
     events.unmarkFeatured(eventId);
     publicCache.evictDetail(event.getSlug());
+    eventPublisher.publishEvent(new EventSearchSyncRequestedEvent(eventId));
     return null;
   }
 
