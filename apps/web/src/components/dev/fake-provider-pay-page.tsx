@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { paymentResultPath } from "@/config/routes";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { getPathname } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -97,12 +98,12 @@ export function FakeProviderPayPage() {
       <dl className="flex flex-col gap-md bg-surface p-lg">
         <div className="flex flex-col gap-xs">
           <dt className="text-body-sm text-ink-subtle">Mã giao dịch</dt>
-          <dd className="font-mono text-code-md break-all text-ink">{transactionId}</dd>
+          <dd className="font-mono text-code-md break-all text-ink">{formatDisplayCode("transaction", transactionId)}</dd>
         </div>
         {orderId && (
           <div className="flex flex-col gap-xs">
             <dt className="text-body-sm text-ink-subtle">Mã đơn hàng</dt>
-            <dd className="font-mono text-code-md break-all text-ink">{orderId}</dd>
+            <dd className="font-mono text-code-md break-all text-ink">{formatDisplayCode("order", orderId)}</dd>
           </div>
         )}
         {Number.isFinite(amount) && amount > 0 && (

@@ -37,6 +37,7 @@ import { useFocusShortcut } from "@/hooks/use-focus-shortcut";
 import { downloadCsv } from "@/lib/admin/csv";
 import { SETTLEMENT_TONE } from "@/lib/admin/status";
 import { cn } from "@/lib/cn";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type {
   SettlementRowDto,
   SettlementSortKey,
@@ -174,7 +175,7 @@ export function SettlementsPage() {
     ];
 
     const data = rowsToExport.map((row) => [
-      row.settlement_number,
+      formatDisplayCode("settlement", row.id, row.settlement_number),
       row.event_name,
       row.organizer_name,
       row.d_milestone_label,
@@ -250,7 +251,7 @@ export function SettlementsPage() {
             )}
           </div>
           <span className="font-admin-mono text-admin-label-sm text-admin-ink-muted">
-            {row.settlement_number}
+            {formatDisplayCode("settlement", row.id, row.settlement_number)}
           </span>
         </div>
       ),
@@ -329,7 +330,7 @@ export function SettlementsPage() {
             "h-8 px-2 text-admin-label-sm text-admin-ink-muted hover:text-admin-ink",
           )}
           title={t("drawer.title")}
-          aria-label={`${t("drawer.title")} ${row.settlement_number}`}
+          aria-label={`${t("drawer.title")} ${formatDisplayCode("settlement", row.id, row.settlement_number)}`}
         >
           <Eye className="size-4" aria-hidden />
         </button>
@@ -526,7 +527,7 @@ export function SettlementsPage() {
         rows={rows}
         state={tableState}
         getRowKey={(row) => row.id}
-        getRowLabel={(row) => `${row.event_name} (${row.settlement_number})`}
+        getRowLabel={(row) => `${row.event_name} (${formatDisplayCode("settlement", row.id, row.settlement_number)})`}
         getRowHref={(row) => adminSettlementPath(row.id)}
         onPreviewRow={(row) => {
           setPreview(row);
@@ -577,7 +578,7 @@ export function SettlementsPage() {
       <AdminDrawer
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-        title={preview?.settlement_number ?? t("drawer.title")}
+        title={preview ? formatDisplayCode("settlement", preview.id, preview.settlement_number) : t("drawer.title")}
         detailHref={preview ? adminSettlementPath(preview.id) : ADMIN_ROUTES.settlements}
       >
         {preview && (
@@ -606,7 +607,7 @@ export function SettlementsPage() {
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-admin-lg gap-y-admin-md text-admin-body-md">
               <dt className="text-admin-ink-muted">{t("drawer.settlementNumber")}</dt>
               <dd className="group/row">
-                <AdminCode value={preview.settlement_number} />
+                <AdminCode value={formatDisplayCode("settlement", preview.id, preview.settlement_number)} />
               </dd>
 
               <dt className="text-admin-ink-muted">{t("drawer.event")}</dt>

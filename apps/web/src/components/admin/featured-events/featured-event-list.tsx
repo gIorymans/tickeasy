@@ -6,6 +6,7 @@ import { adminButtonVariants } from "@/components/admin/ui/admin-button-variants
 import { AdminDateTime } from "@/components/admin/ui/admin-cells";
 import { AdminMoveButtons } from "@/components/admin/ui/admin-move-buttons";
 import { cn } from "@/lib/cn";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type { FeaturedEventDto } from "@/types/admin";
 import { FeaturedEventBanner } from "./featured-event-banner";
 import { FeaturedEventStateTag, isProblemState, useEventName } from "./featured-event-cells";
@@ -64,7 +65,7 @@ export function FeaturedEventList({ events, pendingIds, onMove, onUnpin }: Featu
       <FeaturedEventBanner url={event.banner_url} name={nameOf(event)} />
       <div className="flex min-w-0 flex-col gap-admin-xs">
         <span className="break-words text-admin-body-md text-admin-ink">{nameOf(event)}</span>
-        <span className="font-admin-mono text-admin-label-sm text-admin-ink-muted">{t("code", { code: event.id })}</span>
+        <span className="font-admin-mono text-admin-label-sm text-admin-ink-muted">{t("code", { code: formatDisplayCode("event", event.id) })}</span>
         {warning(event)}
       </div>
     </div>

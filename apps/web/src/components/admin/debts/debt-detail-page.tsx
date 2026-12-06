@@ -33,6 +33,7 @@ import {
   adminSettlementPath,
 } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import {
   useDebtDetail,
   useRecordDebtPayment,
@@ -162,7 +163,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
           </Link>
           <span aria-hidden className="text-admin-ink-subtle">/</span>
           <span className="font-admin-mono text-admin-ink font-medium">
-            {debt.debt_code}
+            {formatDisplayCode("debt", debt.id, debt.debt_code)}
           </span>
         </nav>
 
@@ -171,7 +172,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
           <div className="flex flex-wrap items-start justify-between gap-admin-md">
             <div className="flex flex-col gap-admin-xs">
               <div className="flex items-center gap-admin-sm">
-                <AdminCode value={debt.debt_code} />
+                <AdminCode value={formatDisplayCode("debt", debt.id, debt.debt_code)} />
                 <AdminStatusTag
                   tone={DEBT_TONE[debt.status]}
                   label={tStatus(debt.status)}
@@ -369,7 +370,7 @@ export function DebtDetailPage({ id }: DebtDetailPageProps) {
                       href={debt.settlement_id ? adminSettlementPath(debt.settlement_id) : ADMIN_ROUTES.settlements}
                       className="inline-flex items-center gap-1 font-admin-mono text-admin-primary hover:underline font-medium"
                     >
-                      {debt.settlement_number}
+                      {formatDisplayCode("settlement", debt.settlement_id, debt.settlement_number)}
                       <ArrowUpRight size={14} />
                     </Link>
                   ) : (
@@ -786,7 +787,7 @@ function DebtPaymentDetailModal({
           <div className="mt-admin-md rounded-admin-sm bg-admin-surface-sunken p-admin-md border border-admin-border text-admin-body-sm flex flex-col gap-1">
             <div className="flex justify-between">
               <span className="text-admin-ink-subtle">Mã công nợ:</span>
-              <span className="font-admin-mono font-medium text-admin-ink">{debt.debt_code}</span>
+              <span className="font-admin-mono font-medium text-admin-ink">{formatDisplayCode("debt", debt.id, debt.debt_code)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-admin-ink-subtle">Ban tổ chức:</span>

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useParams, useSearchParams } from "next/navigation";
 import { Container } from "@/components/layout/container";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { Button } from "@/components/ui/button";
 import { OutcomeMessage } from "@/components/feedback/outcome-message";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -189,7 +190,9 @@ export function WaitingRoomScreen() {
         {entryId && (
           <p className="text-center text-xs text-slate-400">
             {t("entryIdLabel")}{" "}
-            <code className="rounded bg-slate-200 px-2 py-0.5 font-mono break-all text-slate-600">{entryId}</code>
+            <code className="rounded bg-slate-200 px-2 py-0.5 font-mono break-all text-slate-600">
+              {formatDisplayCode("entry", entryId)}
+            </code>
           </p>
         )}
         <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
