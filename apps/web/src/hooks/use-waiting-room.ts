@@ -239,6 +239,11 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
     stream.failures > 0;
   const connection = useConnectionPhase(isReconnecting, query.isFetching);
 
+  // A buyer admitted without ever waiting did not queue; "Đã đến lượt của bạn" would only get in
+  // the way of the redirect, so the skeleton stays until step 1 opens.
+  const [hasWaited, setHasWaited] = useState(false);
+  if (query.data?.status === "WAITING" && !hasWaited) setHasWaited(true);
+
   let view: WaitingRoomView;
   if (lock.state === "pending") view = { kind: "checking" };
   else if (lock.state === "heldElsewhere") view = { kind: "otherTab" };
@@ -252,12 +257,13 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
       view = { kind: "notFound" };
     } else view = { kind: "failed" };
   } else if (!query.data) view = { kind: "joining", isReconnecting };
-  else if (query.data.status === "ADMITTED") view = { kind: "admitted", entry: query.data };
-  else if (query.data.status === "EXPIRED") view = { kind: "lost" };
+  else if (query.data.status === "ADMITTED") {
+    view = hasWaited ? { kind: "admitted", entry: query.data } : { kind: "joining", isReconnecting: false };
+  } else if (query.data.status === "EXPIRED") view = { kind: "lost" };
   else if (query.data.status === "WAITING") view = { kind: "waiting", entry: query.data, connection };
   else view = { kind: "closed", entry: query.data };
 
-  const isAdmitted = view.kind === "admitted";
+  const isAdmitted = lock.state === "held" && !error && query.data?.status === "ADMITTED";
   useEffect(() => {
     // Replace, so Back from step 1 does not land in a queue that is already finished.
     if (isAdmitted) router.replace(bookingTicketsPath(sessionId));

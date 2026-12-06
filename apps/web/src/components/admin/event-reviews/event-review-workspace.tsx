@@ -48,6 +48,7 @@ import { EventChangeDiff } from "./event-change-diff";
 import { useRefundCapPercent } from "@/hooks/use-admin-fee-rates";
 import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
 import { WaitingRoomSection } from "./waiting-room-control";
+import { SeatTemplatePreview } from "@/components/organization/event-creator/seat-template-preview";
 
 
 const REJECT_REASONS: ConfirmReasonOption[] = [
@@ -716,25 +717,9 @@ function EventReviewWorkspaceContent({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-admin-md sm:grid-cols-3">
-                        {event.seat_map.zones.map((zone) => (
-                          <div
-                            key={zone.id}
-                            className="flex flex-col rounded-admin-sm border border-admin-border p-admin-md bg-admin-surface-sunken"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="size-3.5 rounded-full shrink-0"
-                                style={{ backgroundColor: zone.color ?? "#1E4FC2" }}
-                              />
-                              <span className="font-semibold text-admin-ink">{zone.name}</span>
-                            </div>
-                            <span className="mt-1 text-admin-body-sm text-admin-ink-muted">
-                              {t("seatMap.capacity")}: {zone.capacity.toLocaleString()} ghế
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      {event.seat_template && (
+                        <SeatTemplatePreview zones={event.seat_template.zones} seats={event.seat_template.seats} />
+                      )}
                     </div>
                   ) : (
                     <p className="text-admin-body-md text-admin-ink-muted">
@@ -892,10 +877,7 @@ function EventReviewWorkspaceContent({
 
             {/* SECTION 8: NHẬT KÝ THAO TÁC (AUDIT LOG) */}
             <section className="rounded-admin-md border border-admin-border bg-admin-surface p-admin-lg">
-              <h2 className="mb-admin-md text-admin-title-md text-admin-ink">
-                {t("sections.auditLog")}
-              </h2>
-              <AdminAuditLog recordId={event.id} />
+              <AdminAuditLog recordId={event.id} entries={event.audit_entries} />
             </section>
           </div>
         }

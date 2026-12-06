@@ -5,7 +5,9 @@ import { apiRequest } from "@/lib/api/client";
 import type { ApiResponse } from "@/lib/api/types";
 import type { ApplicationDecision, EventReviewListQuery } from "@/services/admin-review-service";
 import type { CityDto, LocalizedTextDto } from "@/types/catalog";
+import { toTemplate, type SeatMapDto } from "@/services/org-seat-template-service";
 import type {
+  AuditEntry,
   AdminEventReviewCountsDto,
   EventReviewDetailDto,
   EventReviewListMeta,
@@ -39,13 +41,15 @@ interface SubmissionDetailDto {
   faqs: { question: LocalizedTextDto; answer: LocalizedTextDto }[] | null;
   saleStartAt: string | null;
   saleEndAt: string | null;
-  approval: { status: ApprovalStatus; submittedAt: string | null; assignedAdminId: string | null; reviewNote?: string | null } | null;
+  approval: { status: ApprovalStatus; submittedAt: string | null; assignedAdminId: string | null; reviewNote?: string | null; claimedAt?: string | null; reviewedAt?: string | null; reviewedBy?: string | null } | null;
   refundPolicy: { type: "NON_REFUNDABLE" | "TIERED"; tiers: { minHoursBeforeSession: number; refundRateBp: number }[] | null } | null;
   customZones: { id: string; name: string; color: string | null; capacity: number }[] | null;
   ticketClasses: { id: string; name: LocalizedTextDto; price: number; totalQuantity: number; seatType: "NUMBERED" | "GA"; zones: string[] | null; maxPerOrder: number | null; saleStartAt: string; saleEndAt: string }[] | null;
   sessions: { id: string; sessionNo: number; startsAt: string; endsAt: string; checkinOpensAt: string | null; checkinClosesAt: string | null; status: "SCHEDULED" | "CANCELLED" | "COMPLETED" }[] | null;
   feeRateBp: number | null;
   feeSource: CatalogFeeSource | null;
+  category?: LocalizedTextDto | null;
+  seatMaps?: SeatMapDto[] | null;
 }
 
 const BASE = API_PATHS.adminEventSubmissions;
@@ -179,10 +183,24 @@ export async function fetchEventSubmission(eventId: string, signal?: AbortSignal
   const detail = await fetchDetail(eventId, signal);
   const approval = detail.approval;
   const summary: SubmissionSummaryDto = { eventId: detail.id, orgId: detail.orgId, name: detail.name, approvalStatus: approval?.status ?? "PENDING", submittedAt: approval?.submittedAt ?? null, assignedAdminId: approval?.assignedAdminId ?? null };
-  const zones = new Map((detail.customZones ?? []).map((zone) => [zone.id, zone.name]));
+  const seatMap = detail.seatMaps?.[0] ? toTemplate(detail.seatMaps[0]) : null;
+  const zones = new Map([...(detail.customZones ?? []), ...(detail.seatMaps ?? []).flatMap((map) => map.zones)].map((zone) => [zone.id, zone.name]));
   const refund = detail.refundPolicy;
+  const categoryName = text(detail.category);
+  const actor = (id: string | null | undefined) => (id ? shortId(id) : null);
+  const auditEntries: AuditEntry[] = [];
+  const entry = (id: string, at: string | null | undefined, action: "CLAIMED" | "APPROVED" | "REJECTED", by: string | null | undefined, note: string | null = null) => {
+    if (at) auditEntries.push({ id, occurredAt: at, actorName: actor(by), action, documentIds: [], supplementFields: [], rejectionReason: null, note });
+  };
+  entry("claimed", approval?.claimedAt, "CLAIMED", approval?.assignedAdminId);
+  if (approval?.status === "APPROVED" || approval?.status === "REJECTED") {
+    entry("decided", approval.reviewedAt, approval.status, approval.reviewedBy, approval.reviewNote ?? null);
+  }
+  auditEntries.sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1));
   return {
     ...toRow(summary, detail),
+    ...(categoryName ? { category_name: categoryName } : {}),
+    audit_entries: auditEntries,
     organizer_status: "ACTIVE",
     sale_end_at: detail.saleEndAt,
     description_html: text(detail.description),
@@ -193,7 +211,14 @@ export async function fetchEventSubmission(eventId: string, signal?: AbortSignal
       check_in_starts_at: session.checkinOpensAt ?? undefined, check_in_ends_at: session.checkinClosesAt ?? undefined, status: session.status,
     })),
     ticket_classes: (detail.ticketClasses ?? []).map((item) => toTicketClass(item, zones)),
-    seat_map: null,
+    seat_map: seatMap
+      ? {
+          id: seatMap.id, name: seatMap.name,
+          total_seats: seatMap.zones.reduce((sum, zone) => sum + (zone.type === "GA" ? zone.capacity ?? 0 : zone.seatCount), 0),
+          zones: seatMap.zones.map((zone) => ({ id: zone.id, name: zone.name, capacity: zone.type === "GA" ? zone.capacity ?? 0 : zone.seatCount, color: zone.color })),
+        }
+      : null,
+    seat_template: seatMap,
     refund_policy: refund?.type === "TIERED"
       ? { type: "TIME_BASED", tiers: (refund.tiers ?? []).map((tier) => ({ min_days_before: Math.round(tier.minHoursBeforeSession / 24), refund_percent: tier.refundRateBp / 100 })) }
       : { type: "NO_REFUND" },

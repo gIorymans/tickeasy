@@ -1,5 +1,6 @@
 package com.tickeasy.notification.service.impl;
 
+import com.tickeasy.notification.service.EmailContent;
 import com.tickeasy.notification.service.EmailSender;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
@@ -62,8 +63,8 @@ public class SmtpEmailSender implements EmailSender {
   }
 
   @Override
-  public void sendOtpEmail(String to, String purpose, String subject, String body) {
+  public void sendOtpEmail(String to, String purpose, EmailContent content) {
     log.info("Sending OTP email via SMTP to: {}, purpose: {}", to, purpose);
-    sendEmail(to, subject, body);
+    sendHtmlEmail(to, content.subject(), content.text(), content.html());
   }
 }

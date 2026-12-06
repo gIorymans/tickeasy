@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Container } from "@/components/layout/container";
+import { ButtonLink } from "@/components/ui/button-link";
+import { orgEventPath } from "@/config/org-routes";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
 import { cn } from "@/lib/cn";
 import type { OrgEvent } from "@/types/organization";
@@ -74,11 +76,31 @@ export function EventStatusNotices({ event }: { event: OrgEvent }) {
     );
   }
 
+  const removal = event.contentRemoval;
+  if (removal) {
+    const values = { time: formatTime(removal.removedAt), date: describeDate(removal.removedAt).shortDate };
+    const fields = removal.fields.map((field) => (isContentField(field) ? t(`contentFields.${field}`) : field)).join(", ");
+    notices.push(
+      <Notice key="content-removed" tone="rejected" title={t("contentRemovedTitle", values)}>
+        <p>{t("contentRemovedBody", { fields })}</p>
+        <AdminNote label={t("adminNote")} note={removal.reason} />
+        <p className="text-ink-muted">{t("contentRemovedHint")}</p>
+        <ButtonLink href={orgEventPath(event.id, "info")} variant="secondary" size="compact" className="self-start">
+          {t("contentRemovedAction")}
+        </ButtonLink>
+      </Notice>,
+    );
+  }
+
   // Refund requests exist only once the event was approved; the section hides itself when empty.
   const showRefunds = can("cancelEvents") && !["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(event.state);
   if (notices.length === 0 && !showRefunds) return null;
   return <Container width="workspace" className="flex flex-col gap-sm pt-lg">{notices}{showRefunds && <RefundRequestsSection eventId={event.id} />}</Container>;
 }
+
+const CONTENT_FIELDS = ["bannerUrl", "description", "rules", "faqs"] as const;
+const isContentField = (field: string): field is (typeof CONTENT_FIELDS)[number] =>
+  (CONTENT_FIELDS as readonly string[]).includes(field);
 
 const NOTICE_TONE_CLASS = {
   pending: "bg-info-surface",

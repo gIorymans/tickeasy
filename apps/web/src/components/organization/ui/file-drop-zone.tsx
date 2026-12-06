@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { FileText, Upload } from "lucide-react";
+import { FileText, Trash2, Upload } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button, DropZone, FileTrigger, type DropItem, type FileDropItem } from "react-aria-components";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/cn";
+import { IconButton } from "./icon-button";
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
@@ -27,8 +28,18 @@ interface FileDropZoneProps {
   /** Server-side or form-level error about the file. */
   errorMessage?: string | null;
   isDisabled?: boolean;
+  /** Shows the current file only: no picker, no drop target, no upload constraints. */
+  isReadOnly?: boolean;
   /** Shown between the label and the zone, e.g. what an admin asked to correct. */
   notice?: ReactNode;
+  /** Shape of the image thumbnail: 16:9 for banners and documents, square for logos. */
+  thumbnailShape?: "wide" | "square";
+  /** Smallest accepted width and height of an image, in pixels, so it stays sharp where shown. */
+  minImageSize?: number;
+  /** Removes the current file; shown as a trash icon beside "Thay tệp" when given. */
+  onRemove?: () => void;
+  /** Accessible name of the remove action, e.g. "Gỡ logo". */
+  removeLabel?: string;
 }
 
 function isFileItem(item: DropItem): item is FileDropItem {
@@ -51,7 +62,12 @@ export function FileDropZone({
   onFileChange,
   errorMessage,
   isDisabled = false,
+  isReadOnly = false,
   notice,
+  thumbnailShape = "wide",
+  minImageSize,
+  onRemove,
+  removeLabel,
 }: FileDropZoneProps) {
   const t = useTranslations("OrgUpload");
   const format = useFormatter();
@@ -66,7 +82,7 @@ export function FileDropZone({
     maximumFractionDigits: 0,
   });
 
-  const accept = (candidate: File | undefined) => {
+  const accept = async (candidate: File | undefined) => {
     if (!candidate) return;
     if (!acceptedTypes.includes(candidate.type)) {
       setValidationError(t("errorType", { formats: formatsLabel }));
@@ -75,6 +91,21 @@ export function FileDropZone({
     if (candidate.size > maxBytes) {
       setValidationError(t("errorSize", { size: sizeLabel }));
       return;
+    }
+    if (minImageSize && candidate.type.startsWith("image/")) {
+      let size: { width: number; height: number };
+      try {
+        const bitmap = await createImageBitmap(candidate);
+        size = { width: bitmap.width, height: bitmap.height };
+        bitmap.close();
+      } catch {
+        setValidationError(t("errorUnreadable"));
+        return;
+      }
+      if (size.width < minImageSize || size.height < minImageSize) {
+        setValidationError(t("errorDimensions", { ...size, min: minImageSize }));
+        return;
+      }
     }
     setValidationError(null);
     onFileChange(candidate);
@@ -85,10 +116,10 @@ export function FileDropZone({
     ? { name: file.name, thumbnailUrl: file.type.startsWith("image/") ? previewUrl : null }
     : existingFile;
 
-  const chooseButton = (text: string) => (
+  const chooseButton = (text: string) => isReadOnly ? null : (
     <FileTrigger
       acceptedFileTypes={acceptedTypes}
-      onSelect={(files) => accept(files?.[0])}
+      onSelect={(files) => void accept(files?.[0])}
     >
       {/* FileTrigger needs a react-aria pressable child to open the file picker. */}
       <Button
@@ -109,17 +140,18 @@ export function FileDropZone({
       {notice}
       <DropZone
         aria-label={t("dropZone", { label })}
-        isDisabled={isDisabled}
+        isDisabled={isDisabled || isReadOnly}
         getDropOperation={(types) =>
           acceptedTypes.some((type) => types.has(type)) ? "copy" : "cancel"
         }
         onDrop={async (event) => {
           const item = event.items.find(isFileItem);
-          accept(item ? await item.getFile() : undefined);
+          await accept(item ? await item.getFile() : undefined);
         }}
         className={({ isDropTarget }) =>
           cn(
-            "flex flex-col gap-md rounded-sm border border-dashed p-lg",
+            "flex flex-col gap-md rounded-sm border p-lg",
+            !isReadOnly && "border-dashed",
             isDropTarget ? "border-ink bg-neutral" : "border-border-strong bg-surface",
             shownError && "border-danger",
           )
@@ -131,16 +163,22 @@ export function FileDropZone({
               <Image
                 src={current.thumbnailUrl}
                 alt={t("thumbnail", { name: current.name })}
-                width={96}
-                height={54}
+                width={thumbnailShape === "square" ? 64 : 96}
+                height={thumbnailShape === "square" ? 64 : 54}
                 unoptimized
-                className="aspect-video w-[96px] rounded-sm bg-neutral object-cover"
+                className={cn(
+                  "rounded-sm bg-neutral object-cover",
+                  thumbnailShape === "square" ? "aspect-square w-[64px]" : "aspect-video w-[96px]",
+                )}
               />
             ) : (
               <FileText aria-hidden size={20} strokeWidth={1.75} className="text-ink-muted" />
             )}
             <p className="min-w-0 flex-1 text-body-sm break-all text-ink">{current.name}</p>
             {chooseButton(t("replace"))}
+            {onRemove && !isReadOnly && (
+              <IconButton icon={Trash2} tone="danger" label={removeLabel ?? t("remove")} disabled={isDisabled} onClick={() => { setValidationError(null); onRemove(); }} />
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-md">
@@ -149,10 +187,12 @@ export function FileDropZone({
             {chooseButton(t("choose"))}
           </div>
         )}
-        <p id={hintId} className="text-body-sm text-ink-subtle">
-          {t("constraints", { formats: formatsLabel, size: sizeLabel })}
-          {recommendation && ` · ${t("recommendation", { value: recommendation })}`}
-        </p>
+        {!isReadOnly && (
+          <p id={hintId} className="text-body-sm text-ink-subtle">
+            {t("constraints", { formats: formatsLabel, size: sizeLabel })}
+            {recommendation && ` · ${t("recommendation", { value: recommendation })}`}
+          </p>
+        )}
       </DropZone>
       {shownError && (
         <p id={errorId} role="alert" className="text-body-sm text-danger">

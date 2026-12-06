@@ -13,8 +13,11 @@ export function OrgLogo({ membership, className }: { membership: OrgMembership; 
       <Image
         src={logoUrl}
         alt={t("orgLogo", { name: displayName })}
-        width={32}
-        height={32}
+        // Drawn at 32px, but fetched at 128px (256px on 2x screens): a 32px source blurs under
+        // browser zoom or high-density displays, and a logo this small costs little to over-fetch.
+        width={128}
+        height={128}
+        quality={90}
         className={cn("size-2xl shrink-0 rounded-sm object-cover", className)}
       />
     );

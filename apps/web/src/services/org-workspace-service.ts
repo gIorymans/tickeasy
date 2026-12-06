@@ -66,6 +66,7 @@ function toOrgEvent(dto: OrgEventDto, locale: AppLocale): OrgEvent {
     feeRateBp: dto.fee_rate_bp,
     feeLockedAt: dto.fee_locked_at,
     rejectionNote: dto.rejection_note,
+    contentRemoval: dto.content_removal && { fields: dto.content_removal.fields, reason: dto.content_removal.reason, removedAt: dto.content_removal.removed_at },
     changeRequest: dto.change_request && {
       status: dto.change_request.status,
       submittedAt: dto.change_request.submitted_at,

@@ -3,9 +3,10 @@
 import type { ReactNode } from "react";
 import { TicketNumberField } from "../event-creator/ticketing-fields";
 import { useEditCopy } from "./edit-copy";
+import { useEditorReadOnly } from "../event-creator/read-only-context";
 
 /** Inline flag is attached to the label rather than deferred until submission. */
-export function ReviewFlag() { const t = useEditCopy(); return <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{t.flag}</span>; }
+export function ReviewFlag() { const t = useEditCopy(); if (useEditorReadOnly()) return null; return <span className="rounded-sm bg-info-surface p-xs text-label-sm text-info">{t.flag}</span>; }
 
 /** Shared semantic field shell for review-aware numeric and time controls. */
 export function EditField({ id, label, review = false, hint, error, children }: { id: string; label: string; review?: boolean; hint?: string; error?: string; children: ReactNode }) {

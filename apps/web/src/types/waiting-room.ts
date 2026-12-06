@@ -69,8 +69,8 @@ export interface WaitingRoomEvent {
 
 /**
  * Admin command for the waiting room of one session (`POST /api/v1/admin/waiting-room/sessions/{id}/toggle`):
- * `ON` queues every new buyer, `OFF` admits them at once, both overriding SigNoz alerts; `AUTO`
- * hands control back to the alerts.
+ * `ON` queues new buyers unless the queue is empty and the current batch has room, `OFF` admits
+ * them at once, both overriding SigNoz alerts; `AUTO` hands control back to the alerts.
  */
 export type WaitingRoomMode = "AUTO" | "ON" | "OFF";
 

@@ -1,5 +1,4 @@
-import type { LocalizedTextDto } from "./catalog";
-import type { OrgRoleCode } from "./organization";
+import type { OrgEventDto, OrgRoleCode } from "./organization";
 
 /** Identity membership joined with its account and event assignment projection. */
 export interface OrgStaffMember {
@@ -34,7 +33,7 @@ export interface OrgInvitation {
 export interface OrgStaffData {
   members: OrgStaffMember[];
   invitations: OrgInvitation[];
-  events: { id: string; name: LocalizedTextDto }[];
+  events: Pick<OrgEventDto, "id" | "name" | "venue" | "status" | "is_sale_paused" | "sessions">[];
 }
 
 export interface InviteStaffValues {

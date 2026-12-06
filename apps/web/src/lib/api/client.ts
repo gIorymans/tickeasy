@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/config/api";
+import { SESSION_REFRESH_PATH } from "@/lib/auth/session-cookie";
 import { API_ERROR_CODES, ApiError } from "./api-error";
 import type { ApiErrorBody, ApiResponse, GatewayErrorBody } from "./types";
 
@@ -47,6 +48,40 @@ async function send(path: string, init: RequestInit, accept: string): Promise<Re
   }
 }
 
+/** The browser's pending session renewal, shared by every request that got a 401 meanwhile. */
+let pendingRefresh: Promise<boolean> | null = null;
+
+/**
+ * Renews the session through the Web App (the refresh cookie never reaches the gateway host).
+ * @returns true when new session cookies were set
+ */
+function refreshSession(): Promise<boolean> {
+  pendingRefresh ??= fetch(SESSION_REFRESH_PATH, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-Tickeasy-Client": "web" },
+    cache: "no-store",
+  })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .finally(() => {
+      pendingRefresh = null;
+    });
+  return pendingRefresh;
+}
+
+/**
+ * Sends the request; when the gateway answers 401 in the browser (the 15-minute access token
+ * expired), renews the session once and repeats it, so the buyer is not sent to sign-in mid-task.
+ */
+async function sendWithRefresh(path: string, init: RequestInit, accept: string): Promise<Response> {
+  const response = await send(path, init, accept);
+  if (response.status !== 401 || typeof window === "undefined") return response;
+  if (!(await refreshSession())) return response;
+  if (init.signal?.aborted) return response;
+  return send(path, init, accept);
+}
+
 /** Turns a non-2xx response into an `ApiError` carrying the gateway error code when present. */
 async function toApiError(response: Response, signal?: AbortSignal | null): Promise<ApiError> {
   const body: unknown = await response.json().catch((cause: unknown) => {
@@ -80,7 +115,7 @@ export async function apiRequest<TData, TMeta = Record<string, never>>(
   path: string,
   init: RequestInit = {},
 ): Promise<ApiResponse<TData, TMeta>> {
-  const response = await send(path, init, "application/json");
+  const response = await sendWithRefresh(path, init, "application/json");
 
   if (response.status === 204) {
     return { data: null as TData, meta: {} as TMeta };
@@ -112,7 +147,7 @@ export async function apiEventStream<TData>(
   onMessage: (data: TData) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const response = await send(path, { signal }, "text/event-stream");
+  const response = await sendWithRefresh(path, { signal }, "text/event-stream");
   if (!response.ok) throw await toApiError(response, signal);
   if (!response.body) {
     throw new ApiError(API_ERROR_CODES.invalidResponse, "Missing event stream body", response.status);

@@ -17,11 +17,10 @@ public interface EmailSender {
    *
    * @param to recipient email address
    * @param purpose business purpose of the OTP
-   * @param subject email subject
-   * @param body email body content
+   * @param content rendered subject, plain text alternative and HTML body
    */
-  default void sendOtpEmail(String to, String purpose, String subject, String body) {
-    sendEmail(to, subject, body);
+  default void sendOtpEmail(String to, String purpose, EmailContent content) {
+    sendHtmlEmail(to, content.subject(), content.text(), content.html());
   }
 
   /**

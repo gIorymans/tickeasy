@@ -107,7 +107,7 @@ export function ProcessingPanel({ order, isReconnecting }: { order: PaymentOrder
   );
 }
 
-export function PaidPanel({ order, calendar }: { order: PaymentOrder; calendar: ReactNode }) {
+export function PaidPanel({ order }: { order: PaymentOrder }) {
   const t = useTranslations("PaymentResult.paid");
   return (
     <OutcomeMessage
@@ -115,15 +115,14 @@ export function PaidPanel({ order, calendar }: { order: PaymentOrder; calendar: 
       tone="success"
       icon="success"
       title={t("title")}
-      footer={calendar}
       body={order.contactEmail ? t("body") : t("bodyNoEmail")}
-      actions={
+    >
+      <div className="flex flex-col gap-md sm:flex-row sm:items-end sm:justify-between">
+        <OrderFacts orderId={order.id} email={order.contactEmail} />
         <ButtonLink href={ROUTES.myTickets} className={FULL_WIDTH_ON_PHONE}>
           {t("myTickets")}
         </ButtonLink>
-      }
-    >
-      <OrderFacts orderId={order.id} email={order.contactEmail} />
+      </div>
     </OutcomeMessage>
   );
 }

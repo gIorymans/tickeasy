@@ -18,6 +18,9 @@ const FORWARDED_REQUEST_HEADERS = [
   "accept-language",
   "content-type",
   "idempotency-key",
+  // Waiting room queue pass on booking-context and holds; without it the gateway answers
+  // GATEWAY_ADMISSION_REQUIRED and the buyer bounces between step 1 and the waiting room.
+  "x-queue-pass",
 ];
 
 const FORWARDED_RESPONSE_HEADERS = [
@@ -25,13 +28,13 @@ const FORWARDED_RESPONSE_HEADERS = [
   "location",
 ];
 
-interface TokenRefreshResult {
+export interface TokenRefreshResult {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
 }
 
-class TokenRefreshError extends Error {
+export class TokenRefreshError extends Error {
   constructor(readonly code: string) {
     super(code);
     this.name = "TokenRefreshError";
@@ -40,6 +43,13 @@ class TokenRefreshError extends Error {
 
 /** Single-flight mutex map ensuring only one concurrent refresh request runs for a given refresh token. */
 const inFlightRefreshes = new Map<string, Promise<TokenRefreshResult>>();
+
+/**
+ * How long a successful rotation stays answerable for the refresh token it consumed. Identity
+ * deletes a refresh token on use, so a request that left the browser with the old cookie just
+ * after another one rotated it would otherwise fail and sign the buyer out.
+ */
+const ROTATION_GRACE_MS = 30_000;
 
 function getGatewayBaseUrl(): string {
   const url = process.env.IDENTITY_GATEWAY_URL ?? IDENTITY_GATEWAY_URL;
@@ -98,13 +108,42 @@ export async function singleFlightRefresh(refreshToken: string): Promise<TokenRe
         refreshToken: data.refreshToken,
         expiresIn: typeof data.expiresIn === "number" ? data.expiresIn : 900,
       };
-    } finally {
+    } catch (error) {
       inFlightRefreshes.delete(refreshToken);
+      throw error;
     }
   })();
 
   inFlightRefreshes.set(refreshToken, promise);
+  promise.then(
+    () => {
+      const timer = setTimeout(() => {
+        if (inFlightRefreshes.get(refreshToken) === promise) inFlightRefreshes.delete(refreshToken);
+      }, ROTATION_GRACE_MS);
+      timer.unref?.();
+    },
+    () => undefined,
+  );
   return promise;
+}
+
+/** Stores a rotated token pair in the HttpOnly session and refresh cookies. */
+export function setSessionCookies(response: NextResponse, refreshed: TokenRefreshResult): void {
+  response.cookies.set(SESSION_COOKIE_NAME, refreshed.accessToken, getSessionCookieOptions(refreshed.expiresIn));
+  response.cookies.set(REFRESH_COOKIE_NAME, refreshed.refreshToken, getRefreshCookieOptions());
+  expireLegacyCookies(response.headers);
+}
+
+/** Clears both session cookies, ending the browser session. */
+export function clearSessionCookies(response: NextResponse): void {
+  response.cookies.set(SESSION_COOKIE_NAME, "", getClearSessionCookieOptions());
+  response.cookies.set(REFRESH_COOKIE_NAME, "", getClearRefreshCookieOptions());
+  expireLegacyCookies(response.headers);
+}
+
+/** True when a failed refresh means the account is locked rather than the session ended. */
+export function isAccountLockedRefreshError(error: unknown): boolean {
+  return error instanceof TokenRefreshError && error.code === "AUTH_ACCOUNT_LOCKED";
 }
 
 /**
@@ -181,8 +220,22 @@ export async function forwardToIdentityGateway(
   const targetPath = normalizeTargetPath(pathSegments);
   const targetUrl = `${getGatewayBaseUrl()}${targetPath}${request.nextUrl.search}`;
 
-  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  let sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const refreshCookie = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
+
+  // The access cookie lives as long as the access token; once it is gone while the refresh cookie
+  // remains, rotate first so the call is not answered as a guest.
+  let refreshedUpFront: TokenRefreshResult | null = null;
+  let refreshRejected = false;
+  if (!sessionCookie && refreshCookie && canRefreshRequest(targetPath)) {
+    try {
+      refreshedUpFront = await singleFlightRefresh(refreshCookie);
+      sessionCookie = refreshedUpFront.accessToken;
+    } catch (error) {
+      // Identity refused the refresh token: the session is over, the call goes out as a guest.
+      refreshRejected = error instanceof TokenRefreshError;
+    }
+  }
 
   // Build headers to send upstream
   const upstreamHeaders = new Headers();
@@ -295,7 +348,7 @@ export async function forwardToIdentityGateway(
   }
 
   // 4. Handle 401 Unauthorized -> Refresh Rotation & Single-Flight Retry Once
-  if (upstreamResponse.status === 401 && refreshCookie && canRefreshRequest(targetPath)) {
+  if (upstreamResponse.status === 401 && refreshCookie && !refreshedUpFront && !refreshRejected && canRefreshRequest(targetPath)) {
     try {
       const refreshed = await singleFlightRefresh(refreshCookie);
 
@@ -361,7 +414,7 @@ export async function forwardToIdentityGateway(
   }
 
   // An access cookie without a usable refresh credential is an ended session, not a guest.
-  if (upstreamResponse.status === 401 && sessionCookie && canRefreshRequest(targetPath)) {
+  if (upstreamResponse.status === 401 && (sessionCookie || refreshRejected) && canRefreshRequest(targetPath)) {
     const errorResponse = NextResponse.json(
       {
         success: false,
@@ -388,7 +441,13 @@ export async function forwardToIdentityGateway(
     status: upstreamResponse.status,
     headers: responseHeaders,
   });
-  migrateRefreshCookie(request, refreshCookie, response);
+  if (refreshedUpFront) {
+    setSessionCookies(response, refreshedUpFront);
+  } else if (refreshRejected) {
+    clearSessionCookies(response);
+  } else {
+    migrateRefreshCookie(request, refreshCookie, response);
+  }
   return response;
 }
 

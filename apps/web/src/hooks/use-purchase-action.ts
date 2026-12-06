@@ -6,6 +6,7 @@ import { bookingTicketsPath, eventSessionPath, waitingRoomPath } from "@/config/
 import { useRouter } from "@/i18n/navigation";
 import { buildLoginPath } from "@/lib/auth/return-url";
 import type { PurchaseBlock, SessionOption } from "@/lib/events/event-detail-state";
+import { tryInstantAdmission } from "@/lib/waiting-room/instant-admission";
 import { useSession } from "./use-session";
 
 /** Why the "Chọn vé" button is disabled right now. */
@@ -23,6 +24,15 @@ export interface PurchaseAction {
   isNavigating: boolean;
   /** Continues to sign-in (guest), the waiting room or booking step 1. */
   start: () => void;
+}
+
+/**
+ * Joins the queue before leaving the event page, so a buyer the gateway admits at once goes
+ * straight to step 1 with the queue pass and never sees the waiting room. A buyer who has to wait,
+ * or a failed join, opens the waiting room, which resumes the stored entry or shows the failure.
+ */
+async function waitingRoomTarget(sessionId: string, slug: string): Promise<string> {
+  return (await tryInstantAdmission(sessionId)) ? bookingTicketsPath(sessionId) : waitingRoomPath(sessionId, slug);
 }
 
 /**
@@ -49,12 +59,17 @@ export function usePurchaseAction(): PurchaseAction {
 
   const start = () => {
     if (disabledReason || !selectedSession || isNavigating) return;
-    const target = isGuest
-      ? buildLoginPath(eventSessionPath(slug, selectedSession.id))
-      : isWaitingRoomEnabled
-        ? waitingRoomPath(selectedSession.id, slug)
+    if (isGuest || !isWaitingRoomEnabled) {
+      const target = isGuest
+        ? buildLoginPath(eventSessionPath(slug, selectedSession.id))
         : bookingTicketsPath(selectedSession.id);
-    startTransition(() => router.push(target));
+      startTransition(() => router.push(target));
+      return;
+    }
+    startTransition(async () => {
+      const target = await waitingRoomTarget(selectedSession.id, slug);
+      startTransition(() => router.push(target));
+    });
   };
 
   return { selectedSession, disabledReason, isGuest, isWaitingRoomEnabled, isNavigating, start };

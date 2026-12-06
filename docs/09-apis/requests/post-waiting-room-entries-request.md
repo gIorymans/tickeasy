@@ -47,7 +47,11 @@ Content-Type: application/json
 ### Vào phòng chờ khi phòng chờ đang bật
 # Chuẩn bị: admin bật phòng chờ (post-waiting-room-toggle-request.md, mode ON) hoặc SigNoz gửi cảnh báo firing,
 # và tài khoản chưa có lượt còn hiệu lực cho suất diễn.
-# Mong đợi: 201, data.status = WAITING, có position, estimatedWaitSeconds; passId = null.
+# Mong đợi khi đã có người đang chờ, hoặc chu kỳ xả hiện tại đã cấp đủ admission-batch-size lượt:
+# 201, data.status = WAITING, có position, estimatedWaitSeconds; passId = null.
+# Mong đợi khi hàng đợi trống và chu kỳ hiện tại còn chỗ: 201, data.status = ADMITTED, có passId và
+# passExpiresAt; lượt này được tính vào đợt xả của chu kỳ đó. Để thấy WAITING khi thử một mình,
+# đặt WAITING_ROOM_ADMISSION_BATCH_SIZE=1 rồi gửi request này từ hai tài khoản trong cùng chu kỳ.
 POST {{baseUrl}}/api/v1/waiting-room-entries
 Authorization: Bearer {{buyerToken}}
 Content-Type: application/json
