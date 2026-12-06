@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { orderDetailPath } from "@/config/orders";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { Link } from "@/i18n/navigation";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type { AppLocale } from "@/i18n/routing";
 import type { BuyerOrderListItemDto } from "@/types/order";
 import { OrderStatus } from "./order-status";
@@ -12,12 +13,13 @@ export function OrderListRow({ order }: { order: BuyerOrderListItemDto }) {
   const t = useTranslations("Orders");
   const locale = useLocale() as AppLocale;
   const { formatDateTime, formatPrice } = useEventFormatters();
+  const orderCode = formatDisplayCode("order", order.id);
   return (
     <li className="border-b border-border last:border-b-0">
       <article className="grid gap-lg p-lg md:grid-cols-12 md:p-xl">
         <div className="flex min-w-0 flex-col gap-sm md:col-span-8">
           <p className="font-mono text-code-md break-all text-ink-subtle">
-            {order.id}
+            {orderCode}
           </p>
           <h2 className="text-headline-sm break-words text-ink">
             <Link
@@ -51,7 +53,7 @@ export function OrderListRow({ order }: { order: BuyerOrderListItemDto }) {
           </p>
           <Link
             href={orderDetailPath(order.id)}
-            aria-label={t("viewOrder", { id: order.id })}
+            aria-label={t("viewOrder", { id: orderCode })}
             className="inline-flex min-h-tap-min items-center gap-sm text-label-md text-ink underline underline-offset-4"
           >
             {t("viewDetail")}

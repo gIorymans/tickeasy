@@ -15,6 +15,7 @@ import { ADMIN_ROUTES, adminPromotionEditPath } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { usePromotion, useSetPromotionActive } from "@/hooks/use-admin-promotions";
 import { Link } from "@/i18n/navigation";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type { PromotionDetailDto, PromotionUsageDto } from "@/types/admin";
 import { PromotionStatusTag, usePromotionText } from "./promotion-cells";
 import { PROMOTION_SAVED_PARAM } from "./promotion-editor-page";
@@ -187,8 +188,8 @@ function PromotionDetail({ promotion, savedParam }: { promotion: PromotionDetail
               getRowKey={(row) => row.id}
               emptyMessage={t("historyEmpty")}
               columns={[
-                { id: "order", header: t("order"), cell: (row) => <span className="font-admin-mono break-all">{row.order_id}</span> },
-                { id: "account", header: t("account"), cell: (row) => <span className="font-admin-mono break-all">{row.account_id}</span> },
+                { id: "order", header: t("order"), cell: (row) => <span className="font-admin-mono break-all">{formatDisplayCode("order", row.order_id)}</span> },
+                { id: "account", header: t("account"), cell: (row) => <span className="font-admin-mono break-all">{formatDisplayCode("account", row.account_id)}</span> },
                 { id: "discount", header: t("discount"), align: "end", cell: (row) => <AdminMoney amount={row.discount_amount} /> },
                 { id: "usedAt", header: t("usedAt"), align: "end", cell: (row) => <AdminDateTime value={row.used_at} /> },
               ]}

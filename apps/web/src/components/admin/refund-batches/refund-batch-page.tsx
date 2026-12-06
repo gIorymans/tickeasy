@@ -19,6 +19,7 @@ import { ADMIN_ROUTES } from "@/config/admin-routes";
 import { useAdminFormatters } from "@/hooks/use-admin-formatters";
 import { useRefundBatch, useRetryRefundBatchItem } from "@/hooks/use-admin-refund-batches";
 import { Link } from "@/i18n/navigation";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type { AdminStatusTone } from "@/lib/admin/status";
 import type { RefundBatchItemView, RefundBatchView } from "@/types/admin-refund-batches";
 import { useAdminErrorMessage } from "@/components/admin/ui/use-admin-error-message";
@@ -97,9 +98,17 @@ function RefundBatchDetail({ batch }: { batch: RefundBatchView }) {
     {
       id: "order",
       header: t("columns.order"),
-      cell: (item) => <span className="font-admin-mono text-admin-code-md">{item.orderId}</span>,
+      cell: (item) => (
+        <span className="font-admin-mono text-admin-code-md">
+          {formatDisplayCode("order", item.orderId)}
+        </span>
+      ),
     },
-    { id: "session", header: t("columns.session"), cell: (item) => item.sessionId },
+    {
+      id: "session",
+      header: t("columns.session"),
+      cell: (item) => formatDisplayCode("session", item.sessionId),
+    },
     {
       id: "status",
       header: t("columns.status"),
@@ -163,7 +172,7 @@ function RefundBatchDetail({ batch }: { batch: RefundBatchView }) {
 
       <AdminPageHeader
         title={t("title")}
-        description={batch.refundBatchId}
+        description={formatDisplayCode("refundBatch", batch.refundBatchId)}
       />
       <div className="flex flex-wrap items-center gap-admin-sm">
         <AdminStatusTag tone={BATCH_TONE[batch.status]} label={t(`status.${batch.status}`)} />

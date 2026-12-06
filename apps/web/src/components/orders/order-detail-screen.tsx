@@ -9,6 +9,7 @@ import { ROUTES } from "@/config/routes";
 import { useEventFormatters } from "@/hooks/use-event-formatters";
 import { useBuyerOrder } from "@/hooks/use-orders";
 import { Link } from "@/i18n/navigation";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import type { AppLocale } from "@/i18n/routing";
 import { OrderCode } from "./order-code";
 import { OrderError } from "./order-error";
@@ -102,7 +103,11 @@ export function OrderDetailScreen() {
                 />
                 <Field
                   label={t("transactionCode")}
-                  value={order.payment?.provider_trans_id ?? t("noTransaction")}
+                  value={
+                    order.payment?.provider_trans_id
+                      ? formatDisplayCode("transaction", order.payment.provider_trans_id)
+                      : t("noTransaction")
+                  }
                   mono
                 />
               </dl>

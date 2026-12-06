@@ -2,6 +2,7 @@
 
 import { useLocale } from "next-intl";
 import { useOrgFormatters } from "@/hooks/use-org-formatters";
+import { formatDisplayCode } from "@/lib/format/display-code";
 import { maskedAttendeeContact } from "@/lib/organization/attendees-csv";
 import type { StatusTone } from "@/lib/organization/status-tone";
 import type {
@@ -30,12 +31,12 @@ export function useAttendeeColumns() {
         {
             id: "ticket",
             header: t.ticket,
-            value: (row: OrgAttendeeDto) => row.id,
+            value: (row: OrgAttendeeDto) => formatDisplayCode("ticket", row.id),
         },
         {
             id: "order",
             header: t.order,
-            value: (row: OrgAttendeeDto) => row.order_id,
+            value: (row: OrgAttendeeDto) => formatDisplayCode("order", row.order_id),
         },
         {
             id: "recipient",
@@ -148,7 +149,7 @@ export function AttendeesTable({
                 fieldLayout: "rows",
                 title: (row) => (
                     <span className="break-words font-code-md text-code-md">
-                        {row.id}
+                        {formatDisplayCode("ticket", row.id)}
                     </span>
                 ),
                 status: (row) => (
