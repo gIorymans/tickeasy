@@ -19,6 +19,8 @@ public interface OrganizerDebtRepository
 
   Optional<OrganizerDebt> findByIdAndOrgId(UUID id, UUID orgId);
 
+  boolean existsByOrgIdAndStatus(UUID orgId, OrganizerDebt.Status status);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select d from OrganizerDebt d where d.id=:id")
   Optional<OrganizerDebt> findByIdForUpdate(@Param("id") UUID id);

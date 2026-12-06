@@ -28,6 +28,9 @@ service EventSession {
       returns (CheckEventPendingRefundsResponse);
   // Platform sales limits the administrator configures, called by Booking for each hold rule.
   rpc GetSalesLimits(GetSalesLimitsRequest) returns (GetSalesLimitsResponse);
+  // Checks whether an organization still has unfinished events (not COMPLETED, CANCELLED, or
+  // REJECTED) before Identity allows organization closure.
+  rpc HasUnfinishedEvents(HasUnfinishedEventsRequest) returns (HasUnfinishedEventsResponse);
 }
 
 message GetSalesLimitsRequest {}
@@ -124,4 +127,12 @@ message CheckEventPendingRefundsRequest {
 message CheckEventPendingRefundsResponse {
   bool has_pending_refund_requests = 1;
   int32 pending_count = 2;
+}
+
+message HasUnfinishedEventsRequest {
+  string organization_id = 1;
+}
+
+message HasUnfinishedEventsResponse {
+  bool has_unfinished_events = 1;
 }

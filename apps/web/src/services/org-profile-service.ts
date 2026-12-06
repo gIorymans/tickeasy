@@ -149,20 +149,27 @@ function clearPendingAction() {
   }
 }
 
+interface OrgClosureEligibilityDto {
+  eligible: boolean;
+  reasons: Array<{ code: string; message: string }>;
+}
+
 /** Read the current organization projection combining display, legal, members, requests and conditions. */
 export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileData | null> {
-  // TODO(BE-DEBT-02 / D-03): Re-enable GET /organizations/current/closure-eligibility once
-  // OrganizationConstraintGrpcAdapter is wired to Catalog/Analytics gRPC instead of throwing 503.
-  const [org, legal, members, changeRequests, pendingTransfer] = await Promise.all([
-    identityDataRequest<CurrentOrgDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
-    identityDataRequest<OrgLegalProfileDto>(IDENTITY_API_PATHS.legalProfile, { signal }),
-    identityDataRequest<OrgMemberDto[]>(IDENTITY_API_PATHS.organizationMembers, { signal }),
-    identityDataRequest<OrgChangeRequestDto[]>(IDENTITY_API_PATHS.changeRequests, { signal }),
-    identityDataRequest<PendingTransferDto | null>(
-      IDENTITY_API_PATHS.pendingRepresentativeTransfer,
-      { signal },
-    ).catch(() => null),
-  ]);
+  const [org, legal, members, changeRequests, pendingTransfer, closureEligibility] =
+    await Promise.all([
+      identityDataRequest<CurrentOrgDto>(IDENTITY_API_PATHS.currentOrganization, { signal }),
+      identityDataRequest<OrgLegalProfileDto>(IDENTITY_API_PATHS.legalProfile, { signal }),
+      identityDataRequest<OrgMemberDto[]>(IDENTITY_API_PATHS.organizationMembers, { signal }),
+      identityDataRequest<OrgChangeRequestDto[]>(IDENTITY_API_PATHS.changeRequests, { signal }),
+      identityDataRequest<PendingTransferDto | null>(
+        IDENTITY_API_PATHS.pendingRepresentativeTransfer,
+        { signal },
+      ).catch(() => null),
+      identityDataRequest<OrgClosureEligibilityDto>(IDENTITY_API_PATHS.closureEligibility, {
+        signal,
+      }).catch(() => null),
+    ]);
 
   const repMember = members.find((m) => m.isRepresentative);
   const managers: OrgStaffMember[] = members
@@ -191,6 +198,8 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
       (r.status === "PENDING" || r.status === "REVIEWING") &&
       r.requestType === "CLOSURE_REQUEST",
   );
+
+  const closureReasonCodes = new Set((closureEligibility?.reasons ?? []).map((r) => r.code));
 
   return {
     id: org.id,
@@ -256,12 +265,12 @@ export async function fetchOrgProfile(signal?: AbortSignal): Promise<OrgProfileD
         }
       : null,
     closure_conditions: {
-      unfinished_events: 0,
-      unpaid_settlements: 0,
-      unresolved_debt_amount: 0,
+      unfinished_events: closureReasonCodes.has("HAS_UNFINISHED_EVENTS") ? 1 : 0,
+      unpaid_settlements: closureReasonCodes.has("HAS_UNSETTLED_PAYOUTS") ? 1 : 0,
+      unresolved_debt_amount: closureReasonCodes.has("HAS_UNPAID_DEBTS") ? 1 : 0,
       currency: "VND",
     },
-    closure_check_unavailable: true,
+    closure_check_unavailable: closureEligibility === null,
     updated_at: org.createdAt,
   };
 }

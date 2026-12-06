@@ -24,17 +24,12 @@ async function restoreOrgDescription(
 test.describe("A6 — Organization profile, legal info, documents, and step-up OTP", () => {
   test.use({ storageState: path.join(AUTH_DIR, "org-manager.json") });
 
-  test("loads real profile, updates display info, views legal document, and shows BE-DEBT-02 closure state", async ({
+  test("loads real profile, updates display info, views legal document, and checks closure eligibility", async ({
     page,
     baseURL,
   }) => {
     const env = loadE2eEnv();
     const resolvedBaseURL = baseURL ?? env.E2E_WEB_URL ?? "http://localhost:3000";
-
-    const requestedUrls: string[] = [];
-    page.on("request", (req) => {
-      requestedUrls.push(req.url());
-    });
 
     const orgResPromise = page.waitForResponse(
       (res) =>
@@ -62,6 +57,12 @@ test.describe("A6 — Organization profile, legal info, documents, and step-up O
         new URL(res.url()).pathname ===
           "/api/identity/organizations/current/representative-transfers/pending",
     );
+    const closureEligibilityResPromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "GET" &&
+        new URL(res.url()).pathname ===
+          "/api/identity/organizations/current/closure-eligibility",
+    );
 
     await page.goto("/org/profile", { waitUntil: "domcontentloaded" });
 
@@ -70,6 +71,12 @@ test.describe("A6 — Organization profile, legal info, documents, and step-up O
     expect((await membersResPromise).status()).toBe(200);
     expect((await changeReqResPromise).status()).toBe(200);
     expect((await pendingTransferResPromise).status()).toBe(200);
+    const closureEligibilityRes = await closureEligibilityResPromise;
+    expect(closureEligibilityRes.status()).toBe(200);
+    const closureEligibilityBody = (await closureEligibilityRes.json()) as {
+      data?: { eligible?: boolean; reasons?: Array<{ code?: string }> };
+    };
+    const isEligible = Boolean(closureEligibilityBody.data?.eligible);
 
     await expect(page.getByRole("heading", { name: "Hồ sơ tổ chức", exact: true })).toBeVisible();
     // Mock banner must be gone
@@ -142,20 +149,43 @@ test.describe("A6 — Organization profile, legal info, documents, and step-up O
     await expect(repSection.getByText("E2E Org Manager")).toBeVisible();
     await expect(repSection.getByRole("button", { name: "Chuyển Người đại diện" })).toBeDisabled();
 
-    // 4. Closure section (D-03 Phương án A / BE-DEBT-02: no automatic 503 eligibility call)
+    // 4. Closure section: real gRPC eligibility check (Catalog + Analytics)
     const closureSection = page.locator("section", {
       has: page.getByRole("heading", { name: "Yêu cầu đóng tổ chức" }),
     });
-    await expect(closureSection.getByText("Chưa thể kiểm tra")).toHaveCount(3);
+    await expect(closureSection.getByText("Chưa thể kiểm tra")).toHaveCount(0);
     await expect(
       closureSection.getByText(/Hệ thống kiểm tra điều kiện đóng tổ chức đang tạm thời không khả dụng/),
-    ).toBeVisible();
-    await expect(
-      closureSection.getByRole("button", { name: "Yêu cầu đóng tổ chức" }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
+    await expect(closureSection.getByText(/Đã đủ điều kiện|Cần xử lý/)).toHaveCount(3);
+    if (isEligible) {
+      await expect(
+        closureSection.getByRole("button", { name: "Yêu cầu đóng tổ chức" }),
+      ).toBeEnabled();
+    } else {
+      await expect(
+        closureSection.getByRole("button", { name: "Yêu cầu đóng tổ chức" }),
+      ).toBeDisabled();
+    }
 
-    // Ensure closure-eligibility was never called automatically
-    expect(requestedUrls.some((url) => url.includes("/closure-eligibility"))).toBe(false);
+    // Verify POST /closure-requests enforces real eligibility without mutating fixed test org
+    if (!isEligible) {
+      const managerApi = await createBffContext(
+        resolvedBaseURL,
+        path.join(AUTH_DIR, "org-manager.json"),
+      );
+      try {
+        const closureRes = await managerApi.post(
+          "/api/identity/organizations/current/closure-requests",
+          { data: { reason: "E2E A2 eligibility enforcement check" } },
+        );
+        expect(closureRes.status()).toBe(409);
+        const body = (await closureRes.json()) as { error?: { code?: string } };
+        expect(body.error?.code).toBe("ORG_CLOSURE_NOT_ELIGIBLE");
+      } finally {
+        await managerApi.dispose();
+      }
+    }
   });
 
   test("validates legal change form and rejects invalid step-up OTP", async ({
