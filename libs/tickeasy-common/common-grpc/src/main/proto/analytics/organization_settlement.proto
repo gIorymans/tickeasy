@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package tickeasy.analytics.v1;
+
+option java_package = "com.tickeasy.common.grpc.analytics";
+option java_multiple_files = true;
+
+// Internal service-to-service read API of Analytics for organization closure eligibility checks;
+// never exposed through the public gateway. organization_id must be a canonical UUID string;
+// malformed input is INVALID_ARGUMENT.
+service OrganizationSettlement {
+  // Checks whether an organization still has settlements that have not reached PAID or CANCELLED.
+  rpc HasUnsettledPayouts(HasUnsettledPayoutsRequest) returns (HasUnsettledPayoutsResponse);
+
+  // Checks whether an organization still has any UNPAID organizer debts.
+  rpc HasUnpaidDebts(HasUnpaidDebtsRequest) returns (HasUnpaidDebtsResponse);
+}
+
+message HasUnsettledPayoutsRequest {
+  string organization_id = 1;
+}
+
+message HasUnsettledPayoutsResponse {
+  bool has_unsettled_payouts = 1;
+}
+
+message HasUnpaidDebtsRequest {
+  string organization_id = 1;
+}
+
+message HasUnpaidDebtsResponse {
+  bool has_unpaid_debts = 1;
+}

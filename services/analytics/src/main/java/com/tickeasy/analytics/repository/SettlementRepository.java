@@ -22,6 +22,8 @@ public interface SettlementRepository
 
   List<Settlement> findByStatusIn(Collection<Settlement.Status> statuses);
 
+  boolean existsByOrgIdAndStatusIn(UUID orgId, Collection<Settlement.Status> statuses);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from Settlement s where s.id=:id")
   Optional<Settlement> findByIdForUpdate(@Param("id") UUID id);

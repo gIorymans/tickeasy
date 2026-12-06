@@ -43,6 +43,12 @@ tickeasy:
     ticketing:
       grpc-target: ${TICKETING_GRPC_TARGET:localhost:9095}
       grpc-tls-enabled: ${TICKETING_GRPC_TLS_ENABLED:false}
+    catalog:
+      grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
+      grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}
+    analytics:
+      grpc-target: ${ANALYTICS_GRPC_TARGET:localhost:9096}
+      grpc-tls-enabled: ${ANALYTICS_GRPC_TLS_ENABLED:false}
   outbox:
     enabled: true
   inbox:

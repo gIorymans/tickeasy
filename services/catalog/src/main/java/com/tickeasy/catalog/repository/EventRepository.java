@@ -34,6 +34,9 @@ public interface EventRepository extends MongoRepository<Event, UUID>, EventRepo
   /** Organization directory: undeleted events of one organization. */
   Page<Event> findByOrgIdAndDeletedAtIsNull(UUID orgId, Pageable pageable);
 
+  /** Checks whether an organization has any undeleted events in the given statuses. */
+  boolean existsByOrgIdAndStatusInAndDeletedAtIsNull(UUID orgId, Collection<EventStatus> statuses);
+
   /** Organization directory filtered by an exact status. */
   Page<Event> findByOrgIdAndStatusAndDeletedAtIsNull(
       UUID orgId, EventStatus status, Pageable pageable);
