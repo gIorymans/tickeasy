@@ -43,7 +43,8 @@ public class OrganizerSettlementServiceImpl implements OrganizerSettlementServic
       Map.of(
           "createdAt", "createdAt",
           "calculatedAt", "calculatedAt",
-          "payoutDueAt", "payoutDueAt");
+          "payoutDueAt", "payoutDueAt",
+          "lastSessionEndsAt", "lastSessionEndsAt");
   private static final String ID = "id";
 
   // Statement order shown to organizers: sales, discounts, fees, refunds, then adjustments.

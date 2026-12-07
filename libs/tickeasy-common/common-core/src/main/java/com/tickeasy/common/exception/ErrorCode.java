@@ -1366,6 +1366,10 @@ public enum ErrorCode {
       "ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN",
       409,
       "This bank transaction reference was already recorded"),
+  ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID(
+      "ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID",
+      400,
+      "proof must be a PNG, JPEG or PDF file of at most 10 MB"),
   ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND(
       "ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND", 404, "Settlement hold not found"),
   ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED(

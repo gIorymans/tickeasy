@@ -5,7 +5,7 @@ import {
   activeHoldId,
   toHoldBody,
   toNoteBody,
-  toPayoutBody,
+  toPayoutFormData,
   toSettlementDetail,
   toSettlementExportBody,
   toSettlementListData,
@@ -39,7 +39,8 @@ test("a settlement page becomes the UI page with one-based paging", () => {
   assert.equal(data.items[0].net_revenue, page.content[0].orgNetAmount);
   assert.equal(data.items[0].paid_amount, page.content[0].paidAmount);
   assert.equal(data.items[0].payout_amount, page.content[0].remainingPayoutAmount);
-  assert.equal(data.items[0].d_milestone_label, "D+3");
+  assert.equal(data.items[0].last_session_ends_at, "2026-11-08T14:30:00Z");
+  assert.equal(data.items[1].last_session_ends_at, null);
 });
 
 test("snapshot names and settlementNumber replace raw ids when backend supplies them", () => {
@@ -80,6 +81,8 @@ test("the list query translates paging, sorting and filters", () => {
   assert.equal(params.get("status"), "CALCULATED");
   assert.equal(params.get("sortBy"), "payoutDueAt");
   assert.equal(params.get("sortDirection"), "ASC");
+  const byD = new URLSearchParams(toSettlementQuery({ ...QUERY, sort: "dMilestone" }));
+  assert.equal(byD.get("sortBy"), "lastSessionEndsAt");
 
   const uuids = new URLSearchParams(
     toSettlementQuery({
@@ -124,10 +127,27 @@ test("ticket sale lines become the ticket class breakdown", () => {
   assert.deepEqual(view.ticket_classes[0], {
     id: "2b1c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c01",
     name: "VIP",
-    zone_name: null,
+    session_name: "Đêm 1",
     quantity_sold: 1200,
     unit_price: 3500000,
     total_amount: 4200000000,
+  });
+});
+
+test("a sales line not split by ticket class keeps quantity and unit price empty, not zero", () => {
+  const detail = load("settlement-detail");
+  const sale = detail.lines.find((line) => line.itemType === "TICKET_SALE");
+  const view = toSettlementDetail({
+    ...detail,
+    lines: [{ ...sale, ticketClassId: null, ticketClassName: null, quantity: null, unitPrice: null }],
+  });
+  assert.deepEqual(view.ticket_classes[0], {
+    id: sale.id,
+    name: null,
+    session_name: "Đêm 1",
+    quantity_sold: null,
+    unit_price: null,
+    total_amount: sale.amount,
   });
 });
 
@@ -138,7 +158,10 @@ test("payouts map to the record table without inventing a bank number", () => {
   assert.equal(view.payouts[0].reference_code, "FT261027883391");
   assert.equal(view.payouts[0].recipient_account.bank_name, "VCB");
   assert.equal(view.payouts[0].recipient_account.account_number, "");
-  assert.equal(view.payouts[0].document_url, null);
+  assert.equal(
+    view.payouts[0].document_url,
+    "https://minio.local/settlements/proof-01.pdf?X-Amz-Signature=abc",
+  );
 });
 
 test("request bodies carry the backend field names", () => {
@@ -146,24 +169,26 @@ test("request bodies carry the backend field names", () => {
     reasonType: "MANUAL_REVIEW",
     note: "Dispute check",
   });
-  assert.deepEqual(
-    JSON.parse(
-      toPayoutBody({
-        amount: 1000,
-        referenceCode: "FT01",
-        transferredAt: "2026-11-29T02:00:00Z",
-        documentUrl: "proofs/a.pdf",
-        note: "First",
-      }),
-    ),
-    {
-      amount: 1000,
-      bankTransRef: "FT01",
-      paidAt: "2026-11-29T02:00:00Z",
-      proofFileKey: "proofs/a.pdf",
-      note: "First",
-    },
-  );
+  const proof = new File(["%PDF-1.7"], "statement.pdf", { type: "application/pdf" });
+  const payout = toPayoutFormData({
+    amount: 1000,
+    referenceCode: "FT01",
+    transferredAt: "2026-11-29T02:00:00Z",
+    proof,
+    note: "First",
+  });
+  assert.equal(payout.get("amount"), "1000");
+  assert.equal(payout.get("bankTransRef"), "FT01");
+  assert.equal(payout.get("paidAt"), "2026-11-29T02:00:00Z");
+  assert.equal(payout.get("note"), "First");
+  assert.equal(payout.get("proof").name, "statement.pdf");
+  const withoutProof = toPayoutFormData({
+    amount: 1000,
+    referenceCode: "FT02",
+    transferredAt: "2026-11-29T02:00:00Z",
+  });
+  assert.equal(withoutProof.has("proof"), false);
+  assert.equal(withoutProof.has("note"), false);
   assert.deepEqual(JSON.parse(toNoteBody("Checked")), { content: "Checked" });
   assert.deepEqual(
     JSON.parse(

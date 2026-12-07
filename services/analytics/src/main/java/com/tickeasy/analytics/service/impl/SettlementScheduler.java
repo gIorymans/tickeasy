@@ -51,6 +51,12 @@ public class SettlementScheduler {
   @Scheduled(
       fixedDelayString = "${tickeasy.analytics.scheduling.settlement-calculation-delay-ms:300000}")
   public void calculateEligibleSettlements() {
+    try {
+      settlementCalculationService.backfillLastSessionEnds();
+      settlementCalculationService.backfillTicketClassLines();
+    } catch (RuntimeException ex) {
+      log.warn("Settlement backfill skipped", ex);
+    }
     Set<UUID> eventIds = new LinkedHashSet<>(factRepository.findEventIdsWithoutSettlement());
     eventIds.addAll(factRepository.findEventIdsWithStaleSettlements(RECALCULABLE_STATUSES));
     for (UUID eventId : eventIds) {

@@ -25,6 +25,14 @@ function toTicket(dto: TicketDto, locale: AppLocale): Ticket {
 }
 
 /**
+ * Instant check-in of the ticket's session closes; the session end stands in when the gateway did not
+ * send it (a list saved on the device by an earlier version has no such field).
+ */
+export function checkinClosesAt(dto: Pick<TicketDto, "session">): string {
+  return dto.session.checkin_closes_at ?? dto.session.ends_at;
+}
+
+/**
  * Groups tickets by order and session (one ticket stub per purchase), keeping the gateway order of
  * tickets inside a group.
  * @param order `asc` for upcoming sessions (nearest first), `desc` for past ones (newest first)
@@ -49,7 +57,12 @@ export function groupTickets(dtos: TicketDto[], locale: AppLocale, order: "asc" 
         venueName: dto.event.venue_name?.[locale] ?? "",
         cityName: dto.event.city_name?.[locale] ?? "",
       },
-      session: { id: dto.session.id, startsAt: dto.session.starts_at, endsAt: dto.session.ends_at },
+      session: {
+        id: dto.session.id,
+        startsAt: dto.session.starts_at,
+        endsAt: dto.session.ends_at,
+        checkinClosesAt: checkinClosesAt(dto),
+      },
       isCancelled: dto.session.status === "CANCELLED" || dto.event.status === "CANCELLED",
       isEventCancelled: dto.event.status === "CANCELLED",
       change: change
@@ -98,13 +111,14 @@ export function qrOpensAt(group: { session: Pick<TicketGroup["session"], "starts
 /**
  * Status tag of one ticket. Voided tickets read "Đã hoàn tiền" once the refund reached MoMo and
  * "Đã hủy" before that; a valid ticket is "Chưa mở QR" until 24 hours before the session and
- * "Hết hạn" once the session is over without a scan.
+ * "Hết hạn" once check-in of the session has closed without a scan, the same windows as the QR
+ * credential the ticket detail reads (dynamic-qr-flow.md 1.1).
  * @param now gateway time, epoch milliseconds
  */
 export function ticketDisplayStatus(ticket: Ticket, group: TicketGroup, now: number): TicketDisplayStatus {
   if (ticket.status === "CHECKED_IN") return "used";
   if (ticket.status === "VOIDED") return ticket.refund?.status === "SUCCESS" ? "refunded" : "cancelled";
-  if (Date.parse(group.session.endsAt) <= now) return "expired";
+  if (Date.parse(group.session.checkinClosesAt) <= now) return "expired";
   return now < qrOpensAt(group) ? "locked" : "valid";
 }
 
@@ -115,7 +129,8 @@ export function firstOpenQrTicket(group: TicketGroup, now: number): Ticket | nul
 
 /**
  * Splits upcoming groups: those playing within the next 24 hours with a QR code to open go on top,
- * the others follow in session order.
+ * the others follow in session order. A session already on whose check-in has closed has no QR
+ * code to open, so it leaves the top section.
  */
 export function splitSoonGroups(groups: TicketGroup[], now: number): { soon: TicketGroup[]; later: TicketGroup[] } {
   const soon: TicketGroup[] = [];

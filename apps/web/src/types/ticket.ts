@@ -44,8 +44,18 @@ export interface TicketDto {
     venue_name: LocalizedTextDto | null;
     city_name: LocalizedTextDto | null;
   };
-  /** UTC ISO 8601 instants of the session the ticket is valid for (checkin-business 1.1). */
-  session: { id: string; starts_at: string; ends_at: string; status: SessionStatus | null };
+  /**
+   * UTC ISO 8601 instants of the session the ticket is valid for (checkin-business 1.1).
+   * `checkin_closes_at` is null (or missing in a list saved on the device earlier) when the gateway
+   * did not send it; the session end stands in for it then.
+   */
+  session: {
+    id: string;
+    starts_at: string;
+    ends_at: string;
+    status: SessionStatus | null;
+    checkin_closes_at: string | null;
+  };
   /**
    * Assumed: the latest important change of the session time or venue that the organizer made and
    * the platform approved (event-management-business 1.1), while it is still recent. Null fields did
@@ -78,7 +88,7 @@ export interface QrCredentialDto {
 
 /** What one ticket shows on its status tag (DESIGN.md Thẻ trạng thái). */
 export type TicketDisplayStatus =
-  /** QR is open: within 24 hours of the session and not used. */
+  /** QR is open: from 24 hours before the session until check-in closes, and not used. */
   | "valid"
   /** QR opens 24 hours before the session. */
   | "locked"
@@ -87,7 +97,7 @@ export type TicketDisplayStatus =
   | "cancelled"
   /** Voided and the refund reached MoMo. */
   | "refunded"
-  /** The session is over and the ticket was never scanned. */
+  /** Check-in of the session closed and the ticket was never scanned. */
   | "expired";
 
 /** One ticket localized for the current UI language. */
@@ -108,7 +118,8 @@ export interface TicketGroup {
   key: string;
   orderId: string;
   event: { id: string; slug: string | null; name: string; venueName: string; cityName: string };
-  session: { id: string; startsAt: string; endsAt: string };
+  /** `checkinClosesAt`: after it the QR credential is `EXPIRED` (dynamic-qr-flow.md 1.1). */
+  session: { id: string; startsAt: string; endsAt: string; checkinClosesAt: string };
   /** The organizer cancelled the session or the whole event. */
   isCancelled: boolean;
   /** The whole event was cancelled, not only this session. */

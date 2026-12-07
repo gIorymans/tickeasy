@@ -9,6 +9,8 @@ import java.time.Instant;
  * value.
  *
  * @param eventStatus event status, for example {@code APPROVED} or {@code PUBLISHED}
+ * @param checkinClosesAt end of the session check-in window; a {@code VALID} ticket past it has an
+ *     {@code EXPIRED} QR credential, so the list shows the same state as the detail
  */
 public record TicketSummaryResponse(
     String id,
@@ -28,5 +30,7 @@ public record TicketSummaryResponse(
     Instant sessionStartsAt,
     Instant sessionEndsAt,
     String sessionStatus,
+    Instant checkinOpensAt,
+    Instant checkinClosesAt,
     Instant issuedAt,
     Instant checkedInAt) {}

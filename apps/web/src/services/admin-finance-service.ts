@@ -10,7 +10,7 @@ import {
   activeHoldId,
   toHoldBody,
   toNoteBody,
-  toPayoutBody,
+  toPayoutFormData,
   toSettlementDetail,
   toSettlementExportBody,
   toSettlementListData,
@@ -257,8 +257,7 @@ export async function recordAdminSettlementPayout(
 ): Promise<string | null> {
   const response = await apiRequest<unknown>(`${settlementPath(id)}/payouts`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: toPayoutBody(payload),
+    body: toPayoutFormData(payload),
   });
   const data = response.data as { id?: string } | null;
   return data?.id ?? null;

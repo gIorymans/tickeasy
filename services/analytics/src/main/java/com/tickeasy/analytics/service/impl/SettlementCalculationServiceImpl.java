@@ -4,6 +4,7 @@ import com.tickeasy.analytics.event.producer.SettlementOutboxPublisher;
 import com.tickeasy.analytics.grpc.BookingSettlementEligibilityPort;
 import com.tickeasy.analytics.grpc.CatalogEventPort;
 import com.tickeasy.analytics.grpc.CatalogRefundCheckPort;
+import com.tickeasy.analytics.model.entity.EventSalesDaily;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
@@ -11,6 +12,7 @@ import com.tickeasy.analytics.model.entity.SettlementApprovalRevocation;
 import com.tickeasy.analytics.model.entity.SettlementFinancialFact;
 import com.tickeasy.analytics.model.entity.SettlementHold;
 import com.tickeasy.analytics.model.entity.SettlementLine;
+import com.tickeasy.analytics.repository.EventSalesDailyRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
 import com.tickeasy.analytics.repository.SettlementApprovalRevocationRepository;
@@ -21,8 +23,11 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.SettlementCalculationService;
 import com.tickeasy.analytics.service.SettlementParameterValuesReader;
+import com.tickeasy.analytics.service.support.SettlementMilestones;
 import com.tickeasy.analytics.service.support.SettlementNameResolver;
 import com.tickeasy.analytics.service.support.SettlementNumberGenerator;
+import com.tickeasy.common.exception.BusinessException;
+import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.util.BusinessDays;
 import java.time.Clock;
 import java.time.Instant;
@@ -31,7 +36,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -46,6 +53,10 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   private static final String RECALCULATED_REVOKE_REASON = "SETTLEMENT_RECALCULATED";
   private static final SettlementNameResolver.SettlementNames NO_NAMES =
       new SettlementNameResolver.SettlementNames(null, null, null);
+
+  /** Lines of approved settlements only gain a breakdown of the same total, never new amounts. */
+  private static final List<Settlement.Status> LINE_BACKFILL_STATUSES =
+      List.of(Settlement.Status.CALCULATED, Settlement.Status.ON_HOLD, Settlement.Status.APPROVED);
 
   private final SettlementRepository settlementRepository;
   private final SettlementFinancialFactRepository factRepository;
@@ -63,7 +74,14 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   private final SettlementParameterValuesReader settlementParameterValuesReader;
   private final SettlementNumberGenerator settlementNumberGenerator;
   private final SettlementNameResolver settlementNameResolver;
+  private final EventSalesDailyRepository eventSalesDailyRepository;
   private final Clock clock;
+
+  /** Settlements already tried by the ticket class line backfill in this run of the service. */
+  private final Set<UUID> lineBackfillTried = ConcurrentHashMap.newKeySet();
+
+  /** Settlements the D backfill cannot fill, such as deleted events; not retried every run. */
+  private final Set<UUID> backfillSkipped = ConcurrentHashMap.newKeySet();
 
   @Override
   public Optional<Settlement> tryCalculateIfEligible(UUID eventId) {
@@ -74,19 +92,13 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
       return Optional.empty();
     }
     Instant now = Instant.now(clock);
-    Instant latestActiveEndAt = null;
     for (CatalogEventPort.CatalogSessionInfo session : sessions) {
-      boolean cancelled = "CANCELLED".equalsIgnoreCase(session.status());
       boolean ended = session.endsAt() != null && !session.endsAt().isAfter(now);
-      if (!cancelled && !ended) {
+      if (!SettlementMilestones.isCancelled(session) && !ended) {
         return Optional.empty();
       }
-      if (!cancelled
-          && session.endsAt() != null
-          && (latestActiveEndAt == null || session.endsAt().isAfter(latestActiveEndAt))) {
-        latestActiveEndAt = session.endsAt();
-      }
     }
+    Instant latestActiveEndAt = SettlementMilestones.lastActiveSessionEnd(sessions);
 
     BookingSettlementEligibilityPort.EligibilityResult bookingEligibility =
         bookingEligibilityPort.checkEventSettlementEligibility(eventId);
@@ -109,7 +121,109 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
                 latestActiveEndAt,
                 settlementParameterValuesReader.readInt(
                     SettlementParameterValuesReader.PAYOUT_DEADLINE_BUSINESS_DAYS));
-    return calculateForEvent(eventId, payoutDueAt);
+    return calculate(eventId, latestActiveEndAt, payoutDueAt, resolveMissingNames(eventId));
+  }
+
+  @Override
+  public int backfillLastSessionEnds() {
+    int filled = 0;
+    for (Settlement settlement :
+        settlementRepository.findByLastSessionEndsAtIsNullAndPayoutDueAtIsNotNull()) {
+      if (backfillSkipped.contains(settlement.getId())) {
+        continue;
+      }
+      try {
+        Instant endsAt =
+            SettlementMilestones.lastActiveSessionEnd(
+                catalogEventPort.getEventSessions(settlement.getEventId()).sessions());
+        if (endsAt == null) {
+          backfillSkipped.add(settlement.getId());
+          continue;
+        }
+        Integer updated =
+            transactionTemplate.execute(
+                status -> settlementRepository.fillLastSessionEndsAt(settlement.getId(), endsAt));
+        filled += updated == null ? 0 : updated;
+      } catch (BusinessException ex) {
+        if (ex.getErrorCode() == ErrorCode.CATALOG_EVENT_NOT_FOUND) {
+          backfillSkipped.add(settlement.getId());
+        }
+        log.warn(
+            "Could not fill milestone D of settlement {}: {}", settlement.getId(), ex.getMessage());
+      } catch (RuntimeException ex) {
+        log.warn(
+            "Could not fill milestone D of settlement {}: {}", settlement.getId(), ex.getMessage());
+      }
+    }
+    return filled;
+  }
+
+  @Override
+  public int backfillTicketClassLines() {
+    int split = 0;
+    for (Settlement candidate :
+        settlementRepository.findWithTicketSalesNotSplitByClass(LINE_BACKFILL_STATUSES)) {
+      if (!lineBackfillTried.add(candidate.getId())) {
+        continue;
+      }
+      try {
+        Boolean done =
+            transactionTemplate.execute(status -> splitTicketSalesByClass(candidate.getEventId()));
+        split += Boolean.TRUE.equals(done) ? 1 : 0;
+      } catch (RuntimeException ex) {
+        log.warn(
+            "Could not split ticket sales of settlement {}: {}",
+            candidate.getId(),
+            ex.getMessage());
+      }
+    }
+    return split;
+  }
+
+  private boolean splitTicketSalesByClass(UUID eventId) {
+    Optional<Settlement> locked = settlementRepository.findByEventIdForUpdate(eventId);
+    if (locked.isEmpty() || !LINE_BACKFILL_STATUSES.contains(locked.get().getStatus())) {
+      return false;
+    }
+    UUID settlementId = locked.get().getId();
+    Map<UUID, SessionAccumulator> sessions =
+        accumulateSessions(selectWinningFactsByOrder(factRepository.findByEventId(eventId)));
+    List<SettlementLine> classLines = ticketClassSaleLines(settlementId, eventId, sessions);
+    if (classLines.isEmpty()) {
+      return false;
+    }
+    List<SettlementLine> ticketSales =
+        lineRepository.findBySettlementId(settlementId).stream()
+            .filter(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE)
+            .toList();
+    long stored = ticketSales.stream().mapToLong(SettlementLine::getAmount).sum();
+    long split = classLines.stream().mapToLong(SettlementLine::getAmount).sum();
+    // The facts may have moved on since the settlement was locked; never change its total here.
+    if (stored != split) {
+      return false;
+    }
+    lineRepository.deleteAll(ticketSales);
+    lineRepository.flush();
+    lineRepository.saveAll(classLines);
+    return true;
+  }
+
+  private static Map<UUID, SessionAccumulator> accumulateSessions(
+      Map<UUID, SettlementFinancialFact> winningFactsByOrder) {
+    Map<UUID, SessionAccumulator> sessions = new LinkedHashMap<>();
+    for (SettlementFinancialFact fact : winningFactsByOrder.values()) {
+      sessions
+          .computeIfAbsent(
+              fact.getSessionId(),
+              ignored ->
+                  new SessionAccumulator(
+                      fact.getSessionId(),
+                      fact.getSessionName(),
+                      fact.getSessionStartAt(),
+                      currencyOf(fact.getCurrency())))
+          .accept(fact);
+    }
+    return sessions;
   }
 
   @Override
@@ -120,9 +234,17 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   @Override
   public Optional<Settlement> calculateForEvent(
       UUID eventId, Instant payoutDueAt, SettlementNameResolver.SettlementNames resolvedNames) {
+    return calculate(eventId, null, payoutDueAt, resolvedNames);
+  }
+
+  private Optional<Settlement> calculate(
+      UUID eventId,
+      Instant lastSessionEndsAt,
+      Instant payoutDueAt,
+      SettlementNameResolver.SettlementNames resolvedNames) {
     SettlementNameResolver.SettlementNames names = resolvedNames == null ? NO_NAMES : resolvedNames;
     return transactionTemplate.execute(
-        status -> calculateInTransaction(eventId, payoutDueAt, names));
+        status -> calculateInTransaction(eventId, lastSessionEndsAt, payoutDueAt, names));
   }
 
   @Override
@@ -139,7 +261,10 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
   }
 
   private Optional<Settlement> calculateInTransaction(
-      UUID eventId, Instant payoutDueAt, SettlementNameResolver.SettlementNames resolvedNames) {
+      UUID eventId,
+      Instant lastSessionEndsAt,
+      Instant payoutDueAt,
+      SettlementNameResolver.SettlementNames resolvedNames) {
     Optional<Settlement> existingOpt = settlementRepository.findByEventIdForUpdate(eventId);
     Optional<OrganizerDebt> existingDebtOpt = Optional.empty();
     if (existingOpt.isPresent()) {
@@ -161,21 +286,10 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
 
     Map<UUID, SettlementFinancialFact> winningFactsByOrder = selectWinningFactsByOrder(facts);
     EventTotals totals = new EventTotals();
-    Map<UUID, SessionAccumulator> sessions = new LinkedHashMap<>();
-
     for (SettlementFinancialFact fact : winningFactsByOrder.values()) {
       totals.accept(fact);
-      SessionAccumulator sessionAcc =
-          sessions.computeIfAbsent(
-              fact.getSessionId(),
-              ignored ->
-                  new SessionAccumulator(
-                      fact.getSessionId(),
-                      fact.getSessionName(),
-                      fact.getSessionStartAt(),
-                      currencyOf(fact.getCurrency())));
-      sessionAcc.accept(fact);
     }
+    Map<UUID, SessionAccumulator> sessions = accumulateSessions(winningFactsByOrder);
 
     long settlementBalance = totals.organizerReceivable - totals.organizerLiability;
     long orgNetAmount = Math.max(settlementBalance, 0L);
@@ -211,8 +325,12 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     settlement.setOrgNetAmount(orgNetAmount);
     settlement.setDebtAmount(debtAmount);
     settlement.setCalculatedAt(now);
+    // D and the payout deadline are fixed together on the first calculation that knows them.
     if (settlement.getPayoutDueAt() == null) {
       settlement.setPayoutDueAt(payoutDueAt);
+    }
+    if (settlement.getLastSessionEndsAt() == null) {
+      settlement.setLastSessionEndsAt(lastSessionEndsAt);
     }
     if (settlement.getCreatedAt() == null) {
       settlement.setCreatedAt(now);
@@ -244,7 +362,7 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     }
     settlement = settlementRepository.save(settlement);
 
-    replaceSettlementLines(settlement.getId(), sessions);
+    replaceSettlementLines(settlement.getId(), eventId, sessions);
 
     if (debtAmount > 0L) {
       upsertOrganizerDebt(
@@ -316,15 +434,99 @@ public class SettlementCalculationServiceImpl implements SettlementCalculationSe
     };
   }
 
-  private void replaceSettlementLines(UUID settlementId, Map<UUID, SessionAccumulator> sessions) {
+  private void replaceSettlementLines(
+      UUID settlementId, UUID eventId, Map<UUID, SessionAccumulator> sessions) {
     lineRepository.deleteBySettlementId(settlementId);
     lineRepository.flush();
     List<SettlementLine> lines = new ArrayList<>();
     for (SessionAccumulator acc : sessions.values()) {
       acc.appendLines(settlementId, lines);
     }
+    List<SettlementLine> ticketClassLines = ticketClassSaleLines(settlementId, eventId, sessions);
+    if (!ticketClassLines.isEmpty()) {
+      lines.removeIf(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE);
+      lines.addAll(0, ticketClassLines);
+    }
     if (!lines.isEmpty()) {
       lineRepository.saveAll(lines);
+    }
+  }
+
+  /**
+   * Splits ticket sales by ticket class from the per-class sales read model, which ORDER_PAID items
+   * and buyer cancellations feed. Facts carry no ticket class, and the read model is per event and
+   * keeps the price actually paid, so the split is used only when it adds up exactly to the gross
+   * ticket sales of the facts; otherwise the per-session lines stay. Sessions are kept on the lines
+   * only when the event sold a single session.
+   */
+  private List<SettlementLine> ticketClassSaleLines(
+      UUID settlementId, UUID eventId, Map<UUID, SessionAccumulator> sessions) {
+    long ticketSaleTotal = 0L;
+    for (SessionAccumulator acc : sessions.values()) {
+      ticketSaleTotal += acc.ticketSale;
+    }
+    if (ticketSaleTotal <= 0L) {
+      return List.of();
+    }
+    Map<UUID, TicketClassTotals> byClass = new LinkedHashMap<>();
+    for (EventSalesDaily row :
+        eventSalesDailyRepository.findByIdEventIdOrderByIdSalesDateAscIdTicketClassIdAsc(eventId)) {
+      byClass
+          .computeIfAbsent(row.getId().getTicketClassId(), ignored -> new TicketClassTotals())
+          .accept(row);
+    }
+    SessionAccumulator onlySession =
+        sessions.size() == 1 ? sessions.values().iterator().next() : null;
+    List<SettlementLine> lines = new ArrayList<>();
+    long splitTotal = 0L;
+    for (Map.Entry<UUID, TicketClassTotals> entry : byClass.entrySet()) {
+      TicketClassTotals totals = entry.getValue();
+      int quantity = totals.sold - totals.refunded;
+      if (totals.sold <= 0 || quantity < 0 || totals.gross % totals.sold != 0L) {
+        return List.of();
+      }
+      if (quantity == 0) {
+        continue;
+      }
+      long unitPrice = totals.gross / totals.sold;
+      long amount = unitPrice * quantity;
+      splitTotal += amount;
+      lines.add(
+          SettlementLine.builder()
+              .settlementId(settlementId)
+              .itemType(SettlementLine.Type.TICKET_SALE)
+              .sessionId(onlySession == null ? null : onlySession.sessionId)
+              .sessionName(onlySession == null ? null : onlySession.sessionName)
+              .sessionStartAt(onlySession == null ? null : onlySession.sessionStartAt)
+              .ticketClassId(entry.getKey())
+              .ticketClassName(totals.name)
+              .quantity(quantity)
+              .unitPrice(unitPrice)
+              .amount(amount)
+              .currency(currencyOf(totals.currency))
+              .description("Gross ticket sales by ticket class")
+              .build());
+    }
+    return splitTotal == ticketSaleTotal ? lines : List.of();
+  }
+
+  private static final class TicketClassTotals {
+    private String name;
+    private String currency;
+    private int sold;
+    private int refunded;
+    private long gross;
+
+    private void accept(EventSalesDaily row) {
+      if (row.getTicketClassName() != null && !row.getTicketClassName().isBlank()) {
+        name = row.getTicketClassName();
+      }
+      if (row.getCurrency() != null && !row.getCurrency().isBlank()) {
+        currency = row.getCurrency();
+      }
+      sold += row.getTicketsSold() == null ? 0 : row.getTicketsSold();
+      refunded += row.getTicketsRefunded() == null ? 0 : row.getTicketsRefunded();
+      gross += row.getGrossAmount() == null ? 0L : row.getGrossAmount();
     }
   }
 

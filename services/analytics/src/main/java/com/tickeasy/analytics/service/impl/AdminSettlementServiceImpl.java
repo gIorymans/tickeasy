@@ -38,6 +38,7 @@ import com.tickeasy.analytics.service.support.AdminDebtMapper;
 import com.tickeasy.analytics.service.support.AdminSettlementMapper;
 import com.tickeasy.analytics.service.support.SettlementCsvFormatter;
 import com.tickeasy.analytics.storage.SettlementExportStorage;
+import com.tickeasy.analytics.storage.TransferProofStorage;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
@@ -67,6 +68,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -77,6 +79,7 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
           "createdAt", "createdAt",
           "calculatedAt", "calculatedAt",
           "payoutDueAt", "payoutDueAt",
+          "lastSessionEndsAt", "lastSessionEndsAt",
           "orgNetAmount", "orgNetAmount",
           "debtAmount", "debtAmount");
   private static final String ID = "id";
@@ -84,6 +87,7 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
   private static final int MAX_ON_HOLD_REASON_LENGTH = 255;
 
   private static final Duration PAYOUT_DUE_SOON = Duration.ofDays(3);
+  private static final String PAYOUT_PROOF_FOLDER = "settlement-payouts";
 
   private final SettlementRepository settlementRepository;
   private final SettlementFinancialFactRepository factRepository;
@@ -99,6 +103,7 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
   private final CatalogRefundCheckPort catalogRefundCheckPort;
   private final SettlementOutboxPublisher outboxPublisher;
   private final SettlementExportStorage exportStorage;
+  private final TransferProofStorage proofStorage;
   private final AdminSettlementMapper settlementMapper;
   private final AdminDebtMapper debtMapper;
   private final TransactionTemplate transactionTemplate;
@@ -313,8 +318,17 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
 
   @Override
   public AdminSettlementPayoutResponse recordPayout(
-      UUID settlementId, UUID actorId, CreateSettlementPayoutRequest request) {
+      UUID settlementId, UUID actorId, CreateSettlementPayoutRequest request, MultipartFile proof) {
     String bankTransRef = request.bankTransRef().trim();
+    // Upload before the lock so the settlement is not held during the transfer to storage.
+    String proofKey =
+        proof == null || proof.isEmpty()
+            ? null
+            : proofStorage.upload(
+                PAYOUT_PROOF_FOLDER,
+                settlementId,
+                proof,
+                ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID);
     try {
       return transactionTemplate.execute(
           status -> {
@@ -352,7 +366,7 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
                         .bankCode(blankToNull(request.bankCode()))
                         .bankAccountHolder(blankToNull(request.bankAccountHolder()))
                         .bankTransRef(bankTransRef)
-                        .proofFileKey(blankToNull(request.proofFileKey()))
+                        .proofFileKey(proofKey)
                         .paidAt(request.paidAt())
                         .recordedBy(actorId)
                         .recordedAt(Instant.now(clock))
@@ -373,7 +387,11 @@ public class AdminSettlementServiceImpl implements AdminSettlementService {
             return settlementMapper.toPayout(savedPayout);
           });
     } catch (DataIntegrityViolationException ex) {
+      proofStorage.deleteQuietly(proofKey);
       throw new BusinessException(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN);
+    } catch (RuntimeException ex) {
+      proofStorage.deleteQuietly(proofKey);
+      throw ex;
     }
   }
 
