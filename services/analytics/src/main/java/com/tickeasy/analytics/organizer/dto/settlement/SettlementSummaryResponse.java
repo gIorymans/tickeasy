@@ -22,4 +22,5 @@ public record SettlementSummaryResponse(
     Instant calculatedAt,
     Instant approvedAt,
     Instant payoutDueAt,
+    Instant lastSessionEndsAt,
     Instant createdAt) {}

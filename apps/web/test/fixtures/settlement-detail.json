@@ -75,6 +75,7 @@
       "bankAccountHolder": "CONG TY TNHH AM NHAC VIET",
       "bankTransRef": "FT261027883391",
       "proofFileKey": "settlements/proof-01.pdf",
+      "proofUrl": "https://minio.local/settlements/proof-01.pdf?X-Amz-Signature=abc",
       "paidAt": "2026-11-27T06:00:00Z",
       "recordedBy": "a41d7e93-5c2b-4f8a-9e16-3b7c0d5f2a84",
       "recordedAt": "2026-11-27T06:05:00Z",

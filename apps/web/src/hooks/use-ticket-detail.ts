@@ -12,6 +12,7 @@ import {
   toTicketDetail,
   type TicketQrState,
 } from "@/lib/tickets/ticket-detail";
+import { checkinClosesAt } from "@/lib/tickets/ticket-groups";
 import { keepTicketPagesOffline } from "@/lib/tickets/ticket-service-worker";
 import {
   asTicketDetail,
@@ -178,7 +179,7 @@ export function useTicketDetail(ticketId: string): TicketDetailView {
     if (offlineKey.isPending) qr = { kind: "loading" };
     else if (isUnreachable && !offlineKey.data) qr = { kind: "error", retry: () => void credential.refetch() };
     else {
-      const closesAt = fullDetail?.session.checkin_closes_at ?? ticketDto.session.ends_at;
+      const closesAt = fullDetail?.session.checkin_closes_at ?? checkinClosesAt(ticketDto);
       qr = {
         kind: "state",
         state: qrStateOffline(offlineKey.data ?? null, ticketDto, closesAt, now),

@@ -41,8 +41,9 @@ import com.tickeasy.analytics.repository.SettlementPayoutRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
 import com.tickeasy.analytics.service.support.AdminSettlementMapper;
-import com.tickeasy.analytics.storage.DebtProofUrlResolver;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
 import com.tickeasy.analytics.storage.SettlementExportStorage;
+import com.tickeasy.analytics.storage.TransferProofStorage;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.common.outbox.OutboxMessage;
@@ -55,6 +56,7 @@ import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -78,6 +80,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
@@ -138,8 +141,8 @@ class AdminSettlementServiceImplTest {
     SettlementOutboxPublisher outboxPublisher = new SettlementOutboxPublisher(outboxWriter, clock);
     SettlementExportStorage exportStorage =
         new SettlementExportStorage(storageProvider, Duration.ofMinutes(15));
-    DebtProofUrlResolver proofUrlResolver =
-        new DebtProofUrlResolver(storageProvider, Duration.ofMinutes(15));
+    ProofUrlResolver proofUrlResolver =
+        new ProofUrlResolver(storageProvider, Duration.ofMinutes(15));
 
     service =
         new AdminSettlementServiceImpl(
@@ -157,7 +160,8 @@ class AdminSettlementServiceImplTest {
             catalogRefundCheckPort,
             outboxPublisher,
             exportStorage,
-            new AdminSettlementMapper(),
+            new TransferProofStorage(storageProvider),
+            new AdminSettlementMapper(proofUrlResolver),
             new AdminDebtMapper(proofUrlResolver),
             immediateTransactionTemplate(),
             clock);
@@ -392,7 +396,8 @@ class AdminSettlementServiceImplTest {
             SETTLEMENT_ID,
             ADMIN_ID,
             new CreateSettlementPayoutRequest(
-                400_000L, "FT-001", "VCB", "ORG", null, FIXED_NOW.minusSeconds(60), "Part 1"));
+                400_000L, "FT-001", "VCB", "ORG", FIXED_NOW.minusSeconds(60), "Part 1"),
+            null);
     assertThat(first.amount()).isEqualTo(400_000L);
     assertThat(approved.getStatus()).isEqualTo(Settlement.Status.PARTIALLY_PAID);
 
@@ -402,7 +407,8 @@ class AdminSettlementServiceImplTest {
             SETTLEMENT_ID,
             ADMIN_ID,
             new CreateSettlementPayoutRequest(
-                600_000L, "FT-002", "VCB", "ORG", null, FIXED_NOW.minusSeconds(30), "Part 2"));
+                600_000L, "FT-002", "VCB", "ORG", FIXED_NOW.minusSeconds(30), "Part 2"),
+            null);
     assertThat(second.amount()).isEqualTo(600_000L);
     assertThat(approved.getStatus()).isEqualTo(Settlement.Status.PAID);
     assertThat(outboxMessages)
@@ -416,7 +422,8 @@ class AdminSettlementServiceImplTest {
                     SETTLEMENT_ID,
                     ADMIN_ID,
                     new CreateSettlementPayoutRequest(
-                        700_000L, "FT-003", null, null, null, FIXED_NOW, null)))
+                        700_000L, "FT-003", null, null, FIXED_NOW, null),
+                    null))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE);
@@ -429,7 +436,8 @@ class AdminSettlementServiceImplTest {
                     SETTLEMENT_ID,
                     ADMIN_ID,
                     new CreateSettlementPayoutRequest(
-                        100_000L, "FT-002", null, null, null, FIXED_NOW, null)))
+                        100_000L, "FT-002", null, null, FIXED_NOW, null),
+                    null))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_REF_TAKEN);
@@ -442,10 +450,77 @@ class AdminSettlementServiceImplTest {
                     SETTLEMENT_ID,
                     ADMIN_ID,
                     new CreateSettlementPayoutRequest(
-                        100_000L, "FT-004", null, null, null, FIXED_NOW, null)))
+                        100_000L, "FT-004", null, null, FIXED_NOW, null),
+                    null))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED);
+  }
+
+  @Test
+  void recordPayoutStoresProofAndRemovesItWhenThePayoutIsRejected() {
+    Settlement approved = calculatedSettlement();
+    approved.setStatus(Settlement.Status.APPROVED);
+    approved.setOrgNetAmount(1_000_000L);
+    when(settlementRepository.findByIdForUpdate(SETTLEMENT_ID)).thenReturn(Optional.of(approved));
+    when(holdRepository.existsBySettlementIdAndStatus(SETTLEMENT_ID, SettlementHold.Status.ACTIVE))
+        .thenReturn(false);
+    when(payoutRepository.findByBankTransRef(any())).thenReturn(Optional.empty());
+    when(payoutRepository.sumAmountBySettlementId(SETTLEMENT_ID)).thenReturn(0L);
+    when(payoutRepository.saveAndFlush(any(SettlementPayout.class)))
+        .thenAnswer(
+            inv -> {
+              SettlementPayout p = inv.getArgument(0);
+              p.setId(UUID.randomUUID());
+              return p;
+            });
+    when(settlementRepository.save(any(Settlement.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    AdminSettlementPayoutResponse payout =
+        service.recordPayout(
+            SETTLEMENT_ID,
+            ADMIN_ID,
+            new CreateSettlementPayoutRequest(400_000L, "FT-PROOF", null, null, FIXED_NOW, null),
+            pdfFile("statement.pdf", "application/pdf"));
+    assertThat(objectStorage.keys).hasSize(1);
+    assertThat(payout.proofFileKey())
+        .isEqualTo(objectStorage.keys.get(0))
+        .startsWith("settlement-payouts/" + SETTLEMENT_ID + "/")
+        .endsWith(".pdf");
+    assertThat(payout.proofUrl()).isEqualTo("https://minio.local/" + payout.proofFileKey());
+
+    when(payoutRepository.sumAmountBySettlementId(SETTLEMENT_ID)).thenReturn(400_000L);
+    assertThatThrownBy(
+            () ->
+                service.recordPayout(
+                    SETTLEMENT_ID,
+                    ADMIN_ID,
+                    new CreateSettlementPayoutRequest(
+                        900_000L, "FT-PROOF-2", null, null, FIXED_NOW, null),
+                    pdfFile("statement.pdf", "application/pdf")))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_EXCEEDS_DUE);
+    assertThat(objectStorage.keys).hasSize(2);
+    assertThat(objectStorage.deletedKeys).containsExactly(objectStorage.keys.get(1));
+
+    assertThatThrownBy(
+            () ->
+                service.recordPayout(
+                    SETTLEMENT_ID,
+                    ADMIN_ID,
+                    new CreateSettlementPayoutRequest(
+                        100_000L, "FT-PROOF-3", null, null, FIXED_NOW, null),
+                    pdfFile("statement.png", "image/png")))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(ErrorCode.ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID);
+    assertThat(objectStorage.keys).hasSize(2);
+  }
+
+  private static MockMultipartFile pdfFile(String name, String contentType) {
+    return new MockMultipartFile(
+        "proof", name, contentType, "%PDF-1.7 proof".getBytes(StandardCharsets.US_ASCII));
   }
 
   @Test
@@ -574,6 +649,8 @@ class AdminSettlementServiceImplTest {
   }
 
   private static final class FakeObjectStorage implements ObjectStorageService {
+    private final List<String> keys = new ArrayList<>();
+    private final List<String> deletedKeys = new ArrayList<>();
     private boolean failNextUpload;
 
     @Override
@@ -582,6 +659,7 @@ class AdminSettlementServiceImplTest {
         failNextUpload = false;
         throw new ObjectStorageException("MinIO down", new RuntimeException("connection refused"));
       }
+      keys.add(objectKey);
     }
 
     @Override
@@ -590,7 +668,9 @@ class AdminSettlementServiceImplTest {
     }
 
     @Override
-    public void delete(String objectKey) {}
+    public void delete(String objectKey) {
+      deletedKeys.add(objectKey);
+    }
 
     @Override
     public boolean exists(String objectKey) {

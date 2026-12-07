@@ -12,6 +12,8 @@ public record AdminSettlementPayoutResponse(
     String bankAccountHolder,
     String bankTransRef,
     String proofFileKey,
+    /** Short-lived download link for the proof, or null when there is none. */
+    String proofUrl,
     Instant paidAt,
     UUID recordedBy,
     Instant recordedAt,

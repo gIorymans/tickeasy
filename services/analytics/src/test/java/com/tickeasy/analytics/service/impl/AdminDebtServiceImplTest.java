@@ -17,12 +17,12 @@ import com.tickeasy.analytics.model.dto.debt.RejectDebtPaymentRequest;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
-import com.tickeasy.analytics.organizer.storage.DebtPaymentProofStorage;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
-import com.tickeasy.analytics.storage.DebtProofUrlResolver;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
+import com.tickeasy.analytics.storage.TransferProofStorage;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
@@ -99,9 +99,9 @@ class AdminDebtServiceImplTest {
             debtRepository,
             paymentRepository,
             settlementRepository,
-            new DebtPaymentProofStorage(storageProvider),
+            new TransferProofStorage(storageProvider),
             new SettlementOutboxPublisher(outboxWriter, clock),
-            new AdminDebtMapper(new DebtProofUrlResolver(storageProvider, Duration.ofMinutes(15))),
+            new AdminDebtMapper(new ProofUrlResolver(storageProvider, Duration.ofMinutes(15))),
             immediateTransactionTemplate(),
             clock);
   }

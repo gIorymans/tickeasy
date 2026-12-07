@@ -33,6 +33,7 @@ public class OrganizerSettlementMapper {
         settlement.getCalculatedAt(),
         settlement.getFinalizedAt(),
         settlement.getPayoutDueAt(),
+        settlement.getLastSessionEndsAt(),
         settlement.getCreatedAt());
   }
 
@@ -64,6 +65,7 @@ public class OrganizerSettlementMapper {
         settlement.getCalculatedAt(),
         settlement.getFinalizedAt(),
         settlement.getPayoutDueAt(),
+        settlement.getLastSessionEndsAt(),
         settlement.getCreatedAt(),
         activeHolds.stream().map(this::toHold).toList(),
         payouts.stream().map(this::toPayout).toList(),
@@ -94,6 +96,7 @@ public class OrganizerSettlementMapper {
         settlement.getCalculatedAt(),
         settlement.getFinalizedAt(),
         settlement.getPayoutDueAt(),
+        settlement.getLastSessionEndsAt(),
         orderedLines.stream().map(this::toLine).toList(),
         totals,
         payouts.stream().map(this::toPayout).toList(),

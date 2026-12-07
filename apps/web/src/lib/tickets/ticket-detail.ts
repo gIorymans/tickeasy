@@ -93,7 +93,7 @@ export function qrStateFromCredential(
  * QR state without the gateway (dynamic-qr-flow.md 1.2, offline branch): the saved ticket decides
  * used or voided, then the saved key shows the code until `validUntil`; without a key the time
  * window tells locked, expired, or that the key was never saved here.
- * @param closesAt check-in closing instant when known (detail), else the session end
+ * @param closesAt check-in closing instant (detail or list line), else the session end
  * @param now gateway time, epoch milliseconds
  */
 export function qrStateOffline(
