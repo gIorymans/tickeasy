@@ -104,6 +104,7 @@ Lưu phiên quyết toán tài chính của từng sự kiện sau khi kết th�
 | `calculated_at` | timestamptz | Không | Thời điểm hệ thống tự động lập báo cáo (mốc D+3), mặc định `NOW()` |
 | `finalized_at` | timestamptz | Không | Thời điểm admin duyệt chốt số liệu; về null khi approval bị thu hồi |
 | `approved_by` | uuid | Không | Admin duyệt approval đang có hiệu lực; về null khi approval bị thu hồi |
+| `last_session_ends_at` | timestamptz | Không | Mốc D: thời điểm kết thúc suất diễn cuối cùng không bị hủy; null khi mọi suất bị hủy |
 | `payout_due_at` | timestamptz | Không | Hạn chót giải ngân theo thỏa thuận (chậm nhất D+15) |
 | `on_hold_reason` | varchar(255) | Không | Lý do tạm hoãn quyết toán (khiếu nại, tranh chấp) |
 | `note` | text | Không | Ghi chú của kế toán |

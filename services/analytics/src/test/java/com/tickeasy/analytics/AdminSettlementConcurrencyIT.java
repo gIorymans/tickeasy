@@ -17,7 +17,7 @@ import com.tickeasy.analytics.service.AdminSettlementService;
 import com.tickeasy.analytics.service.impl.AdminSettlementServiceImpl;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
 import com.tickeasy.analytics.service.support.AdminSettlementMapper;
-import com.tickeasy.analytics.storage.DebtProofUrlResolver;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
 import com.tickeasy.analytics.storage.SettlementExportStorage;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.outbox.OutboxMessage;
@@ -58,7 +58,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
   AdminSettlementMapper.class,
   AdminDebtMapper.class,
   SettlementExportStorage.class,
-  DebtProofUrlResolver.class,
+  ProofUrlResolver.class,
   AdminSettlementServiceImpl.class,
   AdminSettlementConcurrencyIT.ConcurrencyTestConfig.class
 })
@@ -134,9 +134,9 @@ class AdminSettlementConcurrencyIT {
                       "FT-CONC-" + UUID.randomUUID(),
                       "VCB",
                       "ORG",
-                      null,
                       Instant.now().minusSeconds(10),
-                      "Concurrent payout"));
+                      "Concurrent payout"),
+                  null);
               return true;
             } catch (BusinessException ex) {
               return false;

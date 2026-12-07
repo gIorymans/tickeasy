@@ -6,7 +6,7 @@ import com.tickeasy.analytics.model.dto.debt.AdminDebtSummaryResponse;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
-import com.tickeasy.analytics.storage.DebtProofUrlResolver;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ public class AdminDebtMapper {
 
   private static final String DEFAULT_CURRENCY = "VND";
 
-  private final DebtProofUrlResolver proofUrlResolver;
+  private final ProofUrlResolver proofUrlResolver;
 
   public AdminDebtSummaryResponse toSummary(
       OrganizerDebt debt, long verifiedAmount, Settlement settlement) {

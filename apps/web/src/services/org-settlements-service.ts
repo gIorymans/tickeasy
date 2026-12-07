@@ -25,6 +25,8 @@ interface SettlementSummaryDto {
   calculatedAt: string | null;
   approvedAt: string | null;
   payoutDueAt: string | null;
+  /** Milestone D stored on the settlement; absent from older Analytics builds. */
+  lastSessionEndsAt?: string | null;
   createdAt: string | null;
 }
 
@@ -77,6 +79,7 @@ interface SettlementDetailDto extends SettlementSummaryDto {
 interface SettlementStatementDto {
   lines: {
     itemType: SettlementLineType;
+    sessionName: string | null;
     ticketClassName: string | null;
     quantity: number | null;
     unitPrice: number | null;
@@ -151,7 +154,7 @@ function holdReason(detail: SettlementDetailDto): string | null {
 function toSettlement(summary: SettlementSummaryDto, event: EventInfo, debt: DebtSummaryDto | null): OrgSettlementDto {
   return {
     id: summary.id, event_id: summary.eventId, event_name: event.name, status: summary.status, currency: "VND",
-    last_session_ends_at: event.lastSessionEndsAt, calculated_at: summary.calculatedAt,
+    last_session_ends_at: summary.lastSessionEndsAt ?? event.lastSessionEndsAt, calculated_at: summary.calculatedAt,
     finalized_at: summary.approvedAt, payout_due_at: summary.payoutDueAt, fee_rate_bp: null,
     gross_amount: summary.grossAmount, org_net_amount: summary.orgNetAmount,
     organizer_receivable_amount: summary.orgNetAmount, organizer_liability_amount: 0,
@@ -211,7 +214,7 @@ export async function fetchOrgSettlement(reference: SettlementReference, locale:
     platform_discount_amount: settlement.platformDiscountAmount,
     on_hold_reason: holdReason(settlement),
     lines: statement.data.lines.map((line, index) => ({
-      id: `${index}-${line.itemType}`, item_type: line.itemType, ticket_class_name: line.ticketClassName,
+      id: `${index}-${line.itemType}`, item_type: line.itemType, ticket_class_name: line.ticketClassName, session_name: line.sessionName,
       quantity: line.quantity, unit_price: line.unitPrice, amount: line.amount, description: line.description,
     })),
     // Analytics never returns the account number, so the account column stays masked.

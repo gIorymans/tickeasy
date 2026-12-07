@@ -35,6 +35,7 @@ public record SettlementDetailResponse(
     Instant calculatedAt,
     Instant approvedAt,
     Instant payoutDueAt,
+    Instant lastSessionEndsAt,
     Instant createdAt,
     List<SettlementHoldResponse> activeHolds,
     List<SettlementPayoutResponse> payouts,

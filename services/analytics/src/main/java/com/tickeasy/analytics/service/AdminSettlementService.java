@@ -13,6 +13,7 @@ import com.tickeasy.analytics.model.dto.settlement.CreateSettlementPayoutRequest
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.dto.SortablePageRequest;
 import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface AdminSettlementService {
 
@@ -39,7 +40,7 @@ public interface AdminSettlementService {
   AdminSettlementHoldResponse releaseHold(UUID settlementId, UUID holdId);
 
   AdminSettlementPayoutResponse recordPayout(
-      UUID settlementId, UUID actorId, CreateSettlementPayoutRequest request);
+      UUID settlementId, UUID actorId, CreateSettlementPayoutRequest request, MultipartFile proof);
 
   AdminSettlementNoteResponse addNote(
       UUID settlementId, UUID actorId, CreateSettlementNoteRequest request);

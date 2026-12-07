@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tickeasy.analytics.model.dto.settlement.AdminSettlementDetailResponse;
 import com.tickeasy.analytics.model.dto.settlement.AdminSettlementSummaryResponse;
 import com.tickeasy.analytics.model.entity.Settlement;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +18,8 @@ class AdminSettlementMapperTest {
   private static final UUID ORG_ID = UUID.fromString("33333333-3333-4333-8333-333333333333");
   private static final Instant NOW = Instant.parse("2026-11-28T10:00:00Z");
 
-  private final AdminSettlementMapper mapper = new AdminSettlementMapper();
+  private final AdminSettlementMapper mapper =
+      new AdminSettlementMapper(new ProofUrlResolver(null, null));
 
   @Test
   void summaryExposesDocumentIdentityFields() {

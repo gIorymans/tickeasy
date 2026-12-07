@@ -80,7 +80,7 @@ class AdminSettlementAndDebtAuthorizationTest {
     CreateSettlementHoldRequest holdReq =
         new CreateSettlementHoldRequest(SettlementHold.ReasonType.MANUAL_REVIEW, null, "check");
     CreateSettlementPayoutRequest payoutReq =
-        new CreateSettlementPayoutRequest(100_000L, "FT1", null, null, null, FIXED_NOW, null);
+        new CreateSettlementPayoutRequest(100_000L, "FT1", null, null, FIXED_NOW, null);
     CreateSettlementNoteRequest noteReq = new CreateSettlementNoteRequest("note");
     RecordAdminDebtPaymentRequest paymentReq = new RecordAdminDebtPaymentRequest();
     MockMultipartFile proof = new MockMultipartFile("proof", "p.png", "image/png", new byte[] {1});
@@ -107,7 +107,8 @@ class AdminSettlementAndDebtAuthorizationTest {
       assertThatThrownBy(
               () -> settlementController.releaseHold(TARGET_ID.toString(), TARGET_ID.toString()))
           .isInstanceOf(ForbiddenException.class);
-      assertThatThrownBy(() -> settlementController.recordPayout(TARGET_ID.toString(), payoutReq))
+      assertThatThrownBy(
+              () -> settlementController.recordPayout(TARGET_ID.toString(), payoutReq, null))
           .isInstanceOf(ForbiddenException.class);
       assertThatThrownBy(() -> settlementController.addNote(TARGET_ID.toString(), noteReq))
           .isInstanceOf(ForbiddenException.class);
@@ -168,6 +169,7 @@ class AdminSettlementAndDebtAuthorizationTest {
             FIXED_NOW,
             null,
             null,
+            null,
             FIXED_NOW,
             List.of(),
             List.of(),
@@ -203,10 +205,10 @@ class AdminSettlementAndDebtAuthorizationTest {
                 USER_ID,
                 FIXED_NOW,
                 FIXED_NOW));
-    when(settlementService.recordPayout(any(), any(), any()))
+    when(settlementService.recordPayout(any(), any(), any(), any()))
         .thenReturn(
             new AdminSettlementPayoutResponse(
-                TARGET_ID, TARGET_ID, 100_000L, "VND", "VCB", "ORG", "FT1", null, FIXED_NOW,
+                TARGET_ID, TARGET_ID, 100_000L, "VND", "VCB", "ORG", "FT1", null, null, FIXED_NOW,
                 USER_ID, FIXED_NOW, null));
     when(settlementService.addNote(any(), any(), any()))
         .thenReturn(
@@ -286,8 +288,8 @@ class AdminSettlementAndDebtAuthorizationTest {
             settlementController
                 .recordPayout(
                     TARGET_ID.toString(),
-                    new CreateSettlementPayoutRequest(
-                        100_000L, "FT1", null, null, null, FIXED_NOW, null))
+                    new CreateSettlementPayoutRequest(100_000L, "FT1", null, null, FIXED_NOW, null),
+                    null)
                 .getStatusCode())
         .isEqualTo(HttpStatus.CREATED);
     assertThat(

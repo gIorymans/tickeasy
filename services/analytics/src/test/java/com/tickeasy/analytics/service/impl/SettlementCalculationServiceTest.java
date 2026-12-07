@@ -9,6 +9,7 @@ import com.tickeasy.analytics.grpc.BookingSettlementEligibilityPort;
 import com.tickeasy.analytics.grpc.CatalogEventPort;
 import com.tickeasy.analytics.grpc.CatalogRefundCheckPort;
 import com.tickeasy.analytics.grpc.OrganizationDirectoryPort;
+import com.tickeasy.analytics.model.entity.EventSalesDaily;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
@@ -17,6 +18,7 @@ import com.tickeasy.analytics.model.entity.SettlementFinancialFact;
 import com.tickeasy.analytics.model.entity.SettlementHold;
 import com.tickeasy.analytics.model.entity.SettlementLine;
 import com.tickeasy.analytics.model.entity.SystemParameter;
+import com.tickeasy.analytics.repository.EventSalesDailyRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
 import com.tickeasy.analytics.repository.SettlementApprovalRevocationRepository;
@@ -35,6 +37,7 @@ import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -79,6 +82,9 @@ class SettlementCalculationServiceTest {
     parameterRepository = mock(SystemParameterRepository.class);
     when(parameterRepository.findByParameterGroup("settlement"))
         .thenAnswer(ignored -> List.copyOf(state.parameters));
+    EventSalesDailyRepository salesDailyRepository = mock(EventSalesDailyRepository.class);
+    when(salesDailyRepository.findByIdEventIdOrderByIdSalesDateAscIdTicketClassIdAsc(EVENT_ID))
+        .thenAnswer(ignored -> List.copyOf(state.salesDaily));
     Clock clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
     SettlementOutboxPublisher outboxPublisher =
         new SettlementOutboxPublisher(state.outboxWriter, clock);
@@ -101,6 +107,7 @@ class SettlementCalculationServiceTest {
             new SettlementParameterValuesReader(parameterRepository),
             new SettlementNumberGenerator(state.settlementProxy()),
             new SettlementNameResolver(catalogEventPort, organizationDirectoryPort),
+            salesDailyRepository,
             clock);
   }
 
@@ -146,6 +153,64 @@ class SettlementCalculationServiceTest {
         .extracting(OutboxMessage::eventType)
         .containsExactly("SETTLEMENT_CALCULATED");
     assertLinesMatchBalance(settlement);
+  }
+
+  @Test
+  void subsidyLineEqualsSettlementSubsidyAndSkipsCancelledOrders() {
+    UUID cancelledOrder = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(),
+            SESSION_1,
+            1_000_000L,
+            0L,
+            100_000L,
+            900_000L,
+            100_000L,
+            50_000L,
+            15_000L));
+    state.facts.add(
+        orderPaidFact(
+            cancelledOrder, SESSION_1, 500_000L, 0L, 40_000L, 460_000L, 40_000L, 25_000L, 8_000L));
+    state.facts.add(
+        orderCancelledFact(
+            cancelledOrder, SESSION_1, 500_000L, 400_000L, 100_000L, 25_000L, 8_000L, 3_000L));
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(settlement.getPlatformSubsidyAmount()).isEqualTo(100_000L);
+    assertThat(subsidyLineTotal(settlement)).isEqualTo(100_000L);
+    assertLinesMatchBalance(settlement);
+  }
+
+  @Test
+  void subsidyLineFollowsPlatformDiscountSoLinesReconcileWithOrganizerBalance() {
+    // Organizer base is payable + platform_discount (organizer-settlement-flow 2.2), so the
+    // subsidy line offsets PLATFORM_FUNDED_DISCOUNT and the lines keep summing to the balance.
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(),
+            SESSION_1,
+            1_000_000L,
+            0L,
+            100_000L,
+            900_000L,
+            60_000L,
+            50_000L,
+            15_000L));
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(subsidyLineTotal(settlement)).isEqualTo(settlement.getPlatformDiscountAmount());
+    assertLinesMatchBalance(settlement);
+  }
+
+  private long subsidyLineTotal(Settlement settlement) {
+    return state.lines.stream()
+        .filter(line -> line.getSettlementId().equals(settlement.getId()))
+        .filter(line -> line.getItemType() == SettlementLine.Type.PLATFORM_MARKETING_SUBSIDY)
+        .mapToLong(SettlementLine::getAmount)
+        .sum();
   }
 
   @Test
@@ -801,6 +866,176 @@ class SettlementCalculationServiceTest {
     assertThat(kept.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
   }
 
+  @Test
+  void tryCalculateIfEligibleStoresMilestoneDFromLastSessionNotCancelled() {
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+    catalogEventPort.sessions =
+        List.of(
+            endedSession(FRIDAY_SESSION_END),
+            new CatalogEventPort.CatalogSessionInfo(
+                SESSION_2,
+                2,
+                "CANCELLED",
+                FIXED_NOW.minusSeconds(3600),
+                FIXED_NOW.minusSeconds(60),
+                null,
+                null));
+
+    Settlement settlement = service.tryCalculateIfEligible(EVENT_ID).orElseThrow();
+
+    assertThat(settlement.getLastSessionEndsAt()).isEqualTo(FRIDAY_SESSION_END);
+    assertThat(settlement.getPayoutDueAt()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+  }
+
+  @Test
+  void calculateWithoutSessionScheduleKeepsStoredMilestoneD() {
+    state.settlements.add(
+        Settlement.builder()
+            .id(UUID.randomUUID())
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .settlementNumber("STL-202611-0001")
+            .status(Settlement.Status.CALCULATED)
+            .lastSessionEndsAt(FRIDAY_SESSION_END)
+            .payoutDueAt(Instant.parse("2026-12-18T10:00:00Z"))
+            .build());
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 500_000L, 0L, 0L, 500_000L, 0L, 25_000L, 10_000L));
+
+    Settlement recalculated = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    assertThat(recalculated.getLastSessionEndsAt()).isEqualTo(FRIDAY_SESSION_END);
+  }
+
+  @Test
+  void backfillFillsMissingMilestoneDFromCatalogOnly() {
+    Settlement missing =
+        Settlement.builder()
+            .id(UUID.randomUUID())
+            .eventId(EVENT_ID)
+            .orgId(ORG_ID)
+            .status(Settlement.Status.CALCULATED)
+            .payoutDueAt(Instant.parse("2026-12-18T10:00:00Z"))
+            .build();
+    Settlement cancelledEvent =
+        Settlement.builder()
+            .id(UUID.randomUUID())
+            .eventId(UUID.randomUUID())
+            .orgId(ORG_ID)
+            .status(Settlement.Status.CALCULATED)
+            .build();
+    state.settlements.add(missing);
+    state.settlements.add(cancelledEvent);
+    catalogEventPort.sessions = List.of(endedSession(FRIDAY_SESSION_END));
+
+    assertThat(service.backfillLastSessionEnds()).isEqualTo(1);
+    assertThat(missing.getLastSessionEndsAt()).isEqualTo(FRIDAY_SESSION_END);
+    assertThat(cancelledEvent.getLastSessionEndsAt()).isNull();
+    assertThat(service.backfillLastSessionEnds()).isZero();
+  }
+
+  @Test
+  void ticketSalesAreSplitByTicketClassWhenSalesReadModelAddsUp() {
+    UUID numbered = UUID.randomUUID();
+    UUID general = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 3_600_000L, 0L, 0L, 3_600_000L, 0L, 176_040L, 72_000L));
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 7_200_000L, 0L, 0L, 7_200_000L, 0L, 352_080L, 144_000L));
+    state.salesDaily.add(salesDaily(numbered, "Ve phieu du", 2, 0, 3_600_000L, 0));
+    state.salesDaily.add(salesDaily(numbered, "Ve phieu du", 4, 0, 7_200_000L, 1));
+    state.salesDaily.add(salesDaily(general, "Ve pho thong", 1, 1, 1_000_000L, 1));
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    List<SettlementLine> ticketSales =
+        state.lines.stream()
+            .filter(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE)
+            .toList();
+    assertThat(ticketSales).hasSize(1);
+    SettlementLine line = ticketSales.get(0);
+    assertThat(line.getTicketClassId()).isEqualTo(numbered);
+    assertThat(line.getTicketClassName()).isEqualTo("Ve phieu du");
+    assertThat(line.getQuantity()).isEqualTo(6);
+    assertThat(line.getUnitPrice()).isEqualTo(1_800_000L);
+    assertThat(line.getAmount()).isEqualTo(10_800_000L);
+    assertThat(line.getSessionId()).isEqualTo(SESSION_1);
+    assertLinesMatchBalance(settlement);
+  }
+
+  @Test
+  void ticketSalesStayPerSessionWhenSalesReadModelDoesNotAddUp() {
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(),
+            SESSION_1,
+            1_000_000L,
+            100_000L,
+            0L,
+            900_000L,
+            0L,
+            50_000L,
+            18_000L));
+    state.salesDaily.add(salesDaily(UUID.randomUUID(), "Ve thuong", 1, 0, 900_000L, 0));
+
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+
+    List<SettlementLine> ticketSales =
+        state.lines.stream()
+            .filter(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE)
+            .toList();
+    assertThat(ticketSales).hasSize(1);
+    assertThat(ticketSales.get(0).getTicketClassId()).isNull();
+    assertThat(ticketSales.get(0).getAmount()).isEqualTo(1_000_000L);
+    assertLinesMatchBalance(settlement);
+  }
+
+  @Test
+  void backfillSplitsTicketSalesOfOpenSettlementWithoutRecalculating() {
+    UUID numbered = UUID.randomUUID();
+    state.facts.add(
+        orderPaidFact(
+            UUID.randomUUID(), SESSION_1, 3_600_000L, 0L, 0L, 3_600_000L, 0L, 176_040L, 72_000L));
+    Settlement settlement = service.calculateForEvent(EVENT_ID, null).orElseThrow();
+    Instant calculatedAt = settlement.getCalculatedAt();
+    int outboxBefore = state.outboxMessages.size();
+    assertThat(state.lines)
+        .filteredOn(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE)
+        .extracting(SettlementLine::getTicketClassId)
+        .containsExactly((UUID) null);
+
+    state.salesDaily.add(salesDaily(numbered, "Ve phieu du", 2, 0, 3_600_000L, 0));
+
+    assertThat(service.backfillTicketClassLines()).isEqualTo(1);
+    assertThat(state.lines)
+        .filteredOn(line -> line.getItemType() == SettlementLine.Type.TICKET_SALE)
+        .extracting(SettlementLine::getTicketClassId, SettlementLine::getQuantity)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple(numbered, 2));
+    assertThat(settlement.getCalculatedAt()).isEqualTo(calculatedAt);
+    assertThat(state.outboxMessages).hasSize(outboxBefore);
+    assertLinesMatchBalance(settlement);
+    assertThat(service.backfillTicketClassLines()).isZero();
+  }
+
+  private static EventSalesDaily salesDaily(
+      UUID ticketClassId, String name, int sold, int refunded, long gross, int dayOffset) {
+    return EventSalesDaily.builder()
+        .id(
+            new EventSalesDaily.Id(
+                EVENT_ID, ticketClassId, LocalDate.of(2026, 11, 20).plusDays(dayOffset)))
+        .ticketClassName(name)
+        .ticketsSold(sold)
+        .ticketsRefunded(refunded)
+        .grossAmount(gross)
+        .currency("VND")
+        .build();
+  }
+
   private static CatalogEventPort.CatalogSessionInfo endedSession(Instant endsAt) {
     return new CatalogEventPort.CatalogSessionInfo(
         SESSION_1, 1, "PUBLISHED", endsAt.minusSeconds(7200), endsAt, null, null);
@@ -1028,6 +1263,7 @@ class SettlementCalculationServiceTest {
     private long settlementSequence;
     private final List<SettlementFinancialFact> facts = new ArrayList<>();
     private final List<SettlementLine> lines = new ArrayList<>();
+    private final List<EventSalesDaily> salesDaily = new ArrayList<>();
     private final List<SettlementHold> holds = new ArrayList<>();
     private final List<SettlementApprovalRevocation> revocations = new ArrayList<>();
     private final List<OrganizerDebt> debts = new ArrayList<>();
@@ -1073,6 +1309,38 @@ class SettlementCalculationServiceTest {
                           .findFirst();
                     }
                     case "nextSettlementNumber" -> ++settlementSequence;
+                    case "findByLastSessionEndsAtIsNullAndPayoutDueAtIsNotNull" ->
+                        settlements.stream()
+                            .filter(
+                                s -> s.getLastSessionEndsAt() == null && s.getPayoutDueAt() != null)
+                            .toList();
+                    case "findWithTicketSalesNotSplitByClass" -> {
+                      @SuppressWarnings("unchecked")
+                      Collection<Settlement.Status> statuses =
+                          (Collection<Settlement.Status>) args[0];
+                      yield settlements.stream()
+                          .filter(s -> statuses.contains(s.getStatus()))
+                          .filter(
+                              s ->
+                                  lines.stream()
+                                      .anyMatch(
+                                          l ->
+                                              l.getSettlementId().equals(s.getId())
+                                                  && l.getItemType()
+                                                      == SettlementLine.Type.TICKET_SALE
+                                                  && l.getTicketClassId() == null))
+                          .toList();
+                    }
+                    case "fillLastSessionEndsAt" -> {
+                      int updated = 0;
+                      for (Settlement s : settlements) {
+                        if (s.getId().equals(args[0]) && s.getLastSessionEndsAt() == null) {
+                          s.setLastSessionEndsAt((Instant) args[1]);
+                          updated++;
+                        }
+                      }
+                      yield updated;
+                    }
                     case "save", "saveAndFlush" -> {
                       Settlement settlement = (Settlement) args[0];
                       if (settlement.getId() == null) {
@@ -1108,6 +1376,16 @@ class SettlementCalculationServiceTest {
                   switch (method.getName()) {
                     case "deleteBySettlementId" -> {
                       lines.removeIf(l -> l.getSettlementId().equals(args[0]));
+                      yield null;
+                    }
+                    case "findBySettlementId" ->
+                        lines.stream().filter(l -> l.getSettlementId().equals(args[0])).toList();
+                    case "deleteAll" -> {
+                      @SuppressWarnings("unchecked")
+                      Iterable<SettlementLine> removed = (Iterable<SettlementLine>) args[0];
+                      List<SettlementLine> copy = new ArrayList<>();
+                      removed.forEach(copy::add);
+                      lines.removeAll(copy);
                       yield null;
                     }
                     case "flush" -> null;

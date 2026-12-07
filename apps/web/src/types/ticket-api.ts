@@ -41,6 +41,12 @@ export interface ApiTicketSummary {
   sessionEndsAt: string;
   /** Values of catalog `event_sessions.status` (`SCHEDULED`, `CANCELLED`, `COMPLETED`); null when unknown. */
   sessionStatus: string | null;
+  /**
+   * Check-in window of the session, UTC ISO 8601. Null only from a Ticketing build that did not
+   * send them in the list yet.
+   */
+  checkinOpensAt: string | null;
+  checkinClosesAt: string | null;
   issuedAt: string;
   checkedInAt: string | null;
 }

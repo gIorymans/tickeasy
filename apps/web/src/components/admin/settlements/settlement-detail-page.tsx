@@ -168,6 +168,8 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
         return t("errors.refTaken");
       case "ANALYTICS_SETTLEMENT_PAYOUT_NOT_ALLOWED":
         return t("errors.payoutNotAllowed");
+      case "ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID":
+        return t("errors.proofInvalid");
       case "ANALYTICS_SETTLEMENT_HOLD_NOT_FOUND":
         return t("errors.noActiveHold");
       case "ANALYTICS_SETTLEMENT_HOLD_ALREADY_RELEASED":
@@ -217,9 +219,6 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                   tone={SETTLEMENT_TONE[settlement.status]}
                   label={tStatus(settlement.status)}
                 />
-                <span className="rounded-admin-sm bg-admin-surface-sunken px-2 py-0.5 font-admin-sans text-admin-label-sm font-semibold text-admin-ink">
-                  {settlement.d_milestone_label}
-                </span>
               </div>
               <h1 className="text-admin-title-lg text-admin-ink font-semibold">
                 {settlement.event_name}
@@ -231,6 +230,10 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
 
             {/* SLA / Dates summary */}
             <div className="flex flex-wrap items-center gap-x-admin-xl gap-y-admin-sm text-admin-body-sm text-admin-ink-muted max-md:w-full">
+              <div>
+                <span className="block text-admin-ink-subtle">{t("dMilestone")}</span>
+                <AdminDateTime value={settlement.last_session_ends_at} />
+              </div>
               <div>
                 <span className="block text-admin-ink-subtle">{t("createdAt")}</span>
                 <AdminDateTime value={settlement.created_at} />
@@ -537,7 +540,9 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                         {t("ledger.netRevenueTotal")}
                       </td>
                       <td className="py-admin-md px-admin-md text-admin-body-sm text-admin-ink-muted">
-                        {settlement.d_milestone_label} · {t("payoutDue")} ({formatDateTime(settlement.payout_due_at)})
+                        {t("dMilestone")}{" "}
+                        {settlement.last_session_ends_at ? formatDateTime(settlement.last_session_ends_at) : "-"} ·{" "}
+                        {t("payoutDue")} ({formatDateTime(settlement.payout_due_at)})
                       </td>
                       <td className="py-admin-md px-admin-md text-right border-l border-admin-border font-admin-sans text-admin-number-total text-admin-ink text-base">
                         <AdminMoney amount={ledger.net_revenue} emphasis />
@@ -602,9 +607,6 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                       >
                         {t("ticketBreakdown.colClass")}
                       </th>
-                      <th scope="col" className="py-admin-sm px-admin-md font-semibold min-w-[160px]">
-                        {t("ticketBreakdown.colZone")}
-                      </th>
                       <th scope="col" className="py-admin-sm px-admin-md font-semibold text-right min-w-[110px]">
                         {t("ticketBreakdown.colQuantity")}
                       </th>
@@ -623,16 +625,13 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                     {ticketClasses.map((item) => (
                       <tr key={item.id} className="hover:bg-admin-row-hover transition-colors">
                         <td className="py-admin-sm px-admin-md sticky left-0 bg-admin-surface z-10 border-r border-admin-border font-medium text-admin-ink">
-                          {item.name}
-                        </td>
-                        <td className="py-admin-sm px-admin-md text-admin-ink-muted">
-                          {item.zone_name || <AdminEmptyValue />}
+                          {item.name ?? t("ticketBreakdown.allClasses", { session: item.session_name ?? "-" })}
                         </td>
                         <td className="py-admin-sm px-admin-md text-right font-admin-sans text-admin-number-md text-admin-ink">
-                          {item.quantity_sold.toLocaleString("vi-VN")}
+                          {item.quantity_sold === null ? <AdminEmptyValue /> : item.quantity_sold.toLocaleString("vi-VN")}
                         </td>
                         <td className="py-admin-sm px-admin-md text-right font-admin-sans text-admin-number-md text-admin-ink">
-                          <AdminMoney amount={item.unit_price} />
+                          {item.unit_price === null ? <AdminEmptyValue /> : <AdminMoney amount={item.unit_price} />}
                         </td>
                         <td className="py-admin-sm px-admin-md text-right border-l border-admin-border font-admin-sans text-admin-number-md font-medium text-admin-ink">
                           <AdminMoney amount={item.total_amount} />
@@ -642,13 +641,16 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
                     {/* Total summary footer */}
                     <tr className="bg-admin-table-header/50 font-semibold border-t-2 border-admin-border">
                       <td
-                        colSpan={2}
                         className="py-admin-sm px-admin-md sticky left-0 bg-admin-table-header/50 z-10 border-r border-admin-border text-admin-ink"
                       >
                         {t("ticketBreakdown.totalTickets")}
                       </td>
                       <td className="py-admin-sm px-admin-md text-right font-admin-sans text-admin-number-total text-admin-ink">
-                        {ticketClasses.reduce((sum, item) => sum + item.quantity_sold, 0).toLocaleString("vi-VN")}
+                        {ticketClasses.some((item) => item.quantity_sold === null) ? (
+                          <AdminEmptyValue />
+                        ) : (
+                          ticketClasses.reduce((sum, item) => sum + (item.quantity_sold ?? 0), 0).toLocaleString("vi-VN")
+                        )}
                       </td>
                       <td className="py-admin-sm px-admin-md text-right text-admin-body-sm text-admin-ink-muted">
                         {t("ticketBreakdown.totalGross")}
@@ -1096,6 +1098,9 @@ export function SettlementDetailPage({ id: propId }: SettlementDetailPageProps =
    Payout Confirmation Modal (TASK 11)
    ========================================================================== */
 
+const PAYOUT_PROOF_TYPES = ["image/png", "image/jpeg", "application/pdf"];
+const PAYOUT_PROOF_MAX_BYTES = 10 * 1024 * 1024;
+
 interface PayoutConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -1106,7 +1111,7 @@ interface PayoutConfirmModalProps {
     amount: number;
     referenceCode: string;
     transferredAt: string;
-    documentUrl?: string | null;
+    proof?: File | null;
     note?: string | null;
   }) => Promise<void>;
 }
@@ -1130,7 +1135,7 @@ function PayoutConfirmModal({
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
-  const [docUrl, setDocUrl] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [noteText, setNoteText] = useState("");
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -1153,6 +1158,11 @@ function PayoutConfirmModal({
       return;
     }
 
+    if (proof && (!PAYOUT_PROOF_TYPES.includes(proof.type) || proof.size > PAYOUT_PROOF_MAX_BYTES)) {
+      setErrorMessage(t("payoutProofInvalid"));
+      return;
+    }
+
     setIsPending(true);
     setErrorMessage(null);
 
@@ -1161,7 +1171,7 @@ function PayoutConfirmModal({
         amount: numAmount,
         referenceCode: refCode.trim(),
         transferredAt: new Date(transferredAt).toISOString(),
-        documentUrl: docUrl.trim() || null,
+        proof,
         note: noteText.trim() || null,
       });
     } catch (err: unknown) {
@@ -1175,9 +1185,12 @@ function PayoutConfirmModal({
       isOpen={isOpen}
       onOpenChange={(open) => !open && !isPending && onClose()}
       isDismissable={!isPending}
-      className={cn(ADMIN_OVERLAY_ROOT_CLASS, "flex items-center justify-center p-admin-md")}
+      className={cn(
+        ADMIN_OVERLAY_ROOT_CLASS,
+        "fixed inset-0 z-50 flex items-center justify-center bg-admin-ink/40 p-admin-lg data-[entering]:animate-admin-fade-in",
+      )}
     >
-      <Modal className="w-full max-w-[540px] rounded-admin-md border border-admin-border-strong bg-admin-surface p-admin-xl shadow-admin-overlay text-admin-ink focus:outline-none">
+      <Modal className="max-h-full w-full max-w-[540px] overflow-y-auto rounded-admin-md border border-admin-border-strong bg-admin-surface p-admin-xl shadow-admin-overlay text-admin-ink focus:outline-none">
         <Dialog role="alertdialog" aria-label={t("payoutTitle")} className="focus:outline-none">
           <Heading slot="title" className="text-admin-title-sm font-semibold text-admin-ink">
             {t("payoutTitle")}
@@ -1267,20 +1280,23 @@ function PayoutConfirmModal({
               />
             </div>
 
-            {/* Document Link (optional) */}
+            {/* Transfer proof (optional) */}
             <div className="flex flex-col gap-1">
-              <label htmlFor="payout-doc" className="text-admin-label-md text-admin-ink font-medium">
-                {t("payoutDocUrlLabel")}
+              <label htmlFor="payout-proof" className="text-admin-label-md text-admin-ink font-medium">
+                {t("payoutProofLabel")}
               </label>
               <input
-                id="payout-doc"
-                name="documentUrl"
-                type="url"
-                value={docUrl}
-                onChange={(e) => setDocUrl(e.target.value)}
-                placeholder={t("payoutDocUrlPlaceholder")}
-                className="h-admin-control rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md font-admin-sans text-admin-body-md text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
+                id="payout-proof"
+                name="proof"
+                type="file"
+                accept={PAYOUT_PROOF_TYPES.join(",")}
+                onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                aria-describedby="payout-proof-helper"
+                className="rounded-admin-sm border border-admin-border-strong bg-admin-surface px-admin-md py-2 text-admin-body-md text-admin-ink file:mr-3 file:rounded-admin-sm file:border-0 file:bg-admin-surface-sunken file:px-3 file:py-1.5 file:text-admin-label-md file:text-admin-ink focus:border-admin-primary focus:outline-none focus:ring-1 focus:ring-admin-primary"
               />
+              <span id="payout-proof-helper" className="text-admin-body-sm text-admin-ink-subtle">
+                {t("payoutProofHelper")}
+              </span>
             </div>
 
             {/* Notes (optional) */}

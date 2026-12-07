@@ -9,12 +9,12 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class DebtProofUrlResolver {
+public class ProofUrlResolver {
 
   private final ObjectProvider<ObjectStorageService> storageProvider;
   private final Duration presignedUrlExpiry;
 
-  public DebtProofUrlResolver(
+  public ProofUrlResolver(
       ObjectProvider<ObjectStorageService> storageProvider,
       @Value("${tickeasy.storage.minio.presigned-url-expiry:15m}") Duration presignedUrlExpiry) {
     this.storageProvider = storageProvider;
@@ -32,7 +32,7 @@ public class DebtProofUrlResolver {
     try {
       return storage.createPresignedDownloadUrl(proofFileKey, presignedUrlExpiry);
     } catch (RuntimeException ex) {
-      log.warn("Failed to create presigned URL for debt payment proof {}", proofFileKey, ex);
+      log.warn("Failed to create presigned URL for transfer proof {}", proofFileKey, ex);
       return null;
     }
   }

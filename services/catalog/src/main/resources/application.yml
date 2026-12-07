@@ -77,6 +77,12 @@ tickeasy:
       initial-delay: ${CATALOG_SALE_OPENING_INITIAL_DELAY:10s}
       delay: ${CATALOG_SALE_OPENING_DELAY:15s}
       batch-size: ${CATALOG_SALE_OPENING_BATCH_SIZE:200}
+    # Completes ended sessions, then published events whose non-cancelled sessions all ended.
+    event-completion:
+      enabled: ${CATALOG_EVENT_COMPLETION_ENABLED:true}
+      initial-delay: ${CATALOG_EVENT_COMPLETION_INITIAL_DELAY:20s}
+      delay: ${CATALOG_EVENT_COMPLETION_DELAY:1m}
+      batch-size: ${CATALOG_EVENT_COMPLETION_BATCH_SIZE:200}
     read-cache:
       enabled: ${CATALOG_READ_CACHE_ENABLED:true}
       event-detail-ttl: ${CATALOG_CACHE_EVENT_DETAIL_TTL:5m}
