@@ -50,6 +50,12 @@ Authorization: Bearer {{managerToken}}
 GET {{baseUrl}}/api/v1/organizations/current/settlements?page=0&size=2&sortBy=payoutDueAt&sortDirection=ASC
 Authorization: Bearer {{managerToken}}
 
+### Sắp theo mốc D
+# Mong đợi 200, mỗi dòng có lastSessionEndsAt (kết thúc suất cuối không bị hủy), sắp tăng dần.
+# Dữ liệu seed không có mốc D nên lastSessionEndsAt = null cho tới khi scheduler điền từ Catalog.
+GET {{baseUrl}}/api/v1/organizations/current/settlements?sortBy=lastSessionEndsAt&sortDirection=ASC
+Authorization: Bearer {{managerToken}}
+
 ### Trạng thái không hợp lệ
 # Mong đợi 400 ANALYTICS_SETTLEMENT_STATUS_INVALID.
 GET {{baseUrl}}/api/v1/organizations/current/settlements?status=DONE

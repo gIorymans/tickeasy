@@ -45,7 +45,9 @@ Authorization: Bearer {{buyerToken}}
 ### Tab Sắp tới tường minh
 # Mong đợi 200, cùng kết quả với trường hợp mặc định. Mỗi phần tử có id, orderId, eventId,
 # sessionId, ticketClassName, seatLabel (null với vé GA), status, sessionStartsAt, sessionEndsAt,
-# sessionStatus (SCHEDULED/CANCELLED/COMPLETED, từ Catalog GetSession), issuedAt, checkedInAt; không có
+# sessionStatus (SCHEDULED/CANCELLED/COMPLETED, từ Catalog GetSession), checkinOpensAt, checkinClosesAt
+# (khung soát vé của suất, cùng giá trị với chi tiết vé; vé VALID quá checkinClosesAt hiện "Hết hạn"
+# như qrState EXPIRED), issuedAt, checkedInAt; không có
 # qrKey hay qrSecretHash. data có thêm serverTime (đồng hồ server, ISO-8601 UTC) cùng page, size,
 # totalElements, totalPages. Mỗi phần tử có thêm thông tin sự kiện từ Catalog GetSession (cùng lần gọi lấy giờ suất):
 # eventName {vi,en}, eventSlug, eventStatus (APPROVED/PUBLISHED), venueName {vi,en}, venueAddress {vi,en},

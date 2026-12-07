@@ -114,6 +114,10 @@ public class Settlement {
   @Column(name = "payout_due_at")
   private Instant payoutDueAt;
 
+  /** Milestone D: end of the last session that was not cancelled; null when all were. */
+  @Column(name = "last_session_ends_at")
+  private Instant lastSessionEndsAt;
+
   @Column(name = "on_hold_reason", length = 255)
   private String onHoldReason;
 

@@ -4,6 +4,8 @@
 ### Chạy qua Gateway. Token phải có role PLATFORM_ADMIN.
 ### Tên sự kiện/BTC và mã quyết toán được snapshot lúc lập quyết toán.
 ### Quyết toán tạo trước migration V006 có tên null; lần tính lại sẽ điền.
+### lastSessionEndsAt là mốc D (kết thúc suất cuối không bị hủy), có từ migration V007; dòng cũ
+### được scheduler lập quyết toán điền từ Catalog, null khi mọi suất đã hủy.
 @baseUrl = http://localhost:8080
 @adminToken = replace_with_platform_admin_token
 @adminUserId = 0195f8b0-0000-7000-8000-000000000099
@@ -55,8 +57,72 @@ Authorization: Bearer {{adminToken}}
 X-User-Id: {{adminUserId}}
 X-User-Role: PLATFORM_ADMIN
 
+### 9. Sắp theo mốc D — kỳ vọng mỗi dòng có lastSessionEndsAt, tăng dần (null xếp theo PostgreSQL)
+GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20&sortBy=lastSessionEndsAt&sortDirection=ASC
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
+### 10. Chi tiết STL-...: TICKET_SALE tách theo hạng vé — kỳ vọng mỗi dòng TICKET_SALE có
+### ticketClassName, quantity, unitPrice khi tổng khớp doanh thu gộp; ngược lại giữ một dòng mỗi suất.
+GET {{baseUrl}}/api/v1/admin/settlements/{{settlementId}}
+Authorization: Bearer {{adminToken}}
+X-User-Id: {{adminUserId}}
+X-User-Role: PLATFORM_ADMIN
+
 ### 8. [403] token không phải platform admin
 GET {{baseUrl}}/api/v1/admin/settlements?page=0&size=20
 Authorization: Bearer {{orgToken}}
 X-User-Id: 0195f8b0-0000-7000-8000-000000000001
 X-User-Role: ORG_MANAGER
+
+### 11. Ghi nhận giải ngân kèm chứng từ (multipart; phần proof không bắt buộc, PNG/JPEG/PDF ≤ 10 MB).
+### Kỳ vọng 201, proofFileKey = settlement-payouts/{settlementId}/<uuid>.pdf và proofUrl là link tải
+### tạm thời; GET chi tiết trả proofUrl mới mỗi lần. Cần MinIO bật (MINIO_ENABLED=true).
+### Ghi dữ liệu thật: dùng quyết toán thử, mã bankTransRef chưa dùng.
+POST {{baseUrl}}/api/v1/admin/settlements/{{settlementId}}/payouts
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=payout
+
+--payout
+Content-Disposition: form-data; name="amount"
+
+1000000
+--payout
+Content-Disposition: form-data; name="bankTransRef"
+
+FT-REPLACE-ME
+--payout
+Content-Disposition: form-data; name="paidAt"
+
+2026-12-07T03:00:00Z
+--payout
+Content-Disposition: form-data; name="proof"; filename="proof.pdf"
+Content-Type: application/pdf
+
+< ./proof.pdf
+--payout--
+
+### 12. [400 ANALYTICS_SETTLEMENT_PAYOUT_PROOF_INVALID] chứng từ sai định dạng (txt đổi tên .png)
+POST {{baseUrl}}/api/v1/admin/settlements/{{settlementId}}/payouts
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=payout
+
+--payout
+Content-Disposition: form-data; name="amount"
+
+1000
+--payout
+Content-Disposition: form-data; name="bankTransRef"
+
+FT-INVALID-PROOF
+--payout
+Content-Disposition: form-data; name="paidAt"
+
+2026-12-07T03:00:00Z
+--payout
+Content-Disposition: form-data; name="proof"; filename="proof.png"
+Content-Type: image/png
+
+not an image
+--payout--

@@ -14,11 +14,14 @@ import com.tickeasy.analytics.model.entity.SettlementHold;
 import com.tickeasy.analytics.model.entity.SettlementLine;
 import com.tickeasy.analytics.model.entity.SettlementNote;
 import com.tickeasy.analytics.model.entity.SettlementPayout;
+import com.tickeasy.analytics.storage.ProofUrlResolver;
 import java.util.Comparator;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class AdminSettlementMapper {
 
   private static final String DEFAULT_CURRENCY = "VND";
@@ -44,6 +47,8 @@ public class AdminSettlementMapper {
               SettlementLine::getTicketClassName, Comparator.nullsFirst(Comparator.naturalOrder()))
           .thenComparing(SettlementLine::getId);
 
+  private final ProofUrlResolver proofUrlResolver;
+
   public AdminSettlementSummaryResponse toSummary(
       Settlement settlement, long paidAmount, long activeHoldCount) {
     return new AdminSettlementSummaryResponse(
@@ -65,6 +70,7 @@ public class AdminSettlementMapper {
         settlement.getCalculatedAt(),
         settlement.getFinalizedAt(),
         settlement.getPayoutDueAt(),
+        settlement.getLastSessionEndsAt(),
         settlement.getCreatedAt());
   }
 
@@ -105,6 +111,7 @@ public class AdminSettlementMapper {
         settlement.getFinalizedAt(),
         settlement.getCalculatedAt(),
         settlement.getPayoutDueAt(),
+        settlement.getLastSessionEndsAt(),
         settlement.getOnHoldReason(),
         settlement.getCreatedAt(),
         lines.stream().sorted(LINE_ORDER).map(this::toLine).toList(),
@@ -153,6 +160,7 @@ public class AdminSettlementMapper {
         payout.getBankAccountHolder(),
         payout.getBankTransRef(),
         payout.getProofFileKey(),
+        proofUrlResolver.createDownloadUrl(payout.getProofFileKey()),
         payout.getPaidAt(),
         payout.getRecordedBy(),
         payout.getRecordedAt(),

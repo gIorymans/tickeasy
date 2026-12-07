@@ -178,7 +178,7 @@ export function SettlementsPage() {
       formatDisplayCode("settlement", row.id, row.settlement_number),
       row.event_name,
       row.organizer_name,
-      row.d_milestone_label,
+      row.last_session_ends_at ? formatDateTime(row.last_session_ends_at) : "",
       formatDateTime(row.payout_due_at),
       formatMoney(row.gross_revenue),
       formatMoney(row.net_revenue),
@@ -268,11 +268,7 @@ export function SettlementsPage() {
       id: "dMilestone",
       header: t("table.dMilestone"),
       sortKey: "dMilestone",
-      cell: (row) => (
-        <span className="inline-flex rounded-admin-sm bg-admin-canvas px-2 py-0.5 font-admin-mono text-admin-label-sm font-medium text-admin-ink">
-          {row.d_milestone_label}
-        </span>
-      ),
+      cell: (row) => <AdminDateTime value={row.last_session_ends_at} />,
     },
     {
       id: "payoutDue",
@@ -625,7 +621,9 @@ export function SettlementsPage() {
               </dd>
 
               <dt className="text-admin-ink-muted">{t("drawer.dMilestone")}</dt>
-              <dd className="font-admin-mono font-medium">{preview.d_milestone_label}</dd>
+              <dd>
+                <AdminDateTime value={preview.last_session_ends_at} />
+              </dd>
 
               <dt className="text-admin-ink-muted">{t("drawer.payoutDue")}</dt>
               <dd className="flex flex-col gap-1">

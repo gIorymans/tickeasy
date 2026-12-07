@@ -33,6 +33,7 @@ public record AdminSettlementDetailResponse(
     Instant approvedAt,
     Instant calculatedAt,
     Instant payoutDueAt,
+    Instant lastSessionEndsAt,
     String onHoldReason,
     Instant createdAt,
     List<AdminSettlementLineResponse> lines,

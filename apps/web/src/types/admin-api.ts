@@ -105,6 +105,8 @@ export const settlementSummaryApiSchema = z.object({
   calculatedAt: z.string().nullable(),
   approvedAt: z.string().nullable(),
   payoutDueAt: z.string().nullable(),
+  /** Milestone D: end of the last session not cancelled; null when every session was cancelled. */
+  lastSessionEndsAt: z.string().nullish(),
   createdAt: z.string(),
 });
 
@@ -159,6 +161,8 @@ export const settlementPayoutApiSchema = z.object({
   bankAccountHolder: z.string().nullable(),
   bankTransRef: z.string(),
   proofFileKey: z.string().nullable(),
+  /** Short-lived download link for the private proof; null when none was attached. */
+  proofUrl: z.string().nullish(),
   paidAt: z.string(),
   recordedBy: z.string().nullable(),
   recordedAt: z.string(),
@@ -241,6 +245,8 @@ export const settlementDetailApiSchema = z.object({
   approvedAt: z.string().nullable(),
   calculatedAt: z.string().nullable(),
   payoutDueAt: z.string().nullable(),
+  /** Milestone D: end of the last session not cancelled; null when every session was cancelled. */
+  lastSessionEndsAt: z.string().nullish(),
   onHoldReason: z.string().nullable(),
   createdAt: z.string(),
   lines: z.array(settlementLineApiSchema),

@@ -9,9 +9,9 @@ import com.tickeasy.analytics.organizer.dto.debt.SubmitDebtPaymentRequest;
 import com.tickeasy.analytics.organizer.mapper.OrganizerDebtMapper;
 import com.tickeasy.analytics.organizer.security.OrganizerFinanceAccessGuard;
 import com.tickeasy.analytics.organizer.service.OrganizerDebtService;
-import com.tickeasy.analytics.organizer.storage.DebtPaymentProofStorage;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
+import com.tickeasy.analytics.storage.TransferProofStorage;
 import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
@@ -40,7 +40,7 @@ public class OrganizerDebtServiceImpl implements OrganizerDebtService {
   private final OrganizerDebtRepository debts;
   private final OrganizerDebtPaymentRepository payments;
   private final OrganizerDebtMapper mapper;
-  private final DebtPaymentProofStorage proofs;
+  private final TransferProofStorage proofs;
   private final TransactionTemplate transactions;
 
   @Override
@@ -93,7 +93,7 @@ public class OrganizerDebtServiceImpl implements OrganizerDebtService {
       MultipartFile proof) {
     guard.requireManager(organizationId, actorId);
     String bankTransRef = request.getBankTransRef().trim();
-    proofs.validate(proof);
+    proofs.validate(proof, ErrorCode.ANALYTICS_DEBT_PAYMENT_PROOF_INVALID);
     // Fail fast before uploading; the same checks run again under the debt lock.
     OrganizerDebt current =
         debts
@@ -101,7 +101,9 @@ public class OrganizerDebtServiceImpl implements OrganizerDebtService {
             .orElseThrow(() -> new BusinessException(ErrorCode.ANALYTICS_DEBT_NOT_FOUND));
     requireSubmittable(current, request.getAmount(), bankTransRef);
 
-    String proofKey = proofs.upload(debtId, proof);
+    String proofKey =
+        proofs.upload(
+            "debt-payments", debtId, proof, ErrorCode.ANALYTICS_DEBT_PAYMENT_PROOF_INVALID);
     try {
       return transactions.execute(
           status -> {

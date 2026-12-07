@@ -22,4 +22,5 @@ public record AdminSettlementSummaryResponse(
     Instant calculatedAt,
     Instant approvedAt,
     Instant payoutDueAt,
+    Instant lastSessionEndsAt,
     Instant createdAt) {}

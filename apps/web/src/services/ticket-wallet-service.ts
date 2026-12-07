@@ -17,12 +17,13 @@ import {
   saveWalletTicketDetail,
   type WalletQrKey,
 } from "@/lib/tickets/offline-wallet";
+import { checkinClosesAt } from "@/lib/tickets/ticket-groups";
 
-/** A valid ticket of a session still on, whose QR code is open now or will be shortly. */
+/** A valid ticket whose QR code is open now: from 24 hours before the session until check-in closes. */
 function hasOpenQr(ticket: TicketDto, now: number): boolean {
   if (ticket.status !== "VALID") return false;
   if (ticket.session.status === "CANCELLED" || ticket.event.status === "CANCELLED") return false;
-  return Date.parse(ticket.session.starts_at) - QR_OPEN_LEAD_MS <= now && Date.parse(ticket.session.ends_at) > now;
+  return Date.parse(ticket.session.starts_at) - QR_OPEN_LEAD_MS <= now && Date.parse(checkinClosesAt(ticket)) > now;
 }
 
 /**

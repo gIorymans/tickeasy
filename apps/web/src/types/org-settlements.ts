@@ -10,7 +10,9 @@ export type SettlementLineType =
 export interface SettlementLineDto {
   id: string;
   item_type: SettlementLineType;
+  /** Null on a sales line that covers every ticket class of the session. */
   ticket_class_name: string | null;
+  session_name: string | null;
   quantity: number | null;
   unit_price: number | null;
   amount: number;

@@ -19,6 +19,7 @@ public record SettlementStatementResponse(
     Instant calculatedAt,
     Instant approvedAt,
     Instant payoutDueAt,
+    Instant lastSessionEndsAt,
     List<StatementLineResponse> lines,
     StatementTotalsResponse totals,
     List<SettlementPayoutResponse> payouts,

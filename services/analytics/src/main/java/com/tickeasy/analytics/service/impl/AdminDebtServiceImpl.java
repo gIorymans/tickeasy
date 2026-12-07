@@ -9,12 +9,12 @@ import com.tickeasy.analytics.model.dto.debt.RejectDebtPaymentRequest;
 import com.tickeasy.analytics.model.entity.OrganizerDebt;
 import com.tickeasy.analytics.model.entity.OrganizerDebtPayment;
 import com.tickeasy.analytics.model.entity.Settlement;
-import com.tickeasy.analytics.organizer.storage.DebtPaymentProofStorage;
 import com.tickeasy.analytics.repository.OrganizerDebtPaymentRepository;
 import com.tickeasy.analytics.repository.OrganizerDebtRepository;
 import com.tickeasy.analytics.repository.SettlementRepository;
 import com.tickeasy.analytics.service.AdminDebtService;
 import com.tickeasy.analytics.service.support.AdminDebtMapper;
+import com.tickeasy.analytics.storage.TransferProofStorage;
 import com.tickeasy.common.dto.PageResponse;
 import com.tickeasy.common.dto.SortablePageRequest;
 import com.tickeasy.common.exception.BusinessException;
@@ -52,7 +52,7 @@ public class AdminDebtServiceImpl implements AdminDebtService {
   private final OrganizerDebtRepository debtRepository;
   private final OrganizerDebtPaymentRepository paymentRepository;
   private final SettlementRepository settlementRepository;
-  private final DebtPaymentProofStorage proofStorage;
+  private final TransferProofStorage proofStorage;
   private final SettlementOutboxPublisher outboxPublisher;
   private final AdminDebtMapper mapper;
   private final TransactionTemplate transactionTemplate;
@@ -124,7 +124,7 @@ public class AdminDebtServiceImpl implements AdminDebtService {
   public AdminDebtPaymentResponse recordPayment(
       UUID actorId, UUID debtId, RecordAdminDebtPaymentRequest request, MultipartFile proof) {
     String bankTransRef = request.getBankTransRef().trim();
-    proofStorage.validate(proof);
+    proofStorage.validate(proof, ErrorCode.ANALYTICS_DEBT_PAYMENT_PROOF_INVALID);
 
     OrganizerDebt current =
         debtRepository
@@ -132,7 +132,9 @@ public class AdminDebtServiceImpl implements AdminDebtService {
             .orElseThrow(() -> new BusinessException(ErrorCode.ANALYTICS_DEBT_NOT_FOUND));
     requireSubmittable(current, request.getAmount(), bankTransRef);
 
-    String proofKey = proofStorage.upload(debtId, proof);
+    String proofKey =
+        proofStorage.upload(
+            "debt-payments", debtId, proof, ErrorCode.ANALYTICS_DEBT_PAYMENT_PROOF_INVALID);
     OrganizerDebtPayment savedPayment;
     try {
       savedPayment =

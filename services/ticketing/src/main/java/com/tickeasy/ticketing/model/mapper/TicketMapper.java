@@ -34,6 +34,8 @@ public class TicketMapper {
         session.startsAt(),
         session.endsAt(),
         session.status(),
+        session.checkinOpensAt(),
+        session.checkinClosesAt(),
         ticket.getIssuedAt(),
         ticket.getCheckedInAt());
   }

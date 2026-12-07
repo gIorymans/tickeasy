@@ -461,13 +461,18 @@ public class RefundRequestServiceImpl implements RefundRequestService {
     return sellable;
   }
 
+  /**
+   * Cancelling reasons also cover sessions already marked COMPLETED: an interrupted session has
+   * usually passed its end time by approval, and only ORGANIZER_COMPENSATION keeps COMPLETED
+   * (organizer-refund-request-flow.md 1.1).
+   */
   private void cancelSessions(RefundRequest request, Instant now) {
     mongoTemplate.updateMulti(
         Query.query(
             Criteria.where("_id")
                 .in(request.getSessionIds())
                 .and("status")
-                .is(EventSessionStatus.SCHEDULED)),
+                .in(EventSessionStatus.SCHEDULED, EventSessionStatus.COMPLETED)),
         new Update()
             .set("status", EventSessionStatus.CANCELLED)
             .set(

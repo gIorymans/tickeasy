@@ -28,7 +28,7 @@ export function SettlementLedger({ settlement }: { settlement: OrgSettlementDto 
             <td className="px-md py-md text-right whitespace-nowrap">{money(group.amount)}</td>
           </tr>
           {index === 0 && group.lines.map((line) => <tr key={line.id} className="border-b border-border">
-            <th scope="row" className={itemClass}><span className="pl-lg">{line.ticket_class_name ?? "Hạng vé không còn tên"}</span></th>
+            <th scope="row" className={itemClass}><span className="pl-lg">{line.ticket_class_name ?? `Mọi hạng vé · ${line.session_name ?? "toàn sự kiện"}`}</span></th>
             <td className="px-md py-md text-right">{line.quantity === null ? "—" : f.formatCount(line.quantity)}</td>
             <td className="px-md py-md text-right whitespace-nowrap">{line.unit_price === null ? "—" : f.formatMoney(line.unit_price)}</td>
             <td className="px-md py-md text-right whitespace-nowrap">{money(line.amount)}</td>

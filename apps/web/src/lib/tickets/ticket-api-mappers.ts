@@ -64,7 +64,13 @@ export function toTicketDto(ticket: ApiTicketSummary): TicketDto {
       venue_name: toNullableLocalized(ticket.venueName),
       city_name: toNullableLocalized(ticket.cityName),
     },
-    session: { id: ticket.sessionId, starts_at: ticket.sessionStartsAt, ends_at: ticket.sessionEndsAt, status: toSessionStatus(ticket.sessionStatus) },
+    session: {
+      id: ticket.sessionId,
+      starts_at: ticket.sessionStartsAt,
+      ends_at: ticket.sessionEndsAt,
+      status: toSessionStatus(ticket.sessionStatus),
+      checkin_closes_at: ticket.checkinClosesAt,
+    },
     schedule_change: null,
   };
 }

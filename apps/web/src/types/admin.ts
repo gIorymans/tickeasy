@@ -281,8 +281,8 @@ export interface SettlementRowDto {
   event_name: string;
   organizer_id: string;
   organizer_name: string;
-  d_milestone: number;
-  d_milestone_label: string;
+  /** Milestone D: end of the last session not cancelled; null when every session was cancelled. */
+  last_session_ends_at: string | null;
   payout_due_at: string;
   gross_revenue: number;
   net_revenue: number;
@@ -323,17 +323,23 @@ export interface ConfirmPayoutPayload {
   amount: number;
   referenceCode: string;
   transferredAt: string;
-  documentUrl?: string | null;
+  /** Optional bank transfer proof: PNG, JPEG or PDF of at most 10 MB. */
+  proof?: File | null;
   note?: string | null;
 }
 
 /** Detail item for ticket class breakdown in settlement (TASK 11). */
+/**
+ * One gross ticket sales line. Analytics splits sales by ticket class only when the split adds up
+ * to the gross; otherwise the line covers every class of a session and has no name, quantity or
+ * unit price.
+ */
 export interface SettlementTicketClassBreakdownDto {
   id: string;
-  name: string;
-  zone_name?: string | null;
-  quantity_sold: number;
-  unit_price: number;
+  name: string | null;
+  session_name: string | null;
+  quantity_sold: number | null;
+  unit_price: number | null;
   total_amount: number;
 }
 

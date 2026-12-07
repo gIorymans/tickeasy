@@ -1,4 +1,4 @@
-package com.tickeasy.analytics.organizer.storage;
+package com.tickeasy.analytics.storage;
 
 import com.tickeasy.common.exception.BusinessException;
 import com.tickeasy.common.exception.ErrorCode;
@@ -16,11 +16,14 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Validates and stores the private transfer proof an organizer uploads for a debt payment. */
+/**
+ * Validates and stores the private bank transfer proof of a debt payment or a settlement payout.
+ * Callers pass the error code to raise for an invalid file, so each API keeps its own contract.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class DebtPaymentProofStorage {
+public class TransferProofStorage {
   private static final long MAX_FILE_SIZE = 10L * 1024 * 1024;
   private static final Set<String> JPEG_EXTENSIONS = Set.of(".jpg", ".jpeg");
 
@@ -30,72 +33,72 @@ public class DebtPaymentProofStorage {
   /**
    * Checks the file content against its declared type and extension.
    *
-   * @throws BusinessException {@code ANALYTICS_DEBT_PAYMENT_PROOF_INVALID} for a missing, oversized
-   *     or unsupported file
+   * @throws BusinessException {@code invalidCode} for a missing, oversized or unsupported file
    */
-  public void validate(MultipartFile file) {
-    detect(file);
+  public void validate(MultipartFile file, ErrorCode invalidCode) {
+    detect(file, invalidCode);
   }
 
-  /** Uploads a validated proof under a server-generated private object key and returns the key. */
-  public String upload(UUID debtId, MultipartFile file) {
-    ProofType type = detect(file);
+  /**
+   * Uploads a validated proof under {@code folder/ownerId/} with a server-generated private name.
+   *
+   * @return the object key to store with the payment
+   */
+  public String upload(String folder, UUID ownerId, MultipartFile file, ErrorCode invalidCode) {
+    ProofType type = detect(file, invalidCode);
     ObjectStorageService objects = storage.getIfAvailable();
     if (objects == null) {
       throw new BusinessException(ErrorCode.STORAGE_ERROR);
     }
-    String objectKey = "debt-payments/" + debtId + "/" + UUID.randomUUID() + type.extension();
+    String objectKey = folder + "/" + ownerId + "/" + UUID.randomUUID() + type.extension();
     try (InputStream inputStream = file.getInputStream()) {
       objects.upload(objectKey, inputStream, file.getSize(), type.contentType());
       return objectKey;
     } catch (IOException exception) {
-      throw new ObjectStorageException("Failed to read debt payment proof upload", exception);
+      throw new ObjectStorageException("Failed to read transfer proof upload", exception);
     }
   }
 
   /** Removes a proof stored by a submission that could not be saved. */
   public void deleteQuietly(String objectKey) {
     ObjectStorageService objects = storage.getIfAvailable();
-    if (objects == null) {
+    if (objects == null || objectKey == null) {
       return;
     }
     try {
       objects.delete(objectKey);
     } catch (RuntimeException exception) {
-      log.warn("Failed to delete unused debt payment proof: {}", objectKey, exception);
+      log.warn("Failed to delete unused transfer proof: {}", objectKey, exception);
     }
   }
 
-  private ProofType detect(MultipartFile file) {
+  private ProofType detect(MultipartFile file, ErrorCode invalidCode) {
     if (file == null || file.isEmpty() || file.getSize() > MAX_FILE_SIZE) {
-      throw invalid();
+      throw new BusinessException(invalidCode);
     }
     byte[] signature;
     try (InputStream inputStream = file.getInputStream()) {
       signature = inputStream.readNBytes(8);
     } catch (IOException exception) {
-      throw new ObjectStorageException("Failed to inspect debt payment proof upload", exception);
+      throw new ObjectStorageException("Failed to inspect transfer proof upload", exception);
     }
     ProofType type = ProofType.of(signature);
     String extension = extensionOf(file.getOriginalFilename());
     boolean extensionMatches =
-        type.extension().equals(extension)
-            || (type == ProofType.JPEG && JPEG_EXTENSIONS.contains(extension));
-    if (!type.contentType().equalsIgnoreCase(file.getContentType()) || !extensionMatches) {
-      throw invalid();
+        type != null
+            && (type.extension().equals(extension)
+                || (type == ProofType.JPEG && JPEG_EXTENSIONS.contains(extension)));
+    if (!extensionMatches || !type.contentType().equalsIgnoreCase(file.getContentType())) {
+      throw new BusinessException(invalidCode);
     }
     return type;
   }
 
-  private String extensionOf(String filename) {
+  private static String extensionOf(String filename) {
     if (filename == null || filename.lastIndexOf('.') < 0) {
-      throw invalid();
+      return "";
     }
     return filename.substring(filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
-  }
-
-  private static BusinessException invalid() {
-    return new BusinessException(ErrorCode.ANALYTICS_DEBT_PAYMENT_PROOF_INVALID);
   }
 
   private enum ProofType {
@@ -121,6 +124,7 @@ public class DebtPaymentProofStorage {
       return extension;
     }
 
+    /** Returns the type whose signature the bytes start with, or {@code null} for none. */
     static ProofType of(byte[] signature) {
       for (ProofType type : values()) {
         if (signature.length >= type.magic.length
@@ -128,7 +132,7 @@ public class DebtPaymentProofStorage {
           return type;
         }
       }
-      throw invalid();
+      return null;
     }
   }
 }

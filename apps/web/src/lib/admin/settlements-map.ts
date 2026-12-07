@@ -17,7 +17,6 @@ import type {
   SettlementTicketClassBreakdownDto,
 } from "@/types/admin";
 
-const DAY_MS = 86_400_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
@@ -31,7 +30,7 @@ const SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
 
 const SORT_FIELDS: Record<SettlementSortKey, string> = {
   payoutDueAt: "payoutDueAt",
-  dMilestone: "calculatedAt",
+  dMilestone: "lastSessionEndsAt",
   netRevenue: "orgNetAmount",
   debtAmount: "debtAmount",
   eventName: "createdAt",
@@ -40,17 +39,6 @@ const SORT_FIELDS: Record<SettlementSortKey, string> = {
 
 export function isUuid(value: string | null | undefined): boolean {
   return typeof value === "string" && UUID_PATTERN.test(value);
-}
-
-function milestoneOf(calculatedAt: string | null, payoutDueAt: string | null) {
-  if (!calculatedAt || !payoutDueAt) {
-    return { days: 0, label: "D+0" };
-  }
-  const days = Math.max(
-    0,
-    Math.round((Date.parse(payoutDueAt) - Date.parse(calculatedAt)) / DAY_MS),
-  );
-  return { days, label: `D+${days}` };
 }
 
 type SettlementRowSource = Pick<
@@ -71,11 +59,11 @@ type SettlementRowSource = Pick<
   | "calculatedAt"
   | "approvedAt"
   | "payoutDueAt"
+  | "lastSessionEndsAt"
   | "createdAt"
 > & { activeHoldCount?: number };
 
 function toSettlementRow(row: SettlementRowSource): SettlementRowDto {
-  const milestone = milestoneOf(row.calculatedAt, row.payoutDueAt);
   return {
     id: row.id,
     settlement_number: row.settlementNumber || row.id,
@@ -83,8 +71,7 @@ function toSettlementRow(row: SettlementRowSource): SettlementRowDto {
     event_name: row.eventNameVi || row.eventNameEn || row.eventId,
     organizer_id: row.orgId,
     organizer_name: row.organizerName || row.orgId,
-    d_milestone: milestone.days,
-    d_milestone_label: milestone.label,
+    last_session_ends_at: row.lastSessionEndsAt ?? null,
     payout_due_at: row.payoutDueAt ?? row.createdAt,
     gross_revenue: row.grossAmount,
     net_revenue: row.orgNetAmount,
@@ -174,10 +161,10 @@ function toTicketClassLines(detail: SettlementDetailApi): SettlementTicketClassB
     .filter((line) => line.itemType === "TICKET_SALE")
     .map((line) => ({
       id: line.id,
-      name: line.ticketClassName ?? line.sessionName ?? line.itemType,
-      zone_name: null,
-      quantity_sold: line.quantity ?? 0,
-      unit_price: line.unitPrice ?? 0,
+      name: line.ticketClassName,
+      session_name: line.sessionName,
+      quantity_sold: line.quantity,
+      unit_price: line.unitPrice,
       total_amount: line.amount,
     }));
 }
@@ -194,7 +181,7 @@ function toPayout(payout: SettlementPayoutApi): SettlementPayoutRecordDto {
     reference_code: payout.bankTransRef,
     transferred_at: payout.paidAt,
     created_by: { account_id: payout.recordedBy ?? "", name: payout.recordedBy ?? "" },
-    document_url: payout.proofFileKey?.startsWith("http") ? payout.proofFileKey : null,
+    document_url: payout.proofUrl ?? null,
     note: payout.note,
   };
 }
@@ -238,14 +225,15 @@ export function toHoldBody(reason: string): string {
   return JSON.stringify({ reasonType: "MANUAL_REVIEW", note: reason });
 }
 
-export function toPayoutBody(payload: ConfirmPayoutPayload): string {
-  return JSON.stringify({
-    amount: payload.amount,
-    bankTransRef: payload.referenceCode,
-    paidAt: payload.transferredAt,
-    ...(payload.documentUrl ? { proofFileKey: payload.documentUrl } : {}),
-    ...(payload.note ? { note: payload.note } : {}),
-  });
+/** Multipart form for `POST .../payouts`: payout fields plus the optional `proof` file part. */
+export function toPayoutFormData(payload: ConfirmPayoutPayload): FormData {
+  const body = new FormData();
+  body.set("amount", String(payload.amount));
+  body.set("bankTransRef", payload.referenceCode);
+  body.set("paidAt", payload.transferredAt);
+  if (payload.note) body.set("note", payload.note);
+  if (payload.proof) body.set("proof", payload.proof);
+  return body;
 }
 
 export function toNoteBody(content: string): string {
