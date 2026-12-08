@@ -3,7 +3,7 @@ import type { OrgSettlementStatus } from "@/types/organization";
 import type { OrgSettlementDto, SettlementLineType } from "@/types/org-settlements";
 
 export const SETTLEMENT_STATUS: Record<OrgSettlementStatus, { label: string; tone: StatusTone }> = {
-  CALCULATED: { label: "Đang lập", tone: "neutral" },
+  CALCULATED: { label: "Chờ duyệt", tone: "neutral" },
   APPROVED: { label: "Đã chốt", tone: "waiting" },
   ON_HOLD: { label: "Tạm giữ", tone: "attention" },
   PARTIALLY_PAID: { label: "Đã chi một phần", tone: "waiting" },
