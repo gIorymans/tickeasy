@@ -140,15 +140,16 @@ function toInvitationDetail(dto: InvitationDetailDto): OrgInvitation {
   };
 }
 
-/** Event names from Catalog for the "assigned events" column, read only when some non-manager has assignments. */
+/** Event list from Catalog for both the "assigned events" column and the manager's assignment dialog. */
 async function readAssignedEventNames(
   members: MemberDto[],
+  includeAssignableEvents: boolean,
   signal?: AbortSignal,
 ): Promise<OrgStaffData["events"]> {
   const hasAssignments = members.some(
     (member) => member.roleCode !== "ORG_MANAGER" && member.eventIds?.length,
   );
-  if (!hasAssignments) return [];
+  if (!includeAssignableEvents && !hasAssignments) return [];
   try {
     const events = await fetchOrgEventLedger("vi", signal);
     return events.map(({ id, name, venue, status, is_sale_paused, sessions }) => ({ id, name, venue, status, is_sale_paused, sessions }));
@@ -194,7 +195,7 @@ export async function loadOrgStaff(
       const others = (member.eventIds ?? []).filter((id) => id !== eventId);
       return { ...member, eventIds: assignedIds.has(member.membershipId) ? [...others, eventId] : others };
     });
-  const events = await readAssignedEventNames(members, signal);
+  const events = await readAssignedEventNames(members, includeInvitations, signal);
   return {
     data: {
       members: members.map(toMember),
