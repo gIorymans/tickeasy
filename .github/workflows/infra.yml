@@ -170,7 +170,12 @@ jobs:
       # the Services that own them are gone.
       - name: Stop traffic
         if: env.TARGET == 'off' && steps.release.outputs.tag != '' && !inputs.skip_drain
-        run: kubectl -n tickeasy scale deployment api-gateway web --replicas=0
+        run: |
+          # Scale only the deployments that exist: web may not be part of the release.
+          for d in api-gateway web; do
+            kubectl -n tickeasy get deployment "$d" >/dev/null 2>&1 && kubectl -n tickeasy scale deployment "$d" --replicas=0
+          done
+          true
 
       - name: Wait for outboxes and Kafka consumers
         id: drain
@@ -180,7 +185,9 @@ jobs:
       - name: Restore traffic after a failed drain
         if: failure() && steps.drain.conclusion == 'failure'
         run: |
-          kubectl -n tickeasy scale deployment api-gateway web --replicas=1
+          for d in api-gateway web; do
+            kubectl -n tickeasy get deployment "$d" >/dev/null 2>&1 && kubectl -n tickeasy scale deployment "$d" --replicas=1
+          done
           echo "Drain failed: production is serving again and stays on its profile." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the releases
