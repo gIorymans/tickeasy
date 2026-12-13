@@ -43,7 +43,7 @@ sequenceDiagram
         BK->>BK: Khóa đơn, tính phần tiền còn thiếu<br/>= số tiền người mua đã trả - số đã hoàn thành công
         BK-)KF: ORDER_REFUND_REQUESTED (khóa chống trùng từ mã yêu cầu và mã đơn)
         KF-)PM: ORDER_REFUND_REQUESTED
-        PM->>PM: Khóa giao dịch gốc, kiểm tra tổng hoàn<br/>không vượt số tiền đã thu, gọi MoMo
+        PM->>PM: Khóa giao dịch gốc, kiểm tra tổng hoàn<br/>không vượt số tiền đã thu, gọi ZaloPay
         PM-)KF: REFUND_SUCCEEDED hoặc kết quả thử lại, chưa xác định
         KF-)BK: Cập nhật trạng thái mục
         BK-)KF: ORGANIZER_ORDER_REFUND_COMPLETED khi đơn đã được hoàn đủ

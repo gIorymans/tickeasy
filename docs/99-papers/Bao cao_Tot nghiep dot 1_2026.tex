@@ -43,17 +43,18 @@
 % ---------------- Phần đầu (số trang i, ii, iii...) -------------------
 \clearpage
 \pagenumbering{roman}
-\DanhMuc{\tableofcontents}{Mục lục}
 \input{front/loi-cam-on}
+\input{front/loi-cam-doan}
+\DanhMuc{\tableofcontents}{Mục lục}
 \input{front/viet-tat}
 \DanhMuc{\listoftables}{Danh mục các bảng}
 \DanhMuc{\listoffigures}{Danh mục các hình vẽ}
-\input{front/ke-hoach}
 
 % ---------------- Phần chính (số trang 1, 2, 3...) --------------------
 \clearpage
 \pagenumbering{arabic}
 \input{chapters/mo-dau}
+\input{front/ke-hoach}
 \input{chapters/chuong-1-gioi-thieu}
 \input{chapters/chuong-2-khao-sat-yeu-cau}
 \input{chapters/chuong-3-co-so-ly-thuyet}
