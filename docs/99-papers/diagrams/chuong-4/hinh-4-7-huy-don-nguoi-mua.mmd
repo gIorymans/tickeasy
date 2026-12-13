@@ -16,7 +16,7 @@ sequenceDiagram
     participant BK as Booking Service
     participant TK as Ticketing Service
     participant PM as Payment Service
-    participant MoMo as MoMo
+    participant ZaloPay as ZaloPay
     participant KF as Kafka
     participant AN as Analytics Service
     participant NT as Notification Service
@@ -37,15 +37,15 @@ sequenceDiagram
             BK-->>Buyer: 200 hoàn tất
         else Có tiền phải hoàn
             BK->>PM: Tạo lệnh hoàn theo mã yêu cầu hủy
-            PM->>MoMo: Hoàn một phần trên giao dịch gốc
-            alt MoMo xác nhận ngay
+            PM->>ZaloPay: Hoàn một phần trên giao dịch gốc
+            alt ZaloPay xác nhận ngay
                 PM-)KF: REFUND_SUCCEEDED
                 KF-)BK: REFUND_SUCCEEDED
                 BK->>BK: Đơn CANCELLED, tính lại trạng thái hoàn tiền,<br/>ghi outbox ORDER_CANCELLED
                 BK-->>Buyer: 200 hoàn tất
             else Quá thời gian chờ hoặc đang xử lý
                 BK-->>Buyer: 202 đang xử lý
-                Note over PM,MoMo: Payment hỏi lại và thử lại trên chính lệnh hoàn đó
+                Note over PM,ZaloPay: Payment hỏi lại và thử lại trên chính lệnh hoàn đó
             end
         end
     end

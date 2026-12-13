@@ -4,30 +4,36 @@ import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, type MouseEvent } from "react";
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
+import { layoutVenue } from "@/lib/booking/venue-layout";
+import { needsZoneOutline } from "@/lib/booking/zone-color";
+import { STAGE_RECT } from "@/lib/seat-layout";
 import type { Seat, SeatZone } from "@/types/booking";
-import { SEAT_PITCH, SEAT_SIZE, SeatShape, type SeatGlyphState } from "./seat-glyph";
+import { SeatShape, type SeatGlyphState } from "./seat-glyph";
 
-/** Width of the row letters on the left, in map units. */
-const ROW_LABEL_WIDTH = 28;
-/** Height of the stage strip above the first row. */
-const STAGE_HEIGHT = 28;
-const STAGE_GAP = 16;
 /** Pointer travel (px) after which a press counts as a drag, not a seat tap. */
 const DRAG_THRESHOLD = 4;
 const MAX_SCALE = 3;
 
 interface SeatMapProps {
-  zone: SeatZone;
+  zones: SeatZone[];
+  /** Seats of every seated zone. */
   seats: Seat[];
+  /** Zones whose seats can be picked; seats of the others are drawn as unavailable. */
+  openZoneIds: ReadonlySet<string>;
   selectedIds: ReadonlySet<string>;
   orphanIds: ReadonlySet<string>;
   onToggleSeat: (seat: Seat) => void;
   isLocked: boolean;
 }
 
-function seatState(seat: Seat, selectedIds: ReadonlySet<string>, orphanIds: ReadonlySet<string>): SeatGlyphState {
+function seatState(
+  seat: Seat,
+  isOpen: boolean,
+  selectedIds: ReadonlySet<string>,
+  orphanIds: ReadonlySet<string>,
+): SeatGlyphState {
   if (selectedIds.has(seat.id)) return "selected";
-  if (!seat.isAvailable) return "unavailable";
+  if (!seat.isAvailable || !isOpen) return "unavailable";
   return orphanIds.has(seat.id) ? "orphan" : "available";
 }
 
@@ -35,30 +41,20 @@ const CONTROL_CLASS =
   "inline-flex size-tap-min items-center justify-center rounded-sm border border-border-strong bg-surface text-ink transition-colors duration-120 ease-out hover:bg-neutral";
 
 /**
- * Tier two of the seat map: the seat grid of one zone, zoomable (buttons, pinch, Ctrl + wheel) and
- * draggable. 100% zoom draws seats at 28px and is also the smallest zoom, so seats never shrink
+ * The whole venue in one frame, laid out like the organizer's seat template: stage, every zone and
+ * its seats. Zoomable (buttons, pinch, Ctrl + wheel) and draggable. 100% zoom draws seats at 28px and is also the smallest zoom, so seats never shrink
  * below the touch minimum on phones. Unavailable seats ignore taps. The grid is an image for
  * assistive technology, which uses the list mode instead.
  */
-export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isLocked }: SeatMapProps) {
+export function SeatMap({ zones, seats, openZoneIds, selectedIds, orphanIds, onToggleSeat, isLocked }: SeatMapProps) {
   const t = useTranslations("Booking.seats");
   const transformRef = useRef<ReactZoomPanPinchRef>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
 
-  const layout = useMemo(() => {
-    const maxX = Math.max(0, ...seats.map((seat) => seat.x));
-    const rows = new Map<number, string>();
-    for (const seat of seats) rows.set(seat.y, seat.row);
-    const maxY = Math.max(0, ...rows.keys());
-    return {
-      width: ROW_LABEL_WIDTH + (maxX + 1) * SEAT_PITCH,
-      height: STAGE_HEIGHT + STAGE_GAP + (maxY + 1) * SEAT_PITCH,
-      rows: [...rows.entries()].sort((a, b) => a[0] - b[0]),
-    };
-  }, [seats]);
-
+  const layout = useMemo(() => layoutVenue(zones, seats), [zones, seats]);
+  const colorOfZone = useMemo(() => new Map(zones.map((zone) => [zone.id, zone.color])), [zones]);
   const byId = useMemo(() => new Map(seats.map((seat) => [seat.id, seat])), [seats]);
-  const availableCount = seats.filter((seat) => seat.isAvailable).length;
+  const availableCount = seats.filter((seat) => seat.isAvailable && openZoneIds.has(seat.zoneId)).length;
 
   const onPointerDown = (event: MouseEvent) => {
     pressStart.current = { x: event.clientX, y: event.clientY };
@@ -70,7 +66,7 @@ export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isL
     const target = event.target instanceof Element ? event.target.closest("[data-seat-id]") : null;
     const seat = target ? byId.get(target.getAttribute("data-seat-id") ?? "") : undefined;
     if (!seat || isLocked) return;
-    if (!seat.isAvailable && !selectedIds.has(seat.id)) return;
+    if ((!seat.isAvailable || !openZoneIds.has(seat.zoneId)) && !selectedIds.has(seat.id)) return;
     onToggleSeat(seat);
   };
 
@@ -82,7 +78,7 @@ export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isL
           initialScale={1}
           minScale={1}
           maxScale={MAX_SCALE}
-          // Start at the first row and the row letters; centre only when the zone fits the frame.
+          // Start at the stage and the first row; centre only when the venue fits the frame.
           centerZoomedOut
           limitToBounds
           doubleClick={{ disabled: true }}
@@ -90,13 +86,13 @@ export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isL
           panning={{ velocityDisabled: true }}
         >
           <TransformComponent
-            // A short zone gets a short frame instead of empty space under its last row.
-            wrapperStyle={{ width: "100%", height: `min(60vh, 28rem, calc(${layout.height}px + 2 * var(--spacing-lg)))` }}
-            contentStyle={{ padding: "var(--spacing-lg)" }}
+            // Tall enough to show a usual venue whole; a short one gets a short frame.
+            wrapperStyle={{ width: "100%", height: `min(80vh, 48rem, calc(${layout.height}px + 2 * var(--spacing-lg)))` }}
+            contentStyle={{ padding: "var(--spacing-lg)", minWidth: "100%", justifyContent: "center" }}
           >
             <svg
               role="img"
-              aria-label={t("mapLabel", { zone: zone.name, available: availableCount, total: seats.length })}
+              aria-label={t("mapLabel", { zones: zones.map((zone) => zone.name).join(", "), available: availableCount, total: seats.length })}
               width={layout.width}
               height={layout.height}
               viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -104,40 +100,48 @@ export function SeatMap({ zone, seats, selectedIds, orphanIds, onToggleSeat, isL
               onClick={onClick}
               className="block select-none"
             >
-              <rect x={ROW_LABEL_WIDTH} y={0} width={layout.width - ROW_LABEL_WIDTH} height={STAGE_HEIGHT} rx={4} className="fill-ink" />
+              <rect {...STAGE_RECT} rx={4} className="fill-ink" />
               <text
-                x={ROW_LABEL_WIDTH + (layout.width - ROW_LABEL_WIDTH) / 2}
-                y={STAGE_HEIGHT / 2}
+                x={STAGE_RECT.x + STAGE_RECT.width / 2}
+                y={STAGE_RECT.y + STAGE_RECT.height / 2}
                 textAnchor="middle"
                 dominantBaseline="central"
                 className="fill-on-ink text-label-sm"
               >
                 {t("stage")}
               </text>
-              {layout.rows.map(([y, row]) => (
-                <text
-                  key={row}
-                  x={ROW_LABEL_WIDTH / 2 - 4}
-                  y={STAGE_HEIGHT + STAGE_GAP + y * SEAT_PITCH + SEAT_SIZE / 2}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className="fill-ink-subtle text-label-sm"
-                >
-                  {row}
-                </text>
-              ))}
-              {seats.map((seat) => {
-                const state = seatState(seat, selectedIds, orphanIds);
-                const isTappable = !isLocked && (seat.isAvailable || state === "selected");
+              {layout.zones.map((zone) => {
+                const maxLength = zone.type === "SEATED" ? 52 : 26;
+                return (
+                  <g key={zone.id}>
+                    <rect x={zone.x} y={zone.y} width={zone.width} height={zone.height} rx={4} className="fill-surface stroke-border" />
+                    <rect
+                      x={zone.x + 12}
+                      y={zone.y + 12}
+                      width={16}
+                      height={16}
+                      rx={4}
+                      fill={zone.color}
+                      className={needsZoneOutline(zone.color) ? "stroke-ink-subtle" : undefined}
+                    />
+                    <text x={zone.x + 36} y={zone.y + 25} className="fill-ink text-label-sm">
+                      {zone.name.length > maxLength ? `${zone.name.slice(0, maxLength)}…` : zone.name}
+                    </text>
+                    {zone.type === "GA" && (
+                      <text x={zone.x + zone.width / 2} y={zone.y + 72} textAnchor="middle" className="fill-ink-muted text-body-sm">
+                        {t("zoneTicketsLeft", { count: zone.availableCount })}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              {layout.seats.map(({ seat, x, y }) => {
+                const state = seatState(seat, openZoneIds.has(seat.zoneId), selectedIds, orphanIds);
+                const isTappable = !isLocked && state !== "unavailable";
                 return (
                   <g key={seat.id} data-seat-id={seat.id} className={isTappable ? "cursor-pointer" : "cursor-not-allowed"}>
-                    <SeatShape
-                      state={state}
-                      x={ROW_LABEL_WIDTH + seat.x * SEAT_PITCH}
-                      y={STAGE_HEIGHT + STAGE_GAP + seat.y * SEAT_PITCH}
-                      color={zone.color}
-                      label={String(seat.col)}
-                    />
+                    <title>{seat.label}</title>
+                    <SeatShape state={state} x={x} y={y} color={colorOfZone.get(seat.zoneId) ?? null} label={seat.label} />
                   </g>
                 );
               })}

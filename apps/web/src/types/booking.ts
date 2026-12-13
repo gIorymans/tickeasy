@@ -279,8 +279,11 @@ export interface Seat {
   row: string;
   col: number;
   label: string;
+  /** Column and row cell inside the zone, used for seat order and the orphan seat check. */
   x: number;
   y: number;
+  /** Position on the seat map canvas shared by all zones; null when Catalog stored none. */
+  canvas: { x: number; y: number } | null;
   isAvailable: boolean;
 }
 

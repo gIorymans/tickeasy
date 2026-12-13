@@ -203,6 +203,7 @@ export function toSeats(dtos: readonly SessionSeatDto[]): Seat[] {
       label: dto.label,
       x: canvasCells.get(dto.seatId)?.x ?? col - 1,
       y: canvasCells.get(dto.seatId)?.y ?? rowsOfZone.get(dto.zoneId)?.indexOf(row) ?? 0,
+      canvas: dto.x === null || dto.y === null ? null : { x: dto.x, y: dto.y },
       isAvailable: dto.status === "AVAILABLE",
     };
   });

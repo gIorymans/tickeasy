@@ -5,12 +5,16 @@ import { TicketClassInfo, TicketClassPrice } from "@/components/events/ticket-cl
 import { Button } from "@/components/ui/button";
 import type { useBookingMessages } from "@/hooks/use-booking-messages";
 import type { BookingClassOption } from "@/lib/booking/ticket-selection";
+import type { SeatZone } from "@/types/booking";
 import { QuantityStepper } from "./quantity-stepper";
+import { ZoneSwatch } from "./seat-legend";
 
 type BookingMessages = ReturnType<typeof useBookingMessages>;
 
 interface TicketClassRowProps {
   option: BookingClassOption;
+  /** Zones the class is sold in, whose colours tie the row to the seat map. */
+  zones: SeatZone[];
   messages: BookingMessages;
   onQuantityChange: (ticketClassId: string, quantity: number) => void;
   onChooseSeats: (zoneId: string) => void;
@@ -26,7 +30,7 @@ function ClassStateTag({ text }: { text: string }) {
   );
 }
 
-function TicketClassRow({ option, messages, onQuantityChange, onChooseSeats, isLocked }: TicketClassRowProps) {
+function TicketClassRow({ option, zones, messages, onQuantityChange, onChooseSeats, isLocked }: TicketClassRowProps) {
   const t = useTranslations("Booking.classes");
   const { ticketClass } = option.offer;
   const limitId = `limit-${ticketClass.id}`;
@@ -59,7 +63,16 @@ function TicketClassRow({ option, messages, onQuantityChange, onChooseSeats, isL
   return (
     <li className="flex flex-col gap-md bg-surface p-lg sm:flex-row sm:items-start sm:justify-between sm:gap-lg">
       <div className="flex min-w-0 flex-1 items-start justify-between gap-lg">
-        <TicketClassInfo offer={option.offer} />
+        <div className="flex min-w-0 items-start gap-md">
+          {zones.length > 0 && (
+            <div className="flex shrink-0 gap-xs pt-xs">
+              {zones.map((zone) => (
+                <ZoneSwatch key={zone.id} color={zone.color} />
+              ))}
+            </div>
+          )}
+          <TicketClassInfo offer={option.offer} />
+        </div>
         <TicketClassPrice offer={option.offer} />
       </div>
       {/* As wide as the stepper, but lets the limit sentence run on one line. */}
@@ -80,6 +93,8 @@ function TicketClassRow({ option, messages, onQuantityChange, onChooseSeats, isL
 
 interface TicketClassPickerProps {
   options: BookingClassOption[];
+  /** Zones of the seat map; empty when the session has none. */
+  zones: SeatZone[];
   messages: BookingMessages;
   onQuantityChange: (ticketClassId: string, quantity: number) => void;
   onChooseSeats: (zoneId: string) => void;
@@ -88,12 +103,13 @@ interface TicketClassPickerProps {
 }
 
 /**
- * Ticket classes of the session (`ticket-class-row`): GA classes get a quantity stepper, numbered
+ * Ticket classes of the session (`ticket-class-row`), each led by its zone colour on the map: GA classes get a quantity stepper, numbered
  * classes a "Chọn ghế" button that opens their zone on the seat map. Classes that cannot be bought
  * stay listed with their state.
  */
 export function TicketClassPicker({
   options,
+  zones,
   messages,
   onQuantityChange,
   onChooseSeats,
@@ -113,6 +129,7 @@ export function TicketClassPicker({
           <TicketClassRow
             key={option.offer.ticketClass.id}
             option={option}
+            zones={zones.filter((zone) => option.offer.ticketClass.zoneIds.includes(zone.id))}
             messages={messages}
             onQuantityChange={onQuantityChange}
             onChooseSeats={onChooseSeats}

@@ -15,7 +15,7 @@ sequenceDiagram
     participant RD as Redis
     participant PM as Payment Service
     participant KF as Kafka
-    participant MoMo as MoMo
+    participant ZaloPay as ZaloPay
     participant NT as Notification Service
 
     Note over BK: Tiến trình định kỳ tìm đơn PENDING_PAYMENT<br/>đã quá 10 phút giữ chỗ và 2-3 phút ân hạn
@@ -26,7 +26,7 @@ sequenceDiagram
     Note over BK,RD: Khi nhận PAYMENT_FAILED, Booking hủy đơn và nhả chỗ<br/>ngay theo cùng các bước, không chờ hết hạn
 
     Note over BK,NT: Sau đó, IPN thành công của chính đơn này mới đến
-    MoMo->>PM: IPN thành công (về trễ)
+    ZaloPay->>PM: IPN thành công (về trễ)
     PM->>PM: Kiểm tra chữ ký, giao dịch SUCCESS
     PM-)KF: PAYMENT_SUCCEEDED
     KF-)BK: PAYMENT_SUCCEEDED
@@ -36,8 +36,8 @@ sequenceDiagram
     BK-)KF: ORDER_AUTO_REFUND_REQUESTED
     KF-)PM: ORDER_AUTO_REFUND_REQUESTED
     PM->>PM: Tạo lệnh hoàn 100%, nguồn LATE_PAYMENT_RECOVERY
-    PM->>MoMo: Hoàn tiền trên giao dịch gốc
-    MoMo-->>PM: Hoàn thành công
+    PM->>ZaloPay: Hoàn tiền trên giao dịch gốc
+    ZaloPay-->>PM: Hoàn thành công
     PM-)KF: PAYMENT_REFUNDED
     KF-)NT: PAYMENT_REFUNDED
     Note over NT: Báo người mua lý do và số tiền đã hoàn.<br/>Nền tảng chịu toàn bộ phí cổng thanh toán.

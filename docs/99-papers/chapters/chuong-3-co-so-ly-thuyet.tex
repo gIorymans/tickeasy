@@ -31,7 +31,7 @@ Trong giao tiếp bất đồng bộ, bên phát gửi một thông điệp vào
 \subsection{Saga, transactional outbox và xử lý idempotent}
 \label{subsec:saga}
 
-Khi dữ liệu của một nghiệp vụ nằm ở nhiều cơ sở dữ liệu, không thể gói cả nghiệp vụ trong một giao dịch. Cơ chế cam kết hai pha (two-phase commit) giải được bài toán này nhưng giữ khóa trong suốt quá trình và đòi hỏi mọi bên cùng sẵn sàng, nên ít được dùng trong hệ thống chịu tải cao. Saga là cách thay thế: nghiệp vụ được tách thành một chuỗi giao dịch cục bộ, mỗi giao dịch cam kết trong một service rồi phát thông điệp kích hoạt bước sau; khi một bước thất bại, các bước đã cam kết được bù lại bằng giao dịch đền bù (compensating transaction)~\cite{garcia-molina1987, richardson2018}. Đền bù là một thao tác nghiệp vụ mới chứ không phải xóa dấu vết, chẳng hạn tiền đã thu thì chỉ có thể trả lại bằng lệnh hoàn tiền. Saga có thể tổ chức theo kiểu biên đạo (choreography), trong đó mỗi service tự phản ứng với thông điệp, hoặc kiểu điều phối (orchestration), trong đó một thành phần trung tâm quyết định bước tiếp theo.
+Khi dữ liệu của một nghiệp vụ nằm ở nhiều cơ sở dữ liệu, không thể gói cả nghiệp vụ trong một giao dịch. Cơ chế cam kết hai pha (two-phase commit) giải được bài toán này nhưng giữ khóa trong suốt quá trình và đòi hỏi mọi bên cùng sẵn sàng, nên ít được dùng trong hệ thống chịu tải cao~\cite{que2009}. Saga là cách thay thế: nghiệp vụ được tách thành một chuỗi giao dịch cục bộ, mỗi giao dịch cam kết trong một service rồi phát thông điệp kích hoạt bước sau; khi một bước thất bại, các bước đã cam kết được bù lại bằng giao dịch đền bù (compensating transaction)~\cite{garcia-molina1987, richardson2018}. Đền bù là một thao tác nghiệp vụ mới chứ không phải xóa dấu vết, chẳng hạn tiền đã thu thì chỉ có thể trả lại bằng lệnh hoàn tiền. Saga có thể tổ chức theo kiểu biên đạo (choreography), trong đó mỗi service tự phản ứng với thông điệp, hoặc kiểu điều phối (orchestration), trong đó một thành phần trung tâm quyết định bước tiếp theo.
 
 Mỗi bước của saga vừa ghi dữ liệu vừa phát thông điệp, nhưng cơ sở dữ liệu và message broker không chung một giao dịch: ghi xong mà gửi lỗi thì thông điệp bị mất. Mẫu transactional outbox giải quyết bằng cách ghi thông điệp vào một bảng outbox cùng giao dịch với thay đổi nghiệp vụ, rồi để một tiến trình riêng đọc bảng này và gửi đi (Hình~\ref{fig:outbox}). Cách này không làm mất thông điệp nhưng có thể gửi trùng, nên bên nhận phải xử lý idempotent, tức nhận một thông điệp nhiều lần cũng chỉ tạo ra kết quả như nhận một lần. Các kỹ thuật thường dùng là cập nhật có điều kiện theo trạng thái hiện tại, ghi lại mã của các thông điệp đã xử lý, và gắn cho mỗi thao tác một khóa chống trùng (idempotency key) có ràng buộc duy nhất. Trong bán vé, cổng thanh toán có thể gửi lại cùng một kết quả nhiều lần, và nếu không xử lý idempotent thì một giao dịch có thể được phát vé hai lần.
 
@@ -87,7 +87,7 @@ Bảng~\ref{tab:cong-nghe} tổng hợp các công nghệ được sử dụng; 
   Lưu trữ tệp     & MinIO & RELEASE.2025-09-07 & Lưu trữ đối tượng (ảnh, tài liệu) \\ \hline
   Giám sát        & SigNoz, OpenTelemetry Java agent & agent 2.x & Thu thập và hiển thị traces, metrics, logs \\ \hline
 \end{longtable}
-\nguon{Tài liệu kiến trúc hệ thống của nhóm}
+\nguon{Nhóm thực hiện}
 
 \subsection{Next.js và Flutter}
 \label{subsec:nextjs-flutter}
@@ -111,7 +111,7 @@ Ba hệ còn lại phục vụ các nhu cầu đặc thù. Redis là kho dữ li
 \subsection{Kafka}
 \label{subsec:kafka}
 
-Apache Kafka là nền tảng truyền thông điệp phân tán, lưu thông điệp theo chủ đề (topic). Mỗi topic chia thành nhiều phân vùng (partition), trong một phân vùng các thông điệp giữ đúng thứ tự ghi, và các thông điệp cùng khóa luôn vào cùng một phân vùng. Khác với hàng đợi thông thường, thông điệp không bị xóa sau khi đọc mà được giữ trong một khoảng thời gian cấu hình; mỗi nhóm bên nhận (consumer group) tự ghi nhớ vị trí đã đọc, nên nhiều service cùng nhận một thông điệp mà không ảnh hưởng nhau và service tạm ngừng có thể đọc tiếp từ chỗ dừng. Các tính chất này đáp ứng đúng nhu cầu của giao tiếp bất đồng bộ và saga ở mục~\ref{subsec:saga}. Từ các phiên bản gần đây, Kafka chạy được ở chế độ KRaft, tự quản lý thông tin cụm mà không cần thêm ZooKeeper.
+Apache Kafka là nền tảng truyền thông điệp phân tán, lưu thông điệp theo chủ đề (topic). Mỗi topic chia thành nhiều phân vùng (partition), trong một phân vùng các thông điệp giữ đúng thứ tự ghi, và các thông điệp cùng khóa luôn vào cùng một phân vùng. Khác với hàng đợi thông thường, thông điệp không bị xóa sau khi đọc mà được giữ trong một khoảng thời gian cấu hình; mỗi nhóm bên nhận (consumer group) tự ghi nhớ vị trí đã đọc, nên nhiều service cùng nhận một thông điệp mà không ảnh hưởng nhau và service tạm ngừng có thể đọc tiếp từ chỗ dừng. Các tính chất này đáp ứng đúng nhu cầu của giao tiếp bất đồng bộ và mô hình saga. Từ các phiên bản gần đây, Kafka chạy được ở chế độ KRaft, tự quản lý thông tin cụm mà không cần thêm ZooKeeper.
 
 \subsection{SigNoz và OpenTelemetry}
 \label{subsec:signoz}

@@ -50,7 +50,7 @@ flowchart LR
 
     subgraph Ngoai["Hệ thống bên ngoài"]
         direction TB
-        MoMo("MoMo")
+        ZaloPay("ZaloPay")
         Mail("Mail, SMS")
     end
 
@@ -82,8 +82,8 @@ flowchart LR
     AN --> Pg
     NT --> Pg
 
-    PM -->|Tạo thanh toán, hoàn tiền| MoMo
-    MoMo -.->|IPN kết quả| GW
+    PM -->|Tạo thanh toán, hoàn tiền| ZaloPay
+    ZaloPay -.->|IPN kết quả| GW
     NT -->|Email, SMS| Mail
 
     DV -.->|OTLP| Signoz
@@ -103,5 +103,5 @@ flowchart LR
     class ID,CT,BK,PM,TK,AN,NT service;
     class Redis,Pg,Mongo,ES,Minio,Sqlite data;
     class Kafka bus;
-    class MoMo,Mail,Signoz external;
+    class ZaloPay,Mail,Signoz external;
     class Client,Bien,DV,DL,Ngoai group;
