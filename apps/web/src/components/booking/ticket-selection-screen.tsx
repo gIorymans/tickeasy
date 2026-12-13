@@ -106,9 +106,12 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
   const seatNotice =
     selection.takenSeatLabels.length > 0 ? messages.takenText(selection.takenSeatLabels) : limitMessage;
 
-  // Seats of every zone are already on the page, so choosing seats only scrolls to the zone.
+  // Seats of every zone are already on the page, so choosing seats only scrolls: to the zone's
+  // table in list mode, or to the one map of the whole venue.
   const chooseSeats = (zoneId: string) => {
-    document.getElementById(zoneSectionId(SEAT_SECTION_ID, zoneId))?.scrollIntoView({ block: "start" });
+    const target =
+      document.getElementById(zoneSectionId(SEAT_SECTION_ID, zoneId)) ?? document.getElementById(SEAT_SECTION_ID);
+    target?.scrollIntoView({ block: "start" });
   };
 
   const changeQuantity = (ticketClassId: string, quantity: number) => {
@@ -143,6 +146,7 @@ function TicketSelectionReady({ booking, now }: { booking: SessionBooking; now: 
           <HoldFailure message={failureMessage} className="lg:hidden" />
           <TicketClassPicker
             options={summary.options}
+            zones={seatMap?.zones ?? []}
             messages={messages}
             onQuantityChange={changeQuantity}
             onChooseSeats={chooseSeats}

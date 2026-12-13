@@ -31,7 +31,7 @@ flowchart LR
 
     subgraph BenNgoai["Hệ thống bên ngoài"]
         direction TB
-        MoMo("MoMo<br/>Thanh toán, hoàn tiền")
+        ZaloPay("ZaloPay<br/>Thanh toán, hoàn tiền")
         Maps("Google Maps<br/>Bản đồ")
         MailSms("Mail và SMS<br/>Thông báo")
     end
@@ -42,7 +42,7 @@ flowchart LR
     Admin --> Web
     SoatVe --> Scanner
 
-    Tickeasy --> MoMo
+    Tickeasy --> ZaloPay
     Tickeasy --> Maps
     Tickeasy --> MailSms
 
@@ -52,4 +52,4 @@ flowchart LR
 
     class Khach,NguoiMua,BTC,SoatVe,Admin user;
     class Web,Scanner app;
-    class MoMo,Maps,MailSms ext;
+    class ZaloPay,Maps,MailSms ext;

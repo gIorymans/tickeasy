@@ -1,10 +1,6 @@
 import { needsZoneOutline } from "@/lib/booking/zone-color";
 import { cn } from "@/lib/cn";
-
-/** Seat size on the map at 100% zoom (DESIGN.md `seat`: at least 28px on phones). */
-export const SEAT_SIZE = 28;
-/** Distance between two seat origins, seat plus a 6px gap. */
-export const SEAT_PITCH = 34;
+import { SEAT_SIZE } from "@/lib/seat-layout";
 
 export type SeatGlyphState = "available" | "selected" | "unavailable" | "orphan";
 
@@ -14,7 +10,7 @@ interface SeatShapeProps {
   y: number;
   /** Zone colour for available and orphan seats; null draws the neutral legend sample. */
   color: string | null;
-  /** Shown on selected seats in yellow, e.g. the seat number. */
+  /** Seat label, e.g. "A5"; yellow on selected seats, hidden on unavailable ones. */
   label?: string;
 }
 
@@ -54,15 +50,18 @@ export function SeatShape({ state, x, y, color, label }: SeatShapeProps) {
           strokeLinecap="round"
         />
       )}
-      {state === "selected" && label && (
+      {state !== "unavailable" && label && (
         <text
           x={x + SEAT_SIZE / 2}
           y={y + SEAT_SIZE / 2}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-primary text-label-sm"
+          className={cn(
+            "pointer-events-none text-label-sm",
+            state === "selected" ? "fill-primary" : outline ? "fill-ink" : "fill-on-ink",
+          )}
         >
-          {label}
+          {label.length <= 4 ? label : `${label.slice(0, 3)}…`}
         </text>
       )}
     </>

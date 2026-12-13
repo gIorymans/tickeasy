@@ -36,7 +36,7 @@ flowchart LR
         M8(["M8. Thông báo"])
     end
 
-    MoMo(["MoMo"])
+    ZaloPay(["ZaloPay"])
     MailSms(["Mail và SMS"])
     Maps(["Google Maps"])
 
@@ -52,8 +52,8 @@ flowchart LR
     SoatVe --- M7
     Admin --- M2
 
-    M5 --- MoMo
-    M6 --- MoMo
+    M5 --- ZaloPay
+    M6 --- ZaloPay
     M8 --- MailSms
     M1 --- MailSms
     M4 --- Maps
@@ -64,4 +64,4 @@ flowchart LR
 
     class Khach,NguoiMua,BTC,SoatVe,Admin actor;
     class M1,M2,M3,M4,M5,M6,M7,M8,M9 uc;
-    class MoMo,MailSms,Maps ext;
+    class ZaloPay,MailSms,Maps ext;
