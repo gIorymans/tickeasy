@@ -1,6 +1,7 @@
 # Production on GCP: ADR-0004, steps of docs/05-deployment/gcp-production-plan.md phase 2.
 # var.profile sizes everything (ADR-0004 section 4). Profile `off` keeps only what costs
-# storage: buckets, registry (bootstrap stack), the MongoDB disk, Cloudflare settings, secrets.
+# storage: buckets, registry (bootstrap stack), the MongoDB and SigNoz disks, Cloudflare settings,
+# secrets.
 
 locals {
   profiles = {
@@ -157,6 +158,19 @@ module "vm_data" {
   iap_ssh = true # operators: gcloud compute ssh tickeasy-data --tunnel-through-iap
 }
 
+# Accounts, dashboards, alerts and telemetry of SigNoz outlive the VM, like the MongoDB disk.
+# Telemetry still ages out by the retention set in the SigNoz UI, also for the time spent off.
+resource "google_compute_disk" "signoz" {
+  name = "tickeasy-signoz-data"
+  zone = var.zone
+  type = "pd-balanced"
+  size = 20
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 module "vm_signoz" {
   source = "../../modules/gcp/vm"
   count  = local.running
@@ -166,9 +180,10 @@ module "vm_signoz" {
   zone         = var.zone
   subnet_id    = module.network.subnet_id
   machine_type = "e2-highmem-2"
-  # OS and SigNoz images take ~8 GB; ClickHouse gets the rest (SigNoz default retention;
-  # shorten it in the UI if the disk runs low).
+  # OS and SigNoz images take ~8 GB. All SigNoz data is on the persistent disk (default
+  # retention; shorten it in the UI if that disk runs low).
   disk_size_gb = 30
+  data_disk    = { self_link = google_compute_disk.signoz.self_link }
 
   # infra/signoz as on dev: the generated deployment plus the ClickHouse logging fragment,
   # with the production override in place of the dev one.

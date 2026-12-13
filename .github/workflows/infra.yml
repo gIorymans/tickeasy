@@ -248,7 +248,7 @@ jobs:
             if [ "$TARGET" != off ] && [ -z "$TAG" ]; then
               echo ""
               echo "CD started for the latest commit of main (Actions → CD)."
-              echo "VM signoz is new: create its admin account before traces arrive (runbook step 3)."
+              echo "SigNoz keeps its accounts and data on its disk; only a blank disk needs an admin account (runbook step 3)."
             elif [ "$TARGET" != off ]; then
               echo "Release re-deployed with image \`$TAG\` on the new profile."
             fi
