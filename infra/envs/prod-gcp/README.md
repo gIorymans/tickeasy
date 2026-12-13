@@ -20,7 +20,7 @@ MongoDB tự chạy trên VM `mongo` (ADR-0004 mục 2); cụm Atlas cũ đã x�
 | [`redis`](../../modules/gcp/redis) | Memorystore Redis 7.2 `tickeasy-redis`, Standard 1 GB (primary + replica), chỉ IP private, bật AUTH (Secret Manager `redis-auth`), không mã hóa trên đường truyền vì service chưa có cấu hình TLS cho Redis |
 | [`storage`](../../modules/gcp/storage) | Bucket `tickeasy-prod-515715-catalog-assets` (ảnh banner, đọc công khai), bucket `tickeasy-prod-515715-backups` (tự xóa sau 30 ngày), bucket private `tickeasy-prod-515715-identity-private` và `tickeasy-prod-515715-analytics-private` (tài liệu Identity, file xuất của Analytics), service account `tickeasy-storage` có HMAC key cho S3 API (Secret Manager `storage-hmac-access-key`, `storage-hmac-secret-key`) |
 | [`vm`](../../modules/gcp/vm) `data` | VM `tickeasy-data` (`e2-standard-2`, đĩa 20 GB, IP private cố định) chạy [vm/data-compose.yaml](vm/data-compose.yaml): Kafka 3.9 một broker (cổng 9094) và Elasticsearch 8.18 (cổng 9200, user `elastic`, mật khẩu ở Secret Manager `data-elastic-password`). SSH qua IAP |
-| [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 30 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
+| [`vm`](../../modules/gcp/vm) `signoz` | VM `tickeasy-signoz` (`e2-highmem-2`, đĩa 30 GB, IP private cố định) chạy SigNoz từ [infra/signoz](../../signoz) (bản Foundry sinh ra) cộng [vm/signoz-override.yaml](vm/signoz-override.yaml) (ClickHouse 10 GB, tắt log tự chẩn đoán, dữ liệu trên ổ `tickeasy-signoz-data` mount ở `/mnt/data`). OTLP gRPC 4317 và HTTP 4318 cho pod; giao diện cổng 8080 chỉ mở qua Tailscale tại `http://tickeasy-prod-signoz:8080` |
 | [`vm`](../../modules/gcp/vm) `mongo` | VM `tickeasy-mongo` (`e2-medium`, ổ boot `pd-standard` 20 GB, IP private cố định) chạy [vm/mongo-compose.yaml](vm/mongo-compose.yaml): MongoDB 8.0 replica set `rs0` một node, cổng 27017, mạng host. Dữ liệu và key replica set nằm trên ổ `tickeasy-mongo-data` (`pd-balanced` 10 GB, `prevent_destroy`, gắn tại `/mnt/data`) tạo ngoài module nên giữ ở mọi profile; không snapshot định kỳ, chụp tay trước thay đổi rủi ro. User `root` (Secret Manager `mongo-root-password`) và `catalog` (readWrite trên database `catalog`, `mongo-catalog-password`); chuỗi kết nối ở `mongodb-catalog-uri`, dùng làm `SPRING_DATA_MONGODB_URI` của Catalog. SSH qua IAP |
 | [`common/cloudflare`](../../modules/common/cloudflare) | Bản ghi A có proxy cho `tickeasy.io.vn` và `api.tickeasy.io.vn` trỏ vào IP tĩnh của load balancer; TLS Full (strict), luôn HTTPS, TLS tối thiểu 1.2; chứng chỉ Cloudflare Origin CA cho origin (Secret Manager `origin-tls-crt`, `origin-tls-key`, Traefik dùng ở giai đoạn 3); rule WAF chặn mọi `/api/v1/internal/*` trên `api.<domain>`, trừ `/api/v1/internal/waiting-room/*` đến từ IP NAT |
 | [`common/tailscale`](../../modules/common/tailscale) | Auth key reusable, ephemeral, tag `tag:prod-server`, tự tạo lại khi hết hạn (90 ngày) |
@@ -66,12 +66,12 @@ Biến `profile` quyết định kích thước mọi thành phần, theo bảng
 | VM `signoz` | Không có | `e2-highmem-2` | `e2-highmem-2` |
 | VM `mongo` | Không có (ổ dữ liệu giữ nguyên) | `e2-medium`, cache 1,5 GB | `e2-standard-2`, cache 4 GB |
 | Cloudflare | Giữ cấu hình, bỏ bản ghi DNS | Đủ | Đủ |
-| Bucket, ổ dữ liệu MongoDB, chứng chỉ origin | Giữ | Giữ | Giữ |
+| Bucket, ổ dữ liệu MongoDB và SigNoz, chứng chỉ origin | Giữ | Giữ | Giữ |
 
 Lưu ý khi đổi profile:
-- Trước khi chuyển sang `off` phải `pg_dump` (runbook ở giai đoạn 6): Cloud SQL, Redis, Kafka, Elasticsearch và SigNoz đều mất dữ liệu.
+- Trước khi chuyển sang `off` phải `pg_dump` (runbook ở giai đoạn 6): Cloud SQL, Redis, Kafka và Elasticsearch đều mất dữ liệu.
 - VM `mongo` tạo lại sau mỗi lần bật thường có IP private khác; `mongo-init` tự sửa host của member replica set và `mongodb-catalog-uri` được ghi lại theo IP mới.
-- Sau khi bật lại từ `off`, VM `signoz` là máy mới: phải đăng ký lại tài khoản admin SigNoz thì collector mới nhận dữ liệu.
+- Dữ liệu SigNoz (tài khoản, dashboard, cảnh báo, API key, telemetry) nằm trên ổ `tickeasy-signoz-data` (20 GB, `prevent_destroy`), giữ qua mọi profile. Telemetry vẫn hết hạn theo thời hạn lưu đặt trong SigNoz, tính cả thời gian tắt.
 - IP NAT và IP load balancer đổi sau mỗi lần bật lại; rule WAF và DNS Cloudflare tự cập nhật theo.
 
 ## Kiểm tra network
@@ -165,7 +165,7 @@ Kết quả đúng: tạo được topic `probe` (xóa lại bằng `--delete --
 
 ## Kiểm tra SigNoz
 
-1. Mở `http://tickeasy-prod-signoz:8080` (cần bật Tailscale), tạo tài khoản admin ở lần đầu.
+1. Mở `http://tickeasy-prod-signoz:8080` (cần bật Tailscale). Chỉ khi ổ dữ liệu còn trống mới phải tạo tài khoản admin.
 2. Gửi thử một trace từ pod:
 
 ```powershell
