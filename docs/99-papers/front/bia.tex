@@ -1,48 +1,86 @@
 % =====================================================================
 % TRANG BÌA VÀ BÌA ĐỆM
-% Bìa ngoài in trên giấy bìa màu xanh nước biển (không dùng bìa kiếng);
-% bìa đệm đặt ngay sau, nội dung giống bìa ngoài.
-% Không sửa nội dung ở đây; thông tin lấy từ config/thong-tin.tex.
+% Bìa ngoài có gáy bìa (khung dọc bên trái) theo mẫu; bìa đệm đặt ngay
+% sau với nội dung giống bìa ngoài, không có gáy bìa.
+% Thông tin lấy từ config/thong-tin.tex.
 % =====================================================================
 
-% Không dùng môi trường titlepage vì nó đặt lại số trang về 1 sau mỗi bìa.
-\newcommand{\TrangBia}{%
+% #1 = 1: vẽ thêm khung gáy bìa bên trái (bìa ngoài); #1 = 0: bìa đệm.
+\newcommand{\TrangBia}[1]{%
   \clearpage\thispagestyle{empty}%
   \begingroup
     \noindent\begin{tikzpicture}[remember picture, overlay]
-      \draw[line width=0.8pt]
-        ([xshift=2.4cm, yshift=-1.4cm]current page.north west)
-        rectangle
-        ([xshift=-1.4cm, yshift=1.4cm]current page.south east);
+      \ifnum#1=1\relax
+        % Khung gáy bìa dọc bên trái (lề trái 1.5cm giống mẫu)
+        \draw[line width=0.8pt]
+          ([xshift=1.5cm, yshift=-1.4cm]current page.north west)
+          rectangle
+          ([xshift=2.75cm, yshift=1.4cm]current page.south west);
+        \draw[line width=0.8pt]
+          ([xshift=1.5cm, yshift=-2.4cm]current page.north west)
+          --
+          ([xshift=2.75cm, yshift=-2.4cm]current page.north west);
+        % Tên sinh viên (xoay dọc, cỡ 12.5pt đồng bộ thân bìa, luôn 1 dòng duy nhất)
+        \node[rotate=-90, anchor=west, inner sep=0pt, font=\fontsize{12.5}{15}\selectfont]
+          at ([xshift=2.125cm, yshift=-2.65cm]current page.north west)
+          {\mbox{PHẠM TẤN NGUYÊN -- NGÔ TẤN SANG -- VŨ TIẾN ĐẠT}};
+        % Ngành (xoay dọc)
+        \node[rotate=-90, anchor=center, inner sep=0pt, font=\fontsize{12.5}{15}\selectfont]
+          at ([xshift=2.125cm, yshift=-18.5cm]current page.north west)
+          {\mbox{NGÀNH: CÔNG NGHỆ THÔNG TIN}};
+        % Niên khóa (xoay dọc)
+        \node[rotate=-90, anchor=center, inner sep=0pt, font=\fontsize{12.5}{15}\selectfont]
+          at ([xshift=2.125cm, yshift=-24.3cm]current page.north west)
+          {\mbox{2022 - 2027}};
+        % Địa điểm & năm (đứng thẳng ở đáy khung)
+        \node[align=center, anchor=south, inner sep=2pt, font=\fontsize{12}{14}\selectfont]
+          at ([xshift=2.125cm, yshift=1.55cm]current page.south west)
+          {TP.\\HCM\\2026};
+        % Khung chính trang bìa ngoài (cách gáy bìa 0.65cm, lề phải 1.1cm)
+        \draw[line width=0.8pt]
+          ([xshift=3.4cm, yshift=-1.4cm]current page.north west)
+          rectangle
+          ([xshift=-1.1cm, yshift=1.4cm]current page.south east);
+      \else
+        % Khung chính trang bìa đệm (cân đối theo lề trang 3cm - 2cm)
+        \draw[line width=0.8pt]
+          ([xshift=2.4cm, yshift=-1.4cm]current page.north west)
+          rectangle
+          ([xshift=-1.4cm, yshift=1.4cm]current page.south east);
+      \fi
     \end{tikzpicture}%
     \setstretch{1.0}%
     \renewcommand{\BangChu}{}% giữ cỡ 13 cho bảng thông tin trên bìa
-    \centering
-    {\fontsize{15}{19}\selectfont\bfseries
-      BỘ KHOA HỌC VÀ CÔNG NGHỆ\\
-      HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG\\
-      CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH\\
-      -----------------------------\par}
-    \vspace{0.8cm}
-    \includegraphics[width=3.2cm]{chung/logo-ptit.png}\par
-    \vspace{1.2cm}
-    {\fontsize{32}{38}\selectfont\bfseries \LoaiBaoCao\par}
-    \vspace{1.2cm}
-    {\CoChuDeTai\bfseries\textit{Đề tài:} ``\TenDeTai''\par}
-    \vfill
-    {\fontsize{13}{18}\selectfont\bfseries
-      \begin{tabular}{@{}l@{\hspace{6pt}}c@{\hspace{6pt}}l@{\hspace{1cm}}l@{}}
-        Người hướng dẫn & : & \MakeUppercase{\NguoiHuongDan} & \\
-        \DanhSachSinhVien
-        Ngành           & : & \MakeUppercase{\Nganh} & \\
-      \end{tabular}\par}
-    \vfill
-    {\fontsize{13}{16}\selectfont\bfseries \ThoiGian\par}
-    \vspace{0.6cm}
+    % Dịch vùng nội dung sang phải 0.65cm trên bìa ngoài để căn chính giữa khung bìa
+    \ifnum#1=1\relax\hspace*{0.9cm}\fi%
+    \begin{minipage}[t][\dimexpr\textheight-0.4cm\relax][s]{\ifnum#1=1 15.5cm\else\textwidth\fi}
+      \centering
+      {\fontsize{15}{19}\selectfont\bfseries
+        BỘ KHOA HỌC VÀ CÔNG NGHỆ\\
+        HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG\\
+        CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH\\
+        -----------------------------\par}
+      \vspace{0.8cm}
+      \includegraphics[width=3.2cm]{chung/logo-ptit.png}\par
+      \vspace{1.0cm}
+      {\fontsize{28}{34}\selectfont\bfseries \LoaiBaoCao\par}
+      \vspace{1.0cm}
+      {\fontsize{16}{22}\selectfont\bfseries\textit{Đề tài:} ``\MakeUppercase{\TenDeTai}''\par}
+      \vfill
+      {\fontsize{13}{20}\selectfont
+        \begin{tabular}{@{}l@{\hspace{10pt}}l@{}}
+          \textbf{Giáo viên hướng dẫn}      & \textbf{:~~\MakeUppercase{\NguoiHuongDan}} \\
+          \textbf{Nhóm sinh viên thực hiện} & \textbf{:~~NHÓM \MakeUppercase{\TenNhom}} \\[2pt]
+          \DanhSachSinhVien
+        \end{tabular}\par}
+      \vfill
+      {\fontsize{13}{16}\selectfont\bfseries \ThoiGian\par}
+      \vspace{0.4cm}
+    \end{minipage}%
   \endgroup
   \clearpage}
 
-% Bìa ngoài
-\TrangBia
-% Bìa đệm
-\TrangBia
+% Bìa ngoài (có khung gáy bìa)
+\TrangBia{1}
+% Bìa đệm (không có khung gáy bìa)
+\TrangBia{0}

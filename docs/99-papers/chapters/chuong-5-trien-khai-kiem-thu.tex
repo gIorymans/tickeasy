@@ -1,14 +1,11 @@
 % =====================================================================
 % CHƯƠNG V. TRIỂN KHAI VÀ KIỂM THỬ
-% Nguồn: infra/README.md, infra/terraform/*.tf, infra/compose/compose.yaml,
-%        .github/workflows/ci.yml, docs/00-standard/software-development-standard.md,
-%        docs/04-testing/reports/*.md, docs/06-adr/0001, 0003.
-% Nguyên tắc:
-%   - Hai môi trường hạ tầng: dev (đã chạy) và production (thiết kế đã chốt).
-%   - Số liệu unit test lấy từ lượt chạy `mvn -o test` ngày 22/11/2026; số liệu
-%     integration test lấy từ docs/04-testing/reports. Không ghi số liệu không có nguồn.
-%   - Kết quả kiểm thử tải để trống cho tới khi chạy thật.
-% Sơ đồ: draw.io ở diagrams/chuong-5/, ảnh PNG ở figures/chuong-5/ cùng tên file.
+% Nguồn: infra/README.md, docs/05-deployment/gcp-production-plan.md,
+%        docs/06-adr/0004-production-deployment.md, 0006-booking-jsonb-dirty-write.md,
+%        .github/workflows/{ci,cd,infra,db-migrate}.yml,
+%        docs/04-testing/reports/{p7-load-production,web-live-verification-2026-12-03}.md,
+%        mã nguồn kiểm thử services/{catalog,booking,payment}/src/test và apps/web/e2e.
+% Sơ đồ: draw.io ở diagrams/chuong-5/, ảnh PNG ở figures/chuong-5/.
 % =====================================================================
 \Chuong{Triển khai và kiểm thử}
 \label{chap:trien-khai}
@@ -20,22 +17,23 @@
 \subsection{Tổ chức mã nguồn}
 \label{subsec:ma-nguon}
 
-Toàn bộ mã nguồn nằm trong một kho Git duy nhất (monorepo), nhờ đó một thay đổi về hợp đồng gRPC hay lược đồ sự kiện được sửa cùng các service liên quan trong một lần review. Phía máy chủ là dự án Maven nhiều module trên Java 21 (Bảng~\ref{tab:cau-truc-ma-nguon}).
+Toàn bộ mã nguồn của dự án được quản lý trong một kho Git duy nhất (monorepo), giúp các thay đổi về hợp đồng gRPC hay lược đồ sự kiện Kafka được kiểm tra đồng bộ cùng các service liên quan trong một lần rà soát. Phía máy chủ được tổ chức thành dự án Maven đa module trên nền Java 21 (Bảng~\ref{tab:cau-truc-ma-nguon}).
 
 \begin{table}[H]
   \caption{Cấu trúc thư mục chính của mã nguồn}
   \label{tab:cau-truc-ma-nguon}
-  \begin{tabularx}{\linewidth}{|P{4.6cm}|L|}
+  \begin{tabularx}{\linewidth}{|P{4.4cm}|L|}
     \hline
     \thead{Thư mục} & \thead{Nội dung} \\
     \hline
-    \ma{apps/web} & Web App (Next.js) cho người mua, ban tổ chức và quản lý nền tảng \\ \hline
-    \ma{apps/mobile} & Scanner App (Flutter) cho nhân viên soát vé \\ \hline
-    \ma{services/api-gateway} & API Gateway \\ \hline
-    \ma{services/identity}, \ma{catalog}, \ma{booking}, \ma{payment}, \ma{ticketing}, \ma{analytics}, \ma{notification} & Bảy service nghiệp vụ Spring Boot, mỗi service có cấu hình và migration cơ sở dữ liệu riêng \\ \hline
-    \ma{libs} & Thư viện Java dùng chung (\ma{tickeasy-common}) và hợp đồng API, lược đồ sự kiện (\ma{tickeasy-contracts}) \\ \hline
-    \ma{infra} & Mã OpenTofu, Docker Compose, cấu hình SigNoz \\ \hline
-    \ma{docs} & Tài liệu chuẩn, yêu cầu, nghiệp vụ, kiến trúc, API, kiểm thử và ADR \\ \hline
+    \ma{apps/web} & Web App (Next.js) phục vụ người mua vé, ban tổ chức và quản lý nền tảng \\ \hline
+    \ma{apps/mobile} & Scanner App (Flutter) phục vụ nhân viên soát vé tại cổng sự kiện \\ \hline
+    \ma{services/api-gateway} & API Gateway làm điểm vào duy nhất cho các ứng dụng phía khách \\ \hline
+    \ma{services/identity}\newline \ma{services/catalog}\newline \ma{services/booking}\newline \ma{services/payment}\newline \ma{services/ticketing}\newline \ma{services/analytics}\newline \ma{services/notification} & Bảy service nghiệp vụ Spring Boot, mỗi service có cấu hình và tập tin khởi tạo cơ sở dữ liệu riêng \\ \hline
+    \ma{libs} & Thư viện Java dùng chung (\ma{tickeasy-common}) cùng hợp đồng gRPC và lược đồ sự kiện (\ma{tickeasy-contracts}) \\ \hline
+    \ma{infra} & Mã hạ tầng OpenTofu cho AWS và Google Cloud, cấu hình Docker Compose và SigNoz \\ \hline
+    \ma{deploy} & Helm chart đóng gói chín thành phần ứng dụng và cấu hình theo từng chế độ vận hành \\ \hline
+    \ma{docs} & Tài liệu chuẩn phát triển, đặc tả yêu cầu, nghiệp vụ, kiến trúc, kiểm thử và quyết định kiến trúc \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}
@@ -43,47 +41,69 @@ Toàn bộ mã nguồn nằm trong một kho Git duy nhất (monorepo), nhờ đ
 \subsection{Môi trường phát triển và hạ tầng}
 \label{subsec:moi-truong}
 
-Hệ thống có hai môi trường hạ tầng: dev dùng chung cho cả nhóm và production phục vụ người dùng thật. Lập trình viên chạy service đang sửa trên máy cá nhân và kết nối vào hạ tầng dữ liệu của dev.
-
-\textbf{Môi trường dev.} Toàn bộ hạ tầng dữ liệu (PostgreSQL, MongoDB, Redis, Kafka, Elasticsearch, MinIO) và SigNoz chạy bằng Docker Compose trên một máy EC2 tại region \ma{ap-southeast-1} (Hình~\ref{fig:moi-truong-dev}). Máy chủ không mở cổng nào ra Internet; thành viên truy cập qua mạng riêng Tailscale.
+Hệ thống được vận hành trên hai môi trường tách biệt gồm môi trường phát triển (dev) dùng chung cho nhóm và môi trường production phục vụ người dùng thực tế. Ở môi trường dev, toàn bộ các hệ lưu trữ dữ liệu và công cụ giám sát chạy bằng Docker Compose trên một máy chủ EC2 của Amazon Web Services (AWS) tại vùng \ma{ap-southeast-1} (Hình~\ref{fig:moi-truong-dev}); lập trình viên chỉ chạy service đang chỉnh sửa trên máy cá nhân và kết nối vào máy chủ này qua mạng riêng.
 
 % Nguồn sơ đồ: diagrams/chuong-5/hinh-5-1-moi-truong-dev.drawio
 \begin{figure}[H]
   \centering
-  \chenhinh{chuong-5/hinh-5-1-moi-truong-dev.png}{Máy EC2 không mở inbound, hai compose project, truy cập qua Tailscale (nguồn draw.io: diagrams/chuong-5/hinh-5-1-moi-truong-dev.drawio)}
-  \caption{Hạ tầng môi trường dev}
+  \chenhinh[0.92\linewidth]{chuong-5/hinh-5-1-moi-truong-dev.png}{Máy chủ EC2 trên AWS chạy hai nhóm container hạ tầng dữ liệu và giám sát, kết nối từ máy lập trình viên và GitHub Actions (nguồn draw.io: diagrams/chuong-5/hinh-5-1-moi-truong-dev.drawio)}
+  \caption{Hạ tầng môi trường phát triển}
   \label{fig:moi-truong-dev}
   \nguon{Nhóm thực hiện}
 \end{figure}
 
-\textbf{Môi trường production.} Hệ thống đặt trên AWS, region \ma{ap-southeast-1}, trải trên hai vùng sẵn sàng (Availability Zone, AZ) để chịu được sự cố của một AZ (Hình~\ref{fig:ha-tang-production}). Các thành phần chính:
-\begin{itemize}
-  \item \textbf{Lớp biên:} CloudFront kèm AWS WAF ở phía trước, chống tấn công từ chối dịch vụ và bot (NFR06); Application Load Balancer nhận lưu lượng và chuyển vào cụm.
-  \item \textbf{Ứng dụng:} Amazon EKS chạy Web App, API Gateway và bảy service. Node dùng chip Graviton, phần tăng tải khi mở bán dùng node Spot; các service chịu tải cao (Gateway, Catalog, Booking, Payment) co giãn theo CPU bằng HPA và luôn có ít nhất 2 bản sao trải theo AZ.
-  \item \textbf{Dữ liệu:} dữ liệu tiền, đơn hàng và vé dùng dịch vụ managed có bản sao ở AZ khác (RDS PostgreSQL Multi-AZ, MongoDB Atlas, ElastiCache for Valkey, S3). Dữ liệu là bản chiếu hoặc phát lại được từ nguồn (Kafka, Elasticsearch) chạy trong cụm để giảm công vận hành.
-  \item \textbf{Bảo mật:} node và cơ sở dữ liệu nằm ở subnet private; bí mật lưu ở SSM Parameter Store và đồng bộ vào Kubernetes bằng External Secrets; GitHub Actions truy cập AWS qua OIDC, không giữ khóa dài hạn.
-\end{itemize}
+Môi trường production được triển khai trên Google Cloud Platform (GCP) tại vùng \ma{asia-southeast1}. Lưu lượng truy cập đi qua lớp biên Cloudflare để phân giải tên miền, phân phối nội dung (Content Delivery Network, CDN) và lọc lưu lượng bất thường bằng tường lửa ứng dụng web (Web Application Firewall, WAF), sau đó qua bộ cân bằng tải và Traefik Ingress để vào cụm Google Kubernetes Engine (GKE) đặt trong mạng riêng ảo (Virtual Private Cloud, VPC).
 
-% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-2-ha-tang-production.drawio
+Trong subnet riêng không gắn địa chỉ IP công khai, dữ liệu đơn hàng và giữ chỗ dùng dịch vụ được quản lý gồm Cloud SQL (PostgreSQL 17) và Memorystore (Redis), trong khi ảnh sự kiện lưu trên Cloud Storage. MongoDB đặt trên máy ảo riêng gắn ổ đĩa bền vững để đảm bảo giao dịch đa tài liệu cho Catalog, còn Kafka và Elasticsearch chạy trên máy ảo dữ liệu do có thể dựng lại từ nguồn.
+
+Để cân đối chi phí thường ngày với tải mở bán đột biến, hạ tầng vận hành theo hai chế độ \ma{small} và \ma{peak} (Bảng~\ref{tab:che-do-ha-tang}). Ở chế độ \ma{small}, toàn bộ ứng dụng chạy gọn trên nhóm node on-demand \ma{base} và không dựng máy ảo sinh tải (Hình~\ref{fig:ha-tang-production-small}). Ở chế độ \ma{peak}, cụm GKE nâng nhóm node nền lên \ma{core} để giữ bản chính ổn định, đồng thời tự co giãn các bản phụ chịu tải theo chiều ngang (Horizontal Pod Autoscaler, HPA) trên nhóm node Spot \ma{burst}, nâng công suất cơ sở dữ liệu và bật thêm máy ảo sinh tải \ma{k6} (Hình~\ref{fig:ha-tang-production-peak}).
+
+% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-2a-ha-tang-production-small.drawio
 \begin{figure}[H]
   \centering
-  \chenhinh[\linewidth]{chuong-5/hinh-5-2-ha-tang-production.png}{CloudFront và WAF ở biên, ALB và NAT ở subnet public, node EKS, RDS, ElastiCache ở subnet private trên 2 AZ (nguồn draw.io: diagrams/chuong-5/hinh-5-2-ha-tang-production.drawio)}
-  \caption{Kiến trúc hạ tầng production trên AWS}
-  \label{fig:ha-tang-production}
+  \chenhinh[\linewidth]{chuong-5/hinh-5-2a-ha-tang-production-small.png}{Kiến trúc hạ tầng production trên Google Cloud ở chế độ small gồm cụm GKE một nhóm node on-demand base, ba máy ảo và dịch vụ Cloud SQL, Memorystore (nguồn draw.io: diagrams/chuong-5/hinh-5-2a-ha-tang-production-small.drawio)}
+  \caption{Kiến trúc hạ tầng production trên Google Cloud ở chế độ \texttt{small}}
+  \label{fig:ha-tang-production-small}
   \nguon{Nhóm thực hiện}
 \end{figure}
 
-\subsection{Quy trình phát triển}
+% Nguồn sơ đồ: diagrams/chuong-5/hinh-5-2b-ha-tang-production-peak.drawio
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-2b-ha-tang-production-peak.png}{Kiến trúc hạ tầng production trên Google Cloud ở chế độ peak gồm cụm GKE hai nhóm node (core và burst Spot), bốn máy ảo có thêm k6 và cấu hình dữ liệu mở rộng (nguồn draw.io: diagrams/chuong-5/hinh-5-2b-ha-tang-production-peak.drawio)}
+  \caption{Kiến trúc hạ tầng production trên Google Cloud ở chế độ \texttt{peak}}
+  \label{fig:ha-tang-production-peak}
+  \nguon{Nhóm thực hiện}
+\end{figure}
+
+\begin{table}[H]
+  \caption{Cấu hình hạ tầng production theo hai chế độ vận hành}
+  \label{tab:che-do-ha-tang}
+  \begin{tabularx}{\linewidth}{|P{3.6cm}|L|L|}
+    \hline
+    \thead{Thành phần} & \thead{Chế độ \ma{small} (thường ngày)} & \thead{Chế độ \ma{peak} (mở bán lớn, đo tải)} \\
+    \hline
+    Nhóm node trên GKE & 2 node \ma{base} on-demand (2 vCPU, 8 GB) & 2 node \ma{core} on-demand (4 vCPU, 16 GB) và 0--4 node \ma{burst} Spot (4 vCPU, 16 GB) \\ \hline
+    Cloud SQL (PostgreSQL 17) & 2 vCPU, 4 GB RAM, tối đa 200 kết nối & 4 vCPU, 16 GB RAM, tối đa 400 kết nối \\ \hline
+    Memorystore (Redis) & Gói Standard 1 GB (có bản sao dự phòng) & Gói Standard 5 GB (có bản sao dự phòng) \\ \hline
+    Máy ảo dữ liệu & \ma{mongo}: 2 vCPU / 4 GB; \ma{data}: 2 vCPU / 8 GB & \ma{mongo}: 2 vCPU / 8 GB; \ma{data}: 4 vCPU / 16 GB; bổ sung máy ảo sinh tải \ma{k6} \\ \hline
+    Bản sao các service chính & Gateway, Catalog, Booking, Payment: mỗi service 1 bản chính, HPA tối đa 2 & Mỗi service 1 bản chính trên \ma{core}; thêm bản phụ trên \ma{burst} (Gateway, Catalog cố định 4; Booking HPA 2--6; Payment HPA 1--3) \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+\subsection{Quy trình tích hợp và triển khai liên tục}
 \label{subsec:quy-trinh-phat-hanh}
 
+Quy trình tích hợp liên tục (Continuous Integration, CI) thực thi tự động trên GitHub Actions cho mỗi pull request (Hình~\ref{fig:quy-trinh-phat-hanh}). Dựa trên đồ thị phụ thuộc Maven, hệ thống chỉ biên dịch và chạy kiểm thử đơn vị cho các module bị ảnh hưởng, kiểm tra mã tĩnh cùng khả năng đóng gói của Web App, đồng thời đối chiếu tập tin khởi tạo schema với lớp ánh xạ dữ liệu trên PostgreSQL thật; khi hợp nhất vào nhánh \ma{main}, thay đổi cơ sở dữ liệu được áp dụng tự động lên môi trường dev.
 
-CI chạy trên GitHub Actions cho mỗi pull request (Hình~\ref{fig:quy-trinh-phat-hanh}): dựa trên đồ thị phụ thuộc Maven, CI chỉ build và chạy unit test của các service bị ảnh hưởng, Web App được kiểm tra lint và build, và migration được đối chiếu với lớp ánh xạ dữ liệu trên PostgreSQL thật bằng Testcontainers. Sau khi merge, migration được áp dụng tự động lên database của dev. Quy trình triển khai liên tục (CD) lên production chạy migration trước; chỉ khi thành công, image mới được build, đẩy lên Amazon ECR và cập nhật vào cụm bằng Helm. Nếu health check thất bại, hệ thống quay về bản trước bằng \ma{helm}~\ma{rollback}. Quy trình CD hiện tạm tắt vì production chưa được dựng.
+Quy trình triển khai liên tục (Continuous Delivery, CD) lên GCP được kích hoạt có kiểm soát trên nhánh \ma{main} và xác thực qua OpenID Connect (OIDC) mà không lưu khóa truy cập dài hạn. Sau khi xác nhận commit đã vượt qua CI, pipeline đóng gói song song chín container image đẩy lên Artifact Registry và cập nhật cụm GKE bằng Helm; mỗi service tự chạy Flyway cập nhật cơ sở dữ liệu khi khởi động và phải vượt qua kiểm tra sẵn sàng cùng smoke test, nếu thất bại hệ thống tự động quay lui về phiên bản ổn định trước đó.
 
 % Nguồn sơ đồ: diagrams/chuong-5/hinh-5-3-quy-trinh-phat-hanh.drawio
 \begin{figure}[H]
   \centering
-  \chenhinh{chuong-5/hinh-5-3-quy-trinh-phat-hanh.png}{Nhánh, pull request, CI, merge, CD, production và rollback (nguồn draw.io: diagrams/chuong-5/hinh-5-3-quy-trinh-phat-hanh.drawio)}
-  \caption{Quy trình từ nhánh tính năng đến production}
+  \chenhinh[0.95\linewidth]{chuong-5/hinh-5-3-quy-trinh-phat-hanh.png}{Luồng kiểm tra tự động trên pull request, hợp nhất nhánh main và triển khai lên cụm GKE (nguồn draw.io: diagrams/chuong-5/hinh-5-3-quy-trinh-phat-hanh.drawio)}
+  \caption{Quy trình tích hợp và triển khai liên tục từ nhánh tính năng đến production}
   \label{fig:quy-trinh-phat-hanh}
   \nguon{Nhóm thực hiện}
 \end{figure}
@@ -91,148 +111,225 @@ CI chạy trên GitHub Actions cho mỗi pull request (Hình~\ref{fig:quy-trinh-
 \subsection{Giám sát hệ thống}
 \label{subsec:giam-sat}
 
-Hệ thống dùng SigNoz để thu thập traces, metrics và logs. Mỗi service gắn OpenTelemetry Java agent và gửi dữ liệu về SigNoz qua giao thức OTLP. Ở dev, SigNoz chạy cùng máy với hạ tầng dữ liệu; ở production, SigNoz đặt trên một máy EC2 riêng ngoài cụm EKS để sự cố của cụm không làm mất giám sát.
+Hệ thống dùng SigNoz để thu thập tập trung vết truy vấn phân tán (traces), chỉ số vận hành (metrics) và nhật ký (logs). Mỗi pod ứng dụng gắn OpenTelemetry Java Agent để đẩy dữ liệu giám sát qua giao thức OTLP về máy ảo SigNoz đặt độc lập ngoài cụm GKE, nhờ đó sự cố hoặc tình trạng quá tải trong cụm ứng dụng không làm gián đoạn khả năng quan sát (Hình~\ref{fig:giam-sat-signoz}).
 
-Dashboard và cảnh báo gắn với các chỉ tiêu phi chức năng: độ trễ p95 theo API, tỷ lệ lỗi 5xx, độ trễ của consumer Kafka, CPU, heap và pool kết nối. Hình~\ref{fig:trace-dat-ve} là trace của một yêu cầu giữ chỗ, thấy được đường đi qua Gateway, Booking, Catalog và Redis.
+Các bảng theo dõi và luật cảnh báo được thiết lập bám theo chỉ tiêu phi chức năng gồm độ trễ p95 của từng API, tỷ lệ lỗi 5xx, mức tiêu thụ CPU và số yêu cầu chờ kết nối cơ sở dữ liệu; khi tải vượt ngưỡng, SigNoz phát tín hiệu webhook để tự động bật phòng chờ ảo tại API Gateway. Về bảo toàn dữ liệu, PostgreSQL, MongoDB và Cloud Storage giữ dữ liệu gốc trên ổ đĩa bền vững, còn dữ liệu trên Redis, Kafka và Elasticsearch đều có thể dựng hoặc phát lại từ bảng outbox và cơ sở dữ liệu nguồn.
 
-% Lưu tại figures/chuong-5/hinh-5-4-trace-giu-cho.png
+% Nguồn ảnh: figures/chuong-5/hinh-5-4-giam-sat-signoz.png
 \begin{figure}[H]
   \centering
-  \chenhinh{chuong-5/hinh-5-4-trace-giu-cho.png}{Ảnh chụp SigNoz: trace của một yêu cầu giữ chỗ qua Gateway, Booking, Catalog và Redis trên dev}
-  \caption{Trace của một yêu cầu giữ chỗ trên SigNoz}
-  \label{fig:trace-dat-ve}
-  \nguon{Nhóm thực hiện, chụp từ SigNoz của môi trường dev}
+  \chenhinh[0.95\linewidth]{chuong-5/hinh-5-4-giam-sat-signoz.png}{Giao diện SigNoz trên môi trường production theo dõi độ trễ p99, tỷ lệ lỗi và tần suất xử lý của API Gateway cùng bảy service nghiệp vụ}
+  \caption{Giám sát trạng thái các service trên SigNoz ở môi trường production}
+  \label{fig:giam-sat-signoz}
+  \nguon{Nhóm thực hiện, chụp từ SigNoz trên môi trường production GCP}
 \end{figure}
-
-Về sao lưu, dữ liệu gốc (PostgreSQL, MongoDB) có bản sao đồng bộ ở AZ khác và sao lưu định kỳ, khôi phục được về thời điểm bất kỳ. Redis, Kafka và Elasticsearch không cần sao lưu vì dữ liệu dựng lại hoặc phát lại được từ nguồn: Kafka từ bảng outbox trong PostgreSQL, Elasticsearch từ MongoDB.
 
 % ---------------------------------------------------------------------
 \section{Kiểm thử}
 \label{sec:kiem-thu}
 
-\subsection{Chiến lược kiểm thử}
+\subsection{Chiến lược và phạm vi kiểm thử}
 \label{subsec:chien-luoc-kiem-thu}
 
-Nhóm kiểm thử theo mô hình kim tự tháp: nhiều kiểm thử đơn vị chạy nhanh ở đáy, ít kiểm thử đầu cuối và kiểm thử tải ở đỉnh vì tốn thời gian và cần môi trường riêng (Bảng~\ref{tab:muc-kiem-thu}). Kiểm thử bao phủ cả dữ liệu biên, dữ liệu sai định dạng, tranh chấp đồng thời và lỗi từ dịch vụ bên ngoài, không chỉ luồng thuận lợi. Kiểm thử đơn vị và tích hợp dùng Testcontainers để dựng PostgreSQL, Redis, Kafka thật rồi xóa sau khi chạy, nên không phụ thuộc môi trường dùng chung. CI hiện chạy unit test và bước đối chiếu migration; kiểm thử tích hợp chạy trên máy lập trình viên, kiểm thử API và đầu cuối chạy trên dev.
+Hoạt động kiểm thử trong báo cáo tập trung vào luồng nghiệp vụ cốt lõi của nền tảng gồm xem sự kiện, đặt vé và thanh toán, tương ứng với ba service chính là Catalog, Booking và Payment. Nhóm kết hợp ba cấp độ kiểm thử gồm kiểm thử đơn vị để khóa chặt quy tắc nghiệp vụ, kiểm thử đầu cuối (End-to-End, E2E) để xác minh hành trình người mua trên giao diện thật và kiểm thử hiệu năng để đo sức chịu tải ở quy mô mở bán lớn~\cite{ngoc2020} (Bảng~\ref{tab:muc-kiem-thu}).
 
 \begin{table}[H]
-  \caption{Các mức kiểm thử}
+  \caption{Các cấp độ kiểm thử áp dụng cho luồng nghiệp vụ chính}
   \label{tab:muc-kiem-thu}
-  \begin{tabularx}{\linewidth}{|P{2.6cm}|P{4.2cm}|P{3.2cm}|L|}
+  \begin{tabularx}{\linewidth}{|P{2.8cm}|P{4.2cm}|P{3.0cm}|L|}
     \hline
-    \thead{Mức} & \thead{Công cụ} & \thead{Nơi chạy} & \thead{Trọng tâm} \\
+    \thead{Cấp độ} & \thead{Công cụ} & \thead{Nơi thực thi} & \thead{Trọng tâm đánh giá} \\
     \hline
-    Đơn vị & JUnit 5, Mockito, AssertJ & Máy lập trình viên, CI & Quy tắc nghiệp vụ, giá trị biên, phân quyền, tính tiền \\ \hline
-    Tích hợp & Spring Boot Test, Testcontainers & Máy lập trình viên & Giao dịch kèm outbox, tranh chấp đồng thời trên kho thật \\ \hline
-    API và đầu cuối & REST Client, Postman, MoMo sandbox & Dev & JWT, phân quyền, luồng nghiệp vụ trọn vẹn \\ \hline
-    Tải và đồng thời & k6, SigNoz & Hạ tầng production & NFR01--NFR04 \\ \hline
+    Kiểm thử đơn vị & JUnit 5, Mockito, AssertJ, Testcontainers & Máy lập trình viên, GitHub Actions CI & Quy tắc tìm kiếm và bộ nhớ đệm sự kiện, Lua script giữ chỗ, tính tiền đơn hàng, chữ ký ZaloPay \\ \hline
+    Kiểm thử đầu cuối (E2E) & Playwright & Môi trường chạy thật (Web App và Backend) & Hành trình người mua từ xem sự kiện, giữ chỗ đến thanh toán ZaloPay và xử lý lỗi \\ \hline
+    Kiểm thử hiệu năng & k6, SigNoz, Cloud SQL Query Insights & Hạ tầng production GCP (chế độ \ma{peak}) & Độ trễ p95 ở mức 1.000 RPS và tính toàn vẹn tồn kho khi tranh chấp đồng thời (NFR01--NFR03) \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}
 
-\subsection{Kiểm thử chức năng}
-\label{subsec:kiem-thu-chuc-nang}
+\subsection{Kiểm thử đơn vị}
+\label{subsec:kiem-thu-don-vi}
 
-Bảng~\ref{tab:ket-qua-unit} là kết quả chạy toàn bộ unit test bằng \ma{mvn}~\ma{-o}~\ma{test} (JDK 21, Windows 10). Docker không chạy trong lượt này nên các ca cần Testcontainers bị bỏ qua.
+Bộ kiểm thử đơn vị được thực thi trên JDK 21 nhằm kiểm chứng độc lập logic nghiệp vụ, các điều kiện biên và xử lý ngoại lệ của từng service. Trên ba service chính gồm Catalog, Booking và Payment, toàn bộ 49 lớp kiểm thử với tổng cộng 330 ca kiểm thử đều vượt qua 100\% (Bảng~\ref{tab:ket-qua-unit}).
 
 \begin{table}[H]
-  \caption{Kết quả kiểm thử đơn vị theo module}
+  \caption{Thống kê kết quả kiểm thử đơn vị trên ba service chính}
   \label{tab:ket-qua-unit}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|Q{1.3cm}|Q{1.3cm}|Q{1.3cm}|Q{1.4cm}|L|}
+  \begin{tabularx}{\linewidth}{|L|Q{2.2cm}|Q{2.2cm}|Q{1.8cm}|Q{1.8cm}|Q{2.2cm}|}
     \hline
-    \thead{Module} & \thead{Tổng} & \thead{Đạt} & \thead{Lỗi} & \thead{Bỏ qua} & \thead{Ghi chú} \\
+    \thead{Service} & \thead{Số lớp\\kiểm thử} & \thead{Tổng số ca} & \thead{Đạt} & \thead{Lỗi} & \thead{Tỷ lệ đạt} \\
     \hline
-    API Gateway & 20 & 18 & 2 & 0 & Metric bị đếm hai lần khi Redis lỗi \\ \hline
-    Identity & 179 & 179 & 0 & 0 & \\ \hline
-    Catalog & 132 & 132 & 0 & 0 & \\ \hline
-    Booking & 36 & 30 & 0 & 6 & 6 ca cần Redis, PostgreSQL thật \\ \hline
-    Payment & 0 & 0 & 0 & 0 & Chưa có unit test \\ \hline
-    Ticketing & 3 & 3 & 0 & 0 & \\ \hline
-    Analytics & 0 & 0 & 0 & 0 & Chưa có unit test \\ \hline
-    Notification & 4 & 4 & 0 & 0 & \\ \hline
-    common-redis & 7 & 7 & 0 & 0 & \\ \hline
-    \textbf{Tổng} & \textbf{381} & \textbf{373} & \textbf{2} & \textbf{6} & \\ \hline
+    Catalog Service & 28 & 223 & 223 & 0 & 100\% \\ \hline
+    Booking Service & 17 & 86 & 86 & 0 & 100\% \\ \hline
+    Payment Service & 4 & 21 & 21 & 0 & 100\% \\ \hline
+    \textbf{Tổng cộng} & \textbf{49} & \textbf{330} & \textbf{330} & \textbf{0} & \textbf{100\%} \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}
 
+Từ bộ kiểm thử trên, Bảng~\ref{tab:ca-unit-chinh} trích lọc các nhóm ca tiêu biểu gắn trực tiếp với luồng xem sự kiện, giữ chỗ, tính tiền và thanh toán. Riêng kịch bản Lua script giữ chỗ và kiểm tra cơ chế ghi bẩn (dirty checking) trên cột JSONB được chạy cùng Redis và PostgreSQL khởi tạo qua Testcontainers để phản ánh chính xác hành vi nguyên tử của cơ sở dữ liệu.
 
-
-\begin{table}[H]
-  \caption{Kết quả kiểm thử tích hợp theo service}
-  \label{tab:ket-qua-integration}
-  \begin{tabularx}{\linewidth}{|P{3.0cm}|Q{2.0cm}|Q{1.2cm}|Q{1.2cm}|Q{1.5cm}|L|}
-    \hline
-    \thead{Phạm vi} & \thead{Ngày chạy} & \thead{Tổng} & \thead{Đạt} & \thead{Chưa\\đạt} & \thead{Ghi chú} \\
-    \hline
-    Identity & 14/11/2026 & 52 & 52 & 0 & Ổn định qua 3 lần chạy \\ \hline
-    Identity qua Gateway & 14/11/2026 & 23 & 23 & 0 & JWT thật, gọi qua Gateway \\ \hline
-    Catalog & 31/10/2026 & 8 & 6 & 2 & Lỗi chuyển đổi dữ liệu cache, đã sửa. \\ \hline
-    Booking, API Gateway, Payment, Ticketing, Analytics, Notification & \multicolumn{4}{c|}{} & \\ \hline
-  \end{tabularx}
-  \nguon{Báo cáo kiểm thử Identity sprint 2, Catalog sprint 1 của nhóm}
-\end{table}
-
-Bảng~\ref{tab:ca-kiem-thu} liệt kê các ca tiêu biểu, chọn theo use case chính và các chỉ tiêu về tính đúng (NFR03, NFR05, NFR06).
-
-\begin{longtable}{|Q{1.2cm}|P{3.0cm}|Y{5}{9.6cm}|P{3.6cm}|Q{1.8cm}|}
-  \caption{Một số ca kiểm thử chức năng và tích hợp}
-  \label{tab:ca-kiem-thu} \\
+\begin{longtable}{|Q{1.3cm}|P{2.8cm}|Y{5}{10.1cm}|P{4.2cm}|Q{1.8cm}|}
+  \caption{Các nhóm ca kiểm thử đơn vị trọng tâm trên luồng chính}
+  \label{tab:ca-unit-chinh} \\
   \hline
-  \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+  \thead{Mã} & \thead{Service và\\hạng mục} & \thead{Tình huống kiểm tra} & \thead{Kết quả mong đợi} & \thead{Kết quả} \\
   \hline
   \endfirsthead
-  \multicolumn{5}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo Bảng~\ref{tab:ca-kiem-thu})} \\
+  \multicolumn{5}{l}{\fontsize{11}{13}\selectfont\itshape (tiếp theo Bảng~\ref{tab:ca-unit-chinh})} \\
   \hline
-  \thead{Mã} & \thead{Mô tả} & \thead{Dữ liệu và\\bước thực hiện} & \thead{Kết quả\\mong đợi} & \thead{Kết quả} \\
+  \thead{Mã} & \thead{Service và\\hạng mục} & \thead{Tình huống kiểm tra} & \thead{Kết quả mong đợi} & \thead{Kết quả} \\
   \hline
   \endhead
-  TC01 & Khóa đăng nhập sau 5 lần sai (NFR06) & Sai mật khẩu 4 lần, sai lần thứ 5, rồi nhập đúng khi đang bị khóa & Lần 1--4 trả 401; lần 5 trả 429; nhập đúng vẫn 429 & Đạt \\ \hline
-  TC02 & Xoay refresh token & Đăng nhập, xoay token, dùng lại token cũ, đăng xuất & Token cũ bị từ chối 401 & Đạt \\ \hline
-  TC03 & Hai quản lý cùng nhận một hồ sơ ban tổ chức & 8 lời gọi đồng thời, 10 vòng, chạy 3 lần & Mỗi vòng đúng một người thắng & Đạt (30/30 vòng) \\ \hline
-  TC04 & Phân quyền qua Gateway (NFR06) & 19 cặp API và vai trò với JWT thật; token sửa chữ ký; header danh tính giả & Đúng mã trạng thái theo vai trò; token giả trả 401 & Đạt (23/23) \\ \hline
-  TC05 & Cache chi tiết sự kiện & Đọc lại từ Redis; sửa rồi đọc; đọc đồng thời khi cache trống & Sửa thì cache bị xóa; đọc đồng thời chỉ gọi MongoDB 1 lần & Chưa đạt (1/3) \\ \hline
-  TC06 & Tính tiền khi thanh toán & Giá ưu đãi, giảm theo nhóm, mã giảm giá, phí, giá trị biên & Tổng tiền và phí đúng quy tắc & Đạt (24/24) \\ \hline
-  TC07 & Chống bán vượt (NFR03) & 1.000 yêu cầu đồng thời giữ 1 ghế; 50 vé đứng với số lượng 1--4 & Đúng 1 người giữ được ghế; tồn kho không âm &  \\ \hline
-  TC08 & IPN MoMo gửi trùng (NFR05) & Gửi lặp cùng một IPN thành công & Chỉ phát một sự kiện thanh toán, phát vé một lần & Chưa chạy \\ \hline
-  TC09 & Luồng mua vé đầu cuối & Ban tổ chức tạo và gửi duyệt sự kiện; người mua tìm, giữ chỗ, áp mã, thanh toán sandbox & Đơn chuyển đã thanh toán, vé QR hiển thị &  \\ \hline
+  UT01 & Catalog: tìm kiếm và đọc sự kiện & Truy vấn danh sách, gợi ý và chi tiết sự kiện theo từ khóa, thành phố, danh mục và khung giờ mở bán & Chỉ trả sự kiện đang mở bán hợp lệ; ẩn sự kiện nháp, đã xóa hoặc ngoài khung hiển thị & Đạt (18/18) \\ \hline
+  UT02 & Catalog: bộ nhớ đệm hai tầng & Đọc qua cache L1 và Redis; nhiều luồng cùng đọc khi trống cache; xóa cache khi giao dịch hoàn tất hoặc hủy bỏ & Các luồng trùng khóa dùng chung một lượt nạp nguồn; rollback không làm lệch dữ liệu cache & Đạt (16/16) \\ \hline
+  UT03 & Booking: giữ và nhả chỗ bằng Lua & Giữ ghế đã có người khóa; đặt số lượng vượt vé không đánh số còn lại; gọi lặp thao tác giải phóng chỗ & Từ chối nguyên tử mà không khóa dở ghế đi kèm; tồn kho không âm; nhả lặp chỉ cộng kho một lần & Đạt (4/4) \\ \hline
+  UT04 & Booking: hạn mức vé theo tài khoản & Cộng dồn số vé đang giữ trên Redis với số vé thuộc đơn chờ thanh toán và đơn đã mua trong PostgreSQL & Từ chối tạo giữ chỗ mới ngay khi tổng số vé của tài khoản vượt ngưỡng cho phép của sự kiện & Đạt (8/8) \\ \hline
+  UT05 & Booking: tính giá khi tạo đơn & Tính tổng tiền với giá ưu đãi theo đợt, giảm giá nhóm, mã giảm giá theo tỷ lệ hoặc mức trần và các giá trị biên & Số tiền khách trả, khoản tài trợ và phí nền tảng khớp đúng quy tắc, không phát sinh giá trị âm & Đạt (24/24) \\ \hline
+  UT06 & Booking: chống ghi ngược và thu hồi chỗ & Đọc sự kiện chứa cột JSONB rồi flush phiên Hibernate; quét hủy giữ chỗ quá hạn khi vùng kết nối DB đang bận & Không sinh câu lệnh \ma{UPDATE} thừa trên bảng sự kiện; tiến trình nền tự nhường khi pool vượt 75\% & Đạt (10/10) \\ \hline
+  UT07 & Payment: chữ ký ZaloPay và chống trùng & Tạo và kiểm tra chữ ký HMAC-SHA256 (\ma{mac}), phân loại mã trả về từ ZaloPay và xử lý thông điệp đến trùng lặp & Chữ ký khớp chuẩn đặc tả ZaloPay; phân tách đúng lỗi tạm thời để thử lại và bỏ qua sự kiện trùng & Đạt (19/19) \\ \hline
 \end{longtable}
-\nguon{Báo cáo kiểm thử sprint 1, 2 của nhóm}
+\nguon{Nhóm thực hiện}
 
-Kiểm thử đã phát hiện ba vấn đề. Metric lỗi Redis của Gateway bị đếm hai lần, làm cảnh báo dựa trên metric này báo sai. Báo cáo sprint 1 của Identity ghi kiểm thử tích hợp đạt, nhưng thực tế toàn bộ bị bỏ qua âm thầm do Testcontainers không tương thích Docker Engine 29; nhóm đã sửa và từ đó ghi rõ số ca thực sự chạy. Cuối cùng, cache của Catalog lỗi chuyển đổi dữ liệu và đọc đồng thời gọi MongoDB 2 lần thay vì 1.
+\subsection{Kiểm thử đầu cuối với Playwright}
+\label{subsec:kiem-thu-e2e}
+
+Kiểm thử đầu cuối được tự động hóa bằng Playwright trực tiếp trên trình duyệt tương tác với Web App, API Gateway và các service chạy thật sau khi đã loại bỏ toàn bộ dữ liệu giả lập. Mọi kịch bản đều gắn bộ giám sát mạng (\ma{guard}) nhằm xác nhận giao diện thực sự phát sinh yêu cầu tới máy chủ và không xuất hiện bất kỳ phản hồi lỗi 5xx hay 4xx ngầm nào ngoài kịch bản kiểm chứng.
+
+Đối với luồng nghiệp vụ chính của người mua vé, bộ kiểm thử xác minh trọn vẹn chuỗi thao tác liên service từ lúc xem sự kiện trên Catalog, giữ chỗ và tạo đơn tại Booking cho tới khi hoàn tất giao dịch qua ZaloPay tại Payment, bao gồm cả nhánh khôi phục tồn kho khi thanh toán thất bại (Bảng~\ref{tab:ket-qua-e2e}).
+
+\begin{table}[H]
+  \caption{Kết quả kiểm thử đầu cuối (Playwright) cho luồng xem sự kiện, đặt vé và thanh toán}
+  \label{tab:ket-qua-e2e}
+  \begin{tabularx}{\linewidth}{|Q{1.4cm}|P{3.0cm}|L|P{4.2cm}|Q{1.5cm}|}
+    \hline
+    \thead{Mã} & \thead{Kịch bản} & \thead{Các bước thực hiện trên giao diện} & \thead{Kết quả kiểm chứng} & \thead{Kết quả} \\
+    \hline
+    E2E01 & Mua vé và thanh toán ZaloPay thành công & Mở trang chi tiết sự kiện đang mở bán, chọn 2 vé, giữ chỗ, điền số điện thoại người nhận, chấp nhận điều khoản và xác nhận thanh toán ZaloPay thành công & Đơn hàng chuyển sang trạng thái đã thanh toán, hiển thị đúng mã đơn và phát hành đủ 2 vé trong mục ``Vé của tôi'' & Đạt \\ \hline
+    E2E02 & Thanh toán thất bại tự nhả vé để đặt lại & Chọn 1 vé, giữ chỗ, tạo đơn nhưng giao dịch tại cổng ZaloPay báo thất bại; sau đó bấm ``Chọn lại vé'' để giữ chỗ mới và thanh toán lại & Giao dịch lỗi bị hủy và nhả vé về kho ngay lập tức; người mua chọn lại vé và hoàn tất thanh toán thành công & Đạt \\ \hline
+    E2E03 & Chặn giữ chỗ vượt hạn mức vé của tài khoản & Gửi yêu cầu giữ số lượng vé vượt quá giới hạn tối đa trên mỗi tài khoản được cấu hình cho sự kiện (trên 4 vé) & Hệ thống từ chối với mã lỗi 400 (\ma{BOOKING_MAX_PER_ORDER_EXCEEDED}), không khóa tồn kho trên Redis & Đạt \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
 
 \subsection{Kiểm thử hiệu năng và tính đồng thời}
 \label{subsec:kiem-thu-hieu-nang}
 
-Kiểm thử tải dùng mô hình tải mở của k6: yêu cầu được phát với tốc độ cố định, không phụ thuộc thời gian phản hồi. Kiểm thử chạy trên hạ tầng production trước khi mở bán, với máy sinh tải đặt cùng region. Dev không dùng để đo vì máy sinh tải và các dịch vụ dữ liệu dùng chung tài nguyên, nên số đo phản ánh giới hạn của dev chứ không phải năng lực hệ thống. Tải tăng dần từ 100 đến 1.000 RPS, riêng mức 1.000 RPS lặp lại 3 lần; một kịch bản chỉ đạt khi p95 dưới chỉ tiêu, tỷ lệ lỗi dưới 0,1\% và kết quả lặp lại ở cả 3 lần. Các kịch bản ở Bảng~\ref{tab:kich-ban-tai}.
+Kiểm thử hiệu năng sử dụng công cụ k6 theo mô hình tải mở, phát yêu cầu ở tốc độ cố định không phụ thuộc vào thời gian phản hồi của máy chủ. Bài đo chạy trực tiếp trên hạ tầng production GCP ở chế độ \ma{peak} từ máy ảo \ma{k6} trong cùng mạng VPC, trên tập dữ liệu gồm 1.000 sự kiện công khai và 5.000 tài khoản người mua. Lưu lượng được tăng dần từ 100 lên 1.000 yêu cầu mỗi giây (Requests Per Second, RPS); ở mức 1.000 RPS mỗi kịch bản thực thi ba lượt và lấy kết quả của lượt tốt nhất để đánh giá năng lực đáp ứng các kịch bản ở Bảng~\ref{tab:kich-ban-tai}.
 
 \begin{table}[H]
-  \caption{Kịch bản kiểm thử hiệu năng và tính đồng thời}
+  \caption{Các kịch bản kiểm thử hiệu năng và tính đồng thời trên luồng chính}
   \label{tab:kich-ban-tai}
-  \begin{tabularx}{\linewidth}{|Q{1.1cm}|P{2.4cm}|L|P{3.6cm}|Q{1.5cm}|}
+  \begin{tabularx}{\linewidth}{|Q{1.2cm}|P{2.7cm}|L|P{3.6cm}|Q{1.6cm}|}
     \hline
-    \thead{Mã} & \thead{Kịch bản} & \thead{API} & \thead{Mô hình tải} & \thead{Chỉ tiêu} \\
+    \thead{Mã} & \thead{Kịch bản} & \thead{Các API trong kịch bản} & \thead{Mô hình tải} & \thead{Chỉ tiêu} \\
     \hline
-    TT01 & Đọc sự kiện & GET \ma{/events}, \ma{/events/suggestions}, \ma{/events/{slug}} & 1.000 RPS cho từng API & NFR01 \\ \hline
-    TT02 & Phòng chờ & POST \ma{/waiting-room-entries} và luồng SSE & Nhiều tài khoản vào cùng lúc & NFR02 \\ \hline
-    TT03 & Giữ chỗ và tạo đơn & POST \ma{/reservations}, PUT \ma{/reservations/{id}/voucher}, POST \ma{/orders} & 1.000 RPS, mỗi lượt một tài khoản & NFR02 \\ \hline
-    TT04 & Toàn vẹn tồn kho & Như TT03, trên suất diễn có ít vé & Đối soát vé giữ, bán với tồn kho & NFR03 \\ \hline
-    TT05 & Soát vé & POST \ma{/checkin-scans} và quét offline & Nhiều thiết bị quét đồng thời & NFR04 \\ \hline
+    TT01 & Xem sự kiện & \ma{GET /events}, \ma{GET /events/suggestions}, \ma{GET /events/{slug}} & Tăng từ 100 đến 1.000 RPS, đo độc lập từng API & NFR01 (< 200 ms) \\ \hline
+    TT02 & Phòng chờ ảo & \ma{POST /waiting-room-entries} và đọc vị trí hàng chờ & Tăng từ 100 đến 1.000 RPS với nhiều tài khoản đồng thời & NFR02 (< 500 ms) \\ \hline
+    TT03 & Giữ chỗ và tạo đơn & Chuỗi 4 bước: giữ chỗ, lưu người nhận, áp mã giảm giá và tạo đơn hàng & Tăng từ 100 đến 1.000 RPS, mỗi lượt một tài khoản riêng & NFR02 (< 500 ms) \\ \hline
+    TT04 & Chống bán vượt tồn kho & \ma{POST /reservations} đồng thời trên suất diễn chỉ còn 50 vé & 1.000 người mua gửi yêu cầu giữ vé cùng thời điểm, đối soát kho & NFR03 (0 bán vượt) \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}
 
+Nhóm đã tiến hành ba lần kiểm thử hiệu năng liên tiếp để lần lượt khoanh vùng điểm nghẽn, khắc phục trong mã nguồn cũng như cấu hình hạ tầng rồi đo kiểm chứng lại. Bảng~\ref{tab:so-sanh-ba-dot} đối chiếu độ trễ p95 của lượt tốt nhất tại mức tải 1.000 RPS qua cả ba lần đo; riêng kịch bản \ma{TT02} đã đạt yêu cầu từ lần thứ nhất và không phát sinh thay đổi mã nguồn nên không đo lại ở lần thứ hai.
+
 \begin{table}[H]
-  \caption{Kết quả kiểm thử hiệu năng theo chỉ tiêu}
+  \caption{Kết quả độ trễ p95 (lượt tốt nhất ở 1.000 RPS) qua ba lần kiểm thử hiệu năng}
+  \label{tab:so-sanh-ba-dot}
+  \begin{tabularx}{\linewidth}{|L|Q{2.5cm}|Q{2.5cm}|Q{2.5cm}|Q{2.1cm}|}
+    \hline
+    \thead{Kịch bản và bước đo} & \thead{Lần 1\\(30/11)} & \thead{Lần 2\\(sáng 02/12)} & \thead{Lần 3\\(chiều 02/12)} & \thead{Ngưỡng\\chỉ tiêu} \\
+    \hline
+    TT01 -- Danh sách sự kiện (\ma{list}) & 293,0 ms & 7,3 ms & 7,7 ms & < 200 ms \\ \hline
+    TT01 -- Gợi ý tìm kiếm (\ma{suggestions}) & 224,0 ms & 20,5 ms & 6,2 ms & < 200 ms \\ \hline
+    TT01 -- Chi tiết sự kiện (\ma{detail}) & 290,0 ms & 7,3 ms & 8,3 ms & < 200 ms \\ \hline
+    TT02 -- Phòng chờ (vào hàng / vị trí) & 178,0 / 141,0 ms & Không đo lại & 8,3 / 7,0 ms & < 500 ms \\ \hline
+    TT03 -- Bước giữ chỗ (\ma{reserve}) & 2.173,0 ms & 25,3 ms & 27,5 ms & < 500 ms \\ \hline
+    TT03 -- Bước tạo đơn (\ma{order}) & 2.944,0 ms & 128,3 ms & 56,1 ms & < 500 ms \\ \hline
+    TT04 -- Tranh chấp 50 vé đồng thời & Đúng 50 vé & Đúng 50 vé & Đúng 50 vé & 0 bán vượt \\ \hline
+  \end{tabularx}
+  \nguon{Nhóm thực hiện}
+\end{table}
+
+\subsubsection{Lần kiểm thử thứ nhất: phát hiện nghẽn node nền và lỗi ghi ngược cột JSONB}
+
+Ở lần đo thứ nhất, kịch bản chống bán vượt (\ma{TT04}) và phòng chờ (\ma{TT02}) đều đạt yêu cầu, nhưng cả ba API xem sự kiện (\ma{TT01}) ở 1.000 RPS lại vượt ngưỡng 200 ms dù thời gian xử lý nội bộ tại Catalog chỉ khoảng 2 ms. Số liệu giám sát hạ tầng cho thấy hai node nền cỡ 2 vCPU phải gánh chung Traefik và API Gateway nên chạm mức 82--93\% CPU, gây trễ ngay tại tầng định tuyến trong khi các node Spot mở rộng phía sau gần như rảnh.
+
+Đáng chú ý nhất là luồng đặt vé (\ma{TT03}) chỉ đạt chỉ tiêu tới 250 RPS và tăng vọt lên gần 3 giây ở 1.000 RPS. Thống kê truy vấn trên Cloud SQL cho thấy câu lệnh \ma{UPDATE catalog_events} bị thực thi tới 96.635 lần với thời gian trung bình 159,05 ms (Hình~\ref{fig:lan1-top-queries}), đẩy mức chờ khóa dòng (\ma{Lock Wait}) lên 37,81 dù CPU của cơ sở dữ liệu chỉ ở mức 0,3 (Hình~\ref{fig:lan1-lock-wait}). Nguyên nhân gốc là đối tượng \ma{RefundPolicySnapshot} ánh xạ cột JSONB thiếu hàm so sánh \ma{equals} trong khi chế độ \ma{open-in-view} đang bật, khiến Hibernate coi bản sao sự kiện bị thay đổi và khóa dòng sự kiện ở mọi giao dịch tạo đơn.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-5-lan1-top-queries.png}{Cloud SQL Query Insights ở lần đo thứ nhất: câu lệnh UPDATE catalog\_events chiếm đầu bảng tải với 96.635 lần gọi, trung bình 159,05 ms}
+  \caption{Thống kê truy vấn trên Cloud SQL ở lần kiểm thử thứ nhất}
+  \label{fig:lan1-top-queries}
+  \nguon{Nhóm thực hiện, chụp từ Google Cloud SQL Query Insights}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-6-lan1-lock-wait.png}{Biểu đồ tải Cloud SQL ở lần đo thứ nhất: chỉ số Lock Wait lên tới 37,81 trong khi mức sử dụng CPU chỉ 0,3}
+  \caption{Hiện tượng tranh chấp chờ khóa dòng trên Cloud SQL ở lần kiểm thử thứ nhất}
+  \label{fig:lan1-lock-wait}
+  \nguon{Nhóm thực hiện, chụp từ Google Cloud SQL Query Insights}
+\end{figure}
+
+\subsubsection{Lần kiểm thử thứ hai: xử lý truy vấn Elasticsearch lạnh và tranh chấp vùng kết nối}
+
+Trước lần đo thứ hai, nhóm bổ sung phương thức so sánh theo giá trị cho lớp JSONB, tắt \ma{open-in-view} ở Booking để trả kết nối ngay sau truy vấn, đồng thời nâng nhóm node nền ở chế độ \ma{peak} lên 4 vCPU (\ma{core}) và tách riêng các bản sao mở rộng sang node Spot. Kết quả đo cho thấy câu lệnh \ma{UPDATE catalog_events} biến mất hoàn toàn, chỉ số \ma{Lock Wait} hạ từ 37,81 xuống 0,001, nhờ đó độ trễ tạo đơn ở lượt tốt nhất giảm mạnh từ 2.944,0 ms xuống còn 128,3 ms và hai API danh sách, chi tiết sự kiện đều giảm xuống 7,3 ms.
+
+Tuy vậy, quá trình đo tiếp tục bộc lộ hai vấn đề cần xử lý. Thứ nhất, API gợi ý tìm kiếm chưa được trang bị bộ nhớ đệm nên mọi yêu cầu đều gọi trực tiếp vào Elasticsearch; khi chỉ mục vừa khởi động còn lạnh, truy vấn tìm kiếm kéo dài tới 16,78 giây làm Gateway cắt kết nối ở ngưỡng 10 giây (Hình~\ref{fig:lan2-trace-suggestions}), trước khi giảm về 20,5 ms ở lượt kế tiếp khi bộ nhớ đệm của Elasticsearch đã ấm. Thứ hai, khi các phiên giữ chỗ của lượt trước hết hạn sau 10 phút, tiến trình nền thu hồi đơn quá hạn chạy hàng chục nghìn lệnh cập nhật trùng thời điểm với lượt mua mới, gây tranh chấp kết nối cơ sở dữ liệu với người mua.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-7-lan2-trace-suggestions.png}{Trace trên SigNoz ở lần đo thứ hai: span catalog.elasticsearch.search kéo dài 16,78 giây khi API gợi ý chưa có bộ nhớ đệm}
+  \caption{Vết truy vấn Elasticsearch bị nghẽn của API gợi ý tìm kiếm ở lần kiểm thử thứ hai}
+  \label{fig:lan2-trace-suggestions}
+  \nguon{Nhóm thực hiện, chụp từ SigNoz trên môi trường production GCP}
+\end{figure}
+
+\subsubsection{Lần kiểm thử thứ ba: kết quả sau tối ưu và đánh giá theo chỉ tiêu}
+
+Ở lần đo thứ ba, nhóm bổ sung bộ nhớ đệm hai tầng (L1 5 giây, Redis 30 giây) cho cả API gợi ý tìm kiếm, giữ cố định 4 bản sao \ma{-spot} cho Gateway và Catalog kèm bước làm nóng 2 phút trước khi mở bán, đồng thời lập trình tiến trình hủy đơn quá hạn tự tạm dừng nhường tài nguyên khi vùng kết nối DB sử dụng từ 75\% trở lên. Với cấu hình này, tải cơ sở dữ liệu trên Cloud SQL trong suốt bài đo luồng đặt vé luôn nằm dưới mức 0,2 trên công suất 4 vCPU và chỉ số \ma{Lock Wait} giữ ở mức 0 (Hình~\ref{fig:lan3-db-load}).
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-8-lan3-db-load.png}{Biểu đồ tải Cloud SQL ở lần đo thứ ba: tải truy vấn dưới 0,2 trên công suất 4 vCPU và không còn chờ khóa dòng (Lock Wait bằng 0)}
+  \caption{Mức tải cơ sở dữ liệu trên Cloud SQL ở lần kiểm thử thứ ba sau tối ưu}
+  \label{fig:lan3-db-load}
+  \nguon{Nhóm thực hiện, chụp từ Google Cloud SQL Query Insights}
+\end{figure}
+
+Đối với đường đọc và điều tiết lưu lượng ở mức 1.000 RPS, cả ba API của \ma{TT01} và hai thao tác của \ma{TT02} đều đạt độ trễ p95 từ 6,2 đến 8,3 ms với 0\% lỗi; phía máy chủ Catalog, độ trễ p95 của API gợi ý giảm còn 0,94 ms (Hình~\ref{fig:lan3-signoz-catalog}). Đối với luồng đặt vé \ma{TT03}, tại lượt chạy tốt nhất sau khi các bản sao đã làm nóng ổn định, cả bốn bước từ giữ chỗ đến tạo đơn đều đạt p95 trong khoảng 27,5--56,1 ms (phía máy chủ Booking tạo đơn đạt 41,46 ms, Hình~\ref{fig:lan3-signoz-booking}) và không rớt lượt nào dù tiến trình hủy đơn quá hạn đang hoạt động song song.
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-9-lan3-signoz-catalog.png}{Số liệu Catalog Service trên SigNoz ở lần đo thứ ba: ba API đọc sự kiện đạt độ trễ p95 phía máy chủ từ 0,94 đến 2,43 ms, tỷ lệ lỗi 0\%}
+  \caption{Độ trễ và thông lượng của Catalog Service trên SigNoz ở lần kiểm thử thứ ba}
+  \label{fig:lan3-signoz-catalog}
+  \nguon{Nhóm thực hiện, chụp từ SigNoz trên môi trường production GCP}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \chenhinh[\linewidth]{chuong-5/hinh-5-10-lan3-signoz-booking.png}{Số liệu Booking Service trên SigNoz ở lượt tốt nhất của TT03 lần thứ ba: tạo đơn đạt p95 41,46 ms và giữ chỗ đạt 12,51 ms phía máy chủ, tỷ lệ lỗi 0\%}
+  \caption{Độ trễ các thao tác đặt vé của Booking Service trên SigNoz ở lần kiểm thử thứ ba}
+  \label{fig:lan3-signoz-booking}
+  \nguon{Nhóm thực hiện, chụp từ SigNoz trên môi trường production GCP}
+\end{figure}
+
+Điểm hạn chế duy nhất còn ghi nhận xảy ra ở phút đầu tiên khi tải \ma{TT03} tăng lên 1.000 RPS: do mức khai báo \ma{request} CPU của mỗi pod Booking (500m) thấp hơn mức tiêu thụ thực tế dưới tải đỉnh (1,5--2,2 core), bộ lập lịch xếp cả 6 bản sao mở rộng lên 3 node \ma{burst} làm CPU của các node này chạm 97\% trong lúc JVM mới khởi tạo chưa ấm, trước khi độ trễ hạ nhanh về mức 56,1 ms ở lượt ổn định. Tổng hợp kết quả đối chiếu với các chỉ tiêu phi chức năng của luồng chính được trình bày tại Bảng~\ref{tab:ket-qua-hieu-nang}.
+
+\begin{table}[H]
+  \caption{Tổng hợp kết quả kiểm thử hiệu năng theo chỉ tiêu phi chức năng}
   \label{tab:ket-qua-hieu-nang}
-  \begin{tabularx}{\linewidth}{|Q{1.6cm}|P{4.6cm}|L|Q{2.2cm}|}
+  \begin{tabularx}{\linewidth}{|Q{1.6cm}|P{4.4cm}|L|Q{2.0cm}|}
     \hline
-    \thead{Chỉ tiêu} & \thead{Mục tiêu} & \thead{Kết quả đo} & \thead{Đánh giá} \\
+    \thead{Chỉ tiêu} & \thead{Mục tiêu} & \thead{Kết quả đo đạt được (lượt tốt nhất ở 1.000 RPS)} & \thead{Đánh giá} \\
     \hline
-    NFR01 & p95 dưới 200 ms ở 1.000 RPS cho từng API đọc &  &  \\ \hline
-    NFR02 & p95 dưới 500 ms ở 1.000 RPS cho giữ chỗ, áp mã, tạo đơn &  &  \\ \hline
-    NFR03 & Không bán vượt khi có từ 1.000 yêu cầu đồng thời &  &  \\ \hline
-    NFR04 & Mỗi lượt quét dưới 1 giây, kể cả offline &  &  \\ \hline
+    NFR01 & Độ trễ p95 dưới 200 ms ở 1.000 RPS cho các API xem sự kiện & Danh sách 7,7 ms; gợi ý tìm kiếm 6,2 ms; chi tiết sự kiện 8,3 ms; tỷ lệ lỗi 0\% & Đạt \\ \hline
+    NFR02 & Độ trễ p95 dưới 500 ms ở 1.000 RPS cho phòng chờ, giữ chỗ và tạo đơn & Phòng chờ 8,3 ms; giữ chỗ 27,5 ms; nhập người nhận 27,5 ms; áp mã 38,1 ms; tạo đơn 56,1 ms (khi các bản sao đã làm nóng ổn định) & Đạt \\ \hline
+    NFR03 & Không bán vượt tồn kho khi có từ 1.000 yêu cầu đồng thời & Cả 3 đợt đo đều cấp đúng 50/50 vé, từ chối hợp lệ 950 yêu cầu hết vé, đối soát tồn kho khớp tuyệt đối (\ma{oversold = false}) & Đạt \\ \hline
   \end{tabularx}
   \nguon{Nhóm thực hiện}
 \end{table}

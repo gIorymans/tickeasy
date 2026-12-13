@@ -8,7 +8,6 @@ import type { ZoneSeatsState } from "@/hooks/use-zone-seats";
 import type { BookingClassOption } from "@/lib/booking/ticket-selection";
 import type { Seat, SeatZone } from "@/types/booking";
 import { ZoneSwatch } from "./seat-legend";
-import { SeatMap as SeatGrid } from "./seat-map";
 import { SeatTable } from "./seat-table";
 
 export interface ZoneEntry {
@@ -27,7 +26,6 @@ interface ZoneSectionProps {
   id: string;
   entry: ZoneEntry;
   seats: ZoneSeatsState | null;
-  mode: "map" | "list";
   selectedIds: ReadonlySet<string>;
   orphanIds: ReadonlySet<string>;
   onToggleSeat: (seat: Seat) => void;
@@ -35,27 +33,20 @@ interface ZoneSectionProps {
 }
 
 /**
- * One zone of the venue: its colour, class, price and availability, then its seats right below, so
- * a buyer picks seats in every zone without opening them one by one. A zone that cannot be bought
- * keeps only the heading and the reason.
+ * One seated zone in list mode: its colour, class, price and availability, then its seat table. A zone that cannot be bought keeps only the heading and the reason.
  */
-export function ZoneSection({ id, entry, seats, mode, selectedIds, orphanIds, onToggleSeat, isLocked }: ZoneSectionProps) {
+export function ZoneSection({ id, entry, seats, selectedIds, orphanIds, onToggleSeat, isLocked }: ZoneSectionProps) {
   const t = useTranslations("Booking.seats");
   const tBooking = useTranslations("Booking");
   const { formatPrice } = useEventFormatters();
   const { zone, option, closedText, showSeats } = entry;
   const availability =
-    closedText ?? (zone.type === "SEATED" ? t("zoneSeatsLeft", { count: zone.availableCount }) : t("zoneTicketsLeft", { count: zone.availableCount }));
+    closedText ?? t("zoneSeatsLeft", { count: zone.availableCount });
 
   let body = null;
   if (showSeats) {
     if (seats?.seats) {
-      body =
-        mode === "map" ? (
-          <SeatGrid zone={zone} seats={seats.seats} selectedIds={selectedIds} orphanIds={orphanIds} onToggleSeat={onToggleSeat} isLocked={isLocked} />
-        ) : (
-          <SeatTable zone={zone} seats={seats.seats} price={option?.offer.currentPrice ?? 0} selectedIds={selectedIds} orphanIds={orphanIds} onToggleSeat={onToggleSeat} isLocked={isLocked} />
-        );
+      body = <SeatTable zone={zone} seats={seats.seats} price={option?.offer.currentPrice ?? 0} selectedIds={selectedIds} orphanIds={orphanIds} onToggleSeat={onToggleSeat} isLocked={isLocked} />;
     } else if (seats?.isError) {
       body = (
         <InlineError
@@ -90,7 +81,6 @@ export function ZoneSection({ id, entry, seats, mode, selectedIds, orphanIds, on
             {option && " · "}
             {availability}
           </p>
-          {zone.type === "GA" && <p className="text-body-sm text-ink-subtle">{t("gaZoneHint")}</p>}
         </div>
       </div>
       {body}

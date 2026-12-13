@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { SEAT_PITCH } from "@/lib/seat-layout";
 import { draftZoneSchema } from "./event-ticketing";
+
+export { GA_ZONE_WIDTH, getTemplateLayout, SEAT_PITCH, SEAT_SIZE, type ZoneOrigins } from "@/lib/seat-layout";
 
 export const templateSeatSchema = z.object({ id: z.string(), zoneId: z.string(), row: z.string(), col: z.number(), label: z.string(), x: z.number(), y: z.number() });
 export const orgSeatTemplateSchema = z.object({
@@ -10,9 +13,6 @@ export type TemplateSeat = z.infer<typeof templateSeatSchema>;
 export type OrgSeatTemplate = z.infer<typeof orgSeatTemplateSchema>;
 export type SeatTemplateDocument = OrgSeatTemplate & { seats: TemplateSeat[] };
 export type SeatNumbering = "SEQUENTIAL" | "ODD" | "EVEN";
-export const SEAT_SIZE = 28;
-export const SEAT_PITCH = 36;
-export const GA_ZONE_WIDTH = 256;
 export const ZONE_COLORS = ["#7A3FC4", "#1F7A8C", "#C2410C", "#2E6BD6", "#2E7D32", "#B8327A"];
 /** Accept complete six-digit colors; partial input remains editable but cannot be saved. */
 export const isHexColor = (color: string) => /^#[\da-f]{6}$/i.test(color);
@@ -96,20 +96,4 @@ export function hasLowZoneContrast(color: string): boolean {
 /** Inventory totals refer to one template and never multiply by event usage. */
 export function seatTemplateSummary(template: OrgSeatTemplate) {
   return { zones: template.zones.length, seats: template.zones.reduce((total, zone) => total + zone.seatCount, 0), general: template.zones.reduce((total, zone) => total + (zone.type === "GA" ? zone.capacity ?? 0 : 0), 0) };
-}
-
-/** Bounding boxes keep zone headings distinct from individual seat controls. */
-export type ZoneOrigins = Record<string, { x: number; y: number }>;
-export function getTemplateLayout(document: SeatTemplateDocument, origins: ZoneOrigins = {}) {
-  let nextY = 96;
-  const zones = document.zones.map((zone) => {
-    const seats = document.seats.filter((seat) => seat.zoneId === zone.id);
-    const x = seats.length ? Math.min(...seats.map((seat) => seat.x)) - 16 : origins[zone.id]?.x ?? 48;
-    const y = seats.length ? Math.min(...seats.map((seat) => seat.y)) - 40 : origins[zone.id]?.y ?? nextY;
-    const width = seats.length ? Math.max(...seats.map((seat) => seat.x)) - x + SEAT_SIZE + 16 : GA_ZONE_WIDTH;
-    const height = seats.length ? Math.max(...seats.map((seat) => seat.y)) - y + SEAT_SIZE + 16 : 112;
-    nextY = Math.max(nextY, y + height + 64);
-    return { ...zone, x, y, width, height };
-  });
-  return { zones, width: Math.max(640, ...zones.map((zone) => zone.x + zone.width + 32)), height: Math.max(400, nextY) };
 }

@@ -8,13 +8,11 @@
 %        docs/03-architecture/dynamic-qr-flow.md.
 % Mạch chương: hiện trạng -> vấn đề -> giải pháp đề xuất -> yêu cầu cụ thể.
 % Mỗi vấn đề ở mục 2.1.3 có mã V1-V10, được dùng lại ở mục 2.2.2.
-% Thống nhất với nhóm: cổng thanh toán duy nhất là MoMo; người mua chỉ trả
+% Thống nhất với nhóm: cổng thanh toán duy nhất là ZaloPay; người mua chỉ trả
 % đúng giá vé (không có "phí tiện ích").
 % =====================================================================
 \Chuong{Khảo sát và phân tích yêu cầu hệ thống}
 \label{chap:khao-sat}
-
-Chương này đi từ cách bán vé hiện nay đến những vấn đề hệ thống phải giải quyết, sau đó trình bày mô hình nghiệp vụ, hướng giải pháp kỹ thuật và đặc tả yêu cầu của Tickeasy.
 
 \section{Khảo sát hiện trạng}
 \label{sec:khao-sat-hien-trang}
@@ -27,30 +25,29 @@ Khi không dùng một nền tảng chung, ban tổ chức tự đảm nhận g�
 \subsection{Một số nền tảng bán vé hiện có}
 \label{subsec:nen-tang-hien-co}
 
-Nhóm so sánh các nền tảng bán vé hiện có theo năm tiêu chí gắn trực tiếp với bài toán của đề tài: ai chịu phí, tiền của người mua được giữ ở đâu cho đến khi sự kiện diễn ra, người mua được hoàn tiền thế nào khi sự kiện bị hủy, nền tảng hạn chế gom vé ra sao và việc soát vé có tiếp tục được khi mất mạng hay không (Bảng~\ref{tab:so-sanh-nen-tang}).
+Nhóm khảo sát ba nền tảng bán vé công bố rõ tài liệu chính sách là Eventbrite, TicketSource và Ticket Tailor theo bốn tiêu chí gắn trực tiếp với bài toán của đề tài: mô hình phí, cơ chế giữ tiền vé, chính sách hoàn tiền khi hủy sự kiện và biện pháp hạn chế gom vé (Bảng~\ref{tab:so-sanh-nen-tang}).
 
 \begin{table}[H]
   \caption{So sánh một số nền tảng bán vé hiện có}
   \label{tab:so-sanh-nen-tang}
-  \begin{tabularx}{\linewidth}{|P{4.2cm}|L|L|L|}
+  \begin{tabularx}{\linewidth}{|P{2.6cm}|L|L|L|}
     \hline
-    \thead{Tiêu chí} & \thead{Ticketbox} & \thead{Eventbrite} & \thead{Ticketgo} \\
+    \thead{Tiêu chí} & \thead{Eventbrite} & \thead{TicketSource} & \thead{Ticket Tailor} \\
     \hline
-    Mô hình phí & 5--10\%; ban tổ chức hoặc người mua trả & Phí phần trăm cộng phí cố định; ban tổ chức hoặc người mua trả & 5--8\%; đa phần ban tổ chức trả \\ \hline
-    Giữ tiền vé & Sàn giữ; giải ngân 3--7 ngày sau sự kiện & Sàn giữ; giải ngân 3 ngày sau sự kiện & Sàn giữ; giải ngân sau khi sự kiện kết thúc \\ \hline
-    Hoàn tiền (nếu hủy) & Sàn tự động hoàn (7--15 ngày) & Ban tổ chức tạo lệnh, sàn hoàn (5--7 ngày) & Sàn phối hợp với ban tổ chức chuyển khoản thủ công \\ \hline
-    Hạn chế gom vé & Giới hạn vé mỗi đơn; có phòng chờ xếp hàng ảo & Chỉ giới hạn số vé mỗi đơn & Giới hạn vé mỗi đơn; yêu cầu định danh bằng căn cước công dân (CCCD) \\ \hline
-    Soát vé mất mạng & Có chế độ ngoại tuyến (tải trước dữ liệu) & Có ứng dụng ngoại tuyến, tự đồng bộ khi có mạng lại & Cần mạng; mất mạng phải dò file Excel thủ công \\ \hline
+    Mô hình phí & Phí tỷ lệ cộng phí cố định trên từng vé, không trần tối đa, thay đổi theo thị trường; mặc định người mua trả (ban tổ chức có thể tự gánh). Tại Mỹ: 3,7\% + 1,79 USD/vé cộng 2,9\% phí xử lý; sự kiện 0 đồng miễn phí. & Phí theo tỷ lệ trên đơn (giảm khi nối Stripe riêng); ban tổ chức chọn tự gánh hoặc chuyển cho người mua. Cổng sàn tại Anh/EU: 7\% + VAT/đơn (Mỹ: 3,5\% + 0,99 USD/vé); nối Stripe riêng: 4,5\% + VAT/đơn (Mỹ: 0,99 USD/vé) cộng phí Stripe. & Phí phẳng cố định theo vé, không thu tỷ lệ theo giá vé và tách riêng phí cổng thanh toán; ban tổ chức tự gánh hoặc cộng phụ phí. Tại Mỹ: 0,85 USD/vé (hoặc từ 0,30 USD/vé theo gói tín dụng) cộng phí cổng ngoài; sơ đồ ghế tính gấp đôi lượt phí. \\ \hline
+    Giữ tiền vé & Sàn giữ tiền đến sau sự kiện. Khởi tạo giải ngân 3 ngày làm việc sau khi kết thúc (ngân hàng xử lý thêm 2--7 ngày); có tùy chọn giải ngân sớm giữ quỹ dự phòng 20\% hoặc tức thì (phí 3\%). & Phụ thuộc cổng thanh toán: sàn giữ tiền đến sau sự kiện nếu dùng cổng sàn (phát lệnh Thứ Hai tuần kế tiếp, tiền về Thứ Tư); tiền về thẳng tài khoản nếu nối Stripe riêng (cuốn chiếu 3 ngày). & Sàn không giữ tiền; doanh thu chuyển trực tiếp vào tài khoản cổng thanh toán của ban tổ chức (Stripe, PayPal, Square). Thời gian về ngân hàng tùy cổng (Stripe cuốn chiếu 7 ngày, Square ngày hôm sau). \\ \hline
+    Hoàn tiền (nếu hủy) & Ban tổ chức tự tạo lệnh hoàn (bắt buộc phản hồi trong 5 ngày làm việc); sàn có quyền hoàn thay và truy thu nếu ban tổ chức không thực hiện. Tiền về thẻ sau 5--7 ngày làm việc. & Hoàn 100\% giá vé kèm toàn bộ phí đặt vé khi hủy hoặc dời sự kiện (ban tổ chức thao tác trong 24 giờ sau giờ diễn). Thời gian hiển thị trên sao kê thẻ tối đa 10 ngày. & Ban tổ chức tự chạy lệnh hoàn hàng loạt qua cổng thanh toán của mình, hệ thống chỉ vô hiệu hóa vé. Phí nền tảng đã dùng không hoàn lại; mức hoàn cho khách do ban tổ chức quyết định. \\ \hline
+    Hạn chế gom vé & Giới hạn số vé mỗi đơn theo hạng vé và có phòng chờ xếp hàng ảo khi truy cập đông. Chưa công bố rõ ngưỡng giới hạn mặc định theo tài khoản toàn sàn. & Giới hạn số vé mỗi khách ở cấp sự kiện (tự chặn đặt nhiều đơn trùng thông tin), có phòng chờ ảo theo yêu cầu và hỗ trợ khóa hạng vé bằng mật khẩu. & Giới hạn số vé mỗi đơn theo hạng hoặc nhóm vé, hỗ trợ bật CAPTCHA chống bot và khóa hạng vé bằng mã truy cập. Chưa rõ khả năng hỗ trợ phòng chờ ảo tích hợp sẵn. \\ \hline
   \end{tabularx}
-  \nguon{Tổng hợp từ website và điều khoản dịch vụ của các nền tảng (tháng 10/2026)}
+  \nguon{Tổng hợp từ tài liệu chính thức và điều khoản dịch vụ của các nền tảng (tháng 12/2026)}
 \end{table}
 
-Các nền tảng đều giữ tiền vé đến sau sự kiện và đều giới hạn số vé trên mỗi đơn, nhưng vẫn còn khác biệt ở ba điểm. Thứ nhất, người mua có thể phải trả thêm phí ngoài giá vé niêm yết. Thứ hai, hoàn tiền khi sự kiện bị hủy mất từ 5 đến 15 ngày, và ở một số nền tảng còn phụ thuộc vào lệnh của ban tổ chức hoặc phải chuyển khoản thủ công. Thứ ba, giới hạn theo đơn dễ bị vượt qua bằng cách đặt nhiều đơn, và soát vé khi mất mạng chưa phải nền tảng nào cũng hỗ trợ. Tickeasy hướng tới lấp các khoảng trống này: người mua chỉ trả đúng giá vé, tiền hoàn được lấy từ tài khoản tạm giữ khi ban tổ chức hủy sự kiện, số vé được giới hạn theo tài khoản thay vì theo đơn, và Scanner App soát vé được cả khi mất mạng (mục~\ref{sec:de-xuat-giai-phap}).
+Kết quả khảo sát cho thấy mỗi nền tảng có sự đánh đổi rõ rệt ở ba khía cạnh. Thứ nhất, các nền tảng đều cho phép chuyển phí dịch vụ sang người mua, khiến số tiền thực trả cao hơn giá vé niêm yết. Thứ hai, khi sàn không tạm giữ tiền (như Ticket Tailor hoặc khi nối tài khoản Stripe riêng), việc hoàn tiền lúc sự kiện bị hủy phụ thuộc vào ban tổ chức; ngay cả khi sàn giữ tiền, người mua vẫn phải chờ xử lý nhiều ngày. Thứ ba, giới hạn theo từng đơn hàng dễ bị vượt qua bằng cách tách nhiều đơn, và không phải nền tảng nào cũng kết hợp sẵn phòng chờ ảo với giới hạn theo khách hàng. Từ thực tế này, Tickeasy lựa chọn mô hình người mua chỉ trả đúng giá vé niêm yết, sàn tạm giữ tiền đến sau sự kiện để bảo đảm hoàn 100\% khi ban tổ chức hủy, và kết hợp phòng chờ ảo cùng giới hạn số vé theo tài khoản.
 
 \subsection{Những vấn đề cần giải quyết}
 \label{subsec:van-de}
 
-Từ quy trình hiện tại và các tình huống đã phân tích trong tài liệu nghiệp vụ của nhóm, Bảng~\ref{tab:van-de} tổng hợp mười vấn đề mà hệ thống phải giải quyết. Các vấn đề được đánh mã để đối chiếu với hướng giải pháp ở mục~\ref{subsec:huong-ky-thuat}.
+Từ quy trình hiện tại và các tình huống đã phân tích trong tài liệu nghiệp vụ của nhóm, Bảng~\ref{tab:van-de} tổng hợp và đánh mã mười vấn đề mà hệ thống phải giải quyết để làm căn cứ đối chiếu với các hướng giải pháp.
 
 \begin{table}[H]
   \caption{Các vấn đề cần giải quyết}
@@ -70,7 +67,7 @@ Từ quy trình hiện tại và các tình huống đã phân tích trong tài 
     V9 & Mạng tại địa điểm không ổn định; mã QR bị chụp lại để chia cho nhiều người & Không soát được vé, hoặc nhiều người vào cổng bằng một vé \\ \hline
     V10 & Ban tổ chức mạo danh, thông tin sự kiện bị thay đổi sau khi mở bán & Người mua bị lừa hoặc mua vé theo thông tin không còn đúng \\ \hline
   \end{tabularx}
-  \nguon{Tổng hợp từ tài liệu nghiệp vụ của nhóm}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 \section{Đề xuất giải pháp}
@@ -79,9 +76,9 @@ Từ quy trình hiện tại và các tình huống đã phân tích trong tài 
 \subsection{Mô hình nghiệp vụ}
 \label{subsec:mo-hinh-nghiep-vu}
 
-Tickeasy là sàn bán vé cho nhiều ban tổ chức. Mỗi tài khoản đại diện cho một người và mặc nhiên có quyền của người mua vé. Ban tổ chức không phải một loại tài khoản riêng mà là một tổ chức độc lập, sở hữu thông tin pháp lý, tài khoản nhận tiền và các sự kiện của mình; một tài khoản tham gia tổ chức với đúng một vai trò. Tổ chức chỉ được hoạt động sau khi quản lý nền tảng duyệt hồ sơ pháp lý. Sự kiện chỉ được mở bán sau khi được duyệt, và các thay đổi quan trọng như tên, địa điểm, lịch diễn, tăng giá vé hay chính sách hoàn vé đều phải duyệt lại. Hai lớp duyệt này giúp sàng lọc ban tổ chức mạo danh và giữ thông tin người mua đã thấy luôn được kiểm soát (V10).
+Tickeasy là sàn bán vé cho nhiều ban tổ chức. Mỗi tài khoản đại diện cho một người và mặc nhiên có quyền của người mua vé. Ban tổ chức không phải một loại tài khoản riêng mà là một tổ chức độc lập, sở hữu thông tin pháp lý, tài khoản nhận tiền và các sự kiện của mình; một tài khoản tham gia tổ chức với đúng một vai trò. Tổ chức chỉ được hoạt động sau khi quản lý nền tảng duyệt hồ sơ pháp lý. Sự kiện chỉ được mở bán sau khi được duyệt, và các thay đổi quan trọng như tên, địa điểm, lịch diễn, tăng giá vé hay chính sách hoàn vé đều phải duyệt lại. Hai lớp duyệt này giúp sàng lọc ban tổ chức mạo danh và giữ thông tin người mua đã thấy luôn được kiểm soát.
 
-Về dòng tiền, nền tảng áp dụng mô hình tài khoản tạm giữ (Hình~\ref{fig:dong-tien}). Toàn bộ tiền người mua thanh toán qua MoMo được chuyển vào tài khoản của Tickeasy chứ không chuyển thẳng cho ban tổ chức, và được giữ nguyên đến mốc D, tức ngày kết thúc suất diễn cuối cùng không bị hủy của sự kiện. Khi sự kiện hoàn tất và đủ điều kiện, hệ thống lập báo cáo quyết toán; mốc D+3 ngày làm việc là ngưỡng nhắc xử lý quyết toán và quản lý nền tảng giải ngân chậm nhất vào D+15 ngày làm việc. Nhờ giữ tiền đến sau sự kiện, nền tảng luôn có sẵn tiền để hoàn cho người mua khi cần (V8).
+Về dòng tiền, nền tảng áp dụng mô hình tài khoản tạm giữ (Hình~\ref{fig:dong-tien}). Toàn bộ tiền người mua thanh toán qua ZaloPay được chuyển vào tài khoản của Tickeasy chứ không chuyển thẳng cho ban tổ chức, và được giữ nguyên đến mốc D, tức ngày kết thúc suất diễn cuối cùng không bị hủy của sự kiện. Khi sự kiện hoàn tất và đủ điều kiện, hệ thống lập báo cáo quyết toán; mốc D+3 ngày làm việc là ngưỡng nhắc xử lý quyết toán và quản lý nền tảng giải ngân chậm nhất vào D+15 ngày làm việc. Nhờ giữ tiền đến sau sự kiện, nền tảng luôn có sẵn tiền để hoàn cho người mua khi cần.
 
 \begin{figure}[H]
   \centering
@@ -91,7 +88,7 @@ Về dòng tiền, nền tảng áp dụng mô hình tài khoản tạm giữ (H
   \nguon{Nhóm thực hiện}
 \end{figure}
 
-Người mua chỉ trả đúng giá vé $P$ do ban tổ chức niêm yết; mọi khoản phí đều do ban tổ chức chịu và được trừ khi quyết toán. Phí nền tảng là một tỷ lệ $R_{pf}$ trên giá vé, được chốt tại thời điểm sự kiện được duyệt lần đầu. Phí cổng thanh toán $F_{gw}$ được ghi nhận theo đúng số tiền MoMo thực thu, hệ thống không tự tính. Bảng~\ref{tab:cong-thuc-ve} minh họa các khoản trên một vé bán thành công và không bị hoàn. Khi có mã giảm giá, bên tài trợ chịu khoản giảm: nếu ban tổ chức tài trợ, phí nền tảng tính trên số tiền thực thu; nếu nền tảng tài trợ, ban tổ chức vẫn nhận đủ doanh thu theo giá niêm yết.
+Người mua chỉ trả đúng giá vé $P$ do ban tổ chức niêm yết; mọi khoản phí đều do ban tổ chức chịu và được trừ khi quyết toán. Phí nền tảng là một tỷ lệ $R_{pf}$ trên giá vé, được chốt tại thời điểm sự kiện được duyệt lần đầu. Phí cổng thanh toán $F_{gw}$ được ghi nhận theo đúng số tiền ZaloPay thực thu, hệ thống không tự tính. Bảng~\ref{tab:cong-thuc-ve} minh họa các khoản trên một vé bán thành công và không bị hoàn. Khi có mã giảm giá, bên tài trợ chịu khoản giảm: nếu ban tổ chức tài trợ, phí nền tảng tính trên số tiền thực thu; nếu nền tảng tài trợ, ban tổ chức vẫn nhận đủ doanh thu theo giá niêm yết.
 
 \begin{table}[H]
   \caption{Các khoản tiền trên một vé bán thành công}
@@ -102,10 +99,10 @@ Người mua chỉ trả đúng giá vé $P$ do ban tổ chức niêm yết; m�
     \hline
     Người mua trả & $P$ & 500.000đ \\ \hline
     Phí nền tảng ($R_{pf} = 5\%$) & $P \times R_{pf}$ & 25.000đ \\ \hline
-    Phí cổng thanh toán (giả định) & $F_{gw}$, theo số MoMo thực thu & 10.000đ \\ \hline
+    Phí cổng thanh toán (giả định) & $F_{gw}$, theo số ZaloPay thực thu & 10.000đ \\ \hline
     Doanh thu ròng của ban tổ chức & $P - P \times R_{pf} - F_{gw}$ & 465.000đ \\ \hline
   \end{tabularx}
-  \nguon{Tài liệu nghiệp vụ dòng tiền và phí của nhóm}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 Việc hoàn tiền được chia theo nguyên nhân, vì mỗi nguyên nhân dẫn tới cách phân bổ phí khác nhau (Bảng~\ref{tab:hoan-tien}). Khi người mua tự hủy, mức hoàn theo chính sách ban tổ chức chọn lúc tạo sự kiện, gồm không hoàn hoặc hoàn theo mốc thời gian, và không vượt quá 80\% giá vé. Phần giữ lại tối thiểu 20\% đủ để trả phí cổng thanh toán và phí nền tảng, phần dư thuộc về ban tổ chức. Khi ban tổ chức hủy sự kiện hoặc hủy suất diễn, quyền quyết định không còn thuộc về ban tổ chức: người mua được hoàn toàn bộ.
@@ -121,13 +118,13 @@ Việc hoàn tiền được chia theo nguyên nhân, vì mỗi nguyên nhân d�
     Ban tổ chức hủy sự kiện hoặc suất diễn & 100\% & Ban tổ chức đền bù, ghi nhận thành công nợ & Miễn \\ \hline
     Kết quả thanh toán về trễ, chỗ không còn & 100\%, hệ thống tự hoàn & Nền tảng tự chịu & Không phát sinh \\ \hline
   \end{tabularx}
-  \nguon{Tài liệu nghiệp vụ dòng tiền và phí của nhóm}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 \subsection{Hướng giải pháp kỹ thuật}
 \label{subsec:huong-ky-thuat}
 
-Bảng~\ref{tab:huong-giai-phap} nêu hướng giải quyết cho từng vấn đề ở Bảng~\ref{tab:van-de}. Bảng chỉ dừng ở mức định hướng; cơ chế cụ thể của từng hướng được trình bày cùng thiết kế ở Chương~IV.
+Bảng~\ref{tab:huong-giai-phap} nêu định hướng giải quyết cho từng vấn đề ở Bảng~\ref{tab:van-de}, làm cơ sở cho phần thiết kế chi tiết các cơ chế kỹ thuật.
 
 \begin{longtable}{|Q{1.1cm}|Y{2}{1.1cm}|}
   \caption{Hướng giải quyết cho từng vấn đề}
@@ -144,17 +141,17 @@ Bảng~\ref{tab:huong-giai-phap} nêu hướng giải quyết cho từng vấn �
     V1 & Giữ chỗ có thời hạn 10 phút; việc giữ chỗ và trừ số vé còn lại được thực hiện bằng một thao tác nguyên tử, nên mỗi ghế chỉ có một yêu cầu giữ được \\ \hline
     V2 & Phòng chờ ảo tại API Gateway tự bật khi hệ thống giám sát phát hiện quá tải và cho người mua vào theo từng đợt; các trang đọc nhiều được phục vụ qua bộ nhớ đệm \\ \hline
     V3 & Bắt buộc đăng nhập để mua; giới hạn từ 2 đến 4 vé mỗi tài khoản cho một sự kiện; giới hạn tần suất truy cập (CAPTCHA chống bot được định hướng mở rộng ở giai đoạn tiếp theo); mã QR chỉ hiển thị trong 24 giờ trước giờ diễn \\ \hline
-    V4 & Khi hết thời gian giữ chỗ, đơn được ân hạn thêm 2 đến 3 phút và hệ thống chủ động hỏi trạng thái giao dịch từ MoMo; nếu tiền về mà chỗ không còn thì hoàn 100\% tự động \\ \hline
+    V4 & Khi hết thời gian giữ chỗ, đơn được ân hạn thêm 2 đến 3 phút và hệ thống chủ động hỏi trạng thái giao dịch từ ZaloPay; nếu tiền về mà chỗ không còn thì hoàn 100\% tự động \\ \hline
     V5 & Chỉ xác nhận đơn dựa trên thông báo có xác thực từ cổng thanh toán, không dựa vào trang người mua được chuyển về; mỗi giao dịch chỉ được ghi nhận một lần dù thông báo đến nhiều lần \\ \hline
     V6 & Giải phóng chỗ ngay khi nhận tín hiệu thanh toán thất bại hoặc bị hủy, không chờ hết thời gian giữ \\ \hline
     V7 & Tự gửi lại theo khoảng cách tăng dần (30 giây, 1 phút, 5 phút); vé luôn có sẵn trong mục ``Vé của tôi'' \\ \hline
-    V8 & Giữ tiền tại tài khoản tạm giữ đến sau sự kiện; hoàn 100\% khi ban tổ chức hủy (mục~\ref{subsec:mo-hinh-nghiep-vu}) \\ \hline
+    V8 & Giữ tiền tại tài khoản tạm giữ đến sau sự kiện; hoàn 100\% khi ban tổ chức hủy \\ \hline
     V9 & Scanner App tải trước dữ liệu vé của suất diễn, soát bằng dữ liệu trên máy khi mất mạng và đồng bộ sau, khi trùng thì lượt quét sớm nhất được công nhận; mã QR động tự đổi mỗi 30 giây \\ \hline
     V10 & Duyệt hồ sơ ban tổ chức theo tiêu chí pháp lý; duyệt sự kiện và duyệt lại các thay đổi quan trọng \\ \hline
 \end{longtable}
-\nguon{Tài liệu nghiệp vụ và kiến trúc của nhóm}
+\nguon{Nhóm thực hiện}
 
-Các hướng trên đặt ra yêu cầu chung cho kiến trúc: phải có một điểm vào duy nhất để điều tiết lưu lượng và giới hạn truy cập, phần giữ chỗ phải chịu được tải ghi đồng thời cao, còn các bước sau thanh toán như phát vé, gửi thông báo và ghi sổ tiền phải chạy được bất đồng bộ và tự thử lại khi lỗi. Đây là lý do hệ thống được chia thành các service nghiệp vụ đứng sau một API Gateway, như sẽ trình bày ở Chương~IV.
+Các hướng trên đặt ra yêu cầu chung cho kiến trúc: phải có một điểm vào duy nhất để điều tiết lưu lượng và giới hạn truy cập, phần giữ chỗ phải chịu được tải ghi đồng thời cao, còn các bước sau thanh toán như phát vé, gửi thông báo và ghi sổ tiền phải chạy được bất đồng bộ và tự thử lại khi lỗi. Đây là lý do hệ thống được chia thành các service nghiệp vụ đứng sau một API Gateway.
 
 \section{Phân tích và đặc tả yêu cầu}
 \label{sec:dac-ta-yeu-cau}
@@ -174,16 +171,16 @@ Hệ thống phục vụ bốn nhóm người dùng và làm việc với ba h�
     Người mua vé & Mọi tài khoản đã đăng nhập; mua vé, quản lý ví vé và yêu cầu hủy vé. \\ \hline
     Ban tổ chức & Thành viên của một tổ chức với một trong ba vai trò: quản lý tổ chức, nhân viên quản lý sự kiện, nhân viên soát vé; tạo sự kiện, soát vé và xem báo cáo. \\ \hline
     Quản lý nền tảng & Tài khoản nội bộ của Tickeasy: quản lý người dùng, duyệt hồ sơ ban tổ chức và sự kiện, cấu hình phí, xác nhận quyết toán. \\ \hline
-    Hệ thống bên ngoài & MoMo (thanh toán, hoàn tiền), Google Maps (bản đồ), dịch vụ Mail/SMS (OTP, thông báo). \\ \hline
+    Hệ thống bên ngoài & ZaloPay (thanh toán, hoàn tiền), Google Maps (bản đồ), dịch vụ Mail/SMS (OTP, thông báo). \\ \hline
   \end{tabularx}
-  \nguon{Tài liệu yêu cầu phần mềm của nhóm}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 Ba vai trò trong ban tổ chức khác nhau chủ yếu ở phạm vi. Quản lý tổ chức có quyền trên toàn tổ chức, kể cả hủy sự kiện và xem quyết toán; trong số đó luôn có đúng một người đại diện chịu trách nhiệm về hồ sơ pháp lý và tài khoản nhận tiền. Nhân viên quản lý sự kiện chỉ làm việc trên các sự kiện được gán và không xem được quyết toán, phí hay doanh thu ròng. Nhân viên soát vé chỉ dùng Scanner App cho các sự kiện được gán. Với mọi vai trò của ban tổ chức, thông tin liên hệ của người mua luôn được che một phần.
 
 \subsection{Yêu cầu chức năng}
 
-Các yêu cầu chức năng được chia thành chín nhóm theo phân hệ nghiệp vụ (Bảng~\ref{tab:yeu-cau-chuc-nang}). Cả 38 yêu cầu đều có mức ưu tiên bắt buộc, tức phải có trong phiên bản đầu tiên của hệ thống.
+Các yêu cầu chức năng được phân tách và đặc tả thành chín nhóm theo phân hệ nghiệp vụ~\cite{que2016} (Bảng~\ref{tab:yeu-cau-chuc-nang}).
 
 \begin{longtable}{|Q{1.6cm}|Y{2}{1.6cm}|}
   \caption{Danh sách yêu cầu chức năng}
@@ -245,13 +242,13 @@ Các yêu cầu chức năng được chia thành chín nhóm theo phân hệ ng
   FR37 & Dashboard của ban tổ chức: doanh thu, số vé bán theo hạng và theo thời gian, tỷ lệ check-in \\ \hline
   FR38 & Xem báo cáo quyết toán \\ \hline
 \end{longtable}
-\nguon{Tài liệu yêu cầu phần mềm của nhóm}
+\nguon{Nhóm thực hiện}
 
 \subsection{Yêu cầu phi chức năng}
 
-Các yêu cầu phi chức năng được đặt thành chỉ tiêu đo được để làm căn cứ kiểm thử ở Chương~V (Bảng~\ref{tab:yeu-cau-phi-chuc-nang}). Chỉ số p95 nghĩa là 95\% số yêu cầu phải được phản hồi dưới ngưỡng đã nêu; nhóm dùng p95 thay cho thời gian trung bình vì lúc mở bán, chính những yêu cầu chậm nhất mới quyết định người mua có giữ được chỗ hay không. Ngưỡng cho thao tác ghi (500 ms) cao hơn thao tác đọc (200 ms) vì mỗi lần giữ chỗ hay tạo đơn phải kiểm tra và cập nhật tồn kho.
+Các yêu cầu phi chức năng được đặt thành chỉ tiêu đo được để làm căn cứ kiểm thử và đánh giá hệ thống (Bảng~\ref{tab:yeu-cau-phi-chuc-nang}). Chỉ số p95 nghĩa là 95\% số yêu cầu phải được phản hồi dưới ngưỡng đã nêu; nhóm dùng p95 thay cho thời gian trung bình vì lúc mở bán, chính những yêu cầu chậm nhất mới quyết định người mua có giữ được chỗ hay không. Ngưỡng cho thao tác ghi (500 ms) cao hơn thao tác đọc (200 ms) vì mỗi lần giữ chỗ hay tạo đơn phải kiểm tra và cập nhật tồn kho.
 
-NFR03 và NFR05 không đo tốc độ mà đo tính đúng: hệ thống có thể chậm đi khi quá tải, nhưng không được bán vượt số vé và không được phát vé hai lần cho một giao dịch. Ở đây ``xử lý idempotent'' có nghĩa là một kết quả thanh toán dù được nhận nhiều lần cũng chỉ tạo ra một lần ghi nhận. NFR04 xuất phát từ thực tế tại cổng sự kiện: hàng người chờ không thể dừng lại chỉ vì mạng chập chờn.
+Một số yêu cầu không đo tốc độ mà đo tính đúng: hệ thống có thể chậm đi khi quá tải, nhưng không được bán vượt số vé và không được phát vé hai lần cho một giao dịch.
 
 \begin{table}[H]
   \caption{Danh sách yêu cầu phi chức năng}
@@ -268,12 +265,12 @@ NFR03 và NFR05 không đo tốc độ mà đo tính đúng: hệ thống có th
     NFR06 & Bảo mật & Phân quyền theo vai trò, giới hạn tần suất truy cập (tích hợp CAPTCHA khi phát hiện bot được ghi nhận là hướng phát triển) & Toàn hệ thống \\ \hline
     NFR07 & Ngôn ngữ & Giao diện tiếng Việt và tiếng Anh & Toàn hệ thống \\ \hline
   \end{tabularx}
-  \nguon{Tài liệu yêu cầu phần mềm của nhóm}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 \subsection{Biểu đồ use case tổng quát}
 
-Hình~\ref{fig:use-case-tong-quat} thể hiện quan hệ giữa các tác nhân ở Bảng~\ref{tab:tac-nhan} và chín nhóm chức năng ở Bảng~\ref{tab:yeu-cau-chuc-nang}. Nhân viên soát vé được tách thành tác nhân riêng vì chỉ làm việc trên Scanner App.
+Hình~\ref{fig:use-case-tong-quat} thể hiện quan hệ giữa các tác nhân và nhóm chức năng.
 
 \begin{figure}[H]
   \centering
@@ -285,7 +282,7 @@ Hình~\ref{fig:use-case-tong-quat} thể hiện quan hệ giữa các tác nhân
 
 \subsection{Đặc tả các use case chính}
 
-Nhóm đặc tả ba use case gắn trực tiếp với các vấn đề khó nhất ở Bảng~\ref{tab:van-de}: đặt vé và thanh toán (V1, V4--V7), hủy vé có hoàn tiền (V8) và soát vé tại cổng (V9). Các use case còn lại chủ yếu là thao tác thêm, sửa, xem dữ liệu nên không đặc tả chi tiết ở đây.
+Nhóm đặc tả ba use case gắn trực tiếp với các vấn đề trọng tâm: đặt vé và thanh toán, hủy vé có hoàn tiền và soát vé tại cổng. Các use case còn lại chủ yếu là thao tác thêm, sửa, xem dữ liệu nên không đặc tả chi tiết ở đây.
 
 \begin{table}[H]
   \caption{Đặc tả use case Đặt vé và thanh toán}
@@ -293,28 +290,28 @@ Nhóm đặc tả ba use case gắn trực tiếp với các vấn đề khó nh
   \begin{tabularx}{\linewidth}{|P{3.2cm}|L|}
     \hline
     Tên use case & Đặt vé và thanh toán \\ \hline
-    Tác nhân & Người mua vé; MoMo \\ \hline
-    Mô tả & Người mua chọn vé của một suất diễn, giữ chỗ, thanh toán qua MoMo và nhận vé điện tử. \\ \hline
+    Tác nhân & Người mua vé; ZaloPay \\ \hline
+    Mô tả & Người mua chọn vé của một suất diễn, giữ chỗ, thanh toán qua ZaloPay và nhận vé điện tử. \\ \hline
     Điều kiện trước & Người mua đã đăng nhập; sự kiện đã được duyệt và đang mở bán; nếu phòng chờ ảo đang bật thì người mua đã được cho vào. \\ \hline
     Luồng chính &
       1. Người mua chọn sự kiện và suất diễn.\newline
       2. Người mua chọn ghế trên sơ đồ (vé có ghế) hoặc chọn số lượng (vé không đánh số).\newline
       3. Hệ thống kiểm tra giới hạn vé của tài khoản và quy tắc không để lại một ghế trống đơn lẻ, sau đó giữ chỗ trong 10 phút và hiển thị đồng hồ đếm ngược.\newline
       4. Người mua kiểm tra email và số điện thoại liên hệ (điền sẵn từ hồ sơ), có thể nhập mã giảm giá.\newline
-      5. Hệ thống tạo đơn chờ thanh toán và chuyển người mua sang MoMo.\newline
-      6. MoMo gửi thông báo thanh toán thành công; hệ thống xác nhận đơn, chuyển chỗ sang trạng thái đã bán và phát vé có mã định danh duy nhất.\newline
+      5. Hệ thống tạo đơn chờ thanh toán và chuyển người mua sang ZaloPay.\newline
+      6. ZaloPay gửi thông báo thanh toán thành công; hệ thống xác nhận đơn, chuyển chỗ sang trạng thái đã bán và phát vé có mã định danh duy nhất.\newline
       7. Hệ thống gửi email xác nhận kèm vé; vé xuất hiện trong mục ``Vé của tôi''. \\ \hline
     Luồng thay thế &
       3a. Chỗ đã có người giữ hoặc vượt giới hạn vé: hệ thống từ chối, người mua chọn lại.\newline
       3b. Sự kiện đang tạm dừng bán: hệ thống không tạo giữ chỗ mới.\newline
       4a. Mã giảm giá không hợp lệ hoặc đã hết lượt: hệ thống báo lỗi, đơn giữ nguyên giá.\newline
       6a. Thanh toán thất bại hoặc người mua hủy giao dịch: hệ thống giải phóng chỗ ngay.\newline
-      6b. Hết 10 phút chưa có kết quả: đơn được ân hạn 2 đến 3 phút, hệ thống hỏi trạng thái giao dịch từ MoMo; nếu tiền về mà chỗ đã được bán cho người khác thì hoàn 100\% tự động.\newline
+      6b. Hết 10 phút chưa có kết quả: đơn được ân hạn 2 đến 3 phút, hệ thống hỏi trạng thái giao dịch từ ZaloPay; nếu tiền về mà chỗ đã được bán cho người khác thì hoàn 100\% tự động.\newline
       7a. Gửi email lỗi: hệ thống gửi lại sau 30 giây, 1 phút và 5 phút. \\ \hline
     Điều kiện sau & Đơn đã thanh toán và vé đã được phát; hoặc chỗ được trả lại kho để bán tiếp. \\ \hline
     Yêu cầu liên quan & FR22--FR25, FR34; NFR02, NFR03, NFR05 \\ \hline
   \end{tabularx}
-  \nguon{Nhóm thực hiện, theo tài liệu nghiệp vụ đặt vé và giữ chỗ}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 \begin{table}[H]
@@ -323,23 +320,23 @@ Nhóm đặc tả ba use case gắn trực tiếp với các vấn đề khó nh
   \begin{tabularx}{\linewidth}{|P{3.2cm}|L|}
     \hline
     Tên use case & Hủy vé \\ \hline
-    Tác nhân & Người mua vé; MoMo \\ \hline
+    Tác nhân & Người mua vé; ZaloPay \\ \hline
     Mô tả & Người mua tự hủy một đơn đã thanh toán và được hoàn tiền theo chính sách hoàn vé của sự kiện. \\ \hline
     Điều kiện trước & Người mua đã đăng nhập và là chủ đơn; đơn đã thanh toán; chưa có vé nào trong đơn được soát. \\ \hline
     Luồng chính &
       1. Người mua mở đơn trong ví vé và chọn hủy. Việc hủy áp dụng cho toàn bộ đơn, không hủy riêng từng vé.\newline
       2. Hệ thống tính tỷ lệ hoàn theo chính sách đã lưu trên đơn tại thời điểm mua và khoảng thời gian còn lại đến giờ diễn, rồi hiển thị số tiền dự kiến hoàn.\newline
       3. Người mua xác nhận.\newline
-      4. Hệ thống tự xử lý mà không cần người duyệt: vô hiệu hóa toàn bộ vé của đơn và gửi lệnh hoàn qua MoMo từ tài khoản tạm giữ.\newline
-      5. MoMo báo hoàn tiền thành công; hệ thống chốt kết quả, mở lại chỗ để bán và thông báo cho người mua. \\ \hline
+      4. Hệ thống tự xử lý mà không cần người duyệt: vô hiệu hóa toàn bộ vé của đơn và gửi lệnh hoàn qua ZaloPay từ tài khoản tạm giữ.\newline
+      5. ZaloPay báo hoàn tiền thành công; hệ thống chốt kết quả, mở lại chỗ để bán và thông báo cho người mua. \\ \hline
     Luồng thay thế &
       2a. Tỷ lệ hoàn bằng 0 (chính sách không hoàn hoặc đã quá mốc): đơn vẫn được hủy nhưng không có lệnh hoàn tiền.\newline
       4a. Có vé đã được soát hoặc đơn không còn ở trạng thái đã thanh toán: hệ thống từ chối yêu cầu.\newline
-      5a. MoMo phản hồi chậm hoặc chưa có kết quả: yêu cầu ở trạng thái đang xử lý, hệ thống tiếp tục hỏi lại và thử lại trên chính lệnh hoàn đó. \\ \hline
+      5a. ZaloPay phản hồi chậm hoặc chưa có kết quả: yêu cầu ở trạng thái đang xử lý, hệ thống tiếp tục hỏi lại và thử lại trên chính lệnh hoàn đó. \\ \hline
     Điều kiện sau & Đơn đã hủy, vé không còn hiệu lực; số tiền hoàn và phần giữ lại được ghi nhận để quyết toán. \\ \hline
     Yêu cầu liên quan & FR29, FR35; NFR05 \\ \hline
   \end{tabularx}
-  \nguon{Nhóm thực hiện, theo tài liệu nghiệp vụ dòng tiền và luồng hủy đơn}
+  \nguon{Nhóm thực hiện}
 \end{table}
 
 \begin{table}[H]
@@ -363,5 +360,5 @@ Nhóm đặc tả ba use case gắn trực tiếp với các vấn đề khó nh
     Điều kiện sau & Vé chuyển sang trạng thái đã soát và không thể dùng lại; lượt quét được lưu để đối chiếu. \\ \hline
     Yêu cầu liên quan & FR30--FR33; NFR04 \\ \hline
   \end{tabularx}
-  \nguon{Nhóm thực hiện, theo tài liệu nghiệp vụ soát vé và luồng soát vé}
+  \nguon{Nhóm thực hiện}
 \end{table}
