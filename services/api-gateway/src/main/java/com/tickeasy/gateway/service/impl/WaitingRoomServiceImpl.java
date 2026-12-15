@@ -17,12 +17,14 @@ import com.tickeasy.gateway.service.WaitingRoomService;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.codec.ServerSentEvent;
@@ -53,14 +55,21 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
   @PostConstruct
   void validateProperties() {
     if (properties.getAdmissionBatchSize() < 1
+        || properties.getGlobalAdmissionBatchSize() < 1
         || properties.getAdmissionInterval().toMillis() < 1
         || properties.getEventInterval().toMillis() < 1) {
       throw new IllegalStateException(
-          "Waiting room needs a positive admission batch size, admission interval and event"
-              + " interval");
+          "Waiting room needs a positive admission batch size, global admission batch size,"
+              + " admission interval and event interval");
     }
     if (properties.getAdmittedEntryTtl().compareTo(properties.getPassTtl()) < 0) {
       throw new IllegalStateException("Waiting room admitted-entry-ttl must not be below pass-ttl");
+    }
+    if (properties.getPreQueueWindow().isNegative()
+        || presenceRefresh().compareTo(Duration.ofSeconds(1)) < 0) {
+      throw new IllegalStateException(
+          "Waiting room needs a non-negative pre-queue-window and a presence-timeout of at least"
+              + " 4 seconds");
     }
     if (properties.getAlertRecoveryHold().isNegative()
         || properties.getAlertRecoveryHold().compareTo(properties.getAlertExpiry()) > 0) {
@@ -77,6 +86,9 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
     return guard(repository.join(sessionId, accountId), "join for session " + sessionId)
         .map(
             result -> {
+              if (result.notOpen()) {
+                throw new BusinessException(ErrorCode.WAITING_ROOM_NOT_OPEN);
+              }
               WaitingRoomEntryResponse entry = toResponse(result.entry());
               if (result.created()) {
                 log.info(
@@ -91,7 +103,13 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
 
   @Override
   public Mono<WaitingRoomEntryResponse> getEntry(String accountId, String entryId) {
-    return findOwnedEntry(accountId, entryId).map(this::toResponse);
+    return findOwnedEntry(accountId, entryId)
+        .flatMap(
+            view ->
+                statusOf(view).isTerminal()
+                    ? Mono.just(view)
+                    : touchPresence(entryId).thenReturn(view))
+        .map(this::toResponse);
   }
 
   @Override
@@ -219,45 +237,79 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
         });
   }
 
+  /**
+   * Follows a waiting entry until it reaches a final state. The open stream also keeps the buyer
+   * present (booking-reservation-business.md 4.5), so it touches the presence key well within the
+   * timeout.
+   */
   private Flux<EntryView> followUpdates(EntryView initial) {
     if (statusOf(initial).isTerminal()) {
       return Flux.empty();
     }
-    return sessionMonitor
-        .snapshots(initial.sessionId())
-        .concatMap(snapshot -> nextView(initial, snapshot))
-        .takeUntil(view -> statusOf(view).isTerminal());
+    AtomicReference<EntryView> current = new AtomicReference<>(initial);
+    Flux<EntryView> updates =
+        sessionMonitor
+            .snapshots(initial.sessionId())
+            .concatMap(snapshot -> nextView(current.get(), snapshot))
+            .doOnNext(current::set);
+    Flux<EntryView> presence =
+        Flux.interval(Duration.ZERO, presenceRefresh())
+            .onBackpressureDrop()
+            .concatMap(tick -> touchPresence(initial.entryId()))
+            .cast(EntryView.class);
+    return Flux.merge(updates, presence).takeUntil(view -> statusOf(view).isTerminal());
+  }
+
+  private Duration presenceRefresh() {
+    return properties.getPresenceTimeout().dividedBy(4);
+  }
+
+  private Mono<Void> touchPresence(String entryId) {
+    return repository
+        .touchPresence(entryId)
+        .onErrorResume(
+            e -> {
+              // The next refresh retries well within the presence timeout.
+              log.warn("Waiting room could not refresh the presence of entry {}", entryId, e);
+              return Mono.empty();
+            });
   }
 
   /**
-   * Works out the entry state from the shared session snapshot. Entries leave the queue in sequence
-   * order, so an entry above the snapshot head is still waiting at position {@code seq - head};
-   * otherwise it has left and the entry itself tells whether it was admitted or sold out.
+   * Works out the entry state from the shared session snapshot. Before the sale start the draw has
+   * not been made, so an entry in it stays as it is. Entries leave the queue in sequence order, so
+   * an entry above the snapshot head is still waiting at position {@code seq - head}; otherwise it
+   * has left, or has just been drawn into the queue, and the entry itself tells its state.
    */
-  private Mono<EntryView> nextView(EntryView initial, SessionSnapshot snapshot) {
+  private Mono<EntryView> nextView(EntryView view, SessionSnapshot snapshot) {
+    if (statusOf(view) == WaitingRoomEntryStatus.PRE_QUEUE && snapshot.beforeSaleStart()) {
+      return Mono.just(view.withSnapshot(null, snapshot));
+    }
     long head = snapshot.head();
-    if (initial.seq() != null && initial.seq() > head) {
-      return Mono.just(initial.withPosition(initial.seq() - head, snapshot.remainingTickets()));
+    if (view.seq() != null && view.seq() > head) {
+      return Mono.just(view.withSnapshot(view.seq() - head, snapshot));
     }
     return repository
-        .findEntry(initial.entryId())
+        .findEntry(view.entryId())
         .defaultIfEmpty(
             new EntryView(
                 WaitingRoomEntryStatus.EXPIRED.name(),
-                initial.entryId(),
-                initial.sessionId(),
-                initial.accountId(),
+                view.entryId(),
+                view.sessionId(),
+                view.accountId(),
                 null,
-                initial.seq(),
+                view.seq(),
                 null,
                 null,
-                snapshot.remainingTickets()))
+                snapshot.remainingTickets(),
+                snapshot.saleStartAtMillis(),
+                snapshot.salesPaused()))
         .onErrorResume(
             e -> {
               // Skip one tick instead of breaking the stream; the next snapshot retries the read.
               log.warn(
                   "Waiting room read of entry {} failed with {}",
-                  initial.entryId(),
+                  view.entryId(),
                   ErrorCode.WAITING_ROOM_UNAVAILABLE.getCode(),
                   e);
               return Mono.empty();
@@ -280,6 +332,11 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
             admitted && view.passExpiresAtMillis() != null
                 ? Instant.ofEpochMilli(view.passExpiresAtMillis())
                 : null)
+        .saleStartAt(
+            view.saleStartAtMillis() != null
+                ? Instant.ofEpochMilli(view.saleStartAtMillis())
+                : null)
+        .salesPaused(view.salesPaused())
         .build();
   }
 
@@ -309,6 +366,7 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
         .activeSessionAlerts(state.activeSessionAlerts())
         .activeGlobalAlerts(state.activeGlobalAlerts())
         .remainingTickets(state.remainingTickets())
+        .eventWaitingRoomEnabled(state.eventWaitingRoomEnabled())
         .build();
   }
 

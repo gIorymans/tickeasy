@@ -37,12 +37,35 @@ Gateway lấy `X-User-Id` và `X-Organization-Id` từ JWT và xóa các header 
 | 403 | `ERR_WAITING_ROOM_ADMIN_REQUIRED` | `toggle` | Token không có vai trò `PLATFORM_ADMIN` | Dùng tài khoản quản lý nền tảng |
 | 403 | `GATEWAY_ADMISSION_REQUIRED` | `booking-context`, `POST reservations` | Phòng chờ của suất đang bật và thiếu pass, pass hết hạn hoặc pass của tài khoản, suất khác | Client vào phòng chờ để nhận pass rồi gọi lại với header `X-Queue-Pass` |
 | 404 | `ERR_WAITING_ROOM_ENTRY_NOT_FOUND` | `GET waiting-room-entries/{entryId}`, `.../events` | Lượt không tồn tại, đã hết hạn lưu (`WAITING_ROOM_ENTRY_TTL`, `WAITING_ROOM_ADMITTED_ENTRY_TTL`) hoặc thuộc tài khoản khác | Client gọi lại `POST waiting-room-entries` để lấy lượt hiện tại |
+| 409 | `ERR_WAITING_ROOM_NOT_OPEN` | `POST waiting-room-entries` | Suất của sự kiện bật phòng chờ, còn hơn `WAITING_ROOM_PRE_QUEUE_WINDOW` (mặc định 30 phút) đến giờ mở bán, hoặc admin đặt `OFF` trước giờ mở bán | Client đợi đến khi hàng chờ mở rồi gọi lại |
 | 500 | `ERR_WAITING_ROOM_WEBHOOK_NOT_CONFIGURED` | `trigger` | Gateway chưa đặt `WAITING_ROOM_WEBHOOK_SECRET`; lúc khởi động đã có log `WARN` báo trước | Đặt biến môi trường rồi khởi động lại Gateway |
 | 503 | `ERR_WAITING_ROOM_UNAVAILABLE` | Mọi API phòng chờ, `booking-context`, `POST reservations` | Redis không phản hồi trong `REDIS_TIMEOUT` (mặc định 2 giây) hoặc script Lua lỗi | Xem log `failed with ERR_WAITING_ROOM_UNAVAILABLE` để biết thao tác và nguyên nhân; kiểm tra Redis (`task logs -- redis`) |
 
 SSE chỉ trả mã lỗi dạng JSON khi lỗi xảy ra trước event đầu tiên. Sau khi stream đã mở, Redis lỗi chỉ làm bỏ qua một chu kỳ cập nhật (log `WARN`), không đóng kết nối.
 
 Webhook `trigger` không trả lỗi cho từng cảnh báo sai: response có `skippedAlerts`, log `WARN` ghi `Skipped waiting room alert ...` kèm lý do (thiếu tên, trạng thái khác `firing`/`resolved`, `sessionId` sai định dạng).
+
+## Khi nào phòng chờ bật
+
+| Chế độ (`toggle`) | Phòng chờ của suất |
+|---|---|
+| `AUTO` (mặc định) | Bật khi sự kiện bật phòng chờ, khi còn cảnh báo SigNoz đang tính, hoặc khi hàng chờ chưa rỗng |
+| `ON` | Luôn bật |
+| `OFF` | Tắt với người mua mới, kể cả khi sự kiện bật phòng chờ; người đã xếp hàng vẫn được xả |
+
+- Booking ghi hash `event_waiting_room:{sessionId}` (`eventId`, `saleStartAt`, `cancelled`) cho mọi suất của sự kiện bật phòng chờ khi nhận `EVENT_APPROVED`, ghi lại toàn bộ lúc khởi động, và đánh dấu `cancelled` khi chuẩn bị đợt hoàn tiền vì hủy suất. Nhờ đó suất của sự kiện bật phòng chờ bị giới hạn tốc độ ngay từ người mua đầu tiên, không phải chờ cảnh báo SigNoz (trễ khoảng 1,5 phút). Người mua đến lúc hàng chờ trống và đợt xả còn chỗ vẫn được cấp pass ngay, không thấy màn hình phòng chờ.
+- Mỗi chu kỳ `WAITING_ROOM_ADMISSION_INTERVAL` (mặc định 5 giây), mỗi suất cho vào tối đa `WAITING_ROOM_ADMISSION_BATCH_SIZE` người (mặc định 100), và toàn nền tảng tối đa `WAITING_ROOM_GLOBAL_ADMISSION_BATCH_SIZE` người (mặc định 900, khoảng 180 người/giây), tính cả người được cấp pass ngay. Khi ngân sách toàn nền tảng đã hết, suất chưa đến lượt thử lại ở tick sau (1 giây) thay vì chờ hết chu kỳ.
+- `GET admin/waiting-room/sessions/{id}` trả thêm `eventWaitingRoomEnabled` để biết phòng chờ đang bật vì thiết lập của sự kiện.
+
+## Hàng chờ trước giờ mở bán
+
+Áp dụng cho suất của sự kiện bật phòng chờ (nghiệp vụ: [booking-reservation-business.md](../../docs/02-business/booking-reservation-business.md) mục 4).
+
+- Từ `WAITING_ROOM_PRE_QUEUE_WINDOW` (mặc định 30 phút) trước giờ mở bán, `POST waiting-room-entries` đưa người mua vào `waiting_room:prequeue:{sessionId}` với trạng thái `PRE_QUEUE`. Mọi lượt cùng điểm 0 nên Redis sắp theo `entryId` (UUID ngẫu nhiên), chính là thứ tự bốc.
+- Đến giờ mở bán, Gateway giữ trước một dải `seq` cho cả nhóm rồi chuyển dần sang hàng đợi chính, mỗi script 1.000 lượt; scheduler gọi liên tiếp tới khi xong. Chưa xả ai trong lúc chuyển, và người vào sau giờ mở bán luôn có `seq` lớn hơn cả nhóm.
+- Lượt của sự kiện bật phòng chờ phải có mặt: kết nối SSE đang mở làm mới `waiting_room:presence:{entryId}` mỗi `WAITING_ROOM_PRESENCE_TIMEOUT / 4`, `GET` lượt và gọi lại `POST` cũng làm mới. Hết `WAITING_ROOM_PRESENCE_TIMEOUT` (mặc định 2 phút) không có tín hiệu thì lượt thành `EXPIRED`; lúc bốc thứ tự hoặc lúc đến lượt, hệ thống bỏ qua lượt đó và cho người kế tiếp vào.
+- Khi Catalog giữ key `event:{eventId}:sales_paused`, scheduler không xả (`PAUSED`), người mua mới không được cấp pass ngay, response có `salesPaused = true`. Mở bán lại thì xả tiếp từ đầu hàng.
+- Suất có `cancelled = 1` thì hàng đợi và nhóm trước giờ mở bán bị đóng; lượt đang chờ nhận `CANCELLED`.
 
 ## Tự bật phòng chờ theo SigNoz
 
@@ -64,7 +87,7 @@ Ngưỡng nằm trong [waiting-room-rules.json](../../infra/signoz/alerts/waitin
 | Booking Error Rate | HTTP 500, 503, 504 trên 10%; bỏ qua khi dưới 1 RPS |
 | Booking CPU, Heap, Connection Pool | từ 80%, từ 85%, từ 90% |
 
-- Cảnh báo không có label `sessionId` nên áp dụng cho toàn nền tảng, kể cả sự kiện tắt phòng chờ (`is_waiting_room_enabled = false`). Lúc tải bình thường, sự kiện đó không gọi phòng chờ.
+- Cảnh báo không có label `sessionId` nên áp dụng cho toàn nền tảng, kể cả sự kiện tắt phòng chờ (`is_waiting_room_enabled = false`). Lúc không có cảnh báo, sự kiện đó không qua phòng chờ.
 - Khi phòng chờ của suất đang bật, `WaitingRoomAdmissionFilter` yêu cầu `X-Queue-Pass` hợp lệ cho `GET event-sessions/{id}/booking-context` và `POST reservations`. Thiếu pass thì trả 403 `GATEWAY_ADMISSION_REQUIRED`, Web App chuyển người mua sang phòng chờ. Redis lỗi hoặc timeout thì trả 503 `ERR_WAITING_ROOM_UNAVAILABLE`, không cho qua: khi Gateway quá tải Redis cũng timeout, đúng lúc cần chặn nhất.
 - `POST reservations` trả 201 thì pass gửi kèm bị hủy; lần giữ chỗ sau phải xếp hàng lại nếu phòng chờ còn bật. Giữ chỗ thất bại thì pass vẫn dùng được tới khi hết hạn.
 - Các endpoint Gateway tự phục vụ (`waiting-room-entries`, `admin/waiting-room`, `internal/waiting-room`) dùng chung rate limit với route chuyển tiếp: mặc định 50 request/giây cho mỗi tài khoản, hoặc mỗi IP với webhook.

@@ -31,6 +31,7 @@ import com.tickeasy.booking.model.entity.OrderCancellation;
 import com.tickeasy.booking.model.entity.OrderItem;
 import com.tickeasy.booking.model.entity.RefundBatch;
 import com.tickeasy.booking.model.entity.RefundBatchItem;
+import com.tickeasy.booking.repository.EventWaitingRoomRedisRepository;
 import com.tickeasy.booking.repository.OrderCancellationRepository;
 import com.tickeasy.booking.repository.OrderItemRepository;
 import com.tickeasy.booking.repository.OrderRepository;
@@ -75,6 +76,7 @@ class RefundBatchServiceImplTest {
   private OrderEventProducer orderEventProducer;
   private PaymentRefundPort paymentRefundPort;
   private PaymentRefundSummaryPort paymentRefundSummaryPort;
+  private EventWaitingRoomRedisRepository waitingRoomRepository;
   private RefundBatchServiceImpl service;
 
   @BeforeEach
@@ -87,6 +89,7 @@ class RefundBatchServiceImplTest {
     orderEventProducer = mock(OrderEventProducer.class);
     paymentRefundPort = mock(PaymentRefundPort.class);
     paymentRefundSummaryPort = mock(PaymentRefundSummaryPort.class);
+    waitingRoomRepository = mock(EventWaitingRoomRedisRepository.class);
     RefundProperties properties = new RefundProperties();
     properties.setPreparePageSize(1);
 
@@ -100,6 +103,7 @@ class RefundBatchServiceImplTest {
             orderEventProducer,
             paymentRefundPort,
             paymentRefundSummaryPort,
+            waitingRoomRepository,
             properties,
             Clock.fixed(NOW, ZoneOffset.UTC));
   }
@@ -149,6 +153,7 @@ class RefundBatchServiceImplTest {
     assertThat(preparedCaptor.getValue().totalItems()).isEqualTo(2);
     assertThat(preparedCaptor.getValue().totalTargetRefundAmount()).isEqualTo(1_500_000L);
     assertThat(preparedCaptor.getValue().totalAdditionalRefundAmount()).isEqualTo(800_000L);
+    verify(waitingRoomRepository).markCancelled(List.of(SESSION_ID.toString()));
   }
 
   @Test
