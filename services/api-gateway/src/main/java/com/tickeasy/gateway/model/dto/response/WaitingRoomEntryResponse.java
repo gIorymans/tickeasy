@@ -10,7 +10,10 @@ import lombok.Value;
 @Builder
 public class WaitingRoomEntryResponse {
 
-  /** Entry id; {@code null} when the session sold out before an entry could be created. */
+  /**
+   * Entry id; {@code null} when the session sold out or was cancelled before an entry could be
+   * created.
+   */
   String entryId;
 
   String sessionId;
@@ -29,4 +32,13 @@ public class WaitingRoomEntryResponse {
   String passId;
 
   Instant passExpiresAt;
+
+  /**
+   * When the sale starts and the {@code PRE_QUEUE} order is drawn; {@code null} for sessions of
+   * events without their own waiting room.
+   */
+  Instant saleStartAt;
+
+  /** Whether the event's sales are paused; no one is admitted until they resume. */
+  boolean salesPaused;
 }

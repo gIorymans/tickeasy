@@ -24,6 +24,7 @@ import com.tickeasy.booking.model.entity.OrderCancellation;
 import com.tickeasy.booking.model.entity.OrderItem;
 import com.tickeasy.booking.model.entity.RefundBatch;
 import com.tickeasy.booking.model.entity.RefundBatchItem;
+import com.tickeasy.booking.repository.EventWaitingRoomRedisRepository;
 import com.tickeasy.booking.repository.OrderCancellationRepository;
 import com.tickeasy.booking.repository.OrderItemRepository;
 import com.tickeasy.booking.repository.OrderRepository;
@@ -74,6 +75,7 @@ public class RefundBatchServiceImpl implements RefundBatchService {
   private final OrderEventProducer orderEventProducer;
   private final PaymentRefundPort paymentRefundPort;
   private final PaymentRefundSummaryPort paymentRefundSummaryPort;
+  private final EventWaitingRoomRedisRepository waitingRoomRepository;
   private final RefundProperties refundProperties;
   private final Clock clock;
 
@@ -176,6 +178,10 @@ public class RefundBatchServiceImpl implements RefundBatchService {
             CURRENCY_VND,
             now);
     orderEventProducer.publishRefundBatchPrepared(preparedPayload, correlationId, causationId);
+    // Catalog cancels the sessions when it approves this refund; their waiting room queues close.
+    if (isCancellationReason(payload.reasonType())) {
+      waitingRoomRepository.markCancelled(payload.sessionIds());
+    }
     log.info(
         "Prepared refund batch {} for request {} ({} items, additional={})",
         batch.getId(),
