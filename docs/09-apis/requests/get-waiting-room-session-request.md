@@ -31,7 +31,8 @@ Content-Type: application/json
 }
 
 ### 1. Suất chưa từng đổi chế độ
-# Mong đợi: 200, data.mode = AUTO, data.enabled = false khi không có cảnh báo và hàng chờ rỗng.
+# Mong đợi: 200, data.mode = AUTO, data.enabled = false khi sự kiện tắt phòng chờ
+# (data.eventWaitingRoomEnabled = false), không có cảnh báo và hàng chờ rỗng.
 GET {{baseUrl}}/api/v1/admin/waiting-room/sessions/{{sessionId}}
 Authorization: Bearer {{adminToken}}
 

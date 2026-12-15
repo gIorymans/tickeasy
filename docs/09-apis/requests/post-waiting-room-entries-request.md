@@ -7,6 +7,7 @@
 @buyerPassword = change-me
 @sessionId = 6650c2f1a1b2c3d4e5f60001
 @soldOutSessionId = 6650c2f1a1b2c3d4e5f60002
+@preSaleSessionId = 6650c2f1a1b2c3d4e5f60003
 
 ### Đăng nhập bằng tài khoản người mua
 # @name loginBuyer
@@ -69,6 +70,22 @@ Content-Type: application/json
 
 {
   "sessionId": "{{soldOutSessionId}}"
+}
+
+### Vào hàng chờ trước giờ mở bán
+# Chuẩn bị: preSaleSessionId thuộc sự kiện bật phòng chờ (Booking đã ghi event_waiting_room:{preSaleSessionId}),
+# còn dưới 30 phút (WAITING_ROOM_PRE_QUEUE_WINDOW) đến giờ mở bán.
+# Mong đợi: 201, data.status = PRE_QUEUE, position = null, data.saleStartAt là giờ mở bán. Đúng giờ mở bán,
+# thứ tự được bốc ngẫu nhiên; lượt chuyển sang WAITING. Không mở SSE hoặc gọi lại trong 2 phút
+# (WAITING_ROOM_PRESENCE_TIMEOUT) thì lượt thành EXPIRED.
+# Gửi sớm hơn 30 phút trước giờ mở bán, hoặc khi admin đặt mode OFF: 409 ERR_WAITING_ROOM_NOT_OPEN.
+# Suất đã bị hủy: 200, data.status = CANCELLED, entryId = null.
+POST {{baseUrl}}/api/v1/waiting-room-entries
+Authorization: Bearer {{buyerToken}}
+Content-Type: application/json
+
+{
+  "sessionId": "{{preSaleSessionId}}"
 }
 
 ### sessionId sai định dạng

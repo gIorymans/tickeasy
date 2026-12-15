@@ -46,7 +46,8 @@ Content-Type: application/json
 }
 
 ### Tắt phòng chờ thủ công
-# Lệnh thủ công ghi đè cảnh báo SigNoz, kể cả khi activeSessionAlerts hoặc activeGlobalAlerts > 0.
+# Lệnh thủ công ghi đè cảnh báo SigNoz và thiết lập phòng chờ của sự kiện, kể cả khi
+# activeSessionAlerts, activeGlobalAlerts > 0 hoặc eventWaitingRoomEnabled = true.
 # Người mua mới được cấp passId ngay; người đang trong hàng vẫn được xả dần theo đợt.
 # Mong đợi: 200, data.mode = OFF, data.enabled = false.
 POST {{baseUrl}}/api/v1/admin/waiting-room/sessions/{{sessionId}}/toggle
@@ -58,7 +59,8 @@ Content-Type: application/json
 }
 
 ### Trả về chế độ tự động
-# Mong đợi: 200, data.mode = AUTO. data.enabled = true khi có cảnh báo firing hoặc hàng chờ chưa rỗng.
+# Mong đợi: 200, data.mode = AUTO. data.enabled = true khi sự kiện bật phòng chờ
+# (data.eventWaitingRoomEnabled = true), có cảnh báo firing hoặc hàng chờ chưa rỗng.
 POST {{baseUrl}}/api/v1/admin/waiting-room/sessions/{{sessionId}}/toggle
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
