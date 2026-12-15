@@ -13,6 +13,7 @@ import com.tickeasy.booking.repository.CatalogEventRepository;
 import com.tickeasy.booking.repository.CatalogEventSessionRepository;
 import com.tickeasy.booking.repository.CatalogSessionSeatRepository;
 import com.tickeasy.booking.repository.CatalogTicketTypeRepository;
+import com.tickeasy.booking.repository.EventWaitingRoomRedisRepository;
 import com.tickeasy.booking.repository.SessionInventoryRedisRepository;
 import com.tickeasy.booking.service.EventReadModelService;
 import com.tickeasy.common.enums.EventSessionStatus;
@@ -38,6 +39,7 @@ public class EventReadModelServiceImpl implements EventReadModelService {
   private final CatalogEventSessionRepository sessionRepository;
   private final CatalogSessionSeatRepository seatRepository;
   private final SessionInventoryRedisRepository inventoryRepository;
+  private final EventWaitingRoomRedisRepository waitingRoomRepository;
 
   /** Sellable seats of a session before and after applying a snapshot. */
   private record SeatChange(int previousSellableCount, List<String> sellableSeatIds) {}
@@ -96,6 +98,8 @@ public class EventReadModelServiceImpl implements EventReadModelService {
     }
     // The snapshot is complete, so sessions it no longer lists are gone from Catalog.
     sessionRepository.deleteAll(previousSessions.values());
+    publishWaitingRoom(payload);
+    waitingRoomRepository.delete(previousSessions.keySet().stream().map(UUID::toString).toList());
 
     log.info(
         "Applied EVENT_APPROVED of event {} at revision {}: {} ticket types, {} sessions",
@@ -103,6 +107,21 @@ public class EventReadModelServiceImpl implements EventReadModelService {
         payload.revision(),
         payload.ticketTypes().size(),
         payload.sessions().size());
+  }
+
+  private void publishWaitingRoom(EventApprovedPayload payload) {
+    if (!payload.salesPolicy().waitingRoomEnabled()) {
+      waitingRoomRepository.delete(
+          payload.sessions().stream().map(EventApprovedPayload.Session::sessionId).toList());
+      return;
+    }
+    for (EventApprovedPayload.Session session : payload.sessions()) {
+      waitingRoomRepository.save(
+          session.sessionId(),
+          payload.catalogEventId(),
+          payload.saleStartAt(),
+          session.status() == EventSessionStatus.CANCELLED);
+    }
   }
 
   private void applyEventFields(CatalogEvent event, EventApprovedPayload payload) {

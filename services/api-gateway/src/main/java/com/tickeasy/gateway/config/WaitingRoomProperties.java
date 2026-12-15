@@ -12,6 +12,14 @@ public class WaitingRoomProperties {
   /** Buyers taken from the head of the queue per admission batch. */
   private int admissionBatchSize = 100;
 
+  /**
+   * Buyers admitted per admission interval across all sessions, by batch or straight from joining.
+   * The default of 900 per 5 seconds stays under the 750 RPS checkout load (4 requests per
+   * purchase, about 190 purchases a second) that Booking passed in the P7 load test before it had
+   * scaled out.
+   */
+  private int globalAdmissionBatchSize = 900;
+
   /** Lifetime of a queue pass once issued. */
   private Duration passTtl = Duration.ofMinutes(5);
 
@@ -20,6 +28,19 @@ public class WaitingRoomProperties {
 
   /** Lifetime of an admitted entry; kept beyond the pass so clients can still read its outcome. */
   private Duration admittedEntryTtl = Duration.ofMinutes(15);
+
+  /**
+   * How long before the sale start buyers of an event with its own waiting room may join the draw
+   * (booking-reservation-business.md 4.2).
+   */
+  private Duration preQueueWindow = Duration.ofMinutes(30);
+
+  /**
+   * How long a buyer of an event with its own waiting room may be gone from the waiting room before
+   * the place is lost (booking-reservation-business.md 4.5). The open SSE stream refreshes it four
+   * times per timeout.
+   */
+  private Duration presenceTimeout = Duration.ofMinutes(2);
 
   /** Period between two SSE updates. */
   private Duration eventInterval = Duration.ofSeconds(5);
@@ -58,6 +79,14 @@ public class WaitingRoomProperties {
     this.admissionBatchSize = admissionBatchSize;
   }
 
+  public int getGlobalAdmissionBatchSize() {
+    return globalAdmissionBatchSize;
+  }
+
+  public void setGlobalAdmissionBatchSize(int globalAdmissionBatchSize) {
+    this.globalAdmissionBatchSize = globalAdmissionBatchSize;
+  }
+
   public Duration getPassTtl() {
     return passTtl;
   }
@@ -80,6 +109,22 @@ public class WaitingRoomProperties {
 
   public void setAdmittedEntryTtl(Duration admittedEntryTtl) {
     this.admittedEntryTtl = admittedEntryTtl;
+  }
+
+  public Duration getPreQueueWindow() {
+    return preQueueWindow;
+  }
+
+  public void setPreQueueWindow(Duration preQueueWindow) {
+    this.preQueueWindow = preQueueWindow;
+  }
+
+  public Duration getPresenceTimeout() {
+    return presenceTimeout;
+  }
+
+  public void setPresenceTimeout(Duration presenceTimeout) {
+    this.presenceTimeout = presenceTimeout;
   }
 
   public Duration getEventInterval() {
