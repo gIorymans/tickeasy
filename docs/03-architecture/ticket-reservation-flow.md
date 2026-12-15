@@ -4,7 +4,7 @@
 
 **1.1. Luồng điều phối phòng chờ ảo (Virtual Waiting Room)**
 
-Phòng chờ ảo hoạt động như một van điều tiết lưu lượng (Traffic Throttle) bảo vệ hệ thống đặt vé. Phòng chờ được tự động kích hoạt thông qua cảnh báo (Alert Rule) từ SigNoz dựa trên các metric thời gian thực do OpenTelemetry Java Agent thu thập (gồm lưu lượng RPS, độ trễ downstream p95/p99, tỷ lệ lỗi 5xx và độ bão hòa tài nguyên của Booking Service / Database), hoặc được ban tổ chức / admin chủ động bật thủ công trước giờ mở bán các sự kiện flash-sale. Khi kích hoạt, SigNoz Alertmanager bắn Alert Webhook tới API Gateway để cập nhật trạng thái phòng chờ trên Redis. Người mua được xếp vào hàng đợi có thứ tự công bằng (FIFO thông qua Redis Sorted Set) và nhận cập nhật vị trí theo thời gian thực qua kênh SSE (Server-Sent Events). Chỉ những người mua đến lượt mới được cấp thẻ thông hành có thời hạn (Queue Pass) để chuyển tiếp vào giao diện chọn chỗ và giữ vé. Ngoại lệ: người mua vào lúc hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ được cấp thẻ thông hành ngay, đi thẳng vào giao diện chọn vé mà không thấy màn hình phòng chờ; lượt này được tính vào hạn ngạch $N$ của chu kỳ đó. Khi tồn kho vé còn 0, Gateway tự động đóng hàng đợi và thông báo hết vé cho toàn bộ người đang xếp hàng.
+Phòng chờ ảo hoạt động như một van điều tiết lưu lượng (Traffic Throttle) bảo vệ hệ thống đặt vé. Phòng chờ được tự động kích hoạt thông qua cảnh báo (Alert Rule) từ SigNoz dựa trên các metric thời gian thực do OpenTelemetry Java Agent thu thập (gồm lưu lượng RPS, độ trễ downstream p95/p99, tỷ lệ lỗi 5xx và độ bão hòa tài nguyên của Booking Service / Database), hoặc được ban tổ chức bật trong chính sách bán của sự kiện (khi đó phòng chờ của mọi suất bật ngay từ người mua đầu tiên, không chờ cảnh báo), hoặc được admin bật thủ công qua API quản trị. Khi có cảnh báo, SigNoz Alertmanager bắn Alert Webhook tới API Gateway để ghi cảnh báo vào Redis; Gateway tính trạng thái phòng chờ từ chế độ admin, thiết lập của sự kiện, cảnh báo còn hiệu lực và độ dài hàng chờ. Người mua được xếp vào hàng đợi có thứ tự công bằng (FIFO thông qua Redis Sorted Set) và nhận cập nhật vị trí theo thời gian thực qua kênh SSE (Server-Sent Events). Chỉ những người mua đến lượt mới được cấp thẻ thông hành có thời hạn (Queue Pass) để chuyển tiếp vào giao diện chọn chỗ và giữ vé. Ngoại lệ: người mua vào lúc hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ được cấp thẻ thông hành ngay, đi thẳng vào giao diện chọn vé mà không thấy màn hình phòng chờ; lượt này được tính vào hạn ngạch $N$ của suất trong chu kỳ đó. Ngoài hạn ngạch của từng suất, mỗi chu kỳ còn có ngân sách xả toàn nền tảng, vì năng lực của Booking Service dùng chung cho mọi suất. Khi tồn kho vé còn 0, Gateway tự động đóng hàng đợi và thông báo hết vé cho toàn bộ người đang xếp hàng.
 
 ```mermaid
 ---
@@ -33,20 +33,20 @@ sequenceDiagram
     rect rgb(250, 250, 250)
         Note over GW,SN: Pha 0: Kích hoạt phòng chờ tự động theo metric OTel (Bất đồng bộ)
         SN->>GW: POST /api/v1/internal/waiting-room/trigger<br/>Payload: status=firing, alert=HIGH_LOAD_OR_LATENCY, sessionId
-        GW->>RD: Bật cờ phòng chờ (SET waiting_room:enabled:{sessionId} true)
+        GW->>RD: Ghi cảnh báo firing (ZADD waiting_room:alerts:{sessionId}, hoặc waiting_room:global_alerts khi không có sessionId)
         GW-->>SN: 200 OK (Acknowledge)
     end
 
     Buyer->>Web: Truy cập trang chọn vé suất diễn (Flash-sale mở bán)
-    Web->>GW: POST /api/v1/waiting-room/join<br/>sessionId, buyerAccountId
+    Web->>GW: POST /api/v1/waiting-room-entries<br/>sessionId (buyerAccountId lấy từ JWT)
     GW->>GW: Xác thực JWT, gắn trace_id
 
-    GW->>RD: Kiểm tra trạng thái phòng chờ (waiting_room:enabled:{sessionId})
-    Note over GW,RD: Cờ enabled được bật tự động từ SigNoz Alert Webhook (dựa trên metric OTel: RPS, Latency p95, Error Rate, CPU)<br/>hoặc được admin / BTC bật thủ công trước giờ mở bán qua API quản trị
+    GW->>RD: Tính trạng thái phòng chờ (chế độ admin, event_waiting_room:{sessionId}, cảnh báo, ZCARD hàng chờ)
+    Note over GW,RD: Bật khi chế độ ON, hoặc chế độ AUTO và: sự kiện bật phòng chờ (Booking ghi event_waiting_room),<br/>còn cảnh báo SigNoz (RPS, Latency p95, Error Rate, CPU) hoặc hàng chờ chưa rỗng. Chế độ OFF tắt với người mua mới
     alt Phòng chờ KHÔNG kích hoạt (Lưu lượng và tải hệ thống bình thường)
         RD-->>GW: enabled = false
-        GW->>RD: Sinh tức thì Access Pass (TTL = 300s): SET waiting_room:pass:{passId} buyerAccountId EX 300
-        GW-->>Web: 200 OK: inQueue = false, passId
+        GW->>RD: Sinh tức thì Access Pass (TTL = 300s): HSET waiting_room:pass:{passId} accountId sessionId, EXPIRE 300
+        GW-->>Web: 201 Created: status = ADMITTED, passId, passExpiresAt
         Web-->>Buyer: Điều hướng trực tiếp vào màn hình chọn ghế và số lượng vé
     else Phòng chờ ĐANG kích hoạt (Lưu lượng cao vượt ngưỡng hoặc hệ thống quá tải)
         RD-->>GW: enabled = true
@@ -55,28 +55,28 @@ sequenceDiagram
             RD-->>GW: remainingTickets = 0
             GW-->>Web: 200 OK: status = SOLD_OUT, remainingTickets = 0
             Web-->>Buyer: Hiển thị thông báo: Rất tiếc, vé đã bán hết cho suất diễn này
-        else Còn vé, hàng đợi trống và đợt xả của chu kỳ hiện tại còn chỗ
-            GW->>RD: Cấp tức thì Access Pass, tính vào hạn ngạch N của chu kỳ hiện tại
-            GW-->>Web: 200 OK: inQueue = false, passId
+        else Còn vé, hàng đợi trống, chu kỳ hiện tại còn chỗ trong hạn ngạch N của suất và ngân sách toàn nền tảng
+            GW->>RD: Cấp tức thì Access Pass, tính vào hạn ngạch N của suất và ngân sách toàn nền tảng
+            GW-->>Web: 201 Created: status = ADMITTED, passId, passExpiresAt
             Web-->>Buyer: Điều hướng trực tiếp vào màn hình chọn ghế và số lượng vé, không hiển thị phòng chờ
-        else Còn vé, có người đang chờ hoặc đợt xả của chu kỳ hiện tại đã đủ N
-            GW->>RD: Đẩy người mua vào hàng chờ nguyên tử (ZADD waiting_room:queue:{sessionId} timestamp userId)
+        else Còn vé, có người đang chờ hoặc chu kỳ hiện tại đã hết hạn ngạch
+            GW->>RD: Đẩy người mua vào hàng chờ nguyên tử (seq = HINCRBY, ZADD waiting_room:queue:{sessionId} seq entryId)
             GW->>RD: Lấy vị trí xếp hàng (ZRANK) và tồn kho hiện tại
-            RD-->>GW: queuePosition, totalInQueue, remainingTickets
-            GW-->>Web: 200 OK: inQueue = true, queueToken, queuePosition, estimatedWaitSeconds, remainingTickets
+            RD-->>GW: position, remainingTickets
+            GW-->>Web: 201 Created: status = WAITING, entryId, position, estimatedWaitSeconds, remainingTickets
             Web-->>Buyer: Hiển thị màn hình phòng chờ: vị trí, thời gian ước tính và số vé còn lại
 
             Note over Web,GW: Web App mở kết nối SSE (Server-Sent Events) 1 chiều để nhận cập nhật thời gian thực
-            Web->>GW: GET /api/v1/waiting-room/events?sessionId=...&queueToken=... (SSE stream)
+            Web->>GW: GET /api/v1/waiting-room-entries/{entryId}/events (SSE stream)
 
             loop Gateway đẩy cập nhật qua SSE mỗi chu kỳ xả hàng (5-10 giây)
                 alt Chưa đến lượt
-                    GW->>RD: ZRANK waiting_room:queue:{sessionId} userId
+                    GW->>RD: Đọc snapshot của suất (admittedSeq, soldOutSeq); vị trí = seq - head
                     GW-->>Web: SSE event: type=POSITION_UPDATE, queuePosition, remainingTickets
                     Web-->>Buyer: Cập nhật vị trí xếp hàng tiến dần về 1 và số vé còn lại
                 else Đã đến lượt vào mua (Nằm trong hạn ngạch xả hàng của Gateway)
-                    GW->>RD: ZREM waiting_room:queue:{sessionId} userId
-                    GW->>RD: Cấp Access Pass có thời hạn (SET waiting_room:pass:{passId} buyerAccountId EX 300)
+                    GW->>RD: Admission Controller: ZPOPMIN waiting_room:queue:{sessionId}, tối đa min(N trừ số người vào thẳng, ngân sách toàn nền tảng còn lại)
+                    GW->>RD: Cấp Access Pass có thời hạn (HSET waiting_room:pass:{passId} accountId sessionId, EXPIRE 300)
                     RD-->>GW: passId, expiresAt (5 phút)
                     GW-->>Web: SSE event: type=ADMITTED, passId, expiresAt
                     Web-->>Buyer: Kích hoạt thông báo: Đã đến lượt bạn! Tự động chuyển vào sơ đồ chọn ghế
@@ -92,12 +92,8 @@ sequenceDiagram
     rect rgb(250, 250, 250)
         Note over GW,SN: Pha hồi phục: Tắt phòng chờ khi hệ thống hạ nhiệt (SigNoz Alert Resolved)
         SN->>GW: POST /api/v1/internal/waiting-room/trigger<br/>Payload: status=resolved, alert=HIGH_LOAD_OR_LATENCY, sessionId
-        GW->>RD: Kiểm tra số lượng người còn trong hàng đợi (ZCARD waiting_room:queue:{sessionId})
-        alt Hàng đợi đã rỗng (ZCARD == 0)
-            GW->>RD: Tắt phòng chờ (SET waiting_room:enabled:{sessionId} false)
-        else Hàng đợi còn người đang chờ
-            GW->>GW: Tiếp tục giữ phòng chờ bật cho đến khi Admission Controller xả hết hàng đợi
-        end
+        GW->>RD: Lùi điểm cảnh báo (ZADD) để cảnh báo còn tính thêm WAITING_ROOM_ALERT_RECOVERY_HOLD (10 phút)
+        Note over GW,RD: Phòng chờ tự tắt khi hết cảnh báo, Admission Controller đã xả hết hàng đợi<br/>và sự kiện không bật phòng chờ
         GW-->>SN: 200 OK (Acknowledge)
     end
 ```
@@ -138,11 +134,11 @@ sequenceDiagram
     Web->>GW: POST /api/v1/bookings<br/>Header: X-Queue-Pass: passId<br/>Body: sessionId, items
     GW->>GW: Xác thực JWT, áp dụng rate limit, gắn trace_id
 
-    opt Sự kiện có bật phòng chờ ảo
+    opt Phòng chờ của suất đang bật
         GW->>RD: GET waiting_room:pass:{passId}
         break Thẻ thông hành không hợp lệ hoặc hết hạn
             RD-->>GW: NULL
-            GW-->>Web: 403 FORBIDDEN (QUEUE_PASS_INVALID)
+            GW-->>Web: 403 FORBIDDEN (GATEWAY_ADMISSION_REQUIRED)
             Web-->>Buyer: Yêu cầu quay lại hàng chờ ảo để xếp hàng
         end
         Note over GW,RD: passId không bị hủy tại bước này (Multi-use Pass)<br/>Chỉ bị hủy sau khi giữ chỗ thành công (201 Created) ở bước cuối pha này
@@ -549,7 +545,7 @@ flowchart TD
     Booking("Booking Service<br/>Spring Boot Core")
     OTelCollector("SigNoz OTel Collector<br/>Nhận OTLP :4317")
     SigNozAlert("SigNoz Alertmanager<br/>Đánh giá Alert Rules")
-    Redis[("Redis Cache<br/>Hàng đợi & Cờ enabled")]
+    Redis[("Redis Cache<br/>Hàng đợi & Cảnh báo")]
     DB[("PostgreSQL<br/>booking DB")]
 
     %% Tương tác thu thập telemetry
@@ -559,10 +555,10 @@ flowchart TD
 
     %% Kích hoạt cảnh báo
     SigNozAlert -->|"3. Webhook POST /trigger<br/>(status=firing/resolved)"| GW
-    GW -->|"4. SET waiting_room:enabled<br/>ZADD / ZPOPMIN"| Redis
+    GW -->|"4. Ghi cảnh báo<br/>ZADD / ZPOPMIN"| Redis
 
     %% Tương tác người dùng
-    Buyer -->|"5. POST /waiting-room/join"| GW
+    Buyer -->|"5. POST /waiting-room-entries"| GW
     GW -->|"6. Kiểm tra & cấp passId"| Redis
     GW -->|"7. gRPC POST /bookings<br/>(Kèm passId hợp lệ)"| Booking
     Booking -->|"8. Khóa ghế nguyên tử"| Redis
@@ -588,31 +584,33 @@ flowchart TD
   - Metrics được gắn đầy đủ ngữ cảnh (service name, environment, HTTP route, status code).
 - **4 nhóm chỉ số (Metrics) kích hoạt cảnh báo trên SigNoz:**
 
-  - *Lưu lượng truy cập (Traffic / RPS):* Metric `http.server.requests` đo tốc độ request vào các endpoint xếp hàng và đặt vé (`/api/v1/waiting-room/join`, `/api/v1/bookings`). Ngưỡng kích hoạt: $\ge 500$ RPS duy trì trong 15 giây.
+  - *Lưu lượng truy cập (Traffic / RPS):* Metric `http.server.requests` đo tốc độ request vào các endpoint xếp hàng và đặt vé (`/api/v1/waiting-room-entries`, `/api/v1/reservations`). Ngưỡng kích hoạt: $\ge 500$ RPS duy trì trong 15 giây.
   - *Độ trễ hạ tầng downstream (Latency p95/p99):* Metric `http.server.request.duration` đo thời gian phản hồi của Booking Service. Ngưỡng kích hoạt: $p95 \ge 500$ ms hoặc $p99 \ge 1.000$ ms duy trì trong 15 giây liên tiếp.
   - *Tỷ lệ lỗi dịch vụ (Error Rate):* Tỷ lệ HTTP 5xx (`500`, `503`, `504`) hoặc gRPC status khác `OK` vượt quá $10\%$ trên tổng request trong cửa sổ trượt 30 giây.
   - *Độ bão hòa tài nguyên hệ thống (Resource Saturation):* CPU utilization của Booking Service $\ge 80\%$, JVM Heap usage $\ge 85\%$, hoặc tỷ lệ chiếm dụng Connection Pool (HikariCP tới PostgreSQL `booking`) $\ge 90\%$.
 - **Quy trình kích hoạt tự động qua SigNoz Alert Rule & Webhook:**
 
   - SigNoz Alert Rule liên tục đánh giá 4 nhóm chỉ số trên theo chu kỳ 15 giây. Khi bất kỳ chỉ số nào vi phạm ngưỡng (`status: firing`), Alertmanager của SigNoz gửi HTTP POST Webhook tới API Gateway:
-  - API Gateway xác thực secret, thực thi ghi cờ nguyên tử trên Redis: `SET waiting_room:enabled:{sessionId} true` (hoặc cờ toàn cục nếu cảnh báo liên quan đến tài nguyên nền tảng) kèm metadata lý do kích hoạt. Từ thời điểm này, lượt truy cập mới được đưa vào hàng chờ ảo, trừ khi hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ (xem Thuật toán xả hàng).
+  - API Gateway xác thực secret, ghi cảnh báo vào Redis: `ZADD waiting_room:alerts:{sessionId}` (hoặc `waiting_room:global_alerts` khi cảnh báo không có `sessionId`), điểm là thời điểm `firing` gần nhất. Gateway không lưu cờ bật/tắt mà tính trạng thái phòng chờ mỗi lần cần, từ chế độ admin, thiết lập của sự kiện, cảnh báo còn hiệu lực và độ dài hàng chờ. Từ thời điểm này, lượt truy cập mới được đưa vào hàng chờ ảo, trừ khi hàng đợi đang trống và đợt xả của chu kỳ hiện tại còn chỗ (xem Thuật toán xả hàng).
 - **Quy trình xả hàng có kiểm soát và tắt tự động (Graceful Auto-Drain & Recovery):**
 
   - Khi các chỉ số từ OpenTelemetry hạ nhiệt về mức an toàn liên tục trong 600 giây, SigNoz gửi Webhook với `status: "resolved"`.
   - API Gateway nhận thông báo `resolved` nhưng **không tắt phòng chờ ngay lập tức** nhằm tránh hiện tượng sốc tải ngược (Stampeding Herd). Thay vào đó, hệ thống chuyển sang chế độ xả dần (Drain Mode):
-    - Tiếp tục giữ cờ `waiting_room:enabled = true`.
+    - Cảnh báo được lùi điểm để còn tính thêm `WAITING_ROOM_ALERT_RECOVERY_HOLD` (mặc định 10 phút).
     - Admission Controller tiếp tục xả các lượt người đang xếp hàng theo đợt ($N$ người/chu kỳ).
     - Gateway kiểm tra định kỳ độ sâu hàng đợi: `ZCARD waiting_room:queue:{sessionId}`.
-    - Khi và chỉ khi hàng đợi đã rỗng hoàn toàn (`ZCARD == 0`) VÀ trạng thái SigNoz vẫn là `resolved`, cờ `waiting_room:enabled:{sessionId}` mới chính thức chuyển về `false`.
+    - Khi và chỉ khi hàng đợi đã rỗng hoàn toàn (`ZCARD == 0`), không còn cảnh báo được tính và sự kiện không bật phòng chờ, phòng chờ của suất mới tắt.
     - Người mua truy cập sau thời điểm này sẽ được cấp Access Pass ngay lập tức mà không phải xếp hàng.
-- **Kích hoạt thủ công từ Ban tổ chức / Admin (Manual Override):**
+- **Kích hoạt từ Ban tổ chức / Admin:**
 
-  - Ban tổ chức hoặc quản trị viên có thể chủ động bật/tắt phòng chờ trước giờ mở bán (flash-sale) qua API quản trị (`POST /api/v1/admin/waiting-room/sessions/{sessionId}/toggle`).
-  - Lệnh thủ công có quyền ưu tiên cao nhất: khi admin chủ động BẬT hoặc TẮT, trạng thái này ghi đè các quyết định tự động từ SigNoz cho đến khi chuyển lại chế độ tự động (`AUTO`).
+  - Ban tổ chức bật phòng chờ trong chính sách bán của sự kiện. Khi nhận `EVENT_APPROVED`, Booking ghi key `event_waiting_room:{sessionId}` cho mọi suất của sự kiện (và ghi lại toàn bộ lúc khởi động); Gateway coi phòng chờ của các suất này luôn bật ở chế độ `AUTO`, nên lượt tăng đột biến lúc mở bán bị giới hạn ngay từ người mua đầu tiên thay vì chờ cảnh báo SigNoz (trễ khoảng 1,5 phút).
+  - Với các suất này, người mua vào từ 30 phút trước giờ mở bán được xếp vào hàng chờ trước giờ mở bán và được bốc thứ tự ngẫu nhiên đúng lúc mở bán; người mua phải giữ trang phòng chờ mở (rời quá 2 phút mất lượt); sự kiện tạm dừng bán thì hàng chờ giữ nguyên nhưng chưa xả; suất bị hủy thì hàng chờ đóng. Quy tắc đầy đủ ở mục 4 của [booking-reservation-business.md](../02-business/booking-reservation-business.md), cách hiện thực ở README của API Gateway.
+  - Quản trị viên có thể chủ động bật/tắt phòng chờ của một suất qua API quản trị (`POST /api/v1/admin/waiting-room/sessions/{sessionId}/toggle`). Lệnh thủ công có quyền ưu tiên cao nhất: `ON` hoặc `OFF` ghi đè cảnh báo SigNoz và thiết lập của sự kiện cho đến khi chuyển lại chế độ tự động (`AUTO`).
 - **Thuật toán xả hàng linh hoạt (Dynamic Admission Controller):**
 
   - Định kỳ mỗi khoảng thời gian (5-10 giây), một đợt gồm $N$ người mua đầu hàng chờ được rút khỏi Sorted Set (`ZPOPMIN`) và được cấp thẻ `passId` lưu vào `waiting_room:pass:{passId}` với TTL 5 phút.
   - Vào thẳng khi không ai phải chờ: nếu người mua vào lúc hàng đợi trống (`ZCARD == 0`) và số lượt đã cấp trong chu kỳ hiện tại còn dưới $N$, Gateway cấp `passId` ngay trong lệnh join thay vì xếp hàng rồi chờ đợt xả kế tiếp. Số lượt cấp thẳng được đếm theo chu kỳ (`directWindow`, `directCount` trong `waiting_room:state:{sessionId}`) và đợt xả của cùng chu kỳ rút bớt đúng số đó, nên tổng lượt vào mỗi chu kỳ vẫn không vượt $N$. Vì chỉ cấp thẳng khi không ai đang chờ, người đến sau không bao giờ vượt người đang xếp hàng.
+  - Ngân sách xả toàn nền tảng: năng lực của Booking Service dùng chung cho mọi suất, nên ngoài hạn ngạch $N$ của từng suất, tổng lượt vào của mọi suất (cả đợt xả lẫn vào thẳng) trong mỗi chu kỳ không vượt `WAITING_ROOM_GLOBAL_ADMISSION_BATCH_SIZE` (đếm trong `waiting_room:global_admissions`). Suất gặp ngân sách đã hết giữ lượt và thử lại ở tick sau (1 giây); Admission Controller duyệt các suất theo thứ tự ngẫu nhiên để không suất nào luôn được phục vụ trước.
   - Hạn ngạch xả $N$ (Admission Batch Size) tự động co giãn theo độ trễ $p95$ báo cáo từ OpenTelemetry: khi $p95 < 200$ ms, nâng $N$ để xả nhanh; khi $p95$ tăng cao tiệm cận 500 ms, tự động giảm $N$ để giảm áp lực tức thời cho Booking Service.
 - **Thẻ thông hành `passId` (Multi-use Pass):**
 
@@ -622,7 +620,7 @@ flowchart TD
   - Response và SSE event luôn gửi kèm trường `remainingTickets` (đọc từ bộ đếm tồn kho trên Redis). Khi tồn kho giảm về 0, Gateway tự động xóa toàn bộ hàng đợi (`DEL waiting_room:queue:{sessionId}`) và phát sự kiện `SOLD_OUT` qua SSE cho toàn bộ client đang chờ.
 - **Kênh cập nhật thời gian thực qua Server-Sent Events (SSE):**
 
-  - Sử dụng kênh SSE 1 chiều từ Gateway đến Web App (`GET /api/v1/waiting-room/events`). Mỗi chu kỳ xả hàng, Gateway chủ động push cập nhật vị trí mới, trạng thái `ADMITTED` (kèm `passId`) hoặc `SOLD_OUT`, thay thế hoàn toàn kỹ thuật HTTP Polling định kỳ nhằm tiết kiệm băng thông và tài nguyên CPU.
+  - Sử dụng kênh SSE 1 chiều từ Gateway đến Web App (`GET /api/v1/waiting-room-entries/{entryId}/events`). Mỗi chu kỳ xả hàng, Gateway chủ động push cập nhật vị trí mới, trạng thái `ADMITTED` (kèm `passId`) hoặc `SOLD_OUT`, thay thế hoàn toàn kỹ thuật HTTP Polling định kỳ nhằm tiết kiệm băng thông và tài nguyên CPU.
 
 **2.2. Phòng chống xung đột giữ chỗ và cơ chế hai pha (Two-Phase Booking & Order)**
 
