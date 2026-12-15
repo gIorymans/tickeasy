@@ -55,10 +55,14 @@ export type WaitingRoomView =
   | { kind: "otherTab" }
   | { kind: "joining"; isReconnecting: boolean }
   | { kind: "notFound" }
+  /** The waiting room of the session opens 30 minutes before the sale starts; it is too early. */
+  | { kind: "notOpen" }
   /** The gateway did not answer after every retry, or failed for good. */
   | { kind: "failed" }
   /** The place in the queue or the queue pass is gone; joining again starts at the back. */
   | { kind: "lost" }
+  /** Joined before the sale start; the order is drawn at random when it starts. */
+  | { kind: "preQueue"; entry: WaitingRoomEntry; connection: WaitingRoomConnection }
   | { kind: "waiting"; entry: WaitingRoomEntry; connection: WaitingRoomConnection }
   | { kind: "admitted"; entry: WaitingRoomEntry }
   | { kind: "closed"; entry: WaitingRoomEntry };
@@ -183,8 +187,9 @@ function useEntryStream(
 }
 
 /**
- * Virtual waiting room of one session: joins the gateway queue, follows the position over SSE and
- * moves to booking step 1 once admitted, with the queue pass kept for the hold.
+ * Virtual waiting room of one session: joins the gateway queue (or, before the sale start, the
+ * draw), follows the position over SSE and moves to booking step 1 once admitted, with the queue
+ * pass kept for the hold. The open stream keeps the buyer present for the gateway.
  * - Only one tab of the browser follows the entry (Web Locks); the others report `otherTab`.
  * - The entry id is kept per tab, so a dropped connection or a reload resumes the same place;
  *   transient failures are retried with backoff while the last position stays on screen.
@@ -221,7 +226,8 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
     gcTime: 0,
   });
 
-  const followedId = query.data?.status === "WAITING" ? query.data.id : null;
+  const isQueued = query.data?.status === "WAITING" || query.data?.status === "PRE_QUEUE";
+  const followedId = isQueued ? (query.data?.id ?? null) : null;
   const [streamAttempt, setStreamAttempt] = useState(0);
   const onEntry = useCallback(
     (entry: WaitingRoomEntry) => {
@@ -242,7 +248,7 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
   // A buyer admitted without ever waiting did not queue; "Đã đến lượt của bạn" would only get in
   // the way of the redirect, so the skeleton stays until step 1 opens.
   const [hasWaited, setHasWaited] = useState(false);
-  if (query.data?.status === "WAITING" && !hasWaited) setHasWaited(true);
+  if (isQueued && !hasWaited) setHasWaited(true);
 
   let view: WaitingRoomView;
   if (lock.state === "pending") view = { kind: "checking" };
@@ -255,11 +261,14 @@ export function useWaitingRoom(sessionId: string): WaitingRoom {
       (error.code === API_ERROR_CODES.sessionNotFound || error.code === API_ERROR_CODES.waitingRoomSessionInvalid)
     ) {
       view = { kind: "notFound" };
+    } else if (isApiError(error) && error.code === API_ERROR_CODES.waitingRoomNotOpen) {
+      view = { kind: "notOpen" };
     } else view = { kind: "failed" };
   } else if (!query.data) view = { kind: "joining", isReconnecting };
   else if (query.data.status === "ADMITTED") {
     view = hasWaited ? { kind: "admitted", entry: query.data } : { kind: "joining", isReconnecting: false };
   } else if (query.data.status === "EXPIRED") view = { kind: "lost" };
+  else if (query.data.status === "PRE_QUEUE") view = { kind: "preQueue", entry: query.data, connection };
   else if (query.data.status === "WAITING") view = { kind: "waiting", entry: query.data, connection };
   else view = { kind: "closed", entry: query.data };
 
