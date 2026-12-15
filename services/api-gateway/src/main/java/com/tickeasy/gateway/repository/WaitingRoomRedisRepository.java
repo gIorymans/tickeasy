@@ -111,6 +111,14 @@ public class WaitingRoomRedisRepository {
         return window, tonumber(d[2] or '0')
       end
 
+      -- Buyers let in by batches during an admission window. Join adds them to its direct count,
+      -- so buyers arriving right after a batch emptied the queue cannot get a second batch in.
+      local function batch_window(sid, window)
+        local b = redis.call('HMGET', state_key(sid), 'batchWindow', 'batchCount')
+        if tonumber(b[1] or '-1') ~= window then return 0 end
+        return tonumber(b[2] or '0')
+      end
+
       -- Buyers admitted across all sessions in an admission window, by batch or straight from
       -- join. Booking capacity is shared, so the per-session batch alone does not bound the load
       -- when many sessions queue at once.
@@ -281,9 +289,11 @@ public class WaitingRoomRedisRepository {
           if remaining and remaining <= 0 then return no_entry('SOLD_OUT') end
           -- Nobody is waiting and this window's batch still has room: queueing would only make
           -- the buyer wait for the next tick, so the pass is issued now and counted in the batch.
+          -- Buyers a batch already let in during this window use up the same room.
           local window, used = direct_window(sid, now, interval)
           local platform_used = global_used(window)
-          if state[3] == '0' and used < batch and platform_used < global_batch
+          if state[3] == '0' and used + batch_window(sid, window) < batch
+              and platform_used < global_batch
               and not sales_paused(room) then
             redis.call('HSET', sk, 'directWindow', str(window), 'directCount', str(used + 1))
             count_global(window, platform_used + 1)
@@ -399,7 +409,11 @@ public class WaitingRoomRedisRepository {
             end
           end
           if last_seq then redis.call('HSET', sk, 'admittedSeq', last_seq) end
-          if admitted > 0 then count_global(window, platform_used + admitted) end
+          if admitted > 0 then
+            count_global(window, platform_used + admitted)
+            redis.call('HSET', sk, 'batchWindow', str(window),
+              'batchCount', str(batch_window(sid, window) + admitted))
+          end
           if redis.call('ZCARD', qk) == 0 then redis.call('SREM', ACTIVE_SESSIONS, sid) end
           return {'ADMITTED', str(admitted)}
           """);
