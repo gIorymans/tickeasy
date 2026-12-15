@@ -3,21 +3,23 @@
 
 /**
  * State of one queue entry:
+ * - `PRE_QUEUE`: joined before the sale start; the order is drawn at random when it starts
+ *   (booking-reservation-business.md 4.4)
  * - `WAITING`: still in the queue
  * - `ADMITTED`: the buyer's turn; the entry holds a queue pass for booking step 1
  * - `SOLD_OUT`: the session sold out while the buyer waited; the queue is closed
- * - `EXPIRED`: the queue pass expired or was used; joining again starts at the back
- * - `SALE_PAUSED`: the organizer paused sales while the buyer waited (event-management 3.1); not
- *   sent by the gateway yet
+ * - `CANCELLED`: the session was cancelled; the queue is closed
+ * - `EXPIRED`: the queue pass expired or was used, or the buyer left the waiting room for more
+ *   than 2 minutes; joining again starts at the back
  */
-export type WaitingRoomEntryStatus = "WAITING" | "ADMITTED" | "SOLD_OUT" | "EXPIRED" | "SALE_PAUSED";
+export type WaitingRoomEntryStatus = "PRE_QUEUE" | "WAITING" | "ADMITTED" | "SOLD_OUT" | "CANCELLED" | "EXPIRED";
 
 /**
  * Entry as the gateway returns it from `POST /api/v1/waiting-room-entries`,
  * `GET /api/v1/waiting-room-entries/{entryId}` and every event of `.../{entryId}/events`.
  */
 export interface WaitingRoomEntryDto {
-  /** Null when the session was already sold out, so no entry was created. */
+  /** Null when the session was already sold out or cancelled, so no entry was created. */
   entryId: string | null;
   sessionId: string;
   status: WaitingRoomEntryStatus;
@@ -31,6 +33,13 @@ export interface WaitingRoomEntryDto {
   passId: string | null;
   /** UTC ISO 8601. */
   passExpiresAt: string | null;
+  /**
+   * UTC ISO 8601; when the sale starts and the `PRE_QUEUE` order is drawn. Null for sessions of
+   * events without their own waiting room.
+   */
+  saleStartAt: string | null;
+  /** The event's sales are paused; nobody is admitted until they resume. */
+  salesPaused: boolean;
 }
 
 /** Queue pass that lets the buyer hold tickets once admitted. */
@@ -52,6 +61,9 @@ export interface WaitingRoomEntry {
   estimatedWaitSeconds: number | null;
   remainingTickets: number | null;
   pass: QueuePass | null;
+  /** UTC ISO 8601; null for sessions of events without their own waiting room. */
+  saleStartAt: string | null;
+  salesPaused: boolean;
 }
 
 /** Event and session the buyer is queueing for, shown above the position. */
@@ -70,7 +82,8 @@ export interface WaitingRoomEvent {
 /**
  * Admin command for the waiting room of one session (`POST /api/v1/admin/waiting-room/sessions/{id}/toggle`):
  * `ON` queues new buyers unless the queue is empty and the current batch has room, `OFF` admits
- * them at once, both overriding SigNoz alerts; `AUTO` hands control back to the alerts.
+ * them at once, both overriding SigNoz alerts and the event setting; `AUTO` hands control back to
+ * the event setting and the alerts.
  */
 export type WaitingRoomMode = "AUTO" | "ON" | "OFF";
 
@@ -85,4 +98,6 @@ export interface WaitingRoomSessionDto {
   activeGlobalAlerts: number;
   /** Null until Booking publishes the session inventory. */
   remainingTickets: number | null;
+  /** Whether the organizer turned the waiting room on for the session's event. */
+  eventWaitingRoomEnabled: boolean;
 }

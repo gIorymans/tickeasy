@@ -40,14 +40,19 @@ export function useWaitingRoomAnnouncement(view: WaitingRoomView, updatedAt: num
   }
 
   switch (view.kind) {
+    case "preQueue":
+      if (view.connection === "reconnecting") return t("reconnecting.title");
+      if (view.connection === "reconnected") return t("reconnected");
+      return t("preQueue.title");
     case "waiting":
       if (view.connection === "reconnecting") return t("reconnecting.title");
       if (view.connection === "reconnected") return t("reconnected");
+      if (view.entry.salesPaused) return t("paused.title");
       return position?.text ?? "";
     case "admitted":
       return `${t("admitted.title")}. ${t("admitted.body")}`;
     case "closed":
-      return view.entry.status === "SALE_PAUSED" ? t("closed.SALE_PAUSED.title") : t("closed.SOLD_OUT.title");
+      return view.entry.status === "CANCELLED" ? t("closed.CANCELLED.title") : t("closed.SOLD_OUT.title");
     case "otherTab":
       return t("otherTab.title");
     case "lost":
@@ -56,6 +61,8 @@ export function useWaitingRoomAnnouncement(view: WaitingRoomView, updatedAt: num
       return t("failed.title");
     case "notFound":
       return t("notFound.title");
+    case "notOpen":
+      return t("notOpen.title");
     case "joining":
       return view.isReconnecting ? t("joiningRetry") : "";
     case "checking":

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { EVENT_SESSION_PARAM } from "@/config/routes";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
-import type { PurchaseBlock, SessionOption } from "@/lib/events/event-detail-state";
+import { preQueueOpensAt, type PurchaseBlock, type SessionOption } from "@/lib/events/event-detail-state";
 
 interface EventPurchaseValue {
   slug: string;
@@ -43,8 +43,13 @@ export function EventPurchaseProvider({
 }: EventPurchaseProviderProps) {
   const [selectedSessionId, setSelectedSessionId] = useState(initialSessionId);
 
-  // Re-render on the server when sales open, so the button unlocks without a manual reload.
-  useRefreshAt(purchaseBlock?.reason === "NOT_OPEN" ? purchaseBlock.opensAt : null);
+  // Re-render on the server when the button unlocks, without a manual reload: at the sale start,
+  // or when an event with its own waiting room starts its pre-sale draw.
+  let unlocksAt: string | null = null;
+  if (purchaseBlock?.reason === "NOT_OPEN") {
+    unlocksAt = isWaitingRoomEnabled ? preQueueOpensAt(purchaseBlock.opensAt) : purchaseBlock.opensAt;
+  }
+  useRefreshAt(unlocksAt);
 
   const selectSession = useCallback((sessionId: string) => {
     setSelectedSessionId(sessionId);
