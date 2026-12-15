@@ -116,7 +116,10 @@ export function useHoldReservation(booking: SessionBooking, selection: TicketSel
       ),
     onSuccess: (reservation) => {
       useBookingStore.getState().setReservation(reservation);
-      refreshBooking();
+      // The hold used up the queue pass, so refetching step 1 now would get the admission 403 and
+      // send the buyer back to the queue instead of step 2. Mark it stale only; it reloads when
+      // the buyer returns to step 1.
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.booking, refetchType: "none" });
       router.push(bookingDetailsPath(sessionId));
     },
     onError: (error) => {
