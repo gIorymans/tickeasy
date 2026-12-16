@@ -145,6 +145,8 @@ components:
       ANALYTICS_SERVICE_URL: http://analytics:8086
       NOTIFICATION_SERVICE_URL: http://notification:8087
       WEB_ALLOWED_ORIGINS: "https://{{ .Values.infra.domain }}"
+      # Waiting room and sale dashboards refresh every 5 s (default 10 s).
+      MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 5s
     secrets:
       JWT_SECRET: jwt-secret
       WAITING_ROOM_WEBHOOK_SECRET: waiting-room-webhook-secret
@@ -219,6 +221,8 @@ components:
       PAYMENT_GRPC_TARGET: payment:9094
       CATALOG_GRPC_TARGET: catalog:9092
       TICKETING_GRPC_TARGET: ticketing:9095
+      # Waiting room and sale dashboards refresh every 5 s (default 10 s).
+      MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 5s
 
   payment:
     httpPort: 8084
