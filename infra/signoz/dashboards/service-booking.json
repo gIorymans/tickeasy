@@ -806,37 +806,6 @@
         "kind": "Grid",
         "spec": {
           "display": {
-            "title": "Tài nguyên",
-            "collapse": {
-              "open": true
-            }
-          },
-          "items": [
-            {
-              "x": 0,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/f1606423-d352-5b6c-8ecc-f585eb183bb8"
-              }
-            },
-            {
-              "x": 6,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/a766522f-b891-5f42-bb02-329910b95071"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "kind": "Grid",
-        "spec": {
-          "display": {
             "title": "Request",
             "collapse": {
               "open": true
@@ -899,6 +868,37 @@
               "height": 4,
               "content": {
                 "$ref": "#/spec/panels/1d18753f-37cf-58fe-8e9e-0ea415c64512"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Tài nguyên",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/f1606423-d352-5b6c-8ecc-f585eb183bb8"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/a766522f-b891-5f42-bb02-329910b95071"
               }
             }
           ]
