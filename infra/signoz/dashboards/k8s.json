@@ -14,10 +14,34 @@
   ],
   "spec": {
     "display": {
-      "name": "Tickeasy - K8s",
+      "name": "1. Tickeasy - K8s Metric",
       "description": "Node và pod của cluster GKE, từ SigNoz k8s-infra (deploy/helm/addons/k8s-infra.yaml): số node, pod theo node, danh sách pod, CPU và RAM của node và pod."
     },
-    "variables": [],
+    "variables": [
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "pod",
+            "description": "Pod cần xem CPU và RAM"
+          },
+          "defaultValue": "",
+          "allowAllValue": false,
+          "allowMultiple": false,
+          "customAllValue": "",
+          "capturingRegexp": "",
+          "sort": "alphabetical-asc",
+          "plugin": {
+            "kind": "signoz/DynamicVariable",
+            "spec": {
+              "name": "k8s.pod.name",
+              "signal": "metrics"
+            }
+          },
+          "name": "pod"
+        }
+      }
+    ],
     "panels": {
       "9bfaa06d-1a85-550c-b825-11acbfea295b": {
         "kind": "Panel",
@@ -89,8 +113,8 @@
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "Pod đang chạy",
-            "description": "Pod đang chạy trên mọi node, mọi namespace (gồm pod hệ thống của GKE)."
+            "name": "Pod Tickeasy đang chạy",
+            "description": "Pod đang chạy của namespace tickeasy (không tính pod hệ thống của GKE và các add-on)."
           },
           "plugin": {
             "kind": "signoz/NumberPanel",
@@ -131,7 +155,7 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": ""
+                            "expression": "k8s.namespace.name = 'tickeasy'"
                           },
                           "groupBy": [],
                           "order": [],
@@ -151,87 +175,12 @@
           "links": []
         }
       },
-      "bee42e94-ab37-599f-ad3b-7ed2b5267f8a": {
-        "kind": "Panel",
-        "spec": {
-          "display": {
-            "name": "Pod theo node",
-            "description": "Số pod đang chạy trên từng node."
-          },
-          "plugin": {
-            "kind": "signoz/TablePanel",
-            "spec": {
-              "visualization": {
-                "timePreference": "global_time"
-              },
-              "formatting": {
-                "columnUnits": {
-                  "A": "none"
-                },
-                "decimalPrecision": "3"
-              },
-              "thresholds": null
-            }
-          },
-          "queries": [
-            {
-              "kind": "scalar",
-              "spec": {
-                "plugin": {
-                  "kind": "signoz/CompositeQuery",
-                  "spec": {
-                    "queries": [
-                      {
-                        "type": "builder_query",
-                        "spec": {
-                          "name": "A",
-                          "stepInterval": 15,
-                          "signal": "metrics",
-                          "source": "",
-                          "aggregations": [
-                            {
-                              "metricName": "k8s.pod.cpu.usage",
-                              "temporality": "",
-                              "timeAggregation": "latest",
-                              "spaceAggregation": "count",
-                              "reduceTo": "last"
-                            }
-                          ],
-                          "disabled": false,
-                          "filter": {
-                            "expression": ""
-                          },
-                          "groupBy": [
-                            {
-                              "name": "k8s.node.name",
-                              "signal": "",
-                              "fieldContext": "",
-                              "fieldDataType": ""
-                            }
-                          ],
-                          "order": [],
-                          "having": {
-                            "expression": ""
-                          },
-                          "functions": [],
-                          "legend": "số pod"
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ],
-          "links": []
-        }
-      },
       "a52b74b9-9ab7-52e5-a4e6-01c709eaa2b9": {
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "Danh sách pod theo node",
-            "description": "Mọi pod đang chạy: node, namespace, CPU (core) và RAM (working set), giá trị mới nhất."
+            "name": "Danh sách pod",
+            "description": "Pod của namespace tickeasy: node, CPU (core) và RAM (working set), giá trị mới nhất."
           },
           "plugin": {
             "kind": "signoz/TablePanel",
@@ -275,17 +224,11 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": ""
+                            "expression": "k8s.namespace.name = 'tickeasy'"
                           },
                           "groupBy": [
                             {
                               "name": "k8s.node.name",
-                              "signal": "",
-                              "fieldContext": "",
-                              "fieldDataType": ""
-                            },
-                            {
-                              "name": "k8s.namespace.name",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
@@ -323,17 +266,11 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": ""
+                            "expression": "k8s.namespace.name = 'tickeasy'"
                           },
                           "groupBy": [
                             {
                               "name": "k8s.node.name",
-                              "signal": "",
-                              "fieldContext": "",
-                              "fieldDataType": ""
-                            },
-                            {
-                              "name": "k8s.namespace.name",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
@@ -569,7 +506,7 @@
         "spec": {
           "display": {
             "name": "CPU pod (core)",
-            "description": "k8s.pod.cpu.usage của các pod namespace tickeasy. Đường đỏ: CPU request 0,25 core mỗi pod Java (không có giới hạn trên)."
+            "description": "CPU của pod chọn ở biến pod phía trên. Đường đỏ: CPU request 0,25 core mỗi pod Java (không có giới hạn trên)."
           },
           "plugin": {
             "kind": "signoz/TimeSeriesPanel",
@@ -638,7 +575,7 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": "k8s.namespace.name = 'tickeasy'"
+                            "expression": "k8s.namespace.name = 'tickeasy' AND k8s.pod.name = $pod"
                           },
                           "groupBy": [
                             {
@@ -670,7 +607,7 @@
         "spec": {
           "display": {
             "name": "RAM pod",
-            "description": "k8s.pod.memory.working_set của các pod namespace tickeasy. Đường đỏ: giới hạn 1 GiB mỗi pod Java; vượt thì pod bị OOMKilled."
+            "description": "RAM (working set) của pod chọn ở biến pod phía trên. Đường đỏ: giới hạn 1 GiB mỗi pod Java; vượt thì pod bị OOMKilled."
           },
           "plugin": {
             "kind": "signoz/TimeSeriesPanel",
@@ -739,7 +676,7 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": "k8s.namespace.name = 'tickeasy'"
+                            "expression": "k8s.namespace.name = 'tickeasy' AND k8s.pod.name = $pod"
                           },
                           "groupBy": [
                             {
@@ -755,6 +692,270 @@
                           },
                           "functions": [],
                           "legend": "{{k8s.pod.name}}"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "78d85e6f-d8e4-5bc6-854d-d8269c8152a8": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "CPU đang dùng (core)",
+            "description": "Tổng CPU 2 node đang dùng, giá trị mới nhất."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "short",
+                "decimalPrecision": "2"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.cpu.usage",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "96b6104e-51e4-58fb-903c-52434a3b9573": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "CPU quota (core)",
+            "description": "Tổng CPU 2 node khả dụng cho pod (allocatable)."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "short",
+                "decimalPrecision": "2"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.allocatable_cpu",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "ee5cef43-05ae-54b8-831a-670ec2036580": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "RAM đang dùng",
+            "description": "Tổng RAM (working set) 2 node đang dùng, giá trị mới nhất."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "bytes",
+                "decimalPrecision": "1"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.memory.working_set",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "431f46f9-af26-5a46-b274-795d45e14123": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "RAM quota",
+            "description": "Tổng RAM 2 node khả dụng cho pod (allocatable)."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "bytes",
+                "decimalPrecision": "1"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.allocatable_memory",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
                         }
                       }
                     ]
@@ -781,28 +982,55 @@
             {
               "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/9bfaa06d-1a85-550c-b825-11acbfea295b"
               }
             },
             {
-              "x": 3,
+              "x": 2,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/f5e927ba-ed20-5944-a6db-53d1a1a4162a"
               }
             },
             {
-              "x": 6,
+              "x": 4,
               "y": 0,
-              "width": 6,
+              "width": 2,
               "height": 3,
               "content": {
-                "$ref": "#/spec/panels/bee42e94-ab37-599f-ad3b-7ed2b5267f8a"
+                "$ref": "#/spec/panels/78d85e6f-d8e4-5bc6-854d-d8269c8152a8"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 2,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/96b6104e-51e4-58fb-903c-52434a3b9573"
+              }
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "width": 2,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/ee5cef43-05ae-54b8-831a-670ec2036580"
+              }
+            },
+            {
+              "x": 10,
+              "y": 0,
+              "width": 2,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/431f46f9-af26-5a46-b274-795d45e14123"
               }
             }
           ]
@@ -865,7 +1093,7 @@
         "kind": "Grid",
         "spec": {
           "display": {
-            "title": "Pod (namespace tickeasy)",
+            "title": "Pod (chọn pod ở biến pod)",
             "collapse": {
               "open": true
             }

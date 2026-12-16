@@ -369,7 +369,7 @@
         "spec": {
           "display": {
             "name": "Route theo độ trễ",
-            "description": "Request Gateway chuyển tới từng service (route): request/giây và độ trễ trung bình (ms), gồm cả thời gian của service phía sau. Metric này không có histogram nên không có p95."
+            "description": "Request Gateway chuyển tới từng service (route): tổng request và độ trễ trung bình (ms), gồm cả thời gian của service phía sau. Metric này không có histogram nên không có p95."
           },
           "plugin": {
             "kind": "signoz/TablePanel",
@@ -379,7 +379,7 @@
               },
               "formatting": {
                 "columnUnits": {
-                  "A": "reqps",
+                  "A": "none",
                   "F1": "ms"
                 },
                 "decimalPrecision": "2"
@@ -406,9 +406,9 @@
                             {
                               "metricName": "spring.cloud.gateway.requests.count",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": false,
@@ -429,12 +429,25 @@
                               "fieldDataType": ""
                             }
                           ],
-                          "order": [],
+                          "order": [
+                            {
+                              "key": {
+                                "name": "httpMethod"
+                              },
+                              "direction": "asc"
+                            },
+                            {
+                              "key": {
+                                "name": "routeId"
+                              },
+                              "direction": "asc"
+                            }
+                          ],
                           "having": {
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": "request/s"
+                          "legend": "tổng request"
                         }
                       },
                       {
@@ -448,9 +461,9 @@
                             {
                               "metricName": "spring.cloud.gateway.requests.sum",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": true,
@@ -471,7 +484,20 @@
                               "fieldDataType": ""
                             }
                           ],
-                          "order": [],
+                          "order": [
+                            {
+                              "key": {
+                                "name": "httpMethod"
+                              },
+                              "direction": "asc"
+                            },
+                            {
+                              "key": {
+                                "name": "routeId"
+                              },
+                              "direction": "asc"
+                            }
+                          ],
                           "having": {
                             "expression": ""
                           },
@@ -506,37 +532,6 @@
         "kind": "Grid",
         "spec": {
           "display": {
-            "title": "Tài nguyên",
-            "collapse": {
-              "open": true
-            }
-          },
-          "items": [
-            {
-              "x": 0,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/cb0e5956-7e41-5c57-8912-120007b4cdbf"
-              }
-            },
-            {
-              "x": 6,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/24f97f04-5c37-5cbc-92a0-dca82856dff2"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "kind": "Grid",
-        "spec": {
-          "display": {
             "title": "Request",
             "collapse": {
               "open": true
@@ -559,6 +554,37 @@
               "height": 7,
               "content": {
                 "$ref": "#/spec/panels/2b4da92b-8ad8-5d51-9d1c-9e0390d5ff21"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Tài nguyên",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/cb0e5956-7e41-5c57-8912-120007b4cdbf"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/24f97f04-5c37-5cbc-92a0-dca82856dff2"
               }
             }
           ]

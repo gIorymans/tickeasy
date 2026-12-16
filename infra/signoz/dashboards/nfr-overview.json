@@ -14,7 +14,7 @@
   ],
   "spec": {
     "display": {
-      "name": "Tickeasy - Tổng quan NFR",
+      "name": "1. Tickeasy - NFR Metric",
       "description": "p95 của các API đọc (NFR01, < 200 ms) và ghi (NFR02, < 500 ms), tải và lỗi 5xx theo service. Độ trễ lấy từ metric http.server.requests phía service, không bị lấy mẫu như trace."
     },
     "variables": [],
