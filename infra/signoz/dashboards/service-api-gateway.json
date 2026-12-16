@@ -417,13 +417,13 @@
                           },
                           "groupBy": [
                             {
-                              "name": "routeId",
+                              "name": "httpMethod",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             },
                             {
-                              "name": "httpMethod",
+                              "name": "routeId",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
@@ -432,13 +432,13 @@
                           "order": [
                             {
                               "key": {
-                                "name": "routeId"
+                                "name": "httpMethod"
                               },
                               "direction": "asc"
                             },
                             {
                               "key": {
-                                "name": "httpMethod"
+                                "name": "routeId"
                               },
                               "direction": "asc"
                             }
@@ -472,13 +472,13 @@
                           },
                           "groupBy": [
                             {
-                              "name": "routeId",
+                              "name": "httpMethod",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             },
                             {
-                              "name": "httpMethod",
+                              "name": "routeId",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
@@ -487,13 +487,13 @@
                           "order": [
                             {
                               "key": {
-                                "name": "routeId"
+                                "name": "httpMethod"
                               },
                               "direction": "asc"
                             },
                             {
                               "key": {
-                                "name": "httpMethod"
+                                "name": "routeId"
                               },
                               "direction": "asc"
                             }
