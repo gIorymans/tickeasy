@@ -3,8 +3,10 @@
 // Không cần cài gói nào (Node 18+). Cấu hình qua biến môi trường, xem README.md.
 //
 // Nguồn số liệu:
-//   - SigNoz /api/v5/query_range: mọi biểu đồ, cùng truy vấn với dashboard "Tickeasy - Metric Phòng chờ"
-//     trong SigNoz, nên số trên trang này và trong SigNoz là một.
+//   - Endpoint Prometheus của các pod Gateway và Booking, đọc qua API server của Kubernetes khoảng
+//     2 giây một lần: cùng bộ đếm Micrometer mà SigNoz nhận qua OTLP. Không đọc từ SigNoz vì SigNoz
+//     gộp metric thành điểm 60 giây và trễ khoảng 100 giây, không dùng được cho biểu đồ realtime.
+//     Dashboard SigNoz "Phòng chờ Metric" là bằng chứng lưu lại, theo phút.
 //   - API admin phòng chờ của Gateway, mỗi giây: độ dài hàng đợi và chế độ (ON/OFF/AUTO).
 //   - kubectl: tạo và xóa Job k6 sinh tải trong cluster.
 import { spawn } from 'node:child_process';
@@ -19,8 +21,6 @@ const env = (name, fallback = '') => process.env[name] || fallback;
 const config = {
   port: Number(env('PORT', '4000')),
   apiUrl: env('API_URL', 'https://api.tickeasy.io.vn').replace(/\/$/, ''),
-  signozUrl: env('SIGNOZ_URL', 'http://tickeasy-prod-signoz:8080').replace(/\/$/, ''),
-  signozKey: env('SIGNOZ_API_KEY'),
   adminEmail: env('ADMIN_EMAIL'),
   adminPassword: env('ADMIN_PASSWORD'),
   kubectl: env('KUBECTL', 'kubectl'),
@@ -30,7 +30,14 @@ const config = {
   loadBaseUrl: env('LOAD_BASE_URL', 'http://api-gateway:8080'),
 };
 const JOB = 'defense-demo-load';
-const STEP_SECONDS = 5;
+// Bộ thu số liệu trực tiếp: chu kỳ đọc, cửa sổ tính tốc độ, thời gian giữ lịch sử.
+const POLL_MS = 2000;
+// Request đều nên 10 giây là đủ mượt; phòng chờ cho vào theo đợt 100 người mỗi 5 giây, nên số
+// người vào và được cho vào tính trên 30 giây (khoảng 6 đợt) để đường không nhảy theo từng đợt.
+const HTTP_WINDOW_MS = 10_000;
+const ROOM_WINDOW_MS = 30_000;
+const HISTORY_MS = 35 * 60_000;
+const SCRAPED = { 'api-gateway': 8080, booking: 8083 };
 
 // ---------- HTTP server ----------
 
@@ -38,8 +45,6 @@ const routes = {
   'GET /': () => file('dashboard.html', 'text/html; charset=utf-8'),
   'GET /api/config': async () => ({
     apiUrl: config.apiUrl,
-    signoz: Boolean(config.signozKey),
-    signozUrl: config.signozUrl,
     admin: Boolean(config.adminEmail && config.adminPassword),
     namespace: config.namespace,
   }),
@@ -50,8 +55,8 @@ const routes = {
   'POST /api/load/stop': () => stopLoad(),
   'GET /api/room': ({ query }) => roomState(requireSession(query.get('sessionId'))),
   'POST /api/room/mode': ({ body }) => setRoomMode(requireSession(body.sessionId), body.mode),
-  'GET /api/metrics': ({ query }) =>
-    metrics(requireSession(query.get('sessionId')), Number(query.get('minutes') || 10)),
+  'GET /api/live': ({ query }) =>
+    liveSeries(requireSession(query.get('sessionId')), Number(query.get('minutes') || 10)),
 };
 
 http
@@ -74,7 +79,7 @@ http
   // Chỉ nghe trên máy này: trang có quyền tạo Job trong cluster prod.
   .listen(config.port, '127.0.0.1', () => {
     console.log(`Demo bảo vệ: http://localhost:${config.port}`);
-    if (!config.signozKey) console.warn('Chưa có SIGNOZ_API_KEY: biểu đồ sẽ trống.');
+    pollLoop();
     if (!config.adminEmail) console.warn('Chưa có ADMIN_EMAIL/ADMIN_PASSWORD: không đọc được hàng đợi theo giây.');
   });
 
@@ -322,115 +327,134 @@ function setRoomMode(sessionId, mode) {
   });
 }
 
-// ---------- SigNoz ----------
-// Giữ các truy vấn này trùng với infra/signoz/dashboards/defense-demo.json.
+// ---------- Số liệu trực tiếp từ pod ----------
 
-const NOT_ACTUATOR = "uri NOT LIKE '/actuator%'";
+const samples = []; // { t, pods: { [pod]: { app, http, joins: {session: n}, admitted: {...}, direct: {...}, queue: {...} } } }
+let pods = [];
+let podsAt = 0;
+let liveError = '';
 
-function rate(metricName, filter, groupBy = [], legend = '') {
-  return { metricName, timeAggregation: 'rate', spaceAggregation: 'sum', filter, groupBy, legend };
+async function pollLoop() {
+  for (;;) {
+    const started = Date.now();
+    try {
+      await pollOnce();
+      liveError = '';
+    } catch (e) {
+      liveError = e.message;
+    }
+    await new Promise((r) => setTimeout(r, Math.max(200, POLL_MS - (Date.now() - started))));
+  }
 }
 
-function panels(sessionId) {
-  const session = `session = '${sessionId}'`;
-  return {
-    traffic: [
-      rate('http.server.requests.count', `service.name = 'api-gateway' AND ${NOT_ACTUATOR}`, [], 'Gateway'),
-      rate('http.server.requests.count', `service.name = 'booking-service' AND ${NOT_ACTUATOR}`, [], 'Booking'),
-    ],
-    queue: [
-      {
-        metricName: 'tickeasy.waitingroom.queue',
-        timeAggregation: 'max',
-        spaceAggregation: 'max',
-        filter: session,
-        legend: 'Đang chờ',
-      },
-    ],
-    flow: [
-      rate('tickeasy.waitingroom.joins', `${session} AND result = 'queued'`, [], 'Vào hàng đợi'),
-      rate('tickeasy.waitingroom.admitted', session, [], 'Được cho vào'),
-    ],
-  };
-}
-
-const SERVICE_LABELS = { 'api-gateway': 'Gateway', 'booking-service': 'Booking', 'catalog-service': 'Catalog' };
-
-async function metrics(sessionId, minutes) {
-  if (!config.signozKey) throw fail(400, 'Đặt SIGNOZ_API_KEY (tạo trong SigNoz: Settings > API Keys)');
-  const end = Date.now();
-  const start = end - Math.min(60, Math.max(2, minutes)) * 60_000;
-  const entries = Object.entries(panels(sessionId));
-  const results = await Promise.all(
-    entries.map(async ([key, queries]) => {
-      try {
-        const series = (await Promise.all(queries.map((q) => queryRange(q, start, end)))).flat();
-        return [key, { series }];
-      } catch (e) {
-        return [key, { series: [], error: e.message }];
-      }
+async function pollOnce() {
+  if (Date.now() - podsAt > 15_000) {
+    const selector = `app.kubernetes.io/name in (${Object.keys(SCRAPED).join(',')})`;
+    const list = JSON.parse(await kubectl(['get', 'pods', '-l', selector, '-o', 'json']));
+    pods = list.items
+      .filter((p) => p.status?.phase === 'Running' && !p.metadata.deletionTimestamp)
+      .map((p) => ({ name: p.metadata.name, app: p.metadata.labels['app.kubernetes.io/name'] }));
+    podsAt = Date.now();
+  }
+  const results = await Promise.allSettled(
+    pods.map(async (p) => {
+      const text = await kubectl([
+        'get',
+        '--raw',
+        `/api/v1/namespaces/${config.namespace}/pods/${p.name}:${SCRAPED[p.app]}/proxy/actuator/prometheus`,
+      ]);
+      return [p.name, { app: p.app, ...parsePrometheus(text) }];
     }),
   );
-  return { start, end, step: STEP_SECONDS, panels: Object.fromEntries(results) };
+  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  if (!ok.length) {
+    podsAt = 0; // pod đã đổi (deploy, HPA): đọc lại danh sách ở vòng sau
+    throw new Error(results.find((r) => r.status === 'rejected')?.reason?.message || 'Không đọc được pod nào');
+  }
+  if (ok.length < results.length) podsAt = 0;
+  samples.push({ t: Date.now(), pods: Object.fromEntries(ok) });
+  while (samples.length && samples[0].t < Date.now() - HISTORY_MS) samples.shift();
 }
 
-async function queryRange(q, start, end) {
-  const body = {
-    schemaVersion: 'v1',
-    start,
-    end,
-    requestType: 'time_series',
-    compositeQuery: {
-      queries: [
-        {
-          type: 'builder_query',
-          spec: {
-            name: 'A',
-            signal: 'metrics',
-            stepInterval: STEP_SECONDS,
-            aggregations: [
-              {
-                metricName: q.metricName,
-                temporality: '',
-                timeAggregation: q.timeAggregation,
-                spaceAggregation: q.spaceAggregation,
-              },
-            ],
-            filter: { expression: q.filter },
-            groupBy: (q.groupBy || []).map((name) => ({ name, fieldContext: '', fieldDataType: '' })),
-            disabled: false,
-          },
-        },
-      ],
-    },
-    formatOptions: { formatTableResultForUI: false, fillGaps: false },
+/** Lấy các bộ đếm cần dùng từ định dạng text của Prometheus. */
+function parsePrometheus(text) {
+  // admitted: cho vào theo đợt từ hàng đợi; direct: vào thẳng vì hàng đợi trống lúc vào. Cả hai đều
+  // nhận vé vào và mở trang chọn vé, nên "được cho vào" là tổng của hai bộ đếm.
+  const out = { http: 0, joins: {}, admitted: {}, direct: {}, queue: {} };
+  for (const line of text.split('\n')) {
+    if (!line || line[0] === '#') continue;
+    const m = line.match(/^([a-zA-Z_:][\w:]*)(?:\{(.*)\})?\s+(\S+)/);
+    if (!m) continue;
+    const [, name, rawLabels = '', rawValue] = m;
+    const value = Number(rawValue);
+    if (!Number.isFinite(value)) continue;
+    const labels = Object.fromEntries([...rawLabels.matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)].map((x) => [x[1], x[2]]));
+    if (name === 'http_server_requests_seconds_count' && !(labels.uri || '').startsWith('/actuator')) out.http += value;
+    else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'queued') out.joins[labels.session] = value;
+    else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'admitted') out.direct[labels.session] = value;
+    else if (name === 'tickeasy_waitingroom_admitted_total') out.admitted[labels.session] = value;
+    // Prometheus thêm đơn vị vào tên gauge: tickeasy.waitingroom.queue (buyers) thành ..._queue_buyers.
+    else if (name.startsWith('tickeasy_waitingroom_queue')) out.queue[labels.session] = value;
+  }
+  return out;
+}
+
+/**
+ * Chuỗi số liệu của một suất trong `minutes` phút gần nhất: [t, gateway req/s, booking req/s,
+ * vào hàng đợi người/s, được cho vào người/s, số người chờ, rồi cộng dồn: được cho vào, request
+ * Gateway, request Booking, vào phòng chờ (xếp hàng và vào thẳng)]. Tốc độ tính từ
+ * bộ đếm của từng pod giữa mẫu hiện tại và mẫu cách nó ít nhất một cửa sổ; số cộng dồn tính từ mẫu
+ * cũ nhất còn giữ. Pod khởi động lại (bộ đếm về 0) bị bỏ qua ở đoạn đó.
+ */
+function liveSeries(sessionId, minutes) {
+  const from = Date.now() - Math.min(35, Math.max(1, minutes)) * 60_000;
+  const admittedOf = (p) => (p.admitted[sessionId] || 0) + (p.direct[sessionId] || 0);
+  const delta = (cur, prev, app, pick) => {
+    let sum = 0;
+    for (const [pod, now] of Object.entries(cur.pods)) {
+      const before = prev.pods[pod];
+      if (now.app !== app || !before) continue;
+      const d = pick(now) - pick(before);
+      if (d >= 0) sum += d;
+    }
+    return sum;
   };
-  const response = await fetch(`${config.signozUrl}/api/v5/query_range`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'SIGNOZ-API-KEY': config.signozKey },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(8000),
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload?.error?.message || `SigNoz trả ${response.status}`);
-  return toSeries(payload, q);
-}
-
-/** Đổi kết quả SigNoz v5 thành [{ label, points: [[ms, value]] }]. */
-function toSeries(payload, q) {
-  const results = payload?.data?.data?.results || payload?.data?.results || [];
-  const series = results.flatMap((r) => (r.aggregations || [{ series: r.series || [] }]).flatMap((a) => a.series || []));
-  return series.map((s) => {
-    const labels = Array.isArray(s.labels)
-      ? Object.fromEntries(s.labels.map((l) => [l.key?.name ?? l.key, l.value]))
-      : s.labels || {};
-    const service = labels['service.name'];
-    return {
-      label: q.legend || SERVICE_LABELS[service] || service || q.metricName,
-      points: (s.values || [])
-        .map((v) => [Number(v.timestamp), Number(v.value)])
-        .filter(([t, v]) => Number.isFinite(t) && Number.isFinite(v))
-        .sort((a, b) => a[0] - b[0]),
+  const joinedOf = (p) => (p.joins[sessionId] || 0) + (p.direct[sessionId] || 0);
+  const points = [];
+  let admittedTotal = 0;
+  let gatewayTotal = 0;
+  let bookingTotal = 0;
+  let joinedTotal = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const cur = samples[i];
+    if (i > 0) {
+      const prev = samples[i - 1];
+      admittedTotal += delta(cur, prev, 'api-gateway', admittedOf);
+      gatewayTotal += delta(cur, prev, 'api-gateway', (p) => p.http);
+      bookingTotal += delta(cur, prev, 'booking', (p) => p.http);
+      joinedTotal += delta(cur, prev, 'api-gateway', joinedOf);
+    }
+    if (cur.t < from) continue;
+    const rate = (app, pick, windowMs) => {
+      let k = i - 1;
+      while (k > 0 && cur.t - samples[k].t < windowMs) k--;
+      if (k < 0 || cur.t - samples[k].t < windowMs / 2) return null;
+      return delta(cur, samples[k], app, pick) / ((cur.t - samples[k].t) / 1000);
     };
-  });
+    let queue = 0;
+    for (const p of Object.values(cur.pods)) if (p.app === 'api-gateway') queue = Math.max(queue, p.queue[sessionId] || 0);
+    points.push([
+      cur.t,
+      rate('api-gateway', (p) => p.http, HTTP_WINDOW_MS),
+      rate('booking', (p) => p.http, HTTP_WINDOW_MS),
+      rate('api-gateway', (p) => p.joins[sessionId] || 0, ROOM_WINDOW_MS),
+      rate('api-gateway', admittedOf, ROOM_WINDOW_MS),
+      queue,
+      admittedTotal,
+      gatewayTotal,
+      bookingTotal,
+      joinedTotal,
+    ]);
+  }
+  return { now: Date.now(), error: liveError, pods: pods.map((p) => p.name), points };
 }

@@ -18,21 +18,29 @@ Nó chạy được ở profile `small`.
 
 | Số liệu | Nguồn | Ý nghĩa khi demo |
 |---|---|---|
-| Tải vào Gateway (req/s) | `http.server.requests` của `api-gateway` | Tải đang đổ vào hệ thống |
-| Đang chờ (người) | API admin phòng chờ, đọc Redis mỗi giây; SigNoz: `tickeasy.waitingroom.queue` | Hàng đợi tăng khi tải vượt tốc độ cho vào |
-| Vào hàng đợi / được cho vào (người/s) | `tickeasy.waitingroom.joins{result=queued}`, `tickeasy.waitingroom.admitted` | Vào nhiều nhưng chỉ được cho vào đều khoảng 20 người/giây (100 người mỗi 5 giây) |
-| Tải tới Booking (req/s) | `http.server.requests` của `booking-service` | Booking chỉ nhận người đã được cho vào, nên tải ở đây phẳng |
+| Tải vào Gateway (req/s) | Bộ đếm `http_server_requests` của các pod `api-gateway` | Tải đang đổ vào hệ thống |
+| Đang chờ (người) | API admin phòng chờ (Redis), mỗi giây; biểu đồ: gauge `tickeasy_waitingroom_queue` | Hàng đợi tăng khi tải vượt tốc độ cho vào |
+| Vào hàng đợi / được cho vào (người/s) | `tickeasy_waitingroom_joins_total{result="queued"}`, `tickeasy_waitingroom_admitted_total` | Vào nhiều nhưng chỉ được cho vào đều khoảng 20 người/giây (100 người mỗi 5 giây) |
+| Tải tới Booking (req/s) | Bộ đếm `http_server_requests` của các pod `booking` | Booking chỉ nhận người đã được cho vào, nên tải ở đây phẳng |
 
-Khi hội đồng hỏi sâu: p95 có ở dashboard "Tickeasy - Tổng quan NFR", CPU, JVM và pool kết nối DB ở "Tickeasy - Sức khỏe service".
+Server đọc endpoint Prometheus của các pod Gateway và Booking qua API server của Kubernetes (`kubectl get
+--raw .../proxy/actuator/prometheus`) khoảng 2 giây một lần, giữ lịch sử 35 phút. Request/giây tính trên
+cửa sổ 10 giây, số người vào và được cho vào trên 30 giây (phòng chờ cho vào theo đợt 5 giây). Đây là cùng
+bộ đếm Micrometer mà SigNoz nhận qua OTLP. Trang không đọc từ SigNoz vì SigNoz gộp metric thành điểm 60
+giây và trễ khoảng 100 giây; dashboard SigNoz "Phòng chờ Metric" dùng làm bằng chứng lưu lại, theo phút.
 
-Gateway và Booking gửi metric 5 giây một lần (`MANAGEMENT_OTLP_METRICS_EXPORT_STEP` trong chart), nên biểu đồ
-trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng Redis nên gần như tức thời.
+Ô "Tải" là **lượt/giây** của k6. Người được cho vào gọi thêm 1 request mở trang chọn vé, nên tải vào
+Gateway cao hơn số này khoảng 20 req/s.
+
+Khi hội đồng hỏi sâu: p95 có ở dashboard "NFR Metric"; CPU, JVM và pool kết nối DB ở các dashboard
+"Service ..."; node và pod ở "K8s Metric".
 
 ## Chuẩn bị (làm một lần, trước ngày bảo vệ)
 
 1. Merge nhánh này và chạy CD. Gateway cần bản có metric `tickeasy.waitingroom.*`.
-2. Bật Tailscale, mở SigNoz prod (`http://tickeasy-prod-signoz:8080`), tạo API key trong Settings > API Keys.
-3. Nạp dashboard vào SigNoz (tạo mới hoặc cập nhật theo tên, chạy lại được):
+2. Để nạp dashboard SigNoz (không cần cho trang demo): bật Tailscale, mở SigNoz prod
+   (`http://tickeasy-prod-signoz:8080`), tạo key trong Settings > Service Accounts.
+3. Nạp dashboard vào SigNoz (cập nhật theo tên, chạy lại được):
 
    ```powershell
    $env:SIGNOZ_URL = 'http://tickeasy-prod-signoz:8080'; $env:SIGNOZ_API_KEY = '<key>'
@@ -56,20 +64,18 @@ Mỗi lần demo, từ thư mục gốc repo:
 powershell -ExecutionPolicy Bypass -File docs/04-testing/scripts/defense-demo/start.ps1
 ```
 
-Script lấy lại quyền `kubectl` vào cluster, hỏi những gì còn thiếu (key SigNoz, email và mật khẩu admin, mật khẩu
-gõ không hiện), chạy server rồi mở trình duyệt. Muốn khỏi nhập lại mỗi lần, lưu một lần vào biến môi trường của
+Hoặc gõ `task demo`. Script lấy lại quyền `kubectl` vào cluster, hỏi những gì còn thiếu (email và mật khẩu
+admin, mật khẩu gõ không hiện), chạy server rồi mở trình duyệt. Muốn khỏi nhập lại mỗi lần, lưu một lần vào biến môi trường của
 tài khoản Windows (chỉ nằm trên máy, không mã hóa):
 
 ```powershell
-[Environment]::SetEnvironmentVariable('SIGNOZ_API_KEY', '<key>', 'User')
 [Environment]::SetEnvironmentVariable('ADMIN_EMAIL', '<email admin>', 'User')
+[Environment]::SetEnvironmentVariable('ADMIN_PASSWORD', '<mật khẩu admin>', 'User')
 ```
 
 Chạy tay, không qua script:
 
 ```powershell
-$env:SIGNOZ_URL = 'http://tickeasy-prod-signoz:8080'
-$env:SIGNOZ_API_KEY = '<key>'
 $env:ADMIN_EMAIL = '<tài khoản PLATFORM_ADMIN>'; $env:ADMIN_PASSWORD = '<mật khẩu>'
 # kubectl cần gke-gcloud-auth-plugin (thư mục bin của Cloud SDK) trong PATH để đăng nhập GKE.
 $env:PATH = "$env:LOCALAPPDATA\Google\Cloud SDK\google-cloud-sdk\bin;$env:PATH"
@@ -84,7 +90,6 @@ PowerShell, không ghi ra tệp nào.
 | Biến | Mặc định | |
 |---|---|---|
 | `API_URL` | `https://api.tickeasy.io.vn` | Để tìm sự kiện và gọi API admin |
-| `SIGNOZ_URL`, `SIGNOZ_API_KEY` | `http://tickeasy-prod-signoz:8080`, trống | Thiếu key thì biểu đồ trống |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | trống | Thiếu thì không có ô hàng đợi theo giây và nút Bật ON |
 | `KUBECTL`, `NAMESPACE` | `kubectl`, `tickeasy` | |
 | `K6_IMAGE` | `grafana/k6:1.0.0` | |

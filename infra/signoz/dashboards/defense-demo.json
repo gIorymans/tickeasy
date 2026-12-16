@@ -155,8 +155,8 @@
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "Được cho vào",
-            "description": "Người/giây được phòng chờ cho vào mua, giá trị mới nhất."
+            "name": "Đã cho vào",
+            "description": "Tổng người được cho vào mua trong khoảng thời gian chọn: theo đợt từ hàng đợi và vào thẳng khi hàng đợi trống."
           },
           "plugin": {
             "kind": "signoz/NumberPanel",
@@ -190,12 +190,12 @@
                             {
                               "metricName": "tickeasy.waitingroom.admitted",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "last"
+                              "reduceTo": "sum"
                             }
                           ],
-                          "disabled": false,
+                          "disabled": true,
                           "filter": {
                             "expression": ""
                           },
@@ -205,7 +205,48 @@
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": "Được cho vào"
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "B",
+                          "stepInterval": 10,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "tickeasy.waitingroom.joins",
+                              "temporality": "",
+                              "timeAggregation": "increase",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "sum"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": "result = 'admitted'"
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_formula",
+                        "spec": {
+                          "name": "F1",
+                          "expression": "A + B",
+                          "disabled": false,
+                          "having": {
+                            "expression": ""
+                          },
+                          "legend": ""
                         }
                       }
                     ]
@@ -425,7 +466,7 @@
         "spec": {
           "display": {
             "name": "Vào hàng đợi và được cho vào",
-            "description": "Người/giây. Được cho vào giữ quanh 20 người/giây (100 người mỗi 5 giây)."
+            "description": "Người/giây. Được cho vào gồm người cho vào theo đợt (100 người mỗi 5 giây) và người vào thẳng khi hàng đợi trống."
           },
           "plugin": {
             "kind": "signoz/TimeSeriesPanel",
@@ -514,7 +555,7 @@
                               "reduceTo": "last"
                             }
                           ],
-                          "disabled": false,
+                          "disabled": true,
                           "filter": {
                             "expression": ""
                           },
@@ -524,6 +565,47 @@
                             "expression": ""
                           },
                           "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "C",
+                          "stepInterval": 10,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "tickeasy.waitingroom.joins",
+                              "temporality": "",
+                              "timeAggregation": "rate",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": "result = 'admitted'"
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_formula",
+                        "spec": {
+                          "name": "F1",
+                          "expression": "B + C",
+                          "disabled": false,
+                          "having": {
+                            "expression": ""
+                          },
                           "legend": "Được cho vào"
                         }
                       }
