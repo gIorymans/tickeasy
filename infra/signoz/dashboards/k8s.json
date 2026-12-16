@@ -14,7 +14,7 @@
   ],
   "spec": {
     "display": {
-      "name": "Tickeasy - K8s",
+      "name": "1. Tickeasy - K8s Metric",
       "description": "Node và pod của cluster GKE, từ SigNoz k8s-infra (deploy/helm/addons/k8s-infra.yaml): số node, pod theo node, danh sách pod, CPU và RAM của node và pod."
     },
     "variables": [
