@@ -369,7 +369,7 @@
         "spec": {
           "display": {
             "name": "API theo độ trễ",
-            "description": "Mỗi API: request/giây và p95 trong khoảng thời gian chọn. Bấm tiêu đề cột p95 để sắp xếp."
+            "description": "Mỗi API: tổng request và p95 trong khoảng thời gian chọn. Bấm tiêu đề cột p95 để sắp xếp."
           },
           "plugin": {
             "kind": "signoz/TablePanel",
@@ -379,10 +379,10 @@
               },
               "formatting": {
                 "columnUnits": {
-                  "A": "reqps",
+                  "A": "none",
                   "B": "ms"
                 },
-                "decimalPrecision": "2"
+                "decimalPrecision": "0"
               },
               "thresholds": null
             }
@@ -406,9 +406,9 @@
                             {
                               "metricName": "http.server.requests.count",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": false,
@@ -434,7 +434,7 @@
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": "request/s"
+                          "legend": "tổng request"
                         }
                       },
                       {
@@ -806,37 +806,6 @@
         "kind": "Grid",
         "spec": {
           "display": {
-            "title": "Tài nguyên",
-            "collapse": {
-              "open": true
-            }
-          },
-          "items": [
-            {
-              "x": 0,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/6b40028f-d3ec-5b6a-8301-f91337398602"
-              }
-            },
-            {
-              "x": 6,
-              "y": 0,
-              "width": 6,
-              "height": 7,
-              "content": {
-                "$ref": "#/spec/panels/8a19e62a-b0ee-5f3d-8304-c62c372e3296"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "kind": "Grid",
-        "spec": {
-          "display": {
             "title": "Request",
             "collapse": {
               "open": true
@@ -899,6 +868,37 @@
               "height": 4,
               "content": {
                 "$ref": "#/spec/panels/ee28bc04-1e38-5be9-a4af-7f060f92eed8"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Tài nguyên",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/6b40028f-d3ec-5b6a-8301-f91337398602"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 7,
+              "content": {
+                "$ref": "#/spec/panels/8a19e62a-b0ee-5f3d-8304-c62c372e3296"
               }
             }
           ]

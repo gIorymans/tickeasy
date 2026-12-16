@@ -14,7 +14,7 @@
   ],
   "spec": {
     "display": {
-      "name": "Tickeasy - Metric Phòng chờ",
+      "name": "1. Tickeasy - Phòng chờ Metric",
       "description": "Demo phòng chờ khi chịu tải, cùng số liệu với trang điều khiển docs/04-testing/scripts/defense-demo: tải vào Gateway, số người đang chờ, số người được cho vào."
     },
     "variables": [],
