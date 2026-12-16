@@ -40,14 +40,17 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
   private final WaitingRoomRedisRepository repository;
   private final WaitingRoomSessionMonitor sessionMonitor;
   private final WaitingRoomProperties properties;
+  private final WaitingRoomMetrics metrics;
 
   public WaitingRoomServiceImpl(
       WaitingRoomRedisRepository repository,
       WaitingRoomSessionMonitor sessionMonitor,
-      WaitingRoomProperties properties) {
+      WaitingRoomProperties properties,
+      WaitingRoomMetrics metrics) {
     this.repository = repository;
     this.sessionMonitor = sessionMonitor;
     this.properties = properties;
+    this.metrics = metrics;
   }
 
   @PostConstruct
@@ -75,6 +78,7 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
   @Override
   public Mono<EntryResult> createEntry(String accountId, String sessionId) {
     return guard(repository.join(sessionId, accountId), "join for session " + sessionId)
+        .doOnNext(result -> metrics.recordJoin(sessionId, result))
         .map(
             result -> {
               WaitingRoomEntryResponse entry = toResponse(result.entry());
@@ -180,6 +184,7 @@ public class WaitingRoomServiceImpl implements WaitingRoomService {
         .doOnNext(
             consumed -> {
               if (consumed) {
+                metrics.recordPassUsed(sessionId);
                 log.info("Account {} used its queue pass for session {}", accountId, sessionId);
               }
             })
