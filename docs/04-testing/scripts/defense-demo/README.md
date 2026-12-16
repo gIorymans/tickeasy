@@ -50,6 +50,23 @@ trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng
 
 ## Chạy
 
+Mỗi lần demo, từ thư mục gốc repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs/04-testing/scripts/defense-demo/start.ps1
+```
+
+Script lấy lại quyền `kubectl` vào cluster, hỏi những gì còn thiếu (key SigNoz, email và mật khẩu admin, mật khẩu
+gõ không hiện), chạy server rồi mở trình duyệt. Muốn khỏi nhập lại mỗi lần, lưu một lần vào biến môi trường của
+tài khoản Windows (chỉ nằm trên máy, không mã hóa):
+
+```powershell
+[Environment]::SetEnvironmentVariable('SIGNOZ_API_KEY', '<key>', 'User')
+[Environment]::SetEnvironmentVariable('ADMIN_EMAIL', '<email admin>', 'User')
+```
+
+Chạy tay, không qua script:
+
 ```powershell
 $env:SIGNOZ_URL = 'http://tickeasy-prod-signoz:8080'
 $env:SIGNOZ_API_KEY = '<key>'
