@@ -79,7 +79,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -108,7 +108,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -137,7 +137,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "C",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -211,7 +211,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -285,7 +285,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -359,7 +359,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -453,7 +453,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -482,7 +482,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -511,7 +511,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "C",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -540,7 +540,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "D",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -614,7 +614,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -688,7 +688,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -762,7 +762,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -836,7 +836,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -930,7 +930,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -959,7 +959,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1046,7 +1046,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1075,7 +1075,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1104,7 +1104,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "C",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1133,7 +1133,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "D",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1220,7 +1220,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1321,7 +1321,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1357,7 +1357,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1463,7 +1463,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "A",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1492,7 +1492,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "B",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [
@@ -1521,7 +1521,7 @@
                         "type": "builder_query",
                         "spec": {
                           "name": "C",
-                          "stepInterval": 0,
+                          "stepInterval": 10,
                           "signal": "metrics",
                           "source": "",
                           "aggregations": [

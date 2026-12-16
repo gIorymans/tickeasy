@@ -35,7 +35,12 @@ function Invoke-Signoz([string]$method, [string]$path, [byte[]]$body = $null) {
         $request.ContentType = 'application/json; charset=utf-8'
         $request.Body = $body
     }
-    return Invoke-RestMethod @request
+    # Windows PowerShell 5.1 decodes a response without a charset as ISO-8859-1, which garbles
+    # Vietnamese titles so no existing dashboard matched and every run created new copies.
+    $response = Invoke-WebRequest @request -UseBasicParsing
+    $text = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
+    if (-not $text) { return $null }
+    return $text | ConvertFrom-Json
 }
 
 try {

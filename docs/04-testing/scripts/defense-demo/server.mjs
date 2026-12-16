@@ -3,7 +3,7 @@
 // Không cần cài gói nào (Node 18+). Cấu hình qua biến môi trường, xem README.md.
 //
 // Nguồn số liệu:
-//   - SigNoz /api/v5/query_range: mọi biểu đồ, cùng truy vấn với dashboard "Tickeasy - Demo bảo vệ"
+//   - SigNoz /api/v5/query_range: mọi biểu đồ, cùng truy vấn với dashboard "Tickeasy - Metric Phòng chờ"
 //     trong SigNoz, nên số trên trang này và trong SigNoz là một.
 //   - API admin phòng chờ của Gateway, mỗi giây: độ dài hàng đợi và chế độ (ON/OFF/AUTO).
 //   - kubectl: tạo và xóa Job k6 sinh tải trong cluster.
@@ -43,6 +43,7 @@ const routes = {
     admin: Boolean(config.adminEmail && config.adminPassword),
     namespace: config.namespace,
   }),
+  'GET /api/events': () => listEvents(),
   'GET /api/event': ({ query }) => findEvent(query.get('slug') || ''),
   'GET /api/load': () => loadStatus(),
   'POST /api/load/start': ({ body }) => startLoad(body),
@@ -109,6 +110,19 @@ function requireSession(sessionId) {
 }
 
 // ---------- Sự kiện ----------
+
+/** Sự kiện công khai để chọn trong dashboard, sắp theo tên. */
+async function listEvents() {
+  const events = [];
+  for (let page = 0; page < 10; page++) {
+    const response = await fetch(`${config.apiUrl}/api/v1/events?size=50&page=${page}`);
+    if (!response.ok) throw fail(502, `Catalog trả ${response.status}`);
+    const content = (await response.json()).data?.content || [];
+    events.push(...content.map((e) => ({ slug: e.slug, name: e.name?.vi || e.name?.en || e.slug })));
+    if (content.length < 50) break;
+  }
+  return events.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
 
 /** Nhận slug hoặc cả đường dẫn trang sự kiện, trả về các suất diễn. */
 async function findEvent(input) {
@@ -312,7 +326,6 @@ function setRoomMode(sessionId, mode) {
 // Giữ các truy vấn này trùng với infra/signoz/dashboards/defense-demo.json.
 
 const NOT_ACTUATOR = "uri NOT LIKE '/actuator%'";
-const SERVICES = "service.name IN ('api-gateway', 'booking-service')";
 
 function rate(metricName, filter, groupBy = [], legend = '') {
   return { metricName, timeAggregation: 'rate', spaceAggregation: 'sum', filter, groupBy, legend };
@@ -337,39 +350,6 @@ function panels(sessionId) {
     flow: [
       rate('tickeasy.waitingroom.joins', `${session} AND result = 'queued'`, [], 'Vào hàng đợi'),
       rate('tickeasy.waitingroom.admitted', session, [], 'Được cho vào'),
-      rate('tickeasy.waitingroom.passes.used', session, [], 'Giữ chỗ bằng vé vào'),
-    ],
-    latency: [
-      {
-        metricName: 'http.server.requests.bucket',
-        timeAggregation: '',
-        spaceAggregation: 'p95',
-        filter: `service.name = 'api-gateway' AND ${NOT_ACTUATOR}`,
-        legend: 'Gateway',
-      },
-      {
-        metricName: 'http.server.requests.bucket',
-        timeAggregation: '',
-        spaceAggregation: 'p95',
-        filter: `service.name = 'booking-service' AND ${NOT_ACTUATOR}`,
-        legend: 'Booking',
-      },
-    ],
-    errors: [
-      rate(
-        'http.server.requests.count',
-        `${SERVICES} AND outcome = 'SERVER_ERROR' AND ${NOT_ACTUATOR}`,
-        ['service.name'],
-      ),
-    ],
-    cpu: [
-      {
-        metricName: 'process.cpu.usage',
-        timeAggregation: 'avg',
-        spaceAggregation: 'max',
-        filter: "service.name IN ('api-gateway', 'booking-service', 'catalog-service')",
-        groupBy: ['service.name'],
-      },
     ],
   };
 }
