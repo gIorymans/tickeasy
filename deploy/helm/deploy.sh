@@ -35,7 +35,8 @@ esac
 
 "$helm" repo add traefik https://traefik.github.io/charts --force-update >/dev/null
 "$helm" repo add external-secrets https://charts.external-secrets.io --force-update >/dev/null
-"$helm" repo update traefik external-secrets >/dev/null
+"$helm" repo add signoz https://charts.signoz.io --force-update >/dev/null
+"$helm" repo update traefik external-secrets signoz >/dev/null
 
 # 10 minutes: on a new cluster the first pull of the operator image from ghcr.io took 5.5 minutes
 # (2026-11-30).
@@ -59,6 +60,19 @@ echo "==> Traefik"
   --set-json "ports.websecure.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
   --set-json "ports.web.forwardedHeaders.trustedIPs=$(out -json cloudflare_ipv4_cidrs)" \
   --wait --timeout 10m
+
+# Node and pod metrics for SigNoz (dashboard "Tickeasy - K8s"), sent to the OTLP endpoint the
+# services use. Monitoring only: a failure here is reported and the application deploy goes on.
+echo "==> SigNoz k8s-infra"
+otlp="$(grep otlpEndpoint "$work/infra-values.yaml" | grep -o 'https\{0,1\}://[^"]*' || true)"
+if [ -z "$otlp" ]; then
+  echo "Warning: no otlpEndpoint in the tofu outputs, k8s-infra skipped." >&2
+elif ! "$helm" upgrade --install k8s-infra signoz/k8s-infra \
+  --version 0.18.0 --namespace signoz-k8s-infra --create-namespace \
+  -f "$here/addons/k8s-infra.yaml" --set "otelCollectorEndpoint=$otlp" \
+  --wait --timeout 5m; then
+  echo "Warning: k8s-infra did not become ready; node and pod metrics may be missing." >&2
+fi
 
 # The chart is the source of truth: --force-conflicts takes back any field a manual kubectl
 # change took over (kubectl set image, edit, scale). Without it Helm 4's server-side apply stops

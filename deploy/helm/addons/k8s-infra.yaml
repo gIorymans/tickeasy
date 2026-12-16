@@ -1,0 +1,47 @@
+# SigNoz k8s-infra (chart signoz/k8s-infra). Release `k8s-infra` in namespace `signoz-k8s-infra`.
+# Sends node and pod metrics of the cluster to the SigNoz VM, at the OTLP endpoint the services use
+# (deploy.sh sets otelCollectorEndpoint from the tofu outputs). Dashboard: "Tickeasy - K8s".
+#
+# Only metrics: the services already send their logs over OTLP, so container logs and Kubernetes
+# events are off, and so are host metrics (kubelet stats cover node CPU and memory).
+
+clusterName: tickeasy
+otelInsecure: true
+
+presets:
+  logsCollection:
+    enabled: false
+  k8sEvents:
+    enabled: false
+  hostMetrics:
+    enabled: false
+  selfTelemetry:
+    enabled: false
+  # CPU and memory of nodes and pods from each kubelet.
+  kubeletMetrics:
+    enabled: true
+    collectionInterval: 15s
+  # Node and pod counts, pod phase and placement from the API server.
+  clusterMetrics:
+    enabled: true
+    collectionInterval: 15s
+  kubernetesAttributes:
+    enabled: true
+
+# Small requests: at profile small the nodes have about 5% of their CPU left to request, while
+# real use is around 15%. No CPU limit, as for the services.
+otelAgent:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+otelDeployment:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
