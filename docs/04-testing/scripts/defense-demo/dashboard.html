@@ -77,7 +77,7 @@
   .message { font-size: 13px; color: var(--text-secondary); min-height: 20px; margin: 0 2px 12px; }
   .message.error { color: var(--critical); }
 
-  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
   .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
   .kpi .label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
   .kpi .value { font-size: 44px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-top: 6px; }
@@ -85,16 +85,14 @@
   .kpi .sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; min-height: 19px; }
   .kpi .bar { height: 3px; width: 28px; border-radius: 2px; margin-bottom: 10px; }
 
-  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 10px; }
-  .card.wide { grid-column: 1 / -1; }
-  .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
   .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
   .legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-secondary); }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
   .tablebtn { padding: 2px 8px; font-size: 12px; font-weight: 500; background: transparent; color: var(--text-secondary); }
-  .chart { position: relative; height: 250px; }
-  .card.wide .chart { height: 190px; }
+  .chart { position: relative; height: 300px; }
   .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .chart .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-secondary); font-size: 14px; pointer-events: none; }
   .axis text { fill: var(--text-secondary); font-size: 12px; }
@@ -103,12 +101,12 @@
     border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.3); white-space: nowrap; display: none; z-index: 2; }
   .tip .t { color: var(--text-secondary); margin-bottom: 3px; }
   .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
-  .tablewrap { height: 250px; overflow: auto; display: none; }
+  .tablewrap { height: 300px; overflow: auto; display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
   th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
   th:first-child, td:first-child { text-align: left; }
-  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .charts { grid-template-columns: 1fr; } }
+  @media (max-width: 1200px) { .charts { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -143,8 +141,6 @@
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Tải vào Gateway</div><div class="value"><span id="kGateway">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Đang chờ</div><div class="value"><span id="kQueue">–</span><span class="unit">người</span></div><div class="sub" id="kQueueSub"></div></div>
     <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Được cho vào</div><div class="value"><span id="kAdmit">–</span><span class="unit">người/s</span></div><div class="sub"></div></div>
-    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Tải tới Booking</div><div class="value"><span id="kBooking">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
-    <div class="kpi"><div class="bar" style="background:var(--text-secondary)"></div><div class="label">Thời gian chạy tải</div><div class="value"><span id="kElapsed">–</span></div><div class="sub" id="kElapsedSub"></div></div>
   </section>
 
   <section class="charts" id="charts"></section>
@@ -155,7 +151,7 @@ const $ = (id) => document.getElementById(id);
 const CHARTS = [
   { key: 'traffic', title: 'Tải vào Gateway', unit: 'req/s' },
   { key: 'queue', title: 'Số người trong phòng chờ', unit: 'người' },
-  { key: 'flow', title: 'Vào hàng đợi và được cho vào', unit: 'người/s', wide: true },
+  { key: 'flow', title: 'Vào hàng đợi và được cho vào', unit: 'người/s' },
 ];
 const COLORS = ['--series-1', '--series-2', '--series-3'];
 const state = { config: null, event: null, sessionId: '', metrics: null, live: [], room: null, load: null };
@@ -245,11 +241,8 @@ function renderLoad() {
     stopping: ['warning', 'Đang dừng tải'], done: ['', 'Tải đã xong'], failed: ['critical', 'Job tải lỗi'], error: ['critical', 'Không đọc được kubectl'] };
   const [tone, text] = labels[l.state] || ['', l.state || '–'];
   setChip($('loadChip'), tone, text);
-  $('kElapsedSub').textContent = l.state === 'starting' || l.state === 'error' ? (l.detail || '') : l.state === 'running' ? `giữ hàng đợi quanh ${fmt(l.maxQueue)}` : '';
-  if (l.state === 'running' && l.startedAt) {
-    const s = Math.max(0, Math.floor((Date.now() - Date.parse(l.startedAt)) / 1000));
-    $('kElapsed').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  } else if (l.state !== 'running') $('kElapsed').textContent = '–';
+  // Job lỗi hoặc không gọi được kubectl: chi tiết hiện ở dòng thông báo.
+  if ((l.state === 'failed' || l.state === 'error') && l.detail) say(l.detail, true);
 }
 function renderRoom() {
   const r = state.room;
@@ -271,14 +264,13 @@ function lastValue(key, label) {
 }
 function renderKpis() {
   $('kGateway').textContent = fmt(lastValue('traffic', 'Gateway'));
-  $('kBooking').textContent = fmt(lastValue('traffic', 'Booking'));
   $('kAdmit').textContent = fmt(lastValue('flow', 'Được cho vào'));
   if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue('queue'));
 }
 
 function buildCards() {
   $('charts').innerHTML = CHARTS.map((c) => `
-    <div class="card${c.wide ? ' wide' : ''}" id="card-${c.key}">
+    <div class="card" id="card-${c.key}">
       <div class="card-head"><h2>${c.title}</h2><div class="legend"></div><span class="grow"></span>
         <button class="tablebtn" type="button" data-key="${c.key}" title="Xem dạng bảng">Bảng</button></div>
       <div class="chart"><svg role="img" aria-label="${c.title}"></svg><div class="tip"></div><div class="empty"></div></div>
