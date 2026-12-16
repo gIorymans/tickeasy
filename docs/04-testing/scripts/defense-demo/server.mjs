@@ -3,7 +3,7 @@
 // Không cần cài gói nào (Node 18+). Cấu hình qua biến môi trường, xem README.md.
 //
 // Nguồn số liệu:
-//   - SigNoz /api/v5/query_range: mọi biểu đồ, cùng truy vấn với dashboard "Tickeasy - Demo bảo vệ"
+//   - SigNoz /api/v5/query_range: mọi biểu đồ, cùng truy vấn với dashboard "Tickeasy - Metric Phòng chờ"
 //     trong SigNoz, nên số trên trang này và trong SigNoz là một.
 //   - API admin phòng chờ của Gateway, mỗi giây: độ dài hàng đợi và chế độ (ON/OFF/AUTO).
 //   - kubectl: tạo và xóa Job k6 sinh tải trong cluster.
