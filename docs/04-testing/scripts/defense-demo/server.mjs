@@ -43,6 +43,7 @@ const routes = {
     admin: Boolean(config.adminEmail && config.adminPassword),
     namespace: config.namespace,
   }),
+  'GET /api/events': () => listEvents(),
   'GET /api/event': ({ query }) => findEvent(query.get('slug') || ''),
   'GET /api/load': () => loadStatus(),
   'POST /api/load/start': ({ body }) => startLoad(body),
@@ -109,6 +110,19 @@ function requireSession(sessionId) {
 }
 
 // ---------- Sự kiện ----------
+
+/** Sự kiện công khai để chọn trong dashboard, sắp theo tên. */
+async function listEvents() {
+  const events = [];
+  for (let page = 0; page < 10; page++) {
+    const response = await fetch(`${config.apiUrl}/api/v1/events?size=50&page=${page}`);
+    if (!response.ok) throw fail(502, `Catalog trả ${response.status}`);
+    const content = (await response.json()).data?.content || [];
+    events.push(...content.map((e) => ({ slug: e.slug, name: e.name?.vi || e.name?.en || e.slug })));
+    if (content.length < 50) break;
+  }
+  return events.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
 
 /** Nhận slug hoặc cả đường dẫn trang sự kiện, trả về các suất diễn. */
 async function findEvent(input) {
