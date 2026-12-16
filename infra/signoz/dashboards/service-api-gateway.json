@@ -417,19 +417,32 @@
                           },
                           "groupBy": [
                             {
-                              "name": "httpMethod",
+                              "name": "routeId",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             },
                             {
-                              "name": "routeId",
+                              "name": "httpMethod",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             }
                           ],
-                          "order": [],
+                          "order": [
+                            {
+                              "key": {
+                                "name": "routeId"
+                              },
+                              "direction": "asc"
+                            },
+                            {
+                              "key": {
+                                "name": "httpMethod"
+                              },
+                              "direction": "asc"
+                            }
+                          ],
                           "having": {
                             "expression": ""
                           },
@@ -459,19 +472,32 @@
                           },
                           "groupBy": [
                             {
-                              "name": "httpMethod",
+                              "name": "routeId",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             },
                             {
-                              "name": "routeId",
+                              "name": "httpMethod",
                               "signal": "",
                               "fieldContext": "",
                               "fieldDataType": ""
                             }
                           ],
-                          "order": [],
+                          "order": [
+                            {
+                              "key": {
+                                "name": "routeId"
+                              },
+                              "direction": "asc"
+                            },
+                            {
+                              "key": {
+                                "name": "httpMethod"
+                              },
+                              "direction": "asc"
+                            }
+                          ],
                           "having": {
                             "expression": ""
                           },
