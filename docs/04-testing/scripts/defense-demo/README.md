@@ -54,7 +54,10 @@ trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng
 $env:SIGNOZ_URL = 'http://tickeasy-prod-signoz:8080'
 $env:SIGNOZ_API_KEY = '<key>'
 $env:ADMIN_EMAIL = '<tài khoản PLATFORM_ADMIN>'; $env:ADMIN_PASSWORD = '<mật khẩu>'
-$env:KUBECTL = 'C:\Users\<user>\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\kubectl.exe'  # nếu kubectl mặc định không phải bản của Cloud SDK
+# kubectl cần gke-gcloud-auth-plugin (thư mục bin của Cloud SDK) trong PATH để đăng nhập GKE.
+$env:PATH = "$env:LOCALAPPDATA\Google\Cloud SDK\google-cloud-sdk\bin;$env:PATH"
+# Chỉ cần khi kubectl không có trong PATH, ví dụ bản đi kèm Docker Desktop:
+$env:KUBECTL = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\kubectl.exe"
 node docs/04-testing/scripts/defense-demo/server.mjs
 ```
 
