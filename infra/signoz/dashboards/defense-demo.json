@@ -1029,26 +1029,26 @@
             {
               "x": 0,
               "y": 2,
-              "width": 6,
-              "height": 6,
+              "width": 4,
+              "height": 7,
               "content": {
                 "$ref": "#/spec/panels/0c9d0762-30b1-53a0-8026-92cfc2c29371"
               }
             },
             {
-              "x": 6,
+              "x": 4,
               "y": 2,
-              "width": 6,
-              "height": 6,
+              "width": 4,
+              "height": 7,
               "content": {
                 "$ref": "#/spec/panels/bc1ef9b2-76a7-544d-ad89-bb446ff02dc0"
               }
             },
             {
-              "x": 0,
-              "y": 8,
-              "width": 12,
-              "height": 6,
+              "x": 8,
+              "y": 2,
+              "width": 4,
+              "height": 7,
               "content": {
                 "$ref": "#/spec/panels/acb5869e-c2a8-57b2-ba80-2cd7a6f1beda"
               }
