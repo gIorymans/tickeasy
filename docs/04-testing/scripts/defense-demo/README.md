@@ -12,7 +12,7 @@ Nó chạy được ở profile `small`.
 | `demo-load.js` | Kịch bản k6: người mua ảo vào phòng chờ, hỏi vị trí, người được cho vào mở trang chọn vé. Không giữ chỗ, không tốn vé |
 | `server.mjs` | Server trên laptop (Node 18+, không cần cài gói): phục vụ dashboard, tạo và xóa Job k6 bằng `kubectl`, đọc hàng đợi qua API admin, lấy biểu đồ từ SigNoz |
 | `dashboard.html` | Dashboard realtime và nút điều khiển |
-| [`infra/signoz/dashboards/defense-demo.json`](../../../../infra/signoz/dashboards/defense-demo.json) | Dashboard SigNoz "Tickeasy - Demo bảo vệ", cùng truy vấn, để đưa hội đồng xem số liệu gốc |
+| [`infra/signoz/dashboards/defense-demo.json`](../../../../infra/signoz/dashboards/defense-demo.json) | Dashboard SigNoz "Tickeasy - Metric Phòng chờ", cùng số liệu và bố cục với trang demo, để đưa hội đồng xem số liệu gốc |
 
 ## Số liệu hiển thị
 
@@ -22,8 +22,8 @@ Nó chạy được ở profile `small`.
 | Đang chờ (người) | API admin phòng chờ, đọc Redis mỗi giây; SigNoz: `tickeasy.waitingroom.queue` | Hàng đợi tăng khi tải vượt tốc độ cho vào |
 | Vào hàng đợi / được cho vào (người/s) | `tickeasy.waitingroom.joins{result=queued}`, `tickeasy.waitingroom.admitted` | Vào nhiều nhưng chỉ được cho vào đều khoảng 20 người/giây (100 người mỗi 5 giây) |
 | Tải tới Booking (req/s) | `http.server.requests` của `booking-service` | Booking chỉ nhận người đã được cho vào, nên tải ở đây phẳng |
-| p95 Gateway, Booking (ms) | `http.server.requests.bucket` | Độ trễ giữ dưới chỉ tiêu NFR02 500 ms |
-| Lỗi 5xx, CPU | `http.server.requests` (`outcome=SERVER_ERROR`), `process.cpu.usage` | Hệ thống không lỗi, không quá tải |
+
+Khi hội đồng hỏi sâu: p95 có ở dashboard "Tickeasy - Tổng quan NFR", CPU, JVM và pool kết nối DB ở "Tickeasy - Sức khỏe service".
 
 Gateway và Booking gửi metric 5 giây một lần (`MANAGEMENT_OTLP_METRICS_EXPORT_STEP` trong chart), nên biểu đồ
 trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng Redis nên gần như tức thời.
@@ -54,7 +54,10 @@ trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng
 $env:SIGNOZ_URL = 'http://tickeasy-prod-signoz:8080'
 $env:SIGNOZ_API_KEY = '<key>'
 $env:ADMIN_EMAIL = '<tài khoản PLATFORM_ADMIN>'; $env:ADMIN_PASSWORD = '<mật khẩu>'
-$env:KUBECTL = 'C:\Users\<user>\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\kubectl.exe'  # nếu kubectl mặc định không phải bản của Cloud SDK
+# kubectl cần gke-gcloud-auth-plugin (thư mục bin của Cloud SDK) trong PATH để đăng nhập GKE.
+$env:PATH = "$env:LOCALAPPDATA\Google\Cloud SDK\google-cloud-sdk\bin;$env:PATH"
+# Chỉ cần khi kubectl không có trong PATH, ví dụ bản đi kèm Docker Desktop:
+$env:KUBECTL = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\kubectl.exe"
 node docs/04-testing/scripts/defense-demo/server.mjs
 ```
 
@@ -73,13 +76,13 @@ PowerShell, không ghi ra tệp nào.
 
 ## Trên sân khấu
 
-1. Mở dashboard, nhập slug hoặc dán link trang sự kiện, bấm **Tìm**, chọn suất diễn.
+1. Mở dashboard, chọn sự kiện và suất diễn trong 2 danh sách đầu trang.
 2. Bấm **Bật phòng chờ (ON)** nếu suất chưa bật (huy hiệu trên cùng hiện `Phòng chờ ON`).
 3. Bấm **Bắt đầu tải**. Pod k6 cần khoảng 10-30 giây để khởi động. Tải tăng dần trong 60 giây đầu.
 4. Khi ô "Đang chờ" đã lên vài trăm, sang Web App mua vé cùng suất diễn: màn hình phòng chờ hiện vị trí,
    giảm khoảng 100 người mỗi 5 giây, đến lượt thì vào chọn vé.
 5. Quay lại dashboard: tải vào Gateway cao, tải tới Booking phẳng, p95 dưới 500 ms, không có lỗi 5xx.
-6. Khi hội đồng hỏi số liệu gốc, mở SigNoz, dashboard **Tickeasy - Demo bảo vệ**, chọn "Last 15 minutes" và
+6. Khi hội đồng hỏi số liệu gốc, mở SigNoz, dashboard **Tickeasy - Metric Phòng chờ**, chọn "Last 15 minutes" và
    bật tự làm mới 5 giây.
 7. Bấm **Dừng tải**. Hàng đợi rút dần.
 

@@ -83,7 +83,7 @@ Region Singapore, một zone (`ap-southeast-1a` trên AWS, `asia-southeast1-a` t
 
 Đổi lại: chỉ một node, không tự failover như Atlas 3 node; VM hỏng thì dựng lại VM và gắn lại ổ; ổ hỏng thì mất dữ liệu (không có snapshot định kỳ, xem mục 8).
 
-Add-on trong cụm: Traefik, External Secrets Operator, metrics-server, và Cluster Autoscaler (chỉ cần trên EKS; GKE có sẵn autoscaler). Cụm không chạy service mesh, không chạy GitOps controller và không chạy cơ sở dữ liệu.
+Add-on trong cụm: Traefik, External Secrets Operator, metrics-server, SigNoz k8s-infra (sửa 2026-12-16), và Cluster Autoscaler (chỉ cần trên EKS; GKE có sẵn autoscaler). Cụm không chạy service mesh, không chạy GitOps controller và không chạy cơ sở dữ liệu.
 
 **Tên miền:** `<domain>` là Web App, `api.<domain>` là API Gateway. Callback của cổng thanh toán và webhook phòng chờ đi vào `api.<domain>`.
 
@@ -142,6 +142,7 @@ Giờ mở bán do ban tổ chức đặt nên biết trước. Với đợt m�
 ### 7. Giám sát
 
 - Mỗi pod gắn OpenTelemetry Java agent, gửi OTLP HTTP tới IP private của VM `signoz`, cổng 4318. Lấy mẫu trace theo `parentbased_traceidratio`, tỷ lệ theo profile. Metrics và logs không lấy mẫu.
+- Metric của node và pod (sửa 2026-12-16): SigNoz k8s-infra chạy 1 agent mỗi node (kubelet: CPU, RAM node và pod) và 1 collector cho cả cụm (API Kubernetes: số node, pod, trạng thái), gửi OTLP HTTP tới cùng địa chỉ như các service, 15 giây một lần. Chỉ lấy metric: log container và sự kiện Kubernetes tắt, vì các service đã gửi log qua OTLP. Mỗi pod collector xin 20m CPU và 64 MiB. Lý do: trước đó SigNoz chỉ có metric trong JVM, không thấy CPU, RAM thật của node và pod. `deploy.sh` cài addon này; lỗi ở bước này chỉ cảnh báo, không dừng deploy ứng dụng.
 - Thời hạn lưu: mặc định của SigNoz; ổ VM `signoz` 30 GB, theo dõi dung lượng và giảm thời hạn lưu nếu ổ gần đầy.
 - Giao diện SigNoz chỉ truy cập qua Tailscale.
 - SigNoz thuộc đường bảo vệ tải: webhook phòng chờ gọi `https://api.<domain>/api/v1/internal/waiting-room/trigger` bằng secret dùng chung. Rule WAF của Cloudflare chỉ cho phép đường dẫn này từ IP NAT.
