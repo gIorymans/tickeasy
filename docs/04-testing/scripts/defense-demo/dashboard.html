@@ -139,7 +139,7 @@
   <section class="kpis">
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Tải vào Gateway</div><div class="value"><span id="kGateway">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Đang chờ</div><div class="value"><span id="kQueue">–</span><span class="unit">người</span></div><div class="sub" id="kQueueSub"></div></div>
-    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Được cho vào</div><div class="value"><span id="kAdmit">–</span><span class="unit">người/s</span></div><div class="sub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Đã cho vào</div><div class="value"><span id="kAdmit">–</span><span class="unit">người</span></div><div class="sub" id="kAdmitSub"></div></div>
   </section>
 
   <section class="charts" id="charts"></section>
@@ -270,7 +270,16 @@ function lastValue(col) {
 }
 function renderKpis() {
   $('kGateway').textContent = fmt(lastValue(1));
-  $('kAdmit').textContent = fmt(lastValue(4));
+  // Tổng người được cho vào (theo đợt và vào thẳng): từ lúc bắt đầu tải nếu tải đang chạy vào suất
+  // này, nếu không thì trong khoảng thời gian đang xem.
+  const points = state.metrics?.points || [];
+  const l = state.load || {};
+  const loadHere = (l.state === 'running' || l.state === 'stopping') && l.sessionId === state.sessionId && l.startedAt;
+  const since = loadHere ? Date.parse(l.startedAt) : points[0]?.[0];
+  const base = points.find((p) => p[0] >= since) || points[0];
+  const last = points[points.length - 1];
+  $('kAdmit').textContent = base && last ? fmt(last[6] - base[6]) : '–';
+  $('kAdmitSub').textContent = !points.length ? '' : loadHere ? 'từ lúc bắt đầu tải' : `trong ${$('window').selectedOptions[0].text}`;
   if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue(5));
   if (state.metrics?.error) say(`Không đọc được số liệu từ pod: ${state.metrics.error}`, true);
 }
