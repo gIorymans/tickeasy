@@ -127,7 +127,7 @@
     <select id="event" aria-label="Sự kiện"><option value="">Đang tải sự kiện...</option></select>
     <select id="session" aria-label="Suất diễn"><option value="">Suất diễn</option></select>
     <span class="sep"></span>
-    <label class="field">Tải<input id="rate" type="number" min="5" max="300" value="60">req/s</label>
+    <label class="field" title="Mỗi lượt là 1 request; người được cho vào gọi thêm 1 request mở trang chọn vé, nên tải vào Gateway cao hơn số này khoảng 20 req/s">Tải<input id="rate" type="number" min="5" max="300" value="60">lượt/s</label>
     <label class="field">Hàng đợi<input id="maxQueue" type="number" min="50" max="5000" value="400">người</label>
     <span class="grow"></span>
     <button id="modeOn" class="ghost" type="button" disabled>Bật phòng chờ</button>
@@ -172,7 +172,7 @@ $('theme').onclick = () => {
 };
 $('event').onchange = () => findEvent($('event').value);
 $('session').onchange = () => selectSession($('session').value);
-$('window').onchange = refreshMetrics;
+$('window').onchange = refreshLive;
 
 async function loadEvents() {
   try {
@@ -193,10 +193,10 @@ async function findEvent(slug) {
   } catch (e) { say(e.message, true); }
 }
 function selectSession(id) {
-  state.sessionId = id; state.live = []; state.room = null; state.metrics = null;
+  state.sessionId = id; state.room = null; state.metrics = null;
   $('start').disabled = !id; $('modeOn').disabled = !id;
   localStorage.setItem('demo', JSON.stringify({ slug: $('event').value, sessionId: id }));
-  renderRoom(); renderKpis(); renderCharts(); refreshMetrics();
+  renderRoom(); renderKpis(); renderCharts(); refreshLive();
 }
 $('start').onclick = async () => {
   try {
@@ -225,16 +225,13 @@ async function refreshRoom() {
   if (!state.sessionId || !state.config?.admin) return;
   try {
     state.room = await api(`/api/room?sessionId=${state.sessionId}`);
-    state.live.push([Date.now(), state.room.queueLength]);
-    const from = Date.now() - 30 * 60_000;
-    while (state.live.length && state.live[0][0] < from) state.live.shift();
   } catch (e) { state.room = { error: e.message }; }
   renderRoom();
 }
-async function refreshMetrics() {
-  if (!state.sessionId || !state.config?.signoz) { renderCharts(); return; }
-  try { state.metrics = await api(`/api/metrics?sessionId=${state.sessionId}&minutes=${$('window').value}`); }
-  catch (e) { state.metrics = { error: e.message }; }
+async function refreshLive() {
+  if (!state.sessionId) { renderCharts(); return; }
+  try { state.metrics = await api(`/api/live?sessionId=${state.sessionId}&minutes=${$('window').value}`); }
+  catch (e) { state.metrics = { error: e.message, points: [] }; }
   renderKpis(); renderCharts();
 }
 
@@ -248,6 +245,10 @@ function renderLoad() {
   setChip($('loadChip'), tone, text);
   // Job lỗi hoặc không gọi được kubectl: chi tiết hiện ở dòng thông báo.
   if ((l.state === 'failed' || l.state === 'error') && l.detail) say(l.detail, true);
+  // Đổi suất trong lúc tải đang chạy: tải vẫn bắn vào suất cũ cho tới khi bấm Bắt đầu tải lại.
+  if ((l.state === 'running' || l.state === 'starting') && l.sessionId && state.sessionId && l.sessionId !== state.sessionId) {
+    setChip($('loadChip'), 'warning', 'Tải đang bắn vào suất khác');
+  }
 }
 function renderRoom() {
   const r = state.room;
@@ -261,16 +262,17 @@ function renderRoom() {
   $('kQueueSub').textContent = r.queueLength > 0 ? `chờ khoảng ${fmt(Math.ceil(r.queueLength / 20))} giây` : '';
   renderChart(CHARTS[1]);
 }
-function lastValue(key, label) {
-  const series = state.metrics?.panels?.[key]?.series || [];
-  let total = null;
-  for (const s of series.filter((s) => !label || s.label === label)) { const p = s.points[s.points.length - 1]; if (p) total = (total || 0) + p[1]; }
-  return total;
+/** Giá trị mới nhất (khác null) của cột `col` trong chuỗi số liệu trực tiếp. */
+function lastValue(col) {
+  const points = state.metrics?.points || [];
+  for (let i = points.length - 1; i >= 0; i--) if (points[i][col] != null) return points[i][col];
+  return null;
 }
 function renderKpis() {
-  $('kGateway').textContent = fmt(lastValue('traffic', 'Gateway'));
-  $('kAdmit').textContent = fmt(lastValue('flow', 'Được cho vào'));
-  if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue('queue'));
+  $('kGateway').textContent = fmt(lastValue(1));
+  $('kAdmit').textContent = fmt(lastValue(4));
+  if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue(5));
+  if (state.metrics?.error) say(`Không đọc được số liệu từ pod: ${state.metrics.error}`, true);
 }
 
 function buildCards() {
@@ -289,29 +291,22 @@ function buildCards() {
     b.textContent = show ? 'Biểu đồ' : 'Bảng';
   });
 }
-/** Hàng đợi đọc mỗi giây có răng cưa (mỗi 5 giây cho vào 100 người): lấy giá trị lớn nhất mỗi 5 giây. */
-function bucket(points, ms) {
-  const out = new Map();
-  for (const [t, v] of points) { const k = Math.floor(t / ms) * ms; out.set(k, Math.max(out.get(k) ?? 0, v)); }
-  return [...out].sort((a, b) => a[0] - b[0]);
-}
+const COLUMNS = { traffic: [[1, 'Gateway'], [2, 'Booking']], queue: [[5, 'Đang chờ']], flow: [[3, 'Vào hàng đợi'], [4, 'Được cho vào']] };
+/**
+ * Đường của một biểu đồ từ chuỗi số liệu trực tiếp. Hàng đợi giảm 100 người mỗi đợt cho vào rồi
+ * đầy lại trong 5 giây, nên vẽ giá trị lớn nhất trong 6 giây gần nhất (đỉnh của răng cưa).
+ */
 function seriesFor(c) {
-  if (c.key === 'queue' && state.config?.admin && state.live.length) return [{ label: 'Đang chờ', points: bucket(state.live, 5000) }];
-  return state.metrics?.panels?.[c.key]?.series || [];
+  const points = state.metrics?.points || [];
+  return COLUMNS[c.key].map(([col, label]) => {
+    let pts = points.filter((p) => p[col] != null).map((p) => [p[0], p[col]]);
+    if (c.key === 'queue') pts = pts.map(([t], i) => [t, Math.max(...pts.slice(0, i + 1).filter(([u]) => t - u <= 6000).map(([, v]) => v))]);
+    return { label, points: pts };
+  });
 }
 function renderCharts() { CHARTS.forEach(renderChart); }
-/** Đường cong qua các điểm; điểm điều khiển kẹp trong [lo, hi] để đường không vượt ra ngoài trục. */
-function smoothPath(pts, lo, hi) {
-  const cy = (v) => Math.min(hi, Math.max(lo, v)).toFixed(1);
-  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('');
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[Math.max(0, i - 1)], [x1, y1] = pts[i], [x2, y2] = pts[i + 1], [x3, y3] = pts[Math.min(pts.length - 1, i + 2)];
-    const k = 0.18; // độ cong vừa phải, không vượt quá giá trị thật nhiều
-    d += `C${(x1 + (x2 - x0) * k).toFixed(1)},${cy(y1 + (y2 - y0) * k)} ${(x2 - (x3 - x1) * k).toFixed(1)},${cy(y2 - (y3 - y1) * k)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
-  }
-  return d;
-}
+/** Đoạn thẳng nối các điểm thật (khoảng 2 giây một điểm), không nội suy đường cong vượt số liệu. */
+function linePath(pts) { return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(''); }
 function renderChart(c) {
   const card = $(`card-${c.key}`);
   const svg = card.querySelector('svg'), empty = card.querySelector('.empty'), tip = card.querySelector('.tip');
@@ -319,10 +314,9 @@ function renderChart(c) {
   const color = (i) => css.getPropertyValue(COLORS[i]).trim();
   const series = seriesFor(c).slice(0, 3);
   const hasPoints = series.some((s) => s.points.length);
-  const panelError = state.metrics?.error || state.metrics?.panels?.[c.key]?.error;
   card.querySelector('.legend').innerHTML = series.length > 1 ? series.map((s, i) => `<span><i style="background:${color(i)}"></i>${s.label}</span>`).join('') : '';
   empty.textContent = hasPoints ? '' : !state.sessionId ? 'Chọn sự kiện và suất diễn'
-    : !state.config?.signoz && c.key !== 'queue' ? 'Chưa cấu hình SigNoz' : panelError ? 'Không đọc được SigNoz' : 'Chưa có số liệu';
+    : state.metrics?.error ? 'Không đọc được số liệu từ pod' : 'Đang thu số liệu...';
   renderTable(card, c, series);
   if (!hasPoints) { svg.innerHTML = ''; svg.onmousemove = null; return; }
 
@@ -341,7 +335,7 @@ function renderChart(c) {
   series.forEach((s, i) => {
     const pts = s.points.filter(([t]) => t >= start).map(([t, v]) => [x(t), y(v)]);
     if (!pts.length) return;
-    const d = smoothPath(pts, T, y(0));
+    const d = linePath(pts);
     out += `<path d="${d}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="url(#g-${c.key}-${i})"/>`;
     out += `<path d="${d}" fill="none" stroke="${color(i)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     const [lx, ly] = pts[pts.length - 1];
@@ -383,10 +377,9 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(
   const saved = JSON.parse(localStorage.getItem('demo') || '{}');
   await loadEvents();
   if (saved.slug) { $('event').value = saved.slug; await findEvent(saved.slug); if (saved.sessionId) { $('session').value = saved.sessionId; selectSession(saved.sessionId); } }
-  if (!state.config.signoz) say('Chưa đặt SIGNOZ_API_KEY khi chạy server: biểu đồ tải sẽ trống.', true);
   setInterval(() => { $('clock').textContent = fmtTime(Date.now()); renderLoad(); }, 1000);
   setInterval(refreshRoom, 1000);
-  setInterval(refreshMetrics, 5000);
+  setInterval(refreshLive, 2000);
   setInterval(refreshLoad, 3000);
   refreshLoad();
   window.onresize = renderCharts;
