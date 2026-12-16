@@ -1,165 +1,166 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="vi" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tickeasy - Demo phòng chờ chịu tải</title>
+<title>Tickeasy · Phòng chờ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
   .viz-root {
-    color-scheme: light;
-    --surface-0: #f4f4f2;
-    --surface-1: #ffffff;
-    --border: #e2e2de;
-    --grid: #ececea;
-    --text-primary: #191919;
-    --text-secondary: #666666;
-    --series-1: #257de0;
-    --series-2: #f47230;
-    --series-3: #00b894;
-    --good: #0a7d24;
-    --warning: #9a6400;
-    --critical: #c62828;
-    --accent: #191919;
-    --accent-ink: #ffffff;
-  }
-  :root[data-theme="dark"] .viz-root {
     color-scheme: dark;
-    --surface-0: #101010;
-    --surface-1: #191919;
-    --border: #2e2e2e;
-    --grid: #262626;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
+    --bg: #0b0c0e;
+    --surface-1: #16181d;
+    --surface-2: #1d2027;
+    --border: #262a33;
+    --grid: #22262e;
+    --text-primary: #eceef2;
+    --text-secondary: #8a909c;
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
     --good: #0aac23;
     --warning: #d28e05;
     --critical: #eb6263;
-    --accent: #efefef;
-    --accent-ink: #191919;
+    --accent: #4e74f8;
+  }
+  :root[data-theme="light"] .viz-root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --surface-1: #ffffff;
+    --surface-2: #f0f1f4;
+    --border: #e3e5ea;
+    --grid: #eef0f3;
+    --text-primary: #191919;
+    --text-secondary: #666b75;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --good: #0a7d24;
+    --warning: #9a6400;
+    --critical: #c62828;
+    --accent: #3f63e8;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
   .viz-root {
-    min-height: 100vh; background: var(--surface-0); color: var(--text-primary);
-    font: 14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; padding: 16px 20px 24px;
+    min-height: 100vh; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.45 Inter, "Segoe UI", system-ui, sans-serif; font-feature-settings: "tnum";
+    padding: 20px 28px 28px;
   }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  header h1 { font-size: 20px; margin: 0; font-weight: 650; }
-  header .grow { flex: 1; }
-  .muted { color: var(--text-secondary); }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
-    border: 1px solid var(--border); background: var(--surface-1); font-weight: 600; font-size: 13px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); }
-  .pill.good .dot { background: var(--good); } .pill.good { color: var(--good); }
-  .pill.warning .dot { background: var(--warning); } .pill.warning { color: var(--warning); }
-  .pill.critical .dot { background: var(--critical); } .pill.critical { color: var(--critical); }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; background: var(--surface-1);
-    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
-  .controls label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
-  input, select, button { font: inherit; color: var(--text-primary); background: var(--surface-0);
-    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
-  input[type=number] { width: 90px; }
-  #slug { width: 320px; }
-  #session { min-width: 220px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  header h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  header h1 span { color: var(--text-secondary); font-weight: 500; }
+  .grow { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    background: var(--surface-1); border: 1px solid var(--border); font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .chip.good { color: var(--good); } .chip.warning { color: var(--warning); } .chip.critical { color: var(--critical); }
+  .chip.good .dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 22%, transparent); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 1px transparent; } }
+  .clock { color: var(--text-secondary); font-size: 14px; }
+  .ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+  .field { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+  input, select, button { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[type=number] { width: 76px; }
+  #slug { width: 300px; }
+  #session { max-width: 280px; }
   button { cursor: pointer; font-weight: 600; }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  button:disabled { opacity: .45; cursor: default; }
-  .message { font-size: 13px; min-height: 18px; margin: -4px 0 10px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
+  .message { font-size: 13px; color: var(--text-secondary); min-height: 20px; margin: 0 2px 12px; }
   .message.error { color: var(--critical); }
-  .kpis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-  .kpi .label { font-size: 12px; color: var(--text-secondary); }
-  .kpi .value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 2px; }
-  .kpi .unit { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
-  .kpi .sub { font-size: 12px; color: var(--text-secondary); }
-  .kpi.hero { border-color: var(--series-1); }
-  .charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 6px; position: relative; }
-  .card h2 { font-size: 14px; margin: 0; font-weight: 650; }
-  .card .desc { font-size: 12px; color: var(--text-secondary); margin: 1px 0 4px; min-height: 16px; }
-  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; min-height: 16px; }
-  .legend i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 5px; border-radius: 1px; }
-  .chart { position: relative; height: 190px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi .label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+  .kpi .value { font-size: 44px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-top: 6px; }
+  .kpi .unit { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 4px; letter-spacing: 0; }
+  .kpi .sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; min-height: 19px; }
+  .kpi .bar { height: 3px; width: 28px; border-radius: 2px; margin-bottom: 10px; }
+
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 10px; }
+  .card.wide { grid-column: 1 / -1; }
+  .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-secondary); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tablebtn { padding: 2px 8px; font-size: 12px; font-weight: 500; background: transparent; color: var(--text-secondary); }
+  .chart { position: relative; height: 250px; }
+  .card.wide .chart { height: 190px; }
   .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .chart .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-secondary); font-size: 13px; text-align: center; padding: 0 12px; }
-  .axis text { fill: var(--text-secondary); font-size: 11px; }
+  .chart .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-secondary); font-size: 14px; pointer-events: none; }
+  .axis text { fill: var(--text-secondary); font-size: 12px; }
   .grid line { stroke: var(--grid); }
-  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-    border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 2; }
-  .tip .t { color: var(--text-secondary); margin-bottom: 2px; }
-  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-  .tablebtn { position: absolute; top: 8px; right: 10px; font-size: 11px; padding: 2px 6px; font-weight: 500; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 2px 4px; border-bottom: 1px solid var(--grid); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.3); white-space: nowrap; display: none; z-index: 2; }
+  .tip .t { color: var(--text-secondary); margin-bottom: 3px; }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .tablewrap { height: 250px; overflow: auto; display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
   th:first-child, td:first-child { text-align: left; }
-  .tablewrap { max-height: 190px; overflow: auto; display: none; }
-  footer { margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
-  @media (max-width: 1300px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .charts { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="viz-root">
   <header>
-    <h1>Tickeasy · Phòng chờ khi chịu tải</h1>
-    <span id="loadPill" class="pill"><span class="dot"></span><span>Chưa chạy tải</span></span>
-    <span id="roomPill" class="pill"><span class="dot"></span><span>Phòng chờ: chưa chọn suất</span></span>
+    <h1>Tickeasy <span>· Phòng chờ</span></h1>
+    <span id="loadChip" class="chip"><span class="dot"></span><span>Chưa chạy tải</span></span>
+    <span id="roomChip" class="chip"><span class="dot"></span><span>Chưa chọn suất</span></span>
     <span class="grow"></span>
-    <span id="clock" class="muted"></span>
+    <span id="clock" class="clock"></span>
     <select id="window" aria-label="Khoảng thời gian">
-      <option value="5">5 phút</option><option value="10" selected>10 phút</option>
-      <option value="15">15 phút</option><option value="30">30 phút</option>
+      <option value="5">5 phút</option><option value="10" selected>10 phút</option><option value="15">15 phút</option><option value="30">30 phút</option>
     </select>
-    <button id="theme" type="button">Giao diện tối</button>
+    <button id="theme" class="ghost" type="button" title="Đổi giao diện sáng/tối">◐</button>
   </header>
 
   <section class="controls">
-    <label>Sự kiện (slug hoặc link)<input id="slug" placeholder="vd. live-concert-ha-noi-2026"></label>
+    <input id="slug" placeholder="Slug hoặc link sự kiện" aria-label="Sự kiện">
     <button id="find" type="button">Tìm</button>
-    <label>Suất diễn<select id="session"><option value="">-</option></select></label>
-    <label>Tải (request/giây)<input id="rate" type="number" min="5" max="300" value="60"></label>
-    <label>Giữ hàng đợi quanh (người)<input id="maxQueue" type="number" min="50" max="5000" value="400"></label>
-    <button id="start" class="primary" type="button" disabled>Bắt đầu tải</button>
-    <button id="stop" type="button">Dừng tải</button>
+    <select id="session" aria-label="Suất diễn"><option value="">Suất diễn</option></select>
+    <span class="sep"></span>
+    <label class="field">Tải<input id="rate" type="number" min="5" max="300" value="60">req/s</label>
+    <label class="field">Hàng đợi<input id="maxQueue" type="number" min="50" max="5000" value="400">người</label>
     <span class="grow"></span>
-    <button id="modeOn" type="button" disabled>Bật phòng chờ (ON)</button>
+    <button id="modeOn" class="ghost" type="button" disabled>Bật phòng chờ</button>
+    <button id="stop" type="button">Dừng tải</button>
+    <button id="start" class="primary" type="button" disabled>Bắt đầu tải</button>
   </section>
   <div id="message" class="message"></div>
 
   <section class="kpis">
-    <div class="kpi hero"><div class="label">Tải vào Gateway</div><div class="value" id="kGateway">-</div><div class="sub">request/giây, mọi API</div></div>
-    <div class="kpi hero"><div class="label">Đang chờ trong phòng chờ</div><div class="value" id="kQueue">-</div><div class="sub" id="kQueueSub">người, cập nhật mỗi giây</div></div>
-    <div class="kpi"><div class="label">Vào hàng đợi</div><div class="value" id="kJoin">-</div><div class="sub">người/giây</div></div>
-    <div class="kpi"><div class="label">Được cho vào mua</div><div class="value" id="kAdmit">-</div><div class="sub">người/giây (100 người / 5 giây)</div></div>
-    <div class="kpi"><div class="label">Tải tới Booking</div><div class="value" id="kBooking">-</div><div class="sub">request/giây</div></div>
-    <div class="kpi"><div class="label">p95 Gateway</div><div class="value" id="kP95">-</div><div class="sub">ms, chỉ tiêu &lt; 500 ms</div></div>
-    <div class="kpi"><div class="label">Lỗi 5xx</div><div class="value" id="kErr">-</div><div class="sub">request/giây</div></div>
-    <div class="kpi"><div class="label">Thời gian chạy tải</div><div class="value" id="kElapsed">-</div><div class="sub" id="kElapsedSub">k6 trong cluster</div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Tải vào Gateway</div><div class="value"><span id="kGateway">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Đang chờ</div><div class="value"><span id="kQueue">–</span><span class="unit">người</span></div><div class="sub" id="kQueueSub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Được cho vào</div><div class="value"><span id="kAdmit">–</span><span class="unit">người/s</span></div><div class="sub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Tải tới Booking</div><div class="value"><span id="kBooking">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--text-secondary)"></div><div class="label">Thời gian chạy tải</div><div class="value"><span id="kElapsed">–</span></div><div class="sub" id="kElapsedSub"></div></div>
   </section>
 
   <section class="charts" id="charts"></section>
-
-  <footer>
-    Nguồn: metric OTLP của các service trong SigNoz (5 giây một điểm, trễ khoảng 10-15 giây), cùng truy vấn với dashboard
-    <b>Tickeasy - Demo bảo vệ</b> trong SigNoz. Ô "Đang chờ" đọc thẳng Redis qua API admin phòng chờ, mỗi giây một lần.
-  </footer>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const CHARTS = [
-  { key: 'traffic', title: 'Tải vào Gateway và tới Booking', desc: 'Gateway nhận hết tải, Booking chỉ nhận người được phòng chờ cho vào', unit: 'req/s' },
-  { key: 'queue', title: 'Số người trong phòng chờ', desc: 'Hàng đợi FIFO trong Redis', unit: 'người' },
-  { key: 'flow', title: 'Vào hàng đợi và được cho vào', desc: 'Được cho vào giữ đều khoảng 20 người/giây dù tải tăng', unit: 'người/s' },
-  { key: 'latency', title: 'Độ trễ p95', desc: 'Đường đứt: chỉ tiêu NFR02 500 ms', unit: 'ms', threshold: 500 },
-  { key: 'errors', title: 'Lỗi 5xx', desc: 'Request lỗi phía server mỗi giây', unit: 'req/s' },
-  { key: 'cpu', title: 'CPU tiến trình', desc: 'Lớn nhất trong các pod của mỗi service', unit: '%', scale: 100 },
+  { key: 'traffic', title: 'Tải vào Gateway', unit: 'req/s' },
+  { key: 'queue', title: 'Số người trong phòng chờ', unit: 'người' },
+  { key: 'flow', title: 'Vào hàng đợi và được cho vào', unit: 'người/s', wide: true },
 ];
 const COLORS = ['--series-1', '--series-2', '--series-3'];
 const state = { config: null, event: null, sessionId: '', metrics: null, live: [], room: null, load: null };
 
-// ---------- giao diện điều khiển ----------
+// ---------- điều khiển ----------
 function say(text, error = false) { $('message').textContent = text || ''; $('message').className = 'message' + (error ? ' error' : ''); }
 async function api(path, body) {
   const response = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -167,13 +168,11 @@ async function api(path, body) {
   if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
   return payload;
 }
-function fmtTime(ms) { return new Date(ms).toLocaleTimeString('vi-VN', { hour12: false }); }
-function fmt(v, digits = 0) { return v == null || !Number.isFinite(v) ? '-' : v.toLocaleString('vi-VN', { maximumFractionDigits: digits, minimumFractionDigits: digits }); }
+const fmtTime = (ms) => new Date(ms).toLocaleTimeString('vi-VN', { hour12: false });
+const fmt = (v, d = 0) => v == null || !Number.isFinite(v) ? '–' : v.toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 $('theme').onclick = () => {
-  const dark = document.documentElement.dataset.theme !== 'dark';
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('theme').textContent = dark ? 'Giao diện sáng' : 'Giao diện tối';
+  document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   renderCharts();
 };
 $('find').onclick = findEvent;
@@ -187,8 +186,8 @@ async function findEvent() {
     const event = await api(`/api/event?slug=${encodeURIComponent($('slug').value)}`);
     state.event = event;
     $('session').innerHTML = event.sessions.map((s) =>
-      `<option value="${s.id}">Suất ${s.sessionNo} · ${new Date(s.startsAt).toLocaleString('vi-VN')} · ${s.status}</option>`).join('');
-    say(`${event.name}: ${event.sessions.length} suất diễn.`);
+      `<option value="${s.id}">Suất ${s.sessionNo} · ${new Date(s.startsAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</option>`).join('');
+    say(event.name);
     selectSession(event.sessions[0]?.id || '');
   } catch (e) { say(e.message, true); }
 }
@@ -196,23 +195,23 @@ function selectSession(id) {
   state.sessionId = id; state.live = []; state.room = null; state.metrics = null;
   $('start').disabled = !id; $('modeOn').disabled = !id;
   localStorage.setItem('demo', JSON.stringify({ slug: $('slug').value, sessionId: id }));
-  renderRoom(); renderCharts(); refreshMetrics();
+  renderRoom(); renderKpis(); renderCharts(); refreshMetrics();
 }
 $('start').onclick = async () => {
   try {
     $('start').disabled = true;
-    say('Đang tạo Job k6 trong cluster...');
+    say('Đang khởi động k6...');
     const r = await api('/api/load/start', { sessionId: state.sessionId, slug: state.event?.slug || '', rate: Number($('rate').value), maxQueue: Number($('maxQueue').value) });
-    say(`Đã bắt đầu tải ${r.rate} request/giây (lần chạy ${r.runId}). Tải tăng dần trong 60 giây đầu.`);
+    say(`Tải tăng dần tới ${r.rate} req/s trong 60 giây đầu.`);
     refreshLoad();
   } catch (e) { say(e.message, true); } finally { $('start').disabled = !state.sessionId; }
 };
 $('stop').onclick = async () => {
-  try { await api('/api/load/stop', {}); say('Đã dừng tải. Hàng đợi sẽ rút dần, 100 người mỗi 5 giây.'); refreshLoad(); }
+  try { await api('/api/load/stop', {}); say('Đã dừng tải. Hàng đợi rút dần 100 người mỗi 5 giây.'); refreshLoad(); }
   catch (e) { say(e.message, true); }
 };
 $('modeOn').onclick = async () => {
-  try { state.room = await api('/api/room/mode', { sessionId: state.sessionId, mode: 'ON' }); renderRoom(); say('Phòng chờ của suất này đã bật ON.'); }
+  try { state.room = await api('/api/room/mode', { sessionId: state.sessionId, mode: 'ON' }); renderRoom(); say('Đã bật phòng chờ.'); }
   catch (e) { say(e.message, true); }
 };
 
@@ -226,7 +225,7 @@ async function refreshRoom() {
   try {
     state.room = await api(`/api/room?sessionId=${state.sessionId}`);
     state.live.push([Date.now(), state.room.queueLength]);
-    const from = Date.now() - Number($('window').value) * 60_000;
+    const from = Date.now() - 30 * 60_000;
     while (state.live.length && state.live[0][0] < from) state.live.shift();
   } catch (e) { state.room = { error: e.message }; }
   renderRoom();
@@ -239,140 +238,146 @@ async function refreshMetrics() {
 }
 
 // ---------- hiển thị ----------
-function setPill(el, tone, text) { el.className = 'pill ' + (tone || ''); el.lastElementChild.textContent = text; }
+function setChip(el, tone, text) { el.className = 'chip ' + (tone || ''); el.lastElementChild.textContent = text; }
 function renderLoad() {
   const l = state.load || {};
   const labels = { idle: ['', 'Chưa chạy tải'], starting: ['warning', 'Đang khởi động tải'], running: ['good', `Đang bắn tải ${l.rate} req/s`],
     stopping: ['warning', 'Đang dừng tải'], done: ['', 'Tải đã xong'], failed: ['critical', 'Job tải lỗi'], error: ['critical', 'Không đọc được kubectl'] };
-  const [tone, text] = labels[l.state] || ['', l.state || '-'];
-  setPill($('loadPill'), tone, text);
-  if (l.state === 'starting' && l.detail) $('kElapsedSub').textContent = l.detail;
-  else if (l.state === 'error') $('kElapsedSub').textContent = l.detail;
-  else $('kElapsedSub').textContent = l.runId ? `${l.runId}, hàng đợi quanh ${l.maxQueue}` : 'k6 trong cluster';
+  const [tone, text] = labels[l.state] || ['', l.state || '–'];
+  setChip($('loadChip'), tone, text);
+  $('kElapsedSub').textContent = l.state === 'starting' || l.state === 'error' ? (l.detail || '') : l.state === 'running' ? `giữ hàng đợi quanh ${fmt(l.maxQueue)}` : '';
   if (l.state === 'running' && l.startedAt) {
     const s = Math.max(0, Math.floor((Date.now() - Date.parse(l.startedAt)) / 1000));
     $('kElapsed').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  } else if (l.state === 'idle') $('kElapsed').textContent = '-';
+  } else if (l.state !== 'running') $('kElapsed').textContent = '–';
 }
 function renderRoom() {
   const r = state.room;
-  if (!state.sessionId) return setPill($('roomPill'), '', 'Phòng chờ: chưa chọn suất');
-  if (!state.config?.admin) { $('kQueueSub').textContent = 'lấy từ SigNoz (chưa có tài khoản admin)'; return setPill($('roomPill'), '', 'Phòng chờ: chưa cấu hình admin'); }
-  if (!r) return setPill($('roomPill'), '', 'Phòng chờ: đang đọc...');
-  if (r.error) return setPill($('roomPill'), 'critical', `Phòng chờ: ${r.error}`);
-  const remaining = r.remainingTickets == null ? '' : `, còn ${fmt(r.remainingTickets)} vé`;
-  setPill($('roomPill'), r.enabled ? 'good' : 'warning', `Phòng chờ ${r.mode}${r.enabled ? ' · đang xếp hàng' : ' · đang tắt'}${remaining}`);
+  if (!state.sessionId) return setChip($('roomChip'), '', 'Chưa chọn suất');
+  if (!state.config?.admin) return setChip($('roomChip'), '', 'Chưa cấu hình tài khoản admin');
+  if (!r) return setChip($('roomChip'), '', 'Đang đọc phòng chờ...');
+  if (r.error) return setChip($('roomChip'), 'critical', r.error);
+  const left = r.remainingTickets == null ? '' : ` · còn ${fmt(r.remainingTickets)} vé`;
+  setChip($('roomChip'), r.mode === 'ON' ? 'good' : 'warning', `Phòng chờ ${r.mode === 'ON' ? 'bật' : r.mode}${left}`);
   $('kQueue').textContent = fmt(r.queueLength);
-  $('kQueueSub').textContent = r.queueLength > 0 ? `người, chờ khoảng ${fmt(Math.ceil(r.queueLength / 20))} giây` : 'người, cập nhật mỗi giây';
+  $('kQueueSub').textContent = r.queueLength > 0 ? `chờ khoảng ${fmt(Math.ceil(r.queueLength / 20))} giây` : '';
   renderChart(CHARTS[1]);
 }
 function lastValue(key, label) {
   const series = state.metrics?.panels?.[key]?.series || [];
-  const pick = label ? series.filter((s) => s.label === label) : series;
   let total = null;
-  for (const s of pick) { const p = s.points[s.points.length - 1]; if (p) total = (total || 0) + p[1]; }
+  for (const s of series.filter((s) => !label || s.label === label)) { const p = s.points[s.points.length - 1]; if (p) total = (total || 0) + p[1]; }
   return total;
 }
 function renderKpis() {
   $('kGateway').textContent = fmt(lastValue('traffic', 'Gateway'));
   $('kBooking').textContent = fmt(lastValue('traffic', 'Booking'));
-  $('kJoin').textContent = fmt(lastValue('flow', 'Vào hàng đợi'));
   $('kAdmit').textContent = fmt(lastValue('flow', 'Được cho vào'));
-  $('kP95').textContent = fmt(lastValue('latency', 'Gateway'));
-  const err = lastValue('errors');
-  $('kErr').textContent = err == null ? '0' : fmt(err, err < 1 ? 2 : 0);
   if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue('queue'));
 }
 
 function buildCards() {
   $('charts').innerHTML = CHARTS.map((c) => `
-    <div class="card" id="card-${c.key}">
-      <button class="tablebtn" type="button" data-key="${c.key}">Bảng</button>
-      <h2>${c.title}</h2><div class="desc">${c.desc}</div>
-      <div class="legend"></div>
+    <div class="card${c.wide ? ' wide' : ''}" id="card-${c.key}">
+      <div class="card-head"><h2>${c.title}</h2><div class="legend"></div><span class="grow"></span>
+        <button class="tablebtn" type="button" data-key="${c.key}" title="Xem dạng bảng">Bảng</button></div>
       <div class="chart"><svg role="img" aria-label="${c.title}"></svg><div class="tip"></div><div class="empty"></div></div>
       <div class="tablewrap"></div>
     </div>`).join('');
   document.querySelectorAll('.tablebtn').forEach((b) => b.onclick = () => {
-    const card = $(`card-${b.dataset.key}`);
-    const show = card.querySelector('.tablewrap').style.display !== 'block';
-    card.querySelector('.tablewrap').style.display = show ? 'block' : 'none';
+    const card = $(`card-${b.dataset.key}`); const wrap = card.querySelector('.tablewrap');
+    const show = wrap.style.display !== 'block';
+    wrap.style.display = show ? 'block' : 'none';
     card.querySelector('.chart').style.display = show ? 'none' : 'block';
     b.textContent = show ? 'Biểu đồ' : 'Bảng';
   });
 }
+/** Hàng đợi đọc mỗi giây có răng cưa (mỗi 5 giây cho vào 100 người): lấy giá trị lớn nhất mỗi 5 giây. */
+function bucket(points, ms) {
+  const out = new Map();
+  for (const [t, v] of points) { const k = Math.floor(t / ms) * ms; out.set(k, Math.max(out.get(k) ?? 0, v)); }
+  return [...out].sort((a, b) => a[0] - b[0]);
+}
 function seriesFor(c) {
-  if (c.key === 'queue' && state.config?.admin && state.live.length) return [{ label: 'Đang chờ (mỗi giây)', points: state.live }];
-  const scale = c.scale || 1;
-  return (state.metrics?.panels?.[c.key]?.series || []).map((s) => ({ label: s.label, points: s.points.map(([t, v]) => [t, v * scale]) }));
+  if (c.key === 'queue' && state.config?.admin && state.live.length) return [{ label: 'Đang chờ', points: bucket(state.live, 5000) }];
+  return state.metrics?.panels?.[c.key]?.series || [];
 }
 function renderCharts() { CHARTS.forEach(renderChart); }
+/** Đường cong qua các điểm; điểm điều khiển kẹp trong [lo, hi] để đường không vượt ra ngoài trục. */
+function smoothPath(pts, lo, hi) {
+  const cy = (v) => Math.min(hi, Math.max(lo, v)).toFixed(1);
+  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('');
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[Math.max(0, i - 1)], [x1, y1] = pts[i], [x2, y2] = pts[i + 1], [x3, y3] = pts[Math.min(pts.length - 1, i + 2)];
+    const k = 0.18; // độ cong vừa phải, không vượt quá giá trị thật nhiều
+    d += `C${(x1 + (x2 - x0) * k).toFixed(1)},${cy(y1 + (y2 - y0) * k)} ${(x2 - (x3 - x1) * k).toFixed(1)},${cy(y2 - (y3 - y1) * k)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+  }
+  return d;
+}
 function renderChart(c) {
   const card = $(`card-${c.key}`);
-  const svg = card.querySelector('svg'); const empty = card.querySelector('.empty'); const tip = card.querySelector('.tip');
+  const svg = card.querySelector('svg'), empty = card.querySelector('.empty'), tip = card.querySelector('.tip');
   const css = getComputedStyle(document.querySelector('.viz-root'));
+  const color = (i) => css.getPropertyValue(COLORS[i]).trim();
   const series = seriesFor(c).slice(0, 3);
-  const panelError = state.metrics?.error || state.metrics?.panels?.[c.key]?.error;
-  card.querySelector('.legend').innerHTML = series.length > 1
-    ? series.map((s, i) => `<span><i style="background:${css.getPropertyValue(COLORS[i])}"></i>${s.label}</span>`).join('') : '';
   const hasPoints = series.some((s) => s.points.length);
-  empty.textContent = hasPoints ? '' : !state.sessionId ? 'Chọn sự kiện và suất diễn' : !state.config?.signoz && c.key !== 'queue' ? 'Chưa cấu hình SIGNOZ_API_KEY'
-    : panelError ? `SigNoz: ${panelError}` : c.key === 'errors' ? 'Không có request lỗi 5xx trong khoảng này' : 'Chưa có số liệu trong khoảng này';
+  const panelError = state.metrics?.error || state.metrics?.panels?.[c.key]?.error;
+  card.querySelector('.legend').innerHTML = series.length > 1 ? series.map((s, i) => `<span><i style="background:${color(i)}"></i>${s.label}</span>`).join('') : '';
+  empty.textContent = hasPoints ? '' : !state.sessionId ? 'Chọn sự kiện và suất diễn'
+    : !state.config?.signoz && c.key !== 'queue' ? 'Chưa cấu hình SigNoz' : panelError ? 'Không đọc được SigNoz' : 'Chưa có số liệu';
   renderTable(card, c, series);
-  if (!hasPoints) { svg.innerHTML = ''; return; }
+  if (!hasPoints) { svg.innerHTML = ''; svg.onmousemove = null; return; }
 
-  const W = svg.clientWidth || 400, H = svg.clientHeight || 190, L = 44, R = 10, T = 8, B = 22;
-  const end = state.metrics?.end || Date.now(); const start = end - Number($('window').value) * 60_000;
-  let max = Math.max(c.threshold ? c.threshold * 1.1 : 0, ...series.flatMap((s) => s.points.map((p) => p[1])));
-  max = niceMax(max || 1);
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 250, L = 44, R = 12, T = 10, B = 24;
+  const end = Date.now(), start = end - Number($('window').value) * 60_000;
+  const max = niceMax(Math.max(1, ...series.flatMap((s) => s.points.filter(([t]) => t >= start).map((p) => p[1]))) * 1.1);
   const x = (t) => L + ((t - start) / (end - start)) * (W - L - R);
   const y = (v) => T + (1 - v / max) * (H - T - B);
-  let out = '<g class="grid">';
-  const ticks = 4;
-  for (let i = 0; i <= ticks; i++) { const v = (max / ticks) * i; out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`; }
+  let out = '<defs>' + series.map((_, i) => `<linearGradient id="g-${c.key}-${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color(i)}" stop-opacity=".28"/><stop offset="1" stop-color="${color(i)}" stop-opacity="0"/></linearGradient>`).join('') + '</defs>';
+  out += '<g class="grid">';
+  for (let i = 0; i <= 4; i++) out += `<line x1="${L}" x2="${W - R}" y1="${y((max / 4) * i)}" y2="${y((max / 4) * i)}"/>`;
   out += '</g><g class="axis">';
-  for (let i = 0; i <= ticks; i++) { const v = (max / ticks) * i; out += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${shortNum(v)}</text>`; }
-  for (let i = 0; i <= 4; i++) { const t = start + ((end - start) / 4) * i; out += `<text x="${x(t)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}">${fmtTime(t).slice(0, 5)}</text>`; }
+  for (let i = 0; i <= 4; i++) out += `<text x="${L - 8}" y="${y((max / 4) * i) + 4}" text-anchor="end">${shortNum((max / 4) * i)}</text>`;
+  for (let i = 0; i <= 5; i++) { const t = start + ((end - start) / 5) * i; out += `<text x="${x(t)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === 5 ? 'end' : 'middle'}">${fmtTime(t).slice(0, 5)}</text>`; }
   out += '</g>';
-  if (c.threshold) out += `<line x1="${L}" x2="${W - R}" y1="${y(c.threshold)}" y2="${y(c.threshold)}" stroke="${css.getPropertyValue('--critical')}" stroke-dasharray="5 4" stroke-width="1.5"/>
-    <text x="${W - R}" y="${y(c.threshold) - 4}" text-anchor="end" style="fill:var(--text-secondary);font-size:11px">${c.threshold} ${c.unit}</text>`;
   series.forEach((s, i) => {
-    const pts = s.points.filter(([t]) => t >= start);
+    const pts = s.points.filter(([t]) => t >= start).map(([t, v]) => [x(t), y(v)]);
     if (!pts.length) return;
-    const color = css.getPropertyValue(COLORS[i]);
-    const d = pts.map(([t, v], j) => `${j ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join('');
-    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    const [lt, lv] = pts[pts.length - 1];
-    out += `<circle cx="${x(lt)}" cy="${y(lv)}" r="4" fill="${color}" stroke="${css.getPropertyValue('--surface-1')}" stroke-width="2"/>`;
+    const d = smoothPath(pts, T, y(0));
+    out += `<path d="${d}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="url(#g-${c.key}-${i})"/>`;
+    out += `<path d="${d}" fill="none" stroke="${color(i)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const [lx, ly] = pts[pts.length - 1];
+    out += `<circle cx="${lx}" cy="${ly}" r="4" fill="${color(i)}" stroke="${css.getPropertyValue('--surface-1')}" stroke-width="2"/>`;
   });
-  out += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${css.getPropertyValue('--text-secondary')}" stroke-width="1" style="display:none"/>
+  out += `<line class="cross" y1="${T}" y2="${H - B}" stroke="${css.getPropertyValue('--text-secondary')}" stroke-dasharray="3 3" style="display:none"/>
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
   svg.innerHTML = out;
   const cross = svg.querySelector('.cross');
   svg.onmousemove = (e) => {
-    const box = svg.getBoundingClientRect(); const px = e.clientX - box.left;
-    if (px < L || px > W - R) { cross.style.display = 'none'; tip.style.display = 'none'; return; }
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    if (px < L || px > W - R) { cross.style.display = tip.style.display = 'none'; return; }
     const t = start + ((px - L) / (W - L - R)) * (end - start);
     const rows = series.map((s, i) => {
       let best = null; for (const p of s.points) if (!best || Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
-      return best ? { label: s.label, v: best[1], at: best[0], color: css.getPropertyValue(COLORS[i]) } : null;
+      return best && { label: s.label, v: best[1], at: best[0], color: color(i) };
     }).filter(Boolean);
     if (!rows.length) return;
     cross.setAttribute('x1', x(rows[0].at)); cross.setAttribute('x2', x(rows[0].at)); cross.style.display = '';
-    tip.innerHTML = `<div class="t">${fmtTime(rows[0].at)}</div>` + rows.map((r) => `<div><i style="background:${r.color}"></i>${r.label}: <b>${fmt(r.v, r.v < 10 ? 1 : 0)}</b> ${c.unit}</div>`).join('');
+    tip.innerHTML = `<div class="t">${fmtTime(rows[0].at)}</div>` + rows.map((r) => `<div><i style="background:${r.color}"></i>${r.label} <b>${fmt(r.v, r.v < 10 ? 1 : 0)}</b> ${c.unit}</div>`).join('');
     tip.style.display = 'block';
-    tip.style.left = Math.min(px + 12, W - tip.offsetWidth) + 'px'; tip.style.top = '4px';
+    tip.style.left = Math.min(px + 14, W - tip.offsetWidth) + 'px'; tip.style.top = '6px';
   };
-  svg.onmouseleave = () => { cross.style.display = 'none'; tip.style.display = 'none'; };
+  svg.onmouseleave = () => { cross.style.display = tip.style.display = 'none'; };
 }
 function renderTable(card, c, series) {
-  const times = [...new Set(series.flatMap((s) => s.points.map((p) => p[0])))].sort((a, b) => b - a).slice(0, 60);
+  const times = [...new Set(series.flatMap((s) => s.points.map((p) => p[0])))].sort((a, b) => b - a).slice(0, 120);
   const maps = series.map((s) => new Map(s.points));
   card.querySelector('.tablewrap').innerHTML = `<table><thead><tr><th>Giờ</th>${series.map((s) => `<th>${s.label} (${c.unit})</th>`).join('')}</tr></thead><tbody>` +
     times.map((t) => `<tr><td>${fmtTime(t)}</td>${maps.map((m) => `<td>${m.has(t) ? fmt(m.get(t), 1) : ''}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
 }
 function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p; return 10 * p; }
-function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.toFixed(v < 100 ? 1 : 0)}`.replace('.', ','); }
+function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(+v.toFixed(1)).replace('.', ','); }
 
 // ---------- khởi động ----------
 (async function init() {
@@ -380,7 +385,7 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.t
   state.config = await api('/api/config');
   const saved = JSON.parse(localStorage.getItem('demo') || '{}');
   if (saved.slug) { $('slug').value = saved.slug; await findEvent(); if (saved.sessionId) { $('session').value = saved.sessionId; selectSession(saved.sessionId); } }
-  if (!state.config.signoz) say('Chưa có SIGNOZ_API_KEY: biểu đồ sẽ trống. Xem README.md.', true);
+  if (!state.config.signoz) say('Chưa đặt SIGNOZ_API_KEY khi chạy server: biểu đồ tải sẽ trống.', true);
   setInterval(() => { $('clock').textContent = fmtTime(Date.now()); renderLoad(); }, 1000);
   setInterval(refreshRoom, 1000);
   setInterval(refreshMetrics, 5000);
