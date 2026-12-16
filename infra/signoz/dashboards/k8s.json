@@ -113,8 +113,8 @@
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "Pod đang chạy",
-            "description": "Pod đang chạy trên mọi node, mọi namespace (gồm pod hệ thống của GKE)."
+            "name": "Pod Tickeasy đang chạy",
+            "description": "Pod đang chạy của namespace tickeasy (không tính pod hệ thống của GKE và các add-on)."
           },
           "plugin": {
             "kind": "signoz/NumberPanel",
@@ -155,7 +155,7 @@
                           ],
                           "disabled": false,
                           "filter": {
-                            "expression": ""
+                            "expression": "k8s.namespace.name = 'tickeasy'"
                           },
                           "groupBy": [],
                           "order": [],
@@ -702,6 +702,236 @@
           ],
           "links": []
         }
+      },
+      "5bc22bf5-ccf3-5688-a5be-a9fb5c0b86c6": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "CPU đang dùng / quota",
+            "description": "Tổng CPU các node đang dùng chia tổng CPU khả dụng cho pod (2 node × 1,93 = 3,86 core), giá trị mới nhất. Đỏ từ 80%."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "percent",
+                "decimalPrecision": "1"
+              },
+              "thresholds": [
+                {
+                  "value": 80,
+                  "operator": "above",
+                  "unit": "percent",
+                  "color": "Red",
+                  "format": "text"
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.cpu.usage",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "B",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.allocatable_cpu",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_formula",
+                        "spec": {
+                          "name": "F1",
+                          "expression": "A * 100 / B",
+                          "disabled": false,
+                          "having": {
+                            "expression": ""
+                          },
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "a281d070-3281-5649-8141-5d632515ff8a": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "RAM đang dùng / quota",
+            "description": "Tổng RAM (working set) các node đang dùng chia tổng RAM khả dụng cho pod (2 node × 5,9 = 11,8 GiB), giá trị mới nhất. Đỏ từ 80%."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "percent",
+                "decimalPrecision": "1"
+              },
+              "thresholds": [
+                {
+                  "value": 80,
+                  "operator": "above",
+                  "unit": "percent",
+                  "color": "Red",
+                  "format": "text"
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.memory.working_set",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "B",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.allocatable_memory",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": true,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      },
+                      {
+                        "type": "builder_formula",
+                        "spec": {
+                          "name": "F1",
+                          "expression": "A * 100 / B",
+                          "disabled": false,
+                          "having": {
+                            "expression": ""
+                          },
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
       }
     },
     "layouts": [
@@ -718,19 +948,37 @@
             {
               "x": 0,
               "y": 0,
-              "width": 6,
+              "width": 3,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/9bfaa06d-1a85-550c-b825-11acbfea295b"
               }
             },
             {
-              "x": 6,
+              "x": 3,
               "y": 0,
-              "width": 6,
+              "width": 3,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/f5e927ba-ed20-5944-a6db-53d1a1a4162a"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/5bc22bf5-ccf3-5688-a5be-a9fb5c0b86c6"
+              }
+            },
+            {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/a281d070-3281-5649-8141-5d632515ff8a"
               }
             }
           ]
