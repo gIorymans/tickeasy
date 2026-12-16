@@ -76,7 +76,7 @@ PowerShell, không ghi ra tệp nào.
 
 ## Trên sân khấu
 
-1. Mở dashboard, nhập slug hoặc dán link trang sự kiện, bấm **Tìm**, chọn suất diễn.
+1. Mở dashboard, chọn sự kiện và suất diễn trong 2 danh sách đầu trang.
 2. Bấm **Bật phòng chờ (ON)** nếu suất chưa bật (huy hiệu trên cùng hiện `Phòng chờ ON`).
 3. Bấm **Bắt đầu tải**. Pod k6 cần khoảng 10-30 giây để khởi động. Tải tăng dần trong 60 giây đầu.
 4. Khi ô "Đang chờ" đã lên vài trăm, sang Web App mua vé cùng suất diễn: màn hình phòng chờ hiện vị trí,

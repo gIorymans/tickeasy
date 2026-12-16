@@ -68,7 +68,7 @@
     border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; outline: none; }
   input:focus, select:focus { border-color: var(--accent); }
   input[type=number] { width: 76px; }
-  #slug { width: 300px; }
+  #event { width: 380px; }
   #session { max-width: 280px; }
   button { cursor: pointer; font-weight: 600; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -124,8 +124,7 @@
   </header>
 
   <section class="controls">
-    <input id="slug" placeholder="Slug hoặc link sự kiện" aria-label="Sự kiện">
-    <button id="find" type="button">Tìm</button>
+    <select id="event" aria-label="Sự kiện"><option value="">Đang tải sự kiện...</option></select>
     <select id="session" aria-label="Suất diễn"><option value="">Suất diễn</option></select>
     <span class="sep"></span>
     <label class="field">Tải<input id="rate" type="number" min="5" max="300" value="60">req/s</label>
@@ -171,26 +170,32 @@ $('theme').onclick = () => {
   document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   renderCharts();
 };
-$('find').onclick = findEvent;
-$('slug').onkeydown = (e) => { if (e.key === 'Enter') findEvent(); };
+$('event').onchange = () => findEvent($('event').value);
 $('session').onchange = () => selectSession($('session').value);
 $('window').onchange = refreshMetrics;
 
-async function findEvent() {
+async function loadEvents() {
   try {
-    say('Đang tìm sự kiện...');
-    const event = await api(`/api/event?slug=${encodeURIComponent($('slug').value)}`);
+    const events = await api('/api/events');
+    $('event').innerHTML = '<option value="">Chọn sự kiện</option>' +
+      events.map((e) => `<option value="${e.slug}">${e.name.replace(/</g, '&lt;')}</option>`).join('');
+  } catch (e) { $('event').innerHTML = '<option value="">Không tải được sự kiện</option>'; say(e.message, true); }
+}
+async function findEvent(slug) {
+  if (!slug) { state.event = null; $('session').innerHTML = '<option value="">Suất diễn</option>'; return selectSession(''); }
+  try {
+    const event = await api(`/api/event?slug=${encodeURIComponent(slug)}`);
     state.event = event;
     $('session').innerHTML = event.sessions.map((s) =>
       `<option value="${s.id}">Suất ${s.sessionNo} · ${new Date(s.startsAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</option>`).join('');
-    say(event.name);
+    say('');
     selectSession(event.sessions[0]?.id || '');
   } catch (e) { say(e.message, true); }
 }
 function selectSession(id) {
   state.sessionId = id; state.live = []; state.room = null; state.metrics = null;
   $('start').disabled = !id; $('modeOn').disabled = !id;
-  localStorage.setItem('demo', JSON.stringify({ slug: $('slug').value, sessionId: id }));
+  localStorage.setItem('demo', JSON.stringify({ slug: $('event').value, sessionId: id }));
   renderRoom(); renderKpis(); renderCharts(); refreshMetrics();
 }
 $('start').onclick = async () => {
@@ -376,7 +381,8 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(
   buildCards();
   state.config = await api('/api/config');
   const saved = JSON.parse(localStorage.getItem('demo') || '{}');
-  if (saved.slug) { $('slug').value = saved.slug; await findEvent(); if (saved.sessionId) { $('session').value = saved.sessionId; selectSession(saved.sessionId); } }
+  await loadEvents();
+  if (saved.slug) { $('event').value = saved.slug; await findEvent(saved.slug); if (saved.sessionId) { $('session').value = saved.sessionId; selectSession(saved.sessionId); } }
   if (!state.config.signoz) say('Chưa đặt SIGNOZ_API_KEY khi chạy server: biểu đồ tải sẽ trống.', true);
   setInterval(() => { $('clock').textContent = fmtTime(Date.now()); renderLoad(); }, 1000);
   setInterval(refreshRoom, 1000);
