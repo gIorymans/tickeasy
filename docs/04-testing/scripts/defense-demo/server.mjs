@@ -329,7 +329,7 @@ function setRoomMode(sessionId, mode) {
 
 // ---------- Số liệu trực tiếp từ pod ----------
 
-const samples = []; // { t, pods: { [pod]: { app, http, joins: {session: n}, admitted: {...}, queue: {...} } } }
+const samples = []; // { t, pods: { [pod]: { app, http, joins: {session: n}, admitted: {...}, direct: {...}, queue: {...} } } }
 let pods = [];
 let podsAt = 0;
 let liveError = '';
@@ -378,7 +378,9 @@ async function pollOnce() {
 
 /** Lấy các bộ đếm cần dùng từ định dạng text của Prometheus. */
 function parsePrometheus(text) {
-  const out = { http: 0, joins: {}, admitted: {}, queue: {} };
+  // admitted: cho vào theo đợt từ hàng đợi; direct: vào thẳng vì hàng đợi trống lúc vào. Cả hai đều
+  // nhận vé vào và mở trang chọn vé, nên "được cho vào" là tổng của hai bộ đếm.
+  const out = { http: 0, joins: {}, admitted: {}, direct: {}, queue: {} };
   for (const line of text.split('\n')) {
     if (!line || line[0] === '#') continue;
     const m = line.match(/^([a-zA-Z_:][\w:]*)(?:\{(.*)\})?\s+(\S+)/);
@@ -389,36 +391,44 @@ function parsePrometheus(text) {
     const labels = Object.fromEntries([...rawLabels.matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)].map((x) => [x[1], x[2]]));
     if (name === 'http_server_requests_seconds_count' && !(labels.uri || '').startsWith('/actuator')) out.http += value;
     else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'queued') out.joins[labels.session] = value;
+    else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'admitted') out.direct[labels.session] = value;
     else if (name === 'tickeasy_waitingroom_admitted_total') out.admitted[labels.session] = value;
-    else if (name === 'tickeasy_waitingroom_queue') out.queue[labels.session] = value;
+    // Prometheus thêm đơn vị vào tên gauge: tickeasy.waitingroom.queue (buyers) thành ..._queue_buyers.
+    else if (name.startsWith('tickeasy_waitingroom_queue')) out.queue[labels.session] = value;
   }
   return out;
 }
 
 /**
  * Chuỗi số liệu của một suất trong `minutes` phút gần nhất: [t, gateway req/s, booking req/s,
- * vào hàng đợi người/s, được cho vào người/s, số người chờ]. Tốc độ tính từ bộ đếm của từng pod
- * giữa mẫu hiện tại và mẫu cách nó ít nhất một cửa sổ; pod khởi động lại (bộ đếm về 0) bị bỏ qua.
+ * vào hàng đợi người/s, được cho vào người/s, số người chờ, được cho vào cộng dồn]. Tốc độ tính từ
+ * bộ đếm của từng pod giữa mẫu hiện tại và mẫu cách nó ít nhất một cửa sổ; số cộng dồn tính từ mẫu
+ * cũ nhất còn giữ. Pod khởi động lại (bộ đếm về 0) bị bỏ qua ở đoạn đó.
  */
 function liveSeries(sessionId, minutes) {
   const from = Date.now() - Math.min(35, Math.max(1, minutes)) * 60_000;
+  const admittedOf = (p) => (p.admitted[sessionId] || 0) + (p.direct[sessionId] || 0);
+  const delta = (cur, prev, app, pick) => {
+    let sum = 0;
+    for (const [pod, now] of Object.entries(cur.pods)) {
+      const before = prev.pods[pod];
+      if (now.app !== app || !before) continue;
+      const d = pick(now) - pick(before);
+      if (d >= 0) sum += d;
+    }
+    return sum;
+  };
   const points = [];
+  let admittedTotal = 0;
   for (let i = 0; i < samples.length; i++) {
     const cur = samples[i];
+    if (i > 0) admittedTotal += delta(cur, samples[i - 1], 'api-gateway', admittedOf);
     if (cur.t < from) continue;
     const rate = (app, pick, windowMs) => {
       let k = i - 1;
       while (k > 0 && cur.t - samples[k].t < windowMs) k--;
       if (k < 0 || cur.t - samples[k].t < windowMs / 2) return null;
-      const prev = samples[k];
-      let sum = 0;
-      for (const [pod, now] of Object.entries(cur.pods)) {
-        const before = prev.pods[pod];
-        if (now.app !== app || !before) continue;
-        const delta = pick(now) - pick(before);
-        if (delta >= 0) sum += delta;
-      }
-      return sum / ((cur.t - prev.t) / 1000);
+      return delta(cur, samples[k], app, pick) / ((cur.t - samples[k].t) / 1000);
     };
     let queue = 0;
     for (const p of Object.values(cur.pods)) if (p.app === 'api-gateway') queue = Math.max(queue, p.queue[sessionId] || 0);
@@ -427,8 +437,9 @@ function liveSeries(sessionId, minutes) {
       rate('api-gateway', (p) => p.http, HTTP_WINDOW_MS),
       rate('booking', (p) => p.http, HTTP_WINDOW_MS),
       rate('api-gateway', (p) => p.joins[sessionId] || 0, ROOM_WINDOW_MS),
-      rate('api-gateway', (p) => p.admitted[sessionId] || 0, ROOM_WINDOW_MS),
+      rate('api-gateway', admittedOf, ROOM_WINDOW_MS),
       queue,
+      admittedTotal,
     ]);
   }
   return { now: Date.now(), error: liveError, pods: pods.map((p) => p.name), points };
