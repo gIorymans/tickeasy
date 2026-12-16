@@ -148,9 +148,9 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const CHARTS = [
-  { key: 'traffic', title: 'Tải vào Gateway', unit: 'req/s' },
+  { key: 'traffic', title: 'Tải vào Gateway', unit: 'request' },
   { key: 'queue', title: 'Số người trong phòng chờ', unit: 'người' },
-  { key: 'flow', title: 'Vào hàng đợi và được cho vào', unit: 'người/s' },
+  { key: 'flow', title: 'Vào phòng chờ và được cho vào', unit: 'người' },
 ];
 const COLORS = ['--series-1', '--series-2', '--series-3'];
 const state = { config: null, event: null, sessionId: '', metrics: null, live: [], room: null, load: null };
@@ -268,15 +268,22 @@ function lastValue(col) {
   for (let i = points.length - 1; i >= 0; i--) if (points[i][col] != null) return points[i][col];
   return null;
 }
-function renderKpis() {
-  $('kGateway').textContent = fmt(lastValue(1));
-  // Tổng người được cho vào (theo đợt và vào thẳng): từ lúc bắt đầu tải nếu tải đang chạy vào suất
-  // này, nếu không thì trong khoảng thời gian đang xem.
+/**
+ * Mốc tính số cộng dồn: lúc bắt đầu tải nếu tải đang chạy vào suất đang xem, nếu không thì đầu
+ * khoảng thời gian đang xem.
+ */
+function totalsBase() {
   const points = state.metrics?.points || [];
   const l = state.load || {};
-  const loadHere = (l.state === 'running' || l.state === 'stopping') && l.sessionId === state.sessionId && l.startedAt;
+  const loadHere = Boolean((l.state === 'running' || l.state === 'stopping') && l.sessionId === state.sessionId && l.startedAt);
   const since = loadHere ? Date.parse(l.startedAt) : points[0]?.[0];
-  const base = points.find((p) => p[0] >= since) || points[0];
+  return { base: points.find((p) => p[0] >= since) || points[0], loadHere };
+}
+function renderKpis() {
+  $('kGateway').textContent = fmt(lastValue(1));
+  // Tổng người được cho vào (theo đợt và vào thẳng), cùng mốc với các biểu đồ cộng dồn.
+  const points = state.metrics?.points || [];
+  const { base, loadHere } = totalsBase();
   const last = points[points.length - 1];
   $('kAdmit').textContent = base && last ? fmt(last[6] - base[6]) : '–';
   $('kAdmitSub').textContent = !points.length ? '' : loadHere ? 'từ lúc bắt đầu tải' : `trong ${$('window').selectedOptions[0].text}`;
@@ -300,15 +307,20 @@ function buildCards() {
     b.textContent = show ? 'Biểu đồ' : 'Bảng';
   });
 }
-const COLUMNS = { traffic: [[1, 'Gateway'], [2, 'Booking']], queue: [[5, 'Đang chờ']], flow: [[3, 'Vào hàng đợi'], [4, 'Được cho vào']] };
+// Cột trong chuỗi số liệu của server; traffic và flow là số cộng dồn, trừ đi giá trị tại mốc.
+// Khoảng cách giữa "Vào phòng chờ" và "Được cho vào" bằng số người đang chờ.
+const COLUMNS = { traffic: [[7, 'Gateway'], [8, 'Booking']], queue: [[5, 'Đang chờ']], flow: [[9, 'Vào phòng chờ'], [6, 'Được cho vào']] };
+const CUMULATIVE = new Set(['traffic', 'flow']);
 /**
  * Đường của một biểu đồ từ chuỗi số liệu trực tiếp. Hàng đợi giảm 100 người mỗi đợt cho vào rồi
  * đầy lại trong 5 giây, nên vẽ giá trị lớn nhất trong 6 giây gần nhất (đỉnh của răng cưa).
  */
 function seriesFor(c) {
   const points = state.metrics?.points || [];
+  const { base } = totalsBase();
   return COLUMNS[c.key].map(([col, label]) => {
     let pts = points.filter((p) => p[col] != null).map((p) => [p[0], p[col]]);
+    if (CUMULATIVE.has(c.key)) pts = base ? pts.filter(([t]) => t >= base[0]).map(([t, v]) => [t, v - base[col]]) : [];
     if (c.key === 'queue') pts = pts.map(([t], i) => [t, Math.max(...pts.slice(0, i + 1).filter(([u]) => t - u <= 6000).map(([, v]) => v))]);
     return { label, points: pts };
   });

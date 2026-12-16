@@ -401,7 +401,8 @@ function parsePrometheus(text) {
 
 /**
  * Chuỗi số liệu của một suất trong `minutes` phút gần nhất: [t, gateway req/s, booking req/s,
- * vào hàng đợi người/s, được cho vào người/s, số người chờ, được cho vào cộng dồn]. Tốc độ tính từ
+ * vào hàng đợi người/s, được cho vào người/s, số người chờ, rồi cộng dồn: được cho vào, request
+ * Gateway, request Booking, vào phòng chờ (xếp hàng và vào thẳng)]. Tốc độ tính từ
  * bộ đếm của từng pod giữa mẫu hiện tại và mẫu cách nó ít nhất một cửa sổ; số cộng dồn tính từ mẫu
  * cũ nhất còn giữ. Pod khởi động lại (bộ đếm về 0) bị bỏ qua ở đoạn đó.
  */
@@ -418,11 +419,21 @@ function liveSeries(sessionId, minutes) {
     }
     return sum;
   };
+  const joinedOf = (p) => (p.joins[sessionId] || 0) + (p.direct[sessionId] || 0);
   const points = [];
   let admittedTotal = 0;
+  let gatewayTotal = 0;
+  let bookingTotal = 0;
+  let joinedTotal = 0;
   for (let i = 0; i < samples.length; i++) {
     const cur = samples[i];
-    if (i > 0) admittedTotal += delta(cur, samples[i - 1], 'api-gateway', admittedOf);
+    if (i > 0) {
+      const prev = samples[i - 1];
+      admittedTotal += delta(cur, prev, 'api-gateway', admittedOf);
+      gatewayTotal += delta(cur, prev, 'api-gateway', (p) => p.http);
+      bookingTotal += delta(cur, prev, 'booking', (p) => p.http);
+      joinedTotal += delta(cur, prev, 'api-gateway', joinedOf);
+    }
     if (cur.t < from) continue;
     const rate = (app, pick, windowMs) => {
       let k = i - 1;
@@ -440,6 +451,9 @@ function liveSeries(sessionId, minutes) {
       rate('api-gateway', admittedOf, ROOM_WINDOW_MS),
       queue,
       admittedTotal,
+      gatewayTotal,
+      bookingTotal,
+      joinedTotal,
     ]);
   }
   return { now: Date.now(), error: liveError, pods: pods.map((p) => p.name), points };
