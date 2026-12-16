@@ -312,7 +312,6 @@ function setRoomMode(sessionId, mode) {
 // Giữ các truy vấn này trùng với infra/signoz/dashboards/defense-demo.json.
 
 const NOT_ACTUATOR = "uri NOT LIKE '/actuator%'";
-const SERVICES = "service.name IN ('api-gateway', 'booking-service')";
 
 function rate(metricName, filter, groupBy = [], legend = '') {
   return { metricName, timeAggregation: 'rate', spaceAggregation: 'sum', filter, groupBy, legend };
@@ -337,39 +336,6 @@ function panels(sessionId) {
     flow: [
       rate('tickeasy.waitingroom.joins', `${session} AND result = 'queued'`, [], 'Vào hàng đợi'),
       rate('tickeasy.waitingroom.admitted', session, [], 'Được cho vào'),
-      rate('tickeasy.waitingroom.passes.used', session, [], 'Giữ chỗ bằng vé vào'),
-    ],
-    latency: [
-      {
-        metricName: 'http.server.requests.bucket',
-        timeAggregation: '',
-        spaceAggregation: 'p95',
-        filter: `service.name = 'api-gateway' AND ${NOT_ACTUATOR}`,
-        legend: 'Gateway',
-      },
-      {
-        metricName: 'http.server.requests.bucket',
-        timeAggregation: '',
-        spaceAggregation: 'p95',
-        filter: `service.name = 'booking-service' AND ${NOT_ACTUATOR}`,
-        legend: 'Booking',
-      },
-    ],
-    errors: [
-      rate(
-        'http.server.requests.count',
-        `${SERVICES} AND outcome = 'SERVER_ERROR' AND ${NOT_ACTUATOR}`,
-        ['service.name'],
-      ),
-    ],
-    cpu: [
-      {
-        metricName: 'process.cpu.usage',
-        timeAggregation: 'avg',
-        spaceAggregation: 'max',
-        filter: "service.name IN ('api-gateway', 'booking-service', 'catalog-service')",
-        groupBy: ['service.name'],
-      },
     ],
   };
 }

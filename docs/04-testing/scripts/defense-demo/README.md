@@ -22,8 +22,8 @@ Nó chạy được ở profile `small`.
 | Đang chờ (người) | API admin phòng chờ, đọc Redis mỗi giây; SigNoz: `tickeasy.waitingroom.queue` | Hàng đợi tăng khi tải vượt tốc độ cho vào |
 | Vào hàng đợi / được cho vào (người/s) | `tickeasy.waitingroom.joins{result=queued}`, `tickeasy.waitingroom.admitted` | Vào nhiều nhưng chỉ được cho vào đều khoảng 20 người/giây (100 người mỗi 5 giây) |
 | Tải tới Booking (req/s) | `http.server.requests` của `booking-service` | Booking chỉ nhận người đã được cho vào, nên tải ở đây phẳng |
-| p95 Gateway, Booking (ms) | `http.server.requests.bucket` | Độ trễ giữ dưới chỉ tiêu NFR02 500 ms |
-| Lỗi 5xx, CPU | `http.server.requests` (`outcome=SERVER_ERROR`), `process.cpu.usage` | Hệ thống không lỗi, không quá tải |
+
+Trang demo chỉ hiện các số trên. Dashboard SigNoz có thêm p95, lỗi 5xx và CPU, dùng khi hội đồng hỏi sâu.
 
 Gateway và Booking gửi metric 5 giây một lần (`MANAGEMENT_OTLP_METRICS_EXPORT_STEP` trong chart), nên biểu đồ
 trễ khoảng 10-15 giây so với thực tế. Ô "Đang chờ" đọc thẳng Redis nên gần như tức thời.
