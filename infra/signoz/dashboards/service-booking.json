@@ -369,7 +369,7 @@
         "spec": {
           "display": {
             "name": "API theo độ trễ",
-            "description": "Mỗi API: request/giây và p95 trong khoảng thời gian chọn. Bấm tiêu đề cột p95 để sắp xếp."
+            "description": "Mỗi API: tổng request và p95 trong khoảng thời gian chọn. Bấm tiêu đề cột p95 để sắp xếp."
           },
           "plugin": {
             "kind": "signoz/TablePanel",
@@ -379,10 +379,10 @@
               },
               "formatting": {
                 "columnUnits": {
-                  "A": "reqps",
+                  "A": "none",
                   "B": "ms"
                 },
-                "decimalPrecision": "2"
+                "decimalPrecision": "0"
               },
               "thresholds": null
             }
@@ -406,9 +406,9 @@
                             {
                               "metricName": "http.server.requests.count",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": false,
@@ -434,7 +434,7 @@
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": "request/s"
+                          "legend": "tổng request"
                         }
                       },
                       {

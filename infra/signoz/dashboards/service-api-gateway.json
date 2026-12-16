@@ -369,7 +369,7 @@
         "spec": {
           "display": {
             "name": "Route theo độ trễ",
-            "description": "Request Gateway chuyển tới từng service (route): request/giây và độ trễ trung bình (ms), gồm cả thời gian của service phía sau. Metric này không có histogram nên không có p95."
+            "description": "Request Gateway chuyển tới từng service (route): tổng request và độ trễ trung bình (ms), gồm cả thời gian của service phía sau. Metric này không có histogram nên không có p95."
           },
           "plugin": {
             "kind": "signoz/TablePanel",
@@ -379,7 +379,7 @@
               },
               "formatting": {
                 "columnUnits": {
-                  "A": "reqps",
+                  "A": "none",
                   "F1": "ms"
                 },
                 "decimalPrecision": "2"
@@ -406,9 +406,9 @@
                             {
                               "metricName": "spring.cloud.gateway.requests.count",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": false,
@@ -434,7 +434,7 @@
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": "request/s"
+                          "legend": "tổng request"
                         }
                       },
                       {
@@ -448,9 +448,9 @@
                             {
                               "metricName": "spring.cloud.gateway.requests.sum",
                               "temporality": "",
-                              "timeAggregation": "rate",
+                              "timeAggregation": "increase",
                               "spaceAggregation": "sum",
-                              "reduceTo": "avg"
+                              "reduceTo": "sum"
                             }
                           ],
                           "disabled": true,
