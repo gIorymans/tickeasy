@@ -703,12 +703,12 @@
           "links": []
         }
       },
-      "5bc22bf5-ccf3-5688-a5be-a9fb5c0b86c6": {
+      "78d85e6f-d8e4-5bc6-854d-d8269c8152a8": {
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "CPU đang dùng / quota",
-            "description": "Tổng CPU các node đang dùng chia tổng CPU khả dụng cho pod (2 node × 1,93 = 3,86 core), giá trị mới nhất. Đỏ từ 80%."
+            "name": "CPU đang dùng (core)",
+            "description": "Tổng CPU 2 node đang dùng, giá trị mới nhất."
           },
           "plugin": {
             "kind": "signoz/NumberPanel",
@@ -717,18 +717,10 @@
                 "timePreference": "global_time"
               },
               "formatting": {
-                "unit": "percent",
-                "decimalPrecision": "1"
+                "unit": "short",
+                "decimalPrecision": "2"
               },
-              "thresholds": [
-                {
-                  "value": 80,
-                  "operator": "above",
-                  "unit": "percent",
-                  "color": "Red",
-                  "format": "text"
-                }
-              ]
+              "thresholds": []
             }
           },
           "queries": [
@@ -755,57 +747,16 @@
                               "reduceTo": "last"
                             }
                           ],
-                          "disabled": true,
-                          "filter": {
-                            "expression": ""
-                          },
-                          "groupBy": [],
-                          "order": [],
-                          "having": {
-                            "expression": ""
-                          },
-                          "functions": [],
-                          "legend": ""
-                        }
-                      },
-                      {
-                        "type": "builder_query",
-                        "spec": {
-                          "name": "B",
-                          "stepInterval": 15,
-                          "signal": "metrics",
-                          "source": "",
-                          "aggregations": [
-                            {
-                              "metricName": "k8s.node.allocatable_cpu",
-                              "temporality": "",
-                              "timeAggregation": "latest",
-                              "spaceAggregation": "sum",
-                              "reduceTo": "last"
-                            }
-                          ],
-                          "disabled": true,
-                          "filter": {
-                            "expression": ""
-                          },
-                          "groupBy": [],
-                          "order": [],
-                          "having": {
-                            "expression": ""
-                          },
-                          "functions": [],
-                          "legend": ""
-                        }
-                      },
-                      {
-                        "type": "builder_formula",
-                        "spec": {
-                          "name": "F1",
-                          "expression": "A * 100 / B",
                           "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
                           "having": {
                             "expression": ""
                           },
+                          "functions": [],
                           "legend": ""
                         }
                       }
@@ -818,12 +769,12 @@
           "links": []
         }
       },
-      "a281d070-3281-5649-8141-5d632515ff8a": {
+      "96b6104e-51e4-58fb-903c-52434a3b9573": {
         "kind": "Panel",
         "spec": {
           "display": {
-            "name": "RAM đang dùng / quota",
-            "description": "Tổng RAM (working set) các node đang dùng chia tổng RAM khả dụng cho pod (2 node × 5,9 = 11,8 GiB), giá trị mới nhất. Đỏ từ 80%."
+            "name": "CPU quota (core)",
+            "description": "Tổng CPU 2 node khả dụng cho pod (allocatable)."
           },
           "plugin": {
             "kind": "signoz/NumberPanel",
@@ -832,18 +783,76 @@
                 "timePreference": "global_time"
               },
               "formatting": {
-                "unit": "percent",
+                "unit": "short",
+                "decimalPrecision": "2"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
+                      {
+                        "type": "builder_query",
+                        "spec": {
+                          "name": "A",
+                          "stepInterval": 15,
+                          "signal": "metrics",
+                          "source": "",
+                          "aggregations": [
+                            {
+                              "metricName": "k8s.node.allocatable_cpu",
+                              "temporality": "",
+                              "timeAggregation": "latest",
+                              "spaceAggregation": "sum",
+                              "reduceTo": "last"
+                            }
+                          ],
+                          "disabled": false,
+                          "filter": {
+                            "expression": ""
+                          },
+                          "groupBy": [],
+                          "order": [],
+                          "having": {
+                            "expression": ""
+                          },
+                          "functions": [],
+                          "legend": ""
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "ee5cef43-05ae-54b8-831a-670ec2036580": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "RAM đang dùng",
+            "description": "Tổng RAM (working set) 2 node đang dùng, giá trị mới nhất."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "bytes",
                 "decimalPrecision": "1"
               },
-              "thresholds": [
-                {
-                  "value": 80,
-                  "operator": "above",
-                  "unit": "percent",
-                  "color": "Red",
-                  "format": "text"
-                }
-              ]
+              "thresholds": []
             }
           },
           "queries": [
@@ -870,7 +879,7 @@
                               "reduceTo": "last"
                             }
                           ],
-                          "disabled": true,
+                          "disabled": false,
                           "filter": {
                             "expression": ""
                           },
@@ -882,11 +891,48 @@
                           "functions": [],
                           "legend": ""
                         }
-                      },
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "links": []
+        }
+      },
+      "431f46f9-af26-5a46-b274-795d45e14123": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "RAM quota",
+            "description": "Tổng RAM 2 node khả dụng cho pod (allocatable)."
+          },
+          "plugin": {
+            "kind": "signoz/NumberPanel",
+            "spec": {
+              "visualization": {
+                "timePreference": "global_time"
+              },
+              "formatting": {
+                "unit": "bytes",
+                "decimalPrecision": "1"
+              },
+              "thresholds": []
+            }
+          },
+          "queries": [
+            {
+              "kind": "scalar",
+              "spec": {
+                "plugin": {
+                  "kind": "signoz/CompositeQuery",
+                  "spec": {
+                    "queries": [
                       {
                         "type": "builder_query",
                         "spec": {
-                          "name": "B",
+                          "name": "A",
                           "stepInterval": 15,
                           "signal": "metrics",
                           "source": "",
@@ -899,7 +945,7 @@
                               "reduceTo": "last"
                             }
                           ],
-                          "disabled": true,
+                          "disabled": false,
                           "filter": {
                             "expression": ""
                           },
@@ -909,18 +955,6 @@
                             "expression": ""
                           },
                           "functions": [],
-                          "legend": ""
-                        }
-                      },
-                      {
-                        "type": "builder_formula",
-                        "spec": {
-                          "name": "F1",
-                          "expression": "A * 100 / B",
-                          "disabled": false,
-                          "having": {
-                            "expression": ""
-                          },
                           "legend": ""
                         }
                       }
@@ -948,37 +982,55 @@
             {
               "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/9bfaa06d-1a85-550c-b825-11acbfea295b"
               }
             },
             {
-              "x": 3,
+              "x": 2,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
                 "$ref": "#/spec/panels/f5e927ba-ed20-5944-a6db-53d1a1a4162a"
               }
             },
             {
-              "x": 6,
+              "x": 4,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
-                "$ref": "#/spec/panels/5bc22bf5-ccf3-5688-a5be-a9fb5c0b86c6"
+                "$ref": "#/spec/panels/78d85e6f-d8e4-5bc6-854d-d8269c8152a8"
               }
             },
             {
-              "x": 9,
+              "x": 6,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 3,
               "content": {
-                "$ref": "#/spec/panels/a281d070-3281-5649-8141-5d632515ff8a"
+                "$ref": "#/spec/panels/96b6104e-51e4-58fb-903c-52434a3b9573"
+              }
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "width": 2,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/ee5cef43-05ae-54b8-831a-670ec2036580"
+              }
+            },
+            {
+              "x": 10,
+              "y": 0,
+              "width": 2,
+              "height": 3,
+              "content": {
+                "$ref": "#/spec/panels/431f46f9-af26-5a46-b274-795d45e14123"
               }
             }
           ]
