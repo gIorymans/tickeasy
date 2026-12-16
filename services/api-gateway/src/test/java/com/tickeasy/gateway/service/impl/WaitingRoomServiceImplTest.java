@@ -10,6 +10,7 @@ import com.tickeasy.common.exception.ErrorCode;
 import com.tickeasy.gateway.config.WaitingRoomProperties;
 import com.tickeasy.gateway.repository.WaitingRoomRedisRepository;
 import io.lettuce.core.RedisCommandTimeoutException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 
@@ -21,7 +22,10 @@ class WaitingRoomServiceImplTest {
   private final WaitingRoomRedisRepository repository = mock(WaitingRoomRedisRepository.class);
   private final WaitingRoomServiceImpl service =
       new WaitingRoomServiceImpl(
-          repository, mock(WaitingRoomSessionMonitor.class), new WaitingRoomProperties());
+          repository,
+          mock(WaitingRoomSessionMonitor.class),
+          new WaitingRoomProperties(),
+          new WaitingRoomMetrics(new SimpleMeterRegistry()));
 
   @Test
   void refusesAdmissionWhenRedisTimesOut() {
