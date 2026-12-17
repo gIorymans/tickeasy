@@ -9,7 +9,8 @@ Nó chạy được ở profile `small`.
 
 | Tệp | Vai trò |
 |---|---|
-| `demo-load.js` | Kịch bản k6: người mua ảo vào phòng chờ, hỏi vị trí, người được cho vào mở trang chọn vé. Không giữ chỗ, không tốn vé |
+| `demo-load.js` | Kịch bản k6 chế độ **Phòng chờ**: người mua ảo vào phòng chờ, hỏi vị trí, người được cho vào mở trang chọn vé. Không giữ chỗ, không tốn vé |
+| `demo-seats.js` | Kịch bản k6 chế độ **Giành ghế**: người mua ảo qua phòng chờ rồi tranh nhau giữ ghế của suất có sơ đồ ghế, giữ một lúc rồi trả. Không thanh toán, không bán vé |
 | `server.mjs` | Server trên laptop (Node 18+, không cần cài gói): phục vụ dashboard, tạo và xóa Job k6 bằng `kubectl`, đọc hàng đợi qua API admin, lấy biểu đồ từ SigNoz |
 | `dashboard.html` | Dashboard realtime và nút điều khiển |
 | [`infra/signoz/dashboards/defense-demo.json`](../../../../infra/signoz/dashboards/defense-demo.json) | Dashboard SigNoz "Tickeasy - Metric Phòng chờ", cùng số liệu và bố cục với trang demo, để đưa hội đồng xem số liệu gốc |
@@ -117,12 +118,49 @@ PowerShell, không ghi ra tệp nào.
   20 giây). Muốn chờ ngắn hơn khi demo, hạ xuống 200.
 - Đổi mức tải: bấm **Bắt đầu tải** lần nữa. Job cũ bị thay bằng Job mới.
 
+## Chế độ Giành ghế
+
+Chọn tab **Giành ghế** trên đầu dashboard. Người thuyết trình chọn ghế trên Web App trong lúc người mua ảo tranh
+cùng vùng ghế, nên có lúc bấm ghế thì Web App báo ghế vừa có người giữ.
+
+**Chuẩn bị:** một sự kiện có sơ đồ ghế, khoảng 200 ghế, đã duyệt **sau khi** prod lên `small`. Tồn kho ghế nằm
+trong Redis và được khởi tạo khi sự kiện được duyệt; Redis trống sau mỗi lần off sang small, nên sự kiện cũ có
+thể hiện toàn bộ ghế "đã bán". Bật phòng chờ cho suất đó như chế độ Phòng chờ.
+
+**Người mua ảo** (`demo-seats.js`), mỗi người đi trọn luồng thật: vào phòng chờ, đợi tới lượt, mở trang chọn vé,
+xem sơ đồ ghế. Sau đó:
+
+- "Giành ghế" % (mặc định 30%) chọn 1-2 ghế liền nhau còn trống và giữ chỗ. 70% lượt nhắm vào 40 ghế đẹp nhất
+  (hàng đầu, gần giữa hàng), cũng là vùng người thuyết trình muốn chọn. Bị giành (409) thì đọc lại sơ đồ và thử
+  ghế khác, tối đa 2 lần. Không chừa ghế lẻ trong hàng (Booking từ chối 400). Giữ được thì giữ 20-60 giây, làm
+  mới sơ đồ mỗi 5 giây như Web App, rồi trả ghế.
+- Khi ghế đang giữ và đã bán chạm "Lấp tối đa" (mặc định 60%), người mua ảo chỉ xem rồi đi, nên luôn còn ghế để giành.
+- Số còn lại xem sơ đồ một hai lần rồi bỏ đi.
+
+**Đám đông** (mặc định 25 lượt/s, 0 để tắt) chỉ vào phòng chờ rồi bỏ đi, để hàng đợi luôn có người (phòng chờ cho
+vào 20 người/giây). Hàng đợi chạm "Hàng đợi" (mặc định 300) thì đám đông xem trang sự kiện thay vì vào thêm.
+Người thuyết trình chờ khoảng `hàng đợi / 20` giây.
+
+Với 3 người mua/giây, khoảng 1 lượt giữ chỗ mỗi giây và thường 50-80 ghế đang bị giữ, dồn ở vùng ghế đẹp. Tải vào
+Gateway khoảng 60-80 req/s.
+
+| Số liệu | Nguồn |
+|---|---|
+| Ghế trống / đang giữ / đã bán, sơ đồ ghế | `GET /api/v1/event-sessions/{id}/seats` bằng tài khoản admin, khoảng 1,5 giây một lần. Ghế vừa đổi trạng thái nháy viền |
+| Giữ được / bị giành mất (lượt/phút) | Bộ đếm `http_server_requests` của Booking, `POST /api/v1/reservations` trả 201 / 409, tính trên 30 giây. Bộ đếm gồm mọi suất, kể cả lượt của người thuyết trình |
+| Bị giành mất (%) | Số 409 chia tổng 201 và 409 trong 60 giây qua |
+| Trạng thái ghế theo thời gian | Trang tự ghi lại từ sơ đồ ghế; mất khi tải lại trang |
+
+Bấm **Dừng tải** thì pod k6 bị xóa ngay: ghế người mua ảo đang giữ không được trả, mà tự nhả khi hết thời gian giữ
+(tối đa 10 phút). Muốn sơ đồ sạch trước lượt demo tiếp theo, chờ 10 phút sau khi dừng.
+
 ## An toàn và dọn dẹp
 
 - Người mua ảo dùng token tự ký bằng `JWT_SECRET` của Gateway, lấy thẳng từ secret `api-gateway-secrets` trong
-  cluster. Không tạo tài khoản, không ghi gì vào PostgreSQL. Dữ liệu duy nhất là entry phòng chờ trong Redis, tự
-  hết hạn (đang chờ 6 giờ, đã cho vào 15 phút).
+  cluster. Không tạo tài khoản, không ghi gì vào PostgreSQL. Dữ liệu duy nhất là entry phòng chờ và chỗ giữ ghế
+  trong Redis, tự hết hạn (đang chờ 6 giờ, đã cho vào 15 phút, giữ ghế 10 phút).
 - Pod k6 xin 50m CPU, vì profile `small` đã đặt trước khoảng 95% CPU mỗi node, nhưng thực tế chỉ dùng khoảng 15%.
+  Chế độ Giành ghế giữ vài trăm VU sống lâu nên được tới 1 GiB bộ nhớ (Phòng chờ 512 MiB).
 - Job tự dừng sau 65 phút nếu quên bấm Dừng, và tự xóa 10 phút sau khi xong. Xóa tay:
   `kubectl -n tickeasy delete job,configmap defense-demo-load`.
 - Hàng đợi ảo còn lại sau khi dừng sẽ rút hết sau khoảng `số người chờ / 20` giây. Trong lúc đó người mua thật vào

@@ -12,7 +12,7 @@ tasks:
     silent: true
 
   demo:
-    desc: Demo phòng chờ khi chịu tải (docs/04-testing/scripts/defense-demo)
+    desc: Demo bảo vệ, hai chế độ chọn trên dashboard - phòng chờ khi chịu tải và giành ghế (docs/04-testing/scripts/defense-demo)
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File docs/04-testing/scripts/defense-demo/start.ps1
     interactive: true
