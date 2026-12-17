@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -240,6 +240,7 @@ const fmt = (v, d = 0) => v == null || !Number.isFinite(v) ? '–' : v.toLocaleS
 
 $('theme').onclick = () => {
   document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('demoTheme', document.documentElement.dataset.theme);
   renderCharts();
 };
 $('event').onchange = () => findEvent($('event').value);
@@ -623,6 +624,8 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(
 
 // ---------- khởi động ----------
 (async function init() {
+  // Mặc định sáng; giữ lựa chọn của lần bấm đổi giao diện trước.
+  if (localStorage.getItem('demoTheme') === 'dark') document.documentElement.dataset.theme = 'dark';
   setMode(localStorage.getItem('demoMode') || 'room');
   state.config = await api('/api/config');
   const saved = JSON.parse(localStorage.getItem('demo') || '{}');
