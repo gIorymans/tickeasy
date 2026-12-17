@@ -79,10 +79,10 @@ Lưu ý khi đổi profile:
 Tạo một VM tạm không có IP public. Startup script của VM gọi một dịch vụ trả về IP nguồn rồi ghi vào serial log:
 
 ```powershell
-gcloud compute instances create nat-check --zone=asia-southeast1-a --machine-type=e2-micro --subnet=tickeasy-private --no-address --metadata=startup-script='curl -s https://checkip.amazonaws.com > /dev/ttyS0'
-gcloud compute instances get-serial-port-output nat-check --zone=asia-southeast1-a | Select-String '^\d+\.\d+\.\d+\.\d+$'
+gcloud compute instances create nat-check --zone=asia-southeast1-b --machine-type=e2-micro --subnet=tickeasy-private --no-address --metadata=startup-script='curl -s https://checkip.amazonaws.com > /dev/ttyS0'
+gcloud compute instances get-serial-port-output nat-check --zone=asia-southeast1-b | Select-String '^\d+\.\d+\.\d+\.\d+$'
 tofu output nat_ip
-gcloud compute instances delete nat-check --zone=asia-southeast1-a --quiet
+gcloud compute instances delete nat-check --zone=asia-southeast1-b --quiet
 ```
 
 Kết quả đạt khi hai IP trùng nhau. Nhớ xóa VM sau khi thử.
@@ -92,7 +92,7 @@ Kết quả đạt khi hai IP trùng nhau. Nhớ xóa VM sau khi thử.
 Cần cài plugin xác thực một lần: `gcloud components install gke-gcloud-auth-plugin`. Sau đó:
 
 ```powershell
-gcloud container clusters get-credentials tickeasy --location asia-southeast1-a --project tickeasy-prod-515715 --dns-endpoint
+gcloud container clusters get-credentials tickeasy --location asia-southeast1-b --project tickeasy-prod-515715 --dns-endpoint
 kubectl get nodes
 ```
 
@@ -148,7 +148,7 @@ Mỗi VM chạy một Docker Compose project tên `tickeasy` tại `/opt/tickeas
 
 Sửa file compose hoặc biến môi trường thì `tofu apply` cập nhật metadata, nhưng VM không tự chạy lại script. Áp dụng bằng cách SSH vào VM rồi chạy `sudo google_metadata_script_runner startup`, hoặc khởi động lại VM.
 
-Truy cập: `tailscale ssh ubuntu@tickeasy-prod-signoz`; VM `data` và `mongo` qua IAP: `gcloud compute ssh tickeasy-data --zone asia-southeast1-a --tunnel-through-iap --project tickeasy-prod-515715` (OS Login, cần `roles/compute.osAdminLogin` và `roles/iap.tunnelResourceAccessor`; owner project đã có). Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
+Truy cập: `tailscale ssh ubuntu@tickeasy-prod-signoz`; VM `data` và `mongo` qua IAP: `gcloud compute ssh tickeasy-data --zone asia-southeast1-b --tunnel-through-iap --project tickeasy-prod-515715` (OS Login, cần `roles/compute.osAdminLogin` và `roles/iap.tunnelResourceAccessor`; owner project đã có). Log của startup script xem bằng `sudo journalctl -u google-startup-scripts`.
 
 ## Kiểm tra VM data
 
@@ -184,7 +184,7 @@ $mongoUri = gcloud secrets versions access latest --secret=mongodb-catalog-uri -
 kubectl run mongo-check --rm -i --restart=Never --image=mongo:8.0 --env="URI=$mongoUri" -- bash -c 'mongosh "$URI" --quiet --eval "db.probe.insertOne({ok: 1}); printjson(db.probe.countDocuments()); db.probe.drop()"'
 ```
 
-Kết quả đúng: in ra số `1`. Trên chính VM (`gcloud compute ssh tickeasy-mongo --zone asia-southeast1-a --tunnel-through-iap`), `sudo docker logs tickeasy-mongo-init-1` phải kết thúc bằng `MongoDB rs0 is PRIMARY at <IP>:27017`.
+Kết quả đúng: in ra số `1`. Trên chính VM (`gcloud compute ssh tickeasy-mongo --zone asia-southeast1-b --tunnel-through-iap`), `sudo docker logs tickeasy-mongo-init-1` phải kết thúc bằng `MongoDB rs0 is PRIMARY at <IP>:27017`.
 
 ## Kiểm tra Cloudflare
 

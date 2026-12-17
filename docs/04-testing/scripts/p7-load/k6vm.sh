@@ -16,7 +16,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${OUT:-.tools/p7-load}"
 vm=tickeasy-k6
-zone=asia-southeast1-a
+zone=asia-southeast1-b
 container=tickeasy-k6-1
 
 ssh_vm() { gcloud compute ssh "$vm" --zone "$zone" --tunnel-through-iap --quiet --command "$1" </dev/null; }
