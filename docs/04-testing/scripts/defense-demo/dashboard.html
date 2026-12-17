@@ -23,6 +23,7 @@
     --warning: #d28e05;
     --critical: #eb6263;
     --accent: #4e74f8;
+    --seat-free: #343a46;
   }
   :root[data-theme="light"] .viz-root {
     color-scheme: light;
@@ -40,6 +41,7 @@
     --warning: #9a6400;
     --critical: #c62828;
     --accent: #3f63e8;
+    --seat-free: #d3d7de;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
@@ -107,12 +109,40 @@
   th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
   th:first-child, td:first-child { text-align: left; }
   @media (max-width: 1200px) { .charts { grid-template-columns: 1fr; } }
+
+  /* Hai chế độ demo dùng chung trang: phòng chờ và giành ghế. */
+  .viz-root[data-mode="room"] .mode-seats, .viz-root[data-mode="seats"] .mode-room { display: none !important; }
+  .tabs { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; }
+  .tabs button { border: 0; background: transparent; color: var(--text-secondary); padding: 5px 12px; font-size: 13px; }
+  .tabs button.on { background: var(--surface-2); color: var(--text-primary); }
+  .mode-seats input[type=number] { width: 56px; padding: 7px 8px; }
+  .mode-seats #seatQueue { width: 68px; }
+  .mode-seats.field, .mode-seats .field { gap: 6px; }
+  .viz-root[data-mode="seats"] #event { max-width: 17vw; }
+  .viz-root[data-mode="seats"] #session { max-width: 190px; }
+  .kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi .value small { font-size: 20px; color: var(--text-secondary); font-weight: 500; }
+  .seatcard { margin-bottom: 14px; }
+  .seatmap { position: relative; height: 360px; }
+  .seatmap svg { width: 100%; height: 100%; display: block; }
+  .seatmap .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-secondary); font-size: 14px; pointer-events: none; }
+  .seatmap .stage { fill: var(--surface-2); stroke: var(--border); }
+  .seatmap .stage-label { fill: var(--text-secondary); font-size: 12px; letter-spacing: .2em; }
+  .seatmap .row-label { fill: var(--text-secondary); font-size: 11px; }
+  .seat { stroke: transparent; stroke-width: 2; }
+  .seat.s0 { fill: var(--seat-free); } .seat.s1 { fill: var(--series-2); } .seat.s2 { fill: var(--series-1); }
+  /* Ghế vừa đổi trạng thái nháy viền một lần, để thấy ghế bị chiếm và nhả ra. */
+  .seat.chg { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { stroke: var(--text-primary); } 100% { stroke: transparent; } }
 </style>
 </head>
 <body>
-<div class="viz-root">
+<div class="viz-root" data-mode="room">
   <header>
-    <h1>Tickeasy <span>· Phòng chờ</span></h1>
+    <h1>Tickeasy <span id="modeTitle">· Phòng chờ</span></h1>
+    <div class="tabs" role="tablist" aria-label="Chế độ demo">
+      <button type="button" data-mode="room">Phòng chờ</button><button type="button" data-mode="seats">Giành ghế</button>
+    </div>
     <span id="loadChip" class="chip"><span class="dot"></span><span>Chưa chạy tải</span></span>
     <span id="roomChip" class="chip"><span class="dot"></span><span>Chưa chọn suất</span></span>
     <span class="grow"></span>
@@ -127,8 +157,17 @@
     <select id="event" aria-label="Sự kiện"><option value="">Đang tải sự kiện...</option></select>
     <select id="session" aria-label="Suất diễn"><option value="">Suất diễn</option></select>
     <span class="sep"></span>
-    <label class="field" title="Mỗi lượt là 1 request; người được cho vào gọi thêm 1 request mở trang chọn vé, nên tải vào Gateway cao hơn số này khoảng 20 req/s">Tải<input id="rate" type="number" min="5" max="300" value="60">lượt/s</label>
-    <label class="field">Hàng đợi<input id="maxQueue" type="number" min="50" max="5000" value="400">người</label>
+    <span class="mode-room field">
+      <label class="field" title="Mỗi lượt là 1 request; người được cho vào gọi thêm 1 request mở trang chọn vé, nên tải vào Gateway cao hơn số này khoảng 20 req/s">Tải<input id="rate" type="number" min="5" max="300" value="60">lượt/s</label>
+      <label class="field">Hàng đợi<input id="maxQueue" type="number" min="50" max="5000" value="400">người</label>
+    </span>
+    <span class="mode-seats field">
+      <label class="field" title="Người mua ảo đi trọn luồng: qua phòng chờ, mở trang chọn vé, xem sơ đồ ghế">Người mua<input id="buyerRate" type="number" min="0.5" max="10" step="0.5" value="3">người/s</label>
+      <label class="field" title="Phần trăm người mua giành ghế thật; số còn lại chỉ xem sơ đồ rồi đi">Giành ghế<input id="holdShare" type="number" min="0" max="100" value="30">%</label>
+      <label class="field" title="Người mua ảo ngừng giữ thêm khi ghế đang giữ và đã bán chạm mức này, để luôn còn ghế cho người thuyết trình">Lấp tối đa<input id="maxFill" type="number" min="10" max="95" value="60">%</label>
+      <label class="field" title="Lượt/giây chỉ vào phòng chờ rồi bỏ đi, để hàng đợi luôn có người; 0 để tắt">Đám đông<input id="crowd" type="number" min="0" max="150" value="25">lượt/s</label>
+      <label class="field">Hàng đợi<input id="seatQueue" type="number" min="50" max="5000" value="300">người</label>
+    </span>
     <span class="grow"></span>
     <button id="modeOn" class="ghost" type="button" disabled>Bật phòng chờ</button>
     <button id="stop" type="button">Dừng tải</button>
@@ -136,10 +175,22 @@
   </section>
   <div id="message" class="message"></div>
 
-  <section class="kpis">
+  <section class="kpis mode-room">
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Tải vào Gateway</div><div class="value"><span id="kGateway">–</span><span class="unit">req/s</span></div><div class="sub"></div></div>
     <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Đang chờ</div><div class="value"><span id="kQueue">–</span><span class="unit">người</span></div><div class="sub" id="kQueueSub"></div></div>
     <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Đã cho vào</div><div class="value"><span id="kAdmit">–</span><span class="unit">người</span></div><div class="sub" id="kAdmitSub"></div></div>
+  </section>
+
+  <section class="kpis four mode-seats">
+    <div class="kpi"><div class="bar" style="background:var(--seat-free)"></div><div class="label">Ghế trống</div><div class="value"><span id="kFree">–</span><small id="kTotal"></small></div><div class="sub" id="kFreeSub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-2)"></div><div class="label">Đang bị giữ</div><div class="value"><span id="kHeld">–</span><span class="unit">ghế</span></div><div class="sub" id="kHeldSub"></div></div>
+    <div class="kpi"><div class="bar" style="background:var(--series-1)"></div><div class="label">Đã bán</div><div class="value"><span id="kSold">–</span><span class="unit">ghế</span></div><div class="sub">chỉ người thật thanh toán</div></div>
+    <div class="kpi"><div class="bar" style="background:var(--critical)"></div><div class="label">Bị giành mất</div><div class="value"><span id="kTaken">–</span><span class="unit">%</span></div><div class="sub" id="kTakenSub"></div></div>
+  </section>
+
+  <section class="card seatcard mode-seats">
+    <div class="card-head"><h2>Sơ đồ ghế trực tiếp</h2><div class="legend" id="seatLegend"></div></div>
+    <div class="seatmap"><svg id="seatSvg" role="img" aria-label="Sơ đồ ghế"></svg><div class="empty" id="seatEmpty"></div></div>
   </section>
 
   <section class="charts" id="charts"></section>
@@ -147,13 +198,34 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const CHARTS = [
-  { key: 'traffic', title: 'Tải vào Gateway', unit: 'request' },
-  { key: 'queue', title: 'Số người trong phòng chờ', unit: 'người' },
-  { key: 'flow', title: 'Vào phòng chờ và được cho vào', unit: 'người' },
-];
+// Cột trong chuỗi số liệu của server (/api/live): 1-2 req/s Gateway và Booking, 5 số người chờ,
+// 6 và 9 cộng dồn được cho vào và vào phòng chờ, 10-11 giữ được và bị giành (lượt/phút), 12-13 cộng
+// dồn của hai số đó. cumulative: trừ đi giá trị tại mốc; peak: đỉnh trong 6 giây (hàng đợi răng cưa);
+// history: trạng thái ghế, trang tự ghi lại từ sơ đồ ghế.
+const TRAFFIC = { key: 'traffic', title: 'Tải vào Gateway', unit: 'req/s', cols: [[1, 'Gateway'], [2, 'Booking']] };
+const MODES = {
+  room: {
+    title: '· Phòng chờ',
+    charts: [
+      TRAFFIC,
+      { key: 'queue', title: 'Số người trong phòng chờ', unit: 'người', cols: [[5, 'Đang chờ']], peak: true },
+      { key: 'flow', title: 'Vào phòng chờ và được cho vào', unit: 'người', cols: [[9, 'Vào phòng chờ'], [6, 'Được cho vào']], cumulative: true },
+    ],
+  },
+  seats: {
+    title: '· Giành ghế',
+    charts: [
+      { key: 'holds', title: 'Kết quả giữ chỗ', unit: 'lượt/phút', cols: [[10, 'Giữ được'], [11, 'Bị giành mất']], colors: ['--series-3', '--critical'] },
+      { key: 'seatState', title: 'Trạng thái ghế', unit: 'ghế', history: ['Trống', 'Đang giữ', 'Đã bán'], colors: ['--seat-free', '--series-2', '--series-1'] },
+      TRAFFIC,
+    ],
+  },
+};
 const COLORS = ['--series-1', '--series-2', '--series-3'];
-const state = { config: null, event: null, sessionId: '', metrics: null, live: [], room: null, load: null };
+const STATUS = ['Trống', 'Đang giữ', 'Đã bán'];
+const state = { config: null, event: null, sessionId: '', metrics: null, live: [], room: null, load: null,
+  mode: 'room', seats: null, seatHistory: [], prevSeats: new Map() };
+const charts = () => MODES[state.mode].charts;
 
 // ---------- điều khiển ----------
 function say(text, error = false) { $('message').textContent = text || ''; $('message').className = 'message' + (error ? ' error' : ''); }
@@ -173,6 +245,17 @@ $('theme').onclick = () => {
 $('event').onchange = () => findEvent($('event').value);
 $('session').onchange = () => selectSession($('session').value);
 $('window').onchange = refreshLive;
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => setMode(b.dataset.mode));
+function setMode(mode) {
+  state.mode = MODES[mode] ? mode : 'room';
+  localStorage.setItem('demoMode', state.mode);
+  document.querySelector('.viz-root').dataset.mode = state.mode;
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+  $('modeTitle').textContent = MODES[state.mode].title;
+  document.title = `Tickeasy ${MODES[state.mode].title}`;
+  buildCards(); renderLoad(); renderKpis(); renderCharts(); renderSeats();
+  if (state.mode === 'seats') refreshSeats();
+}
 
 async function loadEvents() {
   try {
@@ -194,21 +277,35 @@ async function findEvent(slug) {
 }
 function selectSession(id) {
   state.sessionId = id; state.room = null; state.metrics = null;
+  state.seats = null; state.seatHistory = []; state.prevSeats = new Map();
   $('start').disabled = !id; $('modeOn').disabled = !id;
   localStorage.setItem('demo', JSON.stringify({ slug: $('event').value, sessionId: id }));
-  renderRoom(); renderKpis(); renderCharts(); refreshLive();
+  renderRoom(); renderKpis(); renderCharts(); renderSeats(); refreshLive(); refreshSeats();
 }
 $('start').onclick = async () => {
   try {
     $('start').disabled = true;
     say('Đang khởi động k6...');
-    const r = await api('/api/load/start', { sessionId: state.sessionId, slug: state.event?.slug || '', rate: Number($('rate').value), maxQueue: Number($('maxQueue').value) });
-    say(`Tải tăng dần tới ${r.rate} req/s trong 60 giây đầu.`);
+    const base = { sessionId: state.sessionId, slug: state.event?.slug || '' };
+    if (state.mode === 'seats') {
+      const r = await api('/api/load/start', { ...base, mode: 'seats', rate: Number($('buyerRate').value), holdShare: Number($('holdShare').value),
+        maxFill: Number($('maxFill').value), crowd: Number($('crowd').value), maxQueue: Number($('seatQueue').value) });
+      say(`${fmt(r.rate, 1)} người mua/giây, ${r.holdShare}% giành ghế, dừng giữ thêm khi ghế chiếm ${r.maxFill}%. Đám đông ${r.crowd} lượt/s tăng dần trong 30 giây đầu.`);
+    } else {
+      const r = await api('/api/load/start', { ...base, mode: 'room', rate: Number($('rate').value), maxQueue: Number($('maxQueue').value) });
+      say(`Tải tăng dần tới ${r.rate} req/s trong 60 giây đầu.`);
+    }
     refreshLoad();
   } catch (e) { say(e.message, true); } finally { $('start').disabled = !state.sessionId; }
 };
 $('stop').onclick = async () => {
-  try { await api('/api/load/stop', {}); say('Đã dừng tải. Hàng đợi rút dần 100 người mỗi 5 giây.'); refreshLoad(); }
+  try {
+    await api('/api/load/stop', {});
+    say(state.load?.mode === 'seats'
+      ? 'Đã dừng tải. Ghế người mua ảo đang giữ tự nhả khi hết thời gian giữ (tối đa 10 phút).'
+      : 'Đã dừng tải. Hàng đợi rút dần 100 người mỗi 5 giây.');
+    refreshLoad();
+  }
   catch (e) { say(e.message, true); }
 };
 $('modeOn').onclick = async () => {
@@ -235,14 +332,38 @@ async function refreshLive() {
   renderKpis(); renderCharts();
 }
 
+/** Sơ đồ ghế, khoảng 1,5 giây một lần ở chế độ Giành ghế; ghi lại số ghế mỗi trạng thái để vẽ biểu đồ. */
+async function refreshSeats() {
+  if (state.mode !== 'seats' || !state.sessionId || !state.config?.admin) { renderSeats(); return; }
+  if (state.seatsBusy) return; // lần đọc trước chưa xong (mạng chậm): bỏ lượt này
+  state.seatsBusy = true;
+  const sessionId = state.sessionId;
+  try {
+    const r = await api(`/api/seats?sessionId=${sessionId}`);
+    if (sessionId !== state.sessionId) return;
+    state.seats = r.seats;
+    const counts = [0, 0, 0];
+    for (const s of r.seats) counts[s[7]]++;
+    state.seatHistory.push([r.at, ...counts]);
+    while (state.seatHistory.length && state.seatHistory[0][0] < Date.now() - 35 * 60_000) state.seatHistory.shift();
+  } catch (e) { state.seats = { error: e.message }; }
+  finally { state.seatsBusy = false; }
+  renderSeats(); renderKpis();
+  const chart = charts().find((c) => c.key === 'seatState');
+  if (chart) renderChart(chart);
+}
+
 // ---------- hiển thị ----------
 function setChip(el, tone, text) { el.className = 'chip ' + (tone || ''); el.lastElementChild.textContent = text; }
 function renderLoad() {
   const l = state.load || {};
-  const labels = { idle: ['', 'Chưa chạy tải'], starting: ['warning', 'Đang khởi động tải'], running: ['good', `Đang bắn tải ${l.rate} req/s`],
+  const running = l.mode === 'seats' ? `Giành ghế: ${fmt(l.rate, 1)} người mua/s` : `Đang bắn tải ${l.rate} req/s`;
+  const labels = { idle: ['', 'Chưa chạy tải'], starting: ['warning', 'Đang khởi động tải'], running: ['good', running],
     stopping: ['warning', 'Đang dừng tải'], done: ['', 'Tải đã xong'], failed: ['critical', 'Job tải lỗi'], error: ['critical', 'Không đọc được kubectl'] };
   const [tone, text] = labels[l.state] || ['', l.state || '–'];
   setChip($('loadChip'), tone, text);
+  // Nút Dừng chỉ bấm được khi có Job đang chạy, để không bị đọc nhầm thành trạng thái.
+  $('stop').disabled = !['starting', 'running', 'stopping', 'failed'].includes(l.state);
   // Job lỗi hoặc không gọi được kubectl: chi tiết hiện ở dòng thông báo.
   if ((l.state === 'failed' || l.state === 'error') && l.detail) say(l.detail, true);
   // Đổi suất trong lúc tải đang chạy: tải vẫn bắn vào suất cũ cho tới khi bấm Bắt đầu tải lại.
@@ -260,7 +381,8 @@ function renderRoom() {
   setChip($('roomChip'), r.mode === 'ON' ? 'good' : 'warning', `Phòng chờ ${r.mode === 'ON' ? 'bật' : r.mode}${left}`);
   $('kQueue').textContent = fmt(r.queueLength);
   $('kQueueSub').textContent = r.queueLength > 0 ? `chờ khoảng ${fmt(Math.ceil(r.queueLength / 20))} giây` : '';
-  renderChart(CHARTS[1]);
+  const queueChart = charts().find((c) => c.key === 'queue');
+  if (queueChart) renderChart(queueChart);
 }
 /** Giá trị mới nhất (khác null) của cột `col` trong chuỗi số liệu trực tiếp. */
 function lastValue(col) {
@@ -289,10 +411,118 @@ function renderKpis() {
   $('kAdmitSub').textContent = !points.length ? '' : loadHere ? 'từ lúc bắt đầu tải' : `trong ${$('window').selectedOptions[0].text}`;
   if (!state.config?.admin) $('kQueue').textContent = fmt(lastValue(5));
   if (state.metrics?.error) say(`Không đọc được số liệu từ pod: ${state.metrics.error}`, true);
+  renderSeatKpis();
+}
+/** KPI giành ghế: số ghế theo trạng thái từ sơ đồ; tỷ lệ bị giành trong 60 giây qua từ bộ đếm của Booking. */
+function renderSeatKpis() {
+  const seats = Array.isArray(state.seats) ? state.seats : null;
+  const counts = [0, 0, 0];
+  if (seats) for (const s of seats) counts[s[7]]++;
+  $('kFree').textContent = seats ? fmt(counts[0]) : '–';
+  $('kTotal').textContent = seats ? ` / ${fmt(seats.length)}` : '';
+  $('kFreeSub').textContent = seats && seats.length ? `${fmt((counts[0] / seats.length) * 100)}% sức chứa còn trống` : '';
+  $('kHeld').textContent = seats ? fmt(counts[1]) : '–';
+  $('kSold').textContent = seats ? fmt(counts[2]) : '–';
+  const perMin = lastValue(10);
+  $('kHeldSub').textContent = perMin == null ? '' : `giữ được ${fmt(perMin)} lượt/phút`;
+  const points = state.metrics?.points || [];
+  const last = points[points.length - 1];
+  const before = last && [...points].reverse().find((p) => last[0] - p[0] >= 60_000);
+  if (!last || !before) { $('kTaken').textContent = '–'; $('kTakenSub').textContent = ''; return; }
+  const ok = last[12] - before[12], taken = last[13] - before[13];
+  $('kTaken').textContent = ok + taken ? fmt((taken / (ok + taken)) * 100) : '0';
+  $('kTakenSub').textContent = `${fmt(taken)} / ${fmt(ok + taken)} lượt giữ chỗ trong 1 phút qua`;
+}
+
+/**
+ * Sơ đồ ghế: theo toạ độ x, y của Catalog nếu ghế nào cũng có, nếu không thì xếp theo hàng và cột
+ * (hàng đầu của mỗi khu ở trên, gần sân khấu). Ghế vừa đổi trạng thái nháy viền.
+ */
+function renderSeats() {
+  const svg = $('seatSvg'), empty = $('seatEmpty');
+  const seats = Array.isArray(state.seats) ? state.seats : [];
+  const counts = [0, 0, 0];
+  for (const s of seats) counts[s[7]]++;
+  $('seatLegend').innerHTML = STATUS.map((label, i) => `<span><i style="background:var(${['--seat-free', '--series-2', '--series-1'][i]})"></i>${label} ${seats.length ? fmt(counts[i]) : ''}</span>`).join('');
+  empty.textContent = seats.length ? '' : !state.sessionId ? 'Chọn sự kiện và suất diễn'
+    : !state.config?.admin ? 'Cần tài khoản admin để đọc sơ đồ ghế'
+    : state.seats?.error ? `Không đọc được sơ đồ ghế: ${state.seats.error}`
+    : Array.isArray(state.seats) ? 'Suất này không có sơ đồ ghế' : 'Đang đọc sơ đồ ghế...';
+  if (!seats.length) { svg.innerHTML = ''; return; }
+
+  const W = svg.clientWidth || 900, H = svg.clientHeight || 360;
+  const byCoords = seats.every((s) => Number.isFinite(s[5]) && Number.isFinite(s[6]));
+  const placed = []; // [seat, cx, cy]
+  const labels = []; // [text, x, y]
+  let step;
+  let stage = null;
+  if (byCoords) {
+    const xs = seats.map((s) => s[5]), ys = seats.map((s) => s[6]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const ux = [...new Set(xs)].sort((a, b) => a - b);
+    let gap = Infinity; for (let i = 1; i < ux.length; i++) gap = Math.min(gap, ux[i] - ux[i - 1]);
+    if (!Number.isFinite(gap) || gap <= 0) gap = 1;
+    // Ô ghế tối đa 30 px: sơ đồ ít ghế không bị phóng to quá cỡ.
+    const scale = Math.min((W - 80) / Math.max(gap, maxX - minX + gap), (H - 20) / Math.max(gap, maxY - minY + gap), 30 / gap);
+    step = gap * scale;
+    const ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
+    const rowStart = new Map(); // nhãn hàng đặt trước ghế ngoài cùng bên trái của hàng
+    for (const s of seats) {
+      const cx = ox + (s[5] - minX) * scale, cy = oy + (s[6] - minY) * scale;
+      placed.push([s, cx, cy]);
+      const key = `${s[1]}|${s[2] ?? ''}`;
+      if (s[2] != null && (!rowStart.has(key) || cx < rowStart.get(key)[1])) rowStart.set(key, [s[2], cx, cy]);
+    }
+    for (const [text, cx, cy] of rowStart.values()) labels.push([text, cx - step * 0.6, cy + 4]);
+  } else {
+    const zones = [];
+    const rows = new Map();
+    for (const s of seats) {
+      if (!zones.includes(s[1])) zones.push(s[1]);
+      const key = `${s[1]}|${s[2] ?? ''}`;
+      if (!rows.has(key)) rows.set(key, []);
+      rows.get(key).push(s);
+    }
+    const lines = []; // hàng theo thứ tự vẽ, null là khoảng cách giữa hai khu
+    for (const z of zones) {
+      if (lines.length) lines.push(null);
+      [...rows.keys()].filter((k) => k.startsWith(`${z}|`))
+        .sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }))
+        .forEach((k) => lines.push(rows.get(k)));
+    }
+    const colsOf = (row) => row.map((s, i) => s[3] ?? i + 1);
+    const minCol = Math.min(...lines.filter(Boolean).flatMap(colsOf));
+    const maxCol = Math.max(...lines.filter(Boolean).flatMap(colsOf));
+    const top = 40, left = 34;
+    step = Math.min(30, (W - left - 12) / (maxCol - minCol + 1), (H - top - 8) / lines.length);
+    const width = (maxCol - minCol + 1) * step;
+    const ox = left + Math.max(0, (W - left - 12 - width) / 2);
+    stage = [ox, 6, width, 20];
+    lines.forEach((row, i) => {
+      if (!row) return;
+      const cy = top + i * step + step / 2;
+      labels.push([row[0][2] ?? '', ox - 8, cy + 4]);
+      const cols = colsOf(row);
+      row.forEach((s, j) => placed.push([s, ox + (cols[j] - minCol) * step + step / 2, cy]));
+    });
+  }
+  const size = Math.max(4, step * 0.78);
+  let out = '';
+  if (stage) out += `<rect class="stage" x="${stage[0]}" y="${stage[1]}" width="${stage[2]}" height="${stage[3]}" rx="6"/>
+    <text class="stage-label" x="${stage[0] + stage[2] / 2}" y="${stage[1] + 14}" text-anchor="middle">SÂN KHẤU</text>`;
+  for (const [text, x, y] of labels) out += `<text class="row-label" x="${x}" y="${y}" text-anchor="end">${String(text).replace(/</g, '&lt;')}</text>`;
+  const next = new Map();
+  for (const [s, cx, cy] of placed) {
+    next.set(s[0], s[7]);
+    const changed = state.prevSeats.has(s[0]) && state.prevSeats.get(s[0]) !== s[7];
+    out += `<rect class="seat s${s[7]}${changed ? ' chg' : ''}" x="${(cx - size / 2).toFixed(1)}" y="${(cy - size / 2).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size * 0.25).toFixed(1)}"><title>${String(s[4] ?? '').replace(/</g, '&lt;')} · ${STATUS[s[7]]}</title></rect>`;
+  }
+  state.prevSeats = next;
+  svg.innerHTML = out;
 }
 
 function buildCards() {
-  $('charts').innerHTML = CHARTS.map((c) => `
+  $('charts').innerHTML = charts().map((c) => `
     <div class="card" id="card-${c.key}">
       <div class="card-head"><h2>${c.title}</h2><div class="legend"></div><span class="grow"></span>
         <button class="tablebtn" type="button" data-key="${c.key}" title="Xem dạng bảng">Bảng</button></div>
@@ -307,36 +537,36 @@ function buildCards() {
     b.textContent = show ? 'Biểu đồ' : 'Bảng';
   });
 }
-// Cột trong chuỗi số liệu của server; traffic và flow là số cộng dồn, trừ đi giá trị tại mốc.
-// Khoảng cách giữa "Vào phòng chờ" và "Được cho vào" bằng số người đang chờ.
-const COLUMNS = { traffic: [[7, 'Gateway'], [8, 'Booking']], queue: [[5, 'Đang chờ']], flow: [[9, 'Vào phòng chờ'], [6, 'Được cho vào']] };
-const CUMULATIVE = new Set(['traffic', 'flow']);
 /**
- * Đường của một biểu đồ từ chuỗi số liệu trực tiếp. Hàng đợi giảm 100 người mỗi đợt cho vào rồi
- * đầy lại trong 5 giây, nên vẽ giá trị lớn nhất trong 6 giây gần nhất (đỉnh của răng cưa).
+ * Đường của một biểu đồ từ chuỗi số liệu trực tiếp. Khoảng cách giữa "Vào phòng chờ" và "Được cho
+ * vào" bằng số người đang chờ. Hàng đợi giảm 100 người mỗi đợt cho vào rồi đầy lại trong 5 giây, nên
+ * vẽ giá trị lớn nhất trong 6 giây gần nhất (đỉnh của răng cưa).
  */
 function seriesFor(c) {
+  if (c.history) return c.history.map((label, i) => ({ label, points: state.seatHistory.map((h) => [h[0], h[i + 1]]) }));
   const points = state.metrics?.points || [];
   const { base } = totalsBase();
-  return COLUMNS[c.key].map(([col, label]) => {
+  return c.cols.map(([col, label]) => {
     let pts = points.filter((p) => p[col] != null).map((p) => [p[0], p[col]]);
-    if (CUMULATIVE.has(c.key)) pts = base ? pts.filter(([t]) => t >= base[0]).map(([t, v]) => [t, v - base[col]]) : [];
-    if (c.key === 'queue') pts = pts.map(([t], i) => [t, Math.max(...pts.slice(0, i + 1).filter(([u]) => t - u <= 6000).map(([, v]) => v))]);
+    if (c.cumulative) pts = base ? pts.filter(([t]) => t >= base[0]).map(([t, v]) => [t, v - base[col]]) : [];
+    if (c.peak) pts = pts.map(([t], i) => [t, Math.max(...pts.slice(0, i + 1).filter(([u]) => t - u <= 6000).map(([, v]) => v))]);
     return { label, points: pts };
   });
 }
-function renderCharts() { CHARTS.forEach(renderChart); }
+function renderCharts() { charts().forEach(renderChart); }
 /** Đoạn thẳng nối các điểm thật (khoảng 2 giây một điểm), không nội suy đường cong vượt số liệu. */
 function linePath(pts) { return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(''); }
 function renderChart(c) {
   const card = $(`card-${c.key}`);
+  if (!card) return;
   const svg = card.querySelector('svg'), empty = card.querySelector('.empty'), tip = card.querySelector('.tip');
   const css = getComputedStyle(document.querySelector('.viz-root'));
-  const color = (i) => css.getPropertyValue(COLORS[i]).trim();
+  const color = (i) => css.getPropertyValue((c.colors || COLORS)[i]).trim();
   const series = seriesFor(c).slice(0, 3);
   const hasPoints = series.some((s) => s.points.length);
   card.querySelector('.legend').innerHTML = series.length > 1 ? series.map((s, i) => `<span><i style="background:${color(i)}"></i>${s.label}</span>`).join('') : '';
   empty.textContent = hasPoints ? '' : !state.sessionId ? 'Chọn sự kiện và suất diễn'
+    : c.history ? (state.seats?.error ? 'Không đọc được sơ đồ ghế' : 'Đang đọc sơ đồ ghế...')
     : state.metrics?.error ? 'Không đọc được số liệu từ pod' : 'Đang thu số liệu...';
   renderTable(card, c, series);
   if (!hasPoints) { svg.innerHTML = ''; svg.onmousemove = null; return; }
@@ -393,7 +623,7 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(
 
 // ---------- khởi động ----------
 (async function init() {
-  buildCards();
+  setMode(localStorage.getItem('demoMode') || 'room');
   state.config = await api('/api/config');
   const saved = JSON.parse(localStorage.getItem('demo') || '{}');
   await loadEvents();
@@ -401,9 +631,10 @@ function shortNum(v) { return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(
   setInterval(() => { $('clock').textContent = fmtTime(Date.now()); renderLoad(); }, 1000);
   setInterval(refreshRoom, 1000);
   setInterval(refreshLive, 2000);
+  setInterval(refreshSeats, 1500);
   setInterval(refreshLoad, 3000);
   refreshLoad();
-  window.onresize = renderCharts;
+  window.onresize = () => { renderCharts(); renderSeats(); };
 })();
 </script>
 </body>
