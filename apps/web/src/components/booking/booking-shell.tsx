@@ -72,8 +72,11 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
     if (step !== "tickets") router.push(bookingTicketsPath(sessionId));
   };
 
+  // Cancelling gives the tickets up, so the selection goes too; "Quay lại chọn vé" below keeps it
+  // on purpose, to let the buyer change the choice.
   const cancelHold = async () => {
     if (!(await hold.release())) return;
+    useBookingStore.getState().clearDraft(sessionId);
     setCancelOpen(false);
     if (step !== "tickets") router.push(bookingTicketsPath(sessionId));
   };
