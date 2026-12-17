@@ -8,6 +8,7 @@
 //     gộp metric thành điểm 60 giây và trễ khoảng 100 giây, không dùng được cho biểu đồ realtime.
 //     Dashboard SigNoz "Phòng chờ Metric" là bằng chứng lưu lại, theo phút.
 //   - API admin phòng chờ của Gateway, mỗi giây: độ dài hàng đợi và chế độ (ON/OFF/AUTO).
+//   - Sơ đồ ghế của suất (GET /event-sessions/{id}/seats), khi dashboard ở chế độ Giành ghế.
 //   - kubectl: tạo và xóa Job k6 sinh tải trong cluster.
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -57,6 +58,7 @@ const routes = {
   'POST /api/room/mode': ({ body }) => setRoomMode(requireSession(body.sessionId), body.mode),
   'GET /api/live': ({ query }) =>
     liveSeries(requireSession(query.get('sessionId')), Number(query.get('minutes') || 10)),
+  'GET /api/seats': ({ query }) => seatMap(requireSession(query.get('sessionId'))),
 };
 
 http
@@ -167,29 +169,48 @@ function kubectl(args, input) {
   });
 }
 
-async function startLoad({ sessionId, slug, rate, maxQueue }) {
+/**
+ * Chạy Job k6 của một chế độ demo: `room` (demo-load.js, phòng chờ) hoặc `seats` (demo-seats.js,
+ * giành ghế). Thông số được chặn trong khoảng an toàn cho profile small.
+ */
+async function startLoad({ mode, sessionId, slug, rate, maxQueue, crowd, holdShare, maxFill }) {
   requireSession(sessionId);
-  const params = {
-    rate: clampInt(rate, 5, 300, 60),
-    maxQueue: clampInt(maxQueue, 50, 5000, 400),
-  };
-  const script = await readFile(path.join(here, 'demo-load.js'), 'utf8');
+  const seats = mode === 'seats';
+  const params = seats
+    ? {
+        mode: 'seats',
+        rate: clampNumber(rate, 0.5, 10, 3), // người mua/giây
+        crowd: clampInt(crowd, 0, 150, 25), // lượt/giây chỉ vào phòng chờ
+        holdShare: clampInt(holdShare, 0, 100, 30),
+        maxFill: clampInt(maxFill, 10, 95, 60),
+        maxQueue: clampInt(maxQueue, 50, 5000, 300),
+      }
+    : { mode: 'room', rate: clampInt(rate, 5, 300, 60), maxQueue: clampInt(maxQueue, 50, 5000, 400) };
+  const scriptName = seats ? 'demo-seats.js' : 'demo-load.js';
+  const script = await readFile(path.join(here, scriptName), 'utf8');
   const runId = `demo-${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}`;
   await kubectl(['delete', 'job', JOB, '--ignore-not-found', '--wait=true']);
   const configMap = {
     apiVersion: 'v1',
     kind: 'ConfigMap',
     metadata: { name: JOB, labels: { app: JOB } },
-    data: { 'demo-load.js': script },
+    data: { [scriptName]: script },
   };
   const envVars = {
     BASE_URL: config.loadBaseUrl,
     SESSION_ID: sessionId,
     EVENT_SLUG: slug || '',
-    RATE: String(params.rate),
     MAX_QUEUE: String(params.maxQueue),
     RUN_ID: runId,
     K6_NO_USAGE_REPORT: 'true',
+    ...(seats
+      ? {
+          BUYER_RATE: String(params.rate),
+          CROWD_RATE: String(params.crowd),
+          HOLD_SHARE: String(params.holdShare),
+          MAX_FILL: String(params.maxFill),
+        }
+      : { RATE: String(params.rate) }),
   };
   const job = {
     apiVersion: 'batch/v1',
@@ -200,8 +221,7 @@ async function startLoad({ sessionId, slug, rate, maxQueue }) {
       annotations: {
         'tickeasy.io/session-id': sessionId,
         'tickeasy.io/event-slug': slug || '',
-        'tickeasy.io/rate': String(params.rate),
-        'tickeasy.io/max-queue': String(params.maxQueue),
+        'tickeasy.io/params': JSON.stringify(params),
         'tickeasy.io/run-id': runId,
       },
     },
@@ -218,7 +238,7 @@ async function startLoad({ sessionId, slug, rate, maxQueue }) {
             {
               name: 'k6',
               image: config.k6Image,
-              args: ['run', '--no-color', '/scripts/demo-load.js'],
+              args: ['run', '--no-color', `/scripts/${scriptName}`],
               env: [
                 ...Object.entries(envVars).map(([name, value]) => ({ name, value })),
                 {
@@ -227,8 +247,9 @@ async function startLoad({ sessionId, slug, rate, maxQueue }) {
                 },
               ],
               // Profile small đã đặt trước khoảng 95% CPU mỗi node nhưng chỉ dùng thật khoảng 15%:
-              // xin ít để pod được xếp lịch, không đặt trần CPU để k6 dùng phần còn trống.
-              resources: { requests: { cpu: '50m', memory: '128Mi' }, limits: { memory: '512Mi' } },
+              // xin ít để pod được xếp lịch, không đặt trần CPU để k6 dùng phần còn trống. Demo giành
+              // ghế giữ vài trăm VU sống lâu (đợi, giữ ghế) nên cần nhiều bộ nhớ hơn.
+              resources: { requests: { cpu: '50m', memory: '128Mi' }, limits: { memory: seats ? '1Gi' : '512Mi' } },
               volumeMounts: [{ name: 'scripts', mountPath: '/scripts' }],
             },
           ],
@@ -258,6 +279,12 @@ async function loadStatus() {
   )[0];
   const a = job.metadata.annotations || {};
   const s = job.status || {};
+  let params = {};
+  try {
+    params = JSON.parse(a['tickeasy.io/params'] || '{}');
+  } catch (_) {
+    params = {};
+  }
   let state = 'starting';
   if (job.metadata.deletionTimestamp) state = 'stopping';
   else if (s.succeeded) state = 'done';
@@ -270,14 +297,19 @@ async function loadStatus() {
     startedAt: pod?.status?.startTime || s.startTime || null,
     sessionId: a['tickeasy.io/session-id'],
     slug: a['tickeasy.io/event-slug'],
-    rate: Number(a['tickeasy.io/rate']),
-    maxQueue: Number(a['tickeasy.io/max-queue']),
+    mode: params.mode || 'room',
+    ...params,
     runId: a['tickeasy.io/run-id'],
   };
 }
 
 function clampInt(value, min, max, fallback) {
   const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function clampNumber(value, min, max, fallback) {
+  const n = Math.round(Number(value) * 10) / 10;
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
@@ -319,6 +351,19 @@ function roomState(sessionId) {
   return adminFetch(`/api/v1/admin/waiting-room/sessions/${sessionId}`);
 }
 
+/**
+ * Sơ đồ ghế của suất với trạng thái hiện tại, gọn cho dashboard: [id, khu, hàng, cột, nhãn, x, y,
+ * trạng thái], trạng thái là 0 trống, 1 đang giữ, 2 đã bán.
+ */
+async function seatMap(sessionId) {
+  const seats = await adminFetch(`/api/v1/event-sessions/${sessionId}/seats`);
+  const code = { AVAILABLE: 0, HELD: 1, SOLD: 2 };
+  return {
+    at: Date.now(),
+    seats: (seats || []).map((s) => [s.seatId, s.zoneId, s.rowLabel, s.colNumber, s.label, s.x, s.y, code[s.status] ?? 1]),
+  };
+}
+
 function setRoomMode(sessionId, mode) {
   if (!['ON', 'OFF', 'AUTO'].includes(mode)) throw fail(400, 'mode phải là ON, OFF hoặc AUTO');
   return adminFetch(`/api/v1/admin/waiting-room/sessions/${sessionId}/toggle`, {
@@ -329,7 +374,7 @@ function setRoomMode(sessionId, mode) {
 
 // ---------- Số liệu trực tiếp từ pod ----------
 
-const samples = []; // { t, pods: { [pod]: { app, http, joins: {session: n}, admitted: {...}, direct: {...}, queue: {...} } } }
+const samples = []; // { t, pods: { [pod]: { app, http, holdOk, holdTaken, joins: {session: n}, admitted: {...}, direct: {...}, queue: {...} } } }
 let pods = [];
 let podsAt = 0;
 let liveError = '';
@@ -380,7 +425,9 @@ async function pollOnce() {
 function parsePrometheus(text) {
   // admitted: cho vào theo đợt từ hàng đợi; direct: vào thẳng vì hàng đợi trống lúc vào. Cả hai đều
   // nhận vé vào và mở trang chọn vé, nên "được cho vào" là tổng của hai bộ đếm.
-  const out = { http: 0, joins: {}, admitted: {}, direct: {}, queue: {} };
+  // holdOk / holdTaken: POST /api/v1/reservations của Booking trả 201 (giữ được) / 409 (ghế vừa bị
+  // người khác giữ, hoặc hết vé). Bộ đếm tính mọi suất, không lọc được theo suất.
+  const out = { http: 0, holdOk: 0, holdTaken: 0, joins: {}, admitted: {}, direct: {}, queue: {} };
   for (const line of text.split('\n')) {
     if (!line || line[0] === '#') continue;
     const m = line.match(/^([a-zA-Z_:][\w:]*)(?:\{(.*)\})?\s+(\S+)/);
@@ -389,7 +436,13 @@ function parsePrometheus(text) {
     const value = Number(rawValue);
     if (!Number.isFinite(value)) continue;
     const labels = Object.fromEntries([...rawLabels.matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)].map((x) => [x[1], x[2]]));
-    if (name === 'http_server_requests_seconds_count' && !(labels.uri || '').startsWith('/actuator')) out.http += value;
+    if (name === 'http_server_requests_seconds_count' && !(labels.uri || '').startsWith('/actuator')) {
+      out.http += value;
+      if (labels.uri === '/api/v1/reservations' && labels.method === 'POST') {
+        if (labels.status === '201') out.holdOk += value;
+        else if (labels.status === '409') out.holdTaken += value;
+      }
+    }
     else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'queued') out.joins[labels.session] = value;
     else if (name === 'tickeasy_waitingroom_joins_total' && labels.result === 'admitted') out.direct[labels.session] = value;
     else if (name === 'tickeasy_waitingroom_admitted_total') out.admitted[labels.session] = value;
@@ -402,7 +455,8 @@ function parsePrometheus(text) {
 /**
  * Chuỗi số liệu của một suất trong `minutes` phút gần nhất: [t, gateway req/s, booking req/s,
  * vào hàng đợi người/s, được cho vào người/s, số người chờ, rồi cộng dồn: được cho vào, request
- * Gateway, request Booking, vào phòng chờ (xếp hàng và vào thẳng)]. Tốc độ tính từ
+ * Gateway, request Booking, vào phòng chờ (xếp hàng và vào thẳng); rồi giữ chỗ được/phút, bị giành/phút,
+ * cộng dồn giữ được, cộng dồn bị giành]. Tốc độ tính từ
  * bộ đếm của từng pod giữa mẫu hiện tại và mẫu cách nó ít nhất một cửa sổ; số cộng dồn tính từ mẫu
  * cũ nhất còn giữ. Pod khởi động lại (bộ đếm về 0) bị bỏ qua ở đoạn đó.
  */
@@ -425,6 +479,8 @@ function liveSeries(sessionId, minutes) {
   let gatewayTotal = 0;
   let bookingTotal = 0;
   let joinedTotal = 0;
+  let holdOkTotal = 0;
+  let holdTakenTotal = 0;
   for (let i = 0; i < samples.length; i++) {
     const cur = samples[i];
     if (i > 0) {
@@ -433,6 +489,8 @@ function liveSeries(sessionId, minutes) {
       gatewayTotal += delta(cur, prev, 'api-gateway', (p) => p.http);
       bookingTotal += delta(cur, prev, 'booking', (p) => p.http);
       joinedTotal += delta(cur, prev, 'api-gateway', joinedOf);
+      holdOkTotal += delta(cur, prev, 'booking', (p) => p.holdOk);
+      holdTakenTotal += delta(cur, prev, 'booking', (p) => p.holdTaken);
     }
     if (cur.t < from) continue;
     const rate = (app, pick, windowMs) => {
@@ -454,7 +512,16 @@ function liveSeries(sessionId, minutes) {
       gatewayTotal,
       bookingTotal,
       joinedTotal,
+      // Giữ chỗ chỉ khoảng một lượt mỗi giây: tính trên 30 giây, đổi ra lượt/phút cho dễ đọc.
+      perMinute(rate('booking', (p) => p.holdOk, ROOM_WINDOW_MS)),
+      perMinute(rate('booking', (p) => p.holdTaken, ROOM_WINDOW_MS)),
+      holdOkTotal,
+      holdTakenTotal,
     ]);
   }
   return { now: Date.now(), error: liveError, pods: pods.map((p) => p.name), points };
+}
+
+function perMinute(perSecond) {
+  return perSecond == null ? null : perSecond * 60;
 }
