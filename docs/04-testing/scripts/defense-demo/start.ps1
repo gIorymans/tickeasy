@@ -25,7 +25,7 @@ if (-not $env:KUBECTL) {
 }
 
 Write-Host '==> Cluster credentials'
-& gcloud container clusters get-credentials tickeasy --zone asia-southeast1-a --project tickeasy-prod-515715 --dns-endpoint
+& gcloud container clusters get-credentials tickeasy --zone asia-southeast1-b --project tickeasy-prod-515715 --dns-endpoint
 if ($LASTEXITCODE -ne 0) { throw 'gcloud get-credentials failed. Is production on (profile small or peak)?' }
 
 if (-not $env:ADMIN_EMAIL) { $env:ADMIN_EMAIL = Read-Host -Prompt 'Tickeasy admin email (PLATFORM_ADMIN)' }

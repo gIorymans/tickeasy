@@ -90,7 +90,7 @@ module "postgres" {
 
   running         = local.p.running
   region          = var.region
-  zone            = var.zone
+  zone            = var.postgres_zone
   network_id      = module.network.network_id
   databases       = ["identity", "catalog", "booking", "payment", "ticketing", "analytics", "notification"]
   tier            = local.p.pg_tier
@@ -168,6 +168,9 @@ resource "google_compute_disk" "signoz" {
 
   lifecycle {
     prevent_destroy = true
+    # Both disks were recreated in -b from a snapshot of the -a disk (2026-12-17, GCE_STOCKOUT in -a);
+    # the snapshot only matters at creation.
+    ignore_changes = [snapshot]
   }
 }
 
@@ -241,6 +244,9 @@ resource "google_compute_disk" "mongo" {
 
   lifecycle {
     prevent_destroy = true
+    # Both disks were recreated in -b from a snapshot of the -a disk (2026-12-17, GCE_STOCKOUT in -a);
+    # the snapshot only matters at creation.
+    ignore_changes = [snapshot]
   }
 }
 
