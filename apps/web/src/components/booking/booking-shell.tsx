@@ -57,7 +57,13 @@ export function BookingShell({ sessionId, step, children }: BookingShellProps) {
     step === "tickets" ? undefined : bookingTicketsPath(sessionId),
   );
   const isBackPending = guard.pendingKind === "step";
-  const [isCancelOpen, setCancelOpen] = useState(false);
+  // The hold the cancel dialog was opened for. Next.js keeps visited steps mounted but hidden
+  // (cacheComponents keeps them in <Activity>), so a plain boolean outlived the hold it belonged
+  // to and reopened the dialog over the next hold of the same session.
+  const reservationId = state.kind === "none" ? null : state.reservation.id;
+  const [cancelFor, setCancelFor] = useState<string | null>(null);
+  const isCancelOpen = cancelFor !== null && cancelFor === reservationId;
+  const setCancelOpen = (open: boolean) => setCancelFor(open ? reservationId : null);
   const isOver = (state.kind === "expired" || state.kind === "released") && !isPaymentSettled;
   const overKey = state.kind === "released" ? "released" : "expired";
 

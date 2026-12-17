@@ -52,6 +52,9 @@ interface PendingLink {
 export function useLeaveGuard(isActive: boolean, flowPrefix: string, guardedPath?: string): LeaveGuard {
   const router = useRouter();
   const [pending, setPending] = useState<PendingLink | null>(null);
+  // A confirmation belongs to the hold it was asked for: once that hold ends, forget it, so a
+  // step kept hidden by Next.js does not ask again over the next hold.
+  if (!isActive && pending !== null) setPending(null);
 
   useEffect(() => {
     if (!isActive) return;
