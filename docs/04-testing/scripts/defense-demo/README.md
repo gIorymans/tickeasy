@@ -50,7 +50,7 @@ Khi hội đồng hỏi sâu: p95 có ở dashboard "NFR Metric"; CPU, JVM và p
 4. Lấy quyền `kubectl` vào cluster (cần Cloud SDK trong PATH, gồm `gke-gcloud-auth-plugin`):
 
    ```powershell
-   gcloud container clusters get-credentials tickeasy --zone asia-southeast1-a --project tickeasy-prod-515715 --dns-endpoint
+   gcloud container clusters get-credentials tickeasy --zone asia-southeast1-b --project tickeasy-prod-515715 --dns-endpoint
    ```
 
 5. Chọn sự kiện demo: đã mở bán, còn nhiều vé. Kịch bản không giữ chỗ nên vé không bị tiêu hao. Chỉ người

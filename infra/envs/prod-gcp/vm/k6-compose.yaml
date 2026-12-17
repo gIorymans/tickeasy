@@ -2,7 +2,7 @@
 # Started by the startup script of infra/modules/gcp/vm; values come from .env next to it.
 #
 # The container idles; a test is one `k6 run` inside it (docs/04-testing/scripts/load/README.md):
-#   gcloud compute ssh tickeasy-k6 --zone asia-southeast1-a --tunnel-through-iap
+#   gcloud compute ssh tickeasy-k6 --zone asia-southeast1-b --tunnel-through-iap
 #   sudo docker exec tickeasy-k6-1 k6 run /work/scripts/<script>.js
 # /work lives on the VM disk (/opt/tickeasy/work), so copy results off before profile peak ends.
 #

@@ -47,7 +47,7 @@ Trong lúc đo, các sự kiện test hiện trên trang chủ.
 
 ## Trình tự
 
-Mọi lệnh chạy từ thư mục gốc repo, bằng Git Bash. Cần `gcloud`, `kubectl` trỏ vào cụm (`gcloud container clusters get-credentials tickeasy --zone asia-southeast1-a --dns-endpoint`) và `tofu` đọc được state.
+Mọi lệnh chạy từ thư mục gốc repo, bằng Git Bash. Cần `gcloud`, `kubectl` trỏ vào cụm (`gcloud container clusters get-credentials tickeasy --zone asia-southeast1-b --dns-endpoint`) và `tofu` đọc được state.
 
 ```bash
 P=docs/04-testing/scripts/p7-load
@@ -63,7 +63,7 @@ export PATH=/c/Users/DELL/AppData/Local/Google/CLOUDS~1/GOOGLE~1/bin:$PATH
 bash $P/trace-check.sh            # PASS: mọi service có span của trace thử
 ```
 
-Lần đầu SSH vào VM `signoz` (qua IAP), chạy `echo y | gcloud compute ssh tickeasy-signoz --zone asia-southeast1-a --tunnel-through-iap --command true` để lưu host key. Nếu FAIL, script in cấu hình exporter và log của service thiếu span; sửa xong mới bật `peak`.
+Lần đầu SSH vào VM `signoz` (qua IAP), chạy `echo y | gcloud compute ssh tickeasy-signoz --zone asia-southeast1-b --tunnel-through-iap --command true` để lưu host key. Nếu FAIL, script in cấu hình exporter và log của service thiếu span; sửa xong mới bật `peak`.
 
 ### 1. Bật `peak`
 

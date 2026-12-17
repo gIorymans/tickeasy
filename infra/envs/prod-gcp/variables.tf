@@ -11,7 +11,13 @@ variable "region" {
 }
 
 variable "zone" {
-  description = "Single zone for the cluster and VMs (ADR-0004)."
+  description = "Single zone for the cluster and VMs (ADR-0004). Moved from -a to -b on 2026-12-17 after repeated GCE_STOCKOUT in -a."
+  type        = string
+  default     = "asia-southeast1-b"
+}
+
+variable "postgres_zone" {
+  description = "Zone of the Cloud SQL instance. Stays in -a, where it was created: moving it would not help (it holds data and is only stopped/started) and the stockout hit compute, not Cloud SQL."
   type        = string
   default     = "asia-southeast1-a"
 }
