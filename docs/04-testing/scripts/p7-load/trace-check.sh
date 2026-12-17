@@ -15,7 +15,7 @@ set -euo pipefail
 
 ns=tickeasy
 pod=p7-trace-check
-zone=asia-southeast1-a
+zone=asia-southeast1-b
 services="api-gateway:8080 identity:8081 catalog:8082 booking:8083 payment:8084 ticketing:8085 analytics:8086 notification:8087"
 run_id="$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
