@@ -50,6 +50,11 @@ interface BookingState {
   removeSeats: (sessionId: string, seatIds: readonly string[]) => void;
   /** Drops every ticket of a class, e.g. when it sold out while the buyer was choosing. */
   removeClass: (sessionId: string, ticketClassId: string) => void;
+  /**
+   * Forgets the whole selection of a session: after "Hủy giữ chỗ" the buyer starts over, so the
+   * seats just given back must not stay picked and add up with the next choice.
+   */
+  clearDraft: (sessionId: string) => void;
   setReservation: (reservation: Reservation | null) => void;
   /**
    * Labels of picked seats another buyer took meanwhile, removed from the selection by the last
@@ -120,6 +125,8 @@ export const useBookingStore = create<BookingState>()(
             draft: { ...draft, quantities, seats: draft.seats.filter((item) => item.ticketClassId !== ticketClassId) },
           };
         }),
+      clearDraft: (sessionId) =>
+        set((state) => (state.draft?.sessionId === sessionId ? { draft: null, takenSeatLabels: [] } : {})),
       setReservation: (reservation) => set({ reservation }),
       takenSeatLabels: [],
       dropTakenSeats: (sessionId, seats) =>
