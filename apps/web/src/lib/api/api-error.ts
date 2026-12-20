@@ -32,6 +32,8 @@ export const API_ERROR_CODES = {
    * rejoins at the back of the queue.
    */
   waitingRoomEntryExpired: "ERR_WAITING_ROOM_ENTRY_NOT_FOUND",
+  /** The waiting room of the session opens 30 minutes before the sale starts; it is too early. */
+  waitingRoomNotOpen: "ERR_WAITING_ROOM_NOT_OPEN",
   /** The session id in the URL is not a valid id, so it cannot have a waiting room. */
   waitingRoomSessionInvalid: "ERR_WAITING_ROOM_SESSION_ID_INVALID",
   /** The gateway cannot reach the waiting room storage (Redis); worth retrying (503). */

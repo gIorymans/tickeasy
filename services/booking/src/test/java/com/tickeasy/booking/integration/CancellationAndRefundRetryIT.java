@@ -20,6 +20,7 @@ import com.tickeasy.booking.model.entity.OrderItem;
 import com.tickeasy.booking.model.entity.RefundBatch;
 import com.tickeasy.booking.model.entity.RefundBatchItem;
 import com.tickeasy.booking.model.value.RefundPolicySnapshot;
+import com.tickeasy.booking.repository.EventWaitingRoomRedisRepository;
 import com.tickeasy.booking.repository.OrderCancellationRepository;
 import com.tickeasy.booking.repository.OrderItemRepository;
 import com.tickeasy.booking.repository.OrderRepository;
@@ -216,6 +217,7 @@ class CancellationAndRefundRetryIT {
             producer,
             refundPort,
             summaryAdapter,
+            mock(EventWaitingRoomRedisRepository.class),
             new RefundProperties(),
             Clock.fixed(now, ZoneOffset.UTC));
 

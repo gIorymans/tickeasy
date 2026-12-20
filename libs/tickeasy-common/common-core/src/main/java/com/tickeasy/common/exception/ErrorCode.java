@@ -24,6 +24,10 @@ public enum ErrorCode {
       "ERR_WAITING_ROOM_ENTRY_NOT_FOUND",
       404,
       "Waiting room entry does not exist, has expired or belongs to another account"),
+  WAITING_ROOM_NOT_OPEN(
+      "ERR_WAITING_ROOM_NOT_OPEN",
+      409,
+      "The waiting room of this session opens 30 minutes before the sale starts"),
   WAITING_ROOM_ADMIN_REQUIRED(
       "ERR_WAITING_ROOM_ADMIN_REQUIRED", 403, "Only platform admins can switch the waiting room"),
   WAITING_ROOM_WEBHOOK_UNAUTHORIZED(

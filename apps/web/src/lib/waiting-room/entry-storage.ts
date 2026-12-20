@@ -53,15 +53,15 @@ export function forgetWaitingRoomEntryId(sessionId: string): void {
 }
 
 /**
- * Keeps what a reload needs from a fresh entry: the id while it waits, the queue pass once
- * admitted. Fills `peopleAheadAtJoin` from the first time this tab saw the entry, since the gateway
- * only reports the current place.
+ * Keeps what a reload needs from a fresh entry: the id while it waits or waits for the sale start,
+ * the queue pass once admitted. Fills `peopleAheadAtJoin` from the first time this tab saw the
+ * entry, since the gateway only reports the current place.
  * @param entry entry just received from the gateway
  * @returns the entry with its progress baseline
  */
 export function trackWaitingRoomEntry(entry: WaitingRoomEntry): WaitingRoomEntry {
   const key = `${KEY_PREFIX}${entry.sessionId}`;
-  if (entry.status !== "WAITING" || !entry.id) {
+  if ((entry.status !== "WAITING" && entry.status !== "PRE_QUEUE") || !entry.id) {
     remove(key);
     if (entry.status === "ADMITTED" && entry.pass) write(`${PASS_KEY_PREFIX}${entry.sessionId}`, entry.pass);
     return entry;

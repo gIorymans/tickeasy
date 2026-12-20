@@ -1321,7 +1321,7 @@
       "hours": "Khoảng {hours} giờ {minutes} phút",
       "hoursOnly": "Khoảng {hours} giờ"
     },
-    "keepOpen": "Vui lòng không đóng trình duyệt hoặc tải lại trang để tránh mất vị trí.",
+    "keepOpen": "Giữ trang này mở. Rời trang quá 2 phút có thể làm bạn mất lượt.",
     "announcePosition": "{count, plural, other {# người trước bạn}}. Thời gian chờ ước tính: {eta}.",
     "announceNextInLine": "Bạn là người tiếp theo. Thời gian chờ ước tính: {eta}.",
     "reconnecting": {
@@ -1339,10 +1339,26 @@
         "title": "Suất diễn đã hết vé",
         "body": "Vé của suất diễn này đã bán hết trong lúc bạn chờ. Xem các suất diễn khác trên trang sự kiện."
       },
-      "SALE_PAUSED": {
-        "title": "Sự kiện đang tạm dừng bán",
-        "body": "Ban tổ chức vừa tạm dừng bán vé. Theo dõi trang sự kiện để biết khi nào mở bán lại."
+      "CANCELLED": {
+        "title": "Suất diễn đã bị hủy",
+        "body": "Ban tổ chức đã hủy suất diễn này nên hàng chờ đã đóng. Xem các suất diễn khác trên trang sự kiện."
       }
+    },
+    "preQueue": {
+      "status": "Đã vào hàng chờ trước giờ mở bán",
+      "title": "Bạn đã có lượt trong hàng chờ",
+      "body": "Đúng giờ mở bán, thứ tự của mọi người trong hàng chờ sẽ được bốc ngẫu nhiên. Vào sớm hơn không được ưu tiên.",
+      "countdownLabel": "Mở bán sau",
+      "drawing": "Đang bốc thứ tự...",
+      "keepOpen": "Giữ trang này mở. Rời trang quá 2 phút sẽ mất lượt."
+    },
+    "paused": {
+      "title": "Sự kiện đang tạm dừng bán",
+      "body": "Bạn vẫn giữ vị trí. Hàng chờ sẽ tiếp tục khi ban tổ chức mở bán lại; hãy giữ trang này mở."
+    },
+    "notOpen": {
+      "title": "Hàng chờ chưa mở",
+      "body": "Hàng chờ của suất diễn này mở 30 phút trước giờ mở bán. Quay lại trang sự kiện và vào lại khi đến giờ."
     },
     "backToEvent": "Về trang sự kiện",
     "otherTab": {
@@ -1352,7 +1368,7 @@
     },
     "lost": {
       "title": "Bạn đã mất lượt trong hàng chờ",
-      "body": "Lượt cũ đã hết hiệu lực vì trang bị đóng hoặc tải lại. Vào lại hàng chờ để tiếp tục, vị trí mới sẽ ở cuối hàng.",
+      "body": "Lượt cũ đã hết hiệu lực vì bạn rời phòng chờ quá lâu hoặc thời gian chọn vé đã hết. Vào lại hàng chờ để tiếp tục; sau giờ mở bán, lượt mới sẽ ở cuối hàng.",
       "rejoin": "Vào lại hàng chờ",
       "rejoining": "Đang vào lại hàng chờ..."
     },

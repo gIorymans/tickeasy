@@ -221,6 +221,12 @@ export const WAITING_ROOM_RETRY_MAX_DELAY_MS = 10_000;
 export const WAITING_ROOM_MAX_RETRIES = 30;
 
 /**
+ * How long before the sale start buyers of an event with its own waiting room may join it
+ * (booking-reservation-business.md 4.2; `WAITING_ROOM_PRE_QUEUE_WINDOW` on the gateway).
+ */
+export const WAITING_ROOM_PRE_QUEUE_MS = 30 * 60_000;
+
+/**
  * How often the seats of the open zone are refreshed, so seats other buyers just held turn grey.
  * Polling until the realtime channel is decided (techstack.md: SSE or WebSocket).
  */
