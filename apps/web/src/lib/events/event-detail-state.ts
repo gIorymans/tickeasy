@@ -1,3 +1,4 @@
+import { WAITING_ROOM_PRE_QUEUE_MS } from "@/config/api";
 import type { EventDetail, EventSession, TicketClass } from "@/types/event-detail";
 
 // Time-dependent rules of the event detail page. They take `now` explicitly so the server
@@ -61,7 +62,19 @@ export function listUpcomingSessions(event: EventDetail, now: number): SessionOp
 }
 
 /**
+ * When an event with its own waiting room starts taking buyers into the pre-sale draw
+ * (booking-reservation-business.md 4.2).
+ * @param saleStartAt UTC ISO 8601 sale start
+ * @returns UTC ISO 8601
+ */
+export function preQueueOpensAt(saleStartAt: string): string {
+  return new Date(Date.parse(saleStartAt) - WAITING_ROOM_PRE_QUEUE_MS).toISOString();
+}
+
+/**
  * Event-wide reason that prevents booking, or null when the buyer only has to pick a session.
+ * Before the sale start an event with its own waiting room is open from `preQueueOpensAt`, since
+ * "Chọn vé" then leads into the pre-sale draw.
  * @param sessions output of `listUpcomingSessions`
  */
 export function resolvePurchaseBlock(
@@ -72,7 +85,8 @@ export function resolvePurchaseBlock(
   if (event.status === "CANCELLED") return { reason: "CANCELLED" };
   if (event.status === "COMPLETED" || sessions.length === 0) return { reason: "ENDED" };
   if (event.isSalePaused) return { reason: "SALE_PAUSED" };
-  if (now < Date.parse(event.saleStartAt)) return { reason: "NOT_OPEN", opensAt: event.saleStartAt };
+  const opensAt = event.isWaitingRoomEnabled ? preQueueOpensAt(event.saleStartAt) : event.saleStartAt;
+  if (now < Date.parse(opensAt)) return { reason: "NOT_OPEN", opensAt: event.saleStartAt };
   if (now > Date.parse(event.saleEndAt)) return { reason: "SALE_CLOSED" };
   if (sessions.some((session) => session.isSelectable)) return null;
   const isAllSoldOut = sessions.every(

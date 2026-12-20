@@ -67,6 +67,7 @@ class WaitingRoomMetricsTest {
   }
 
   private static EntryView entry(String status) {
-    return new EntryView(status, "entry-1", SESSION, "account-1", null, null, null, null, null);
+    return new EntryView(
+        status, "entry-1", SESSION, "account-1", null, null, null, null, null, null, false);
   }
 }

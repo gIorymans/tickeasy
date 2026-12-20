@@ -49,17 +49,21 @@ Content-Type: application/json
 ### Theo dõi lượt qua SSE
 # Mong đợi: 200 text/event-stream. Event đầu tiên là trạng thái hiện tại, sau đó mỗi chu kỳ
 # (WAITING_ROOM_EVENT_INTERVAL, mặc định 5 giây) Gateway đẩy một event:
-# - event:POSITION_UPDATE, data.status = WAITING, position giảm dần.
+# - event:PRE_QUEUE, data.status = PRE_QUEUE trước giờ mở bán (data.saleStartAt); đúng giờ mở bán chuyển sang
+#   POSITION_UPDATE sau khi bốc thứ tự.
+# - event:POSITION_UPDATE, data.status = WAITING, position giảm dần; data.salesPaused = true khi sự kiện đang
+#   tạm dừng bán (vẫn giữ vị trí, chưa ai được vào).
 # - event:ADMITTED kèm passId, passExpiresAt rồi đóng stream.
-# - event:SOLD_OUT khi tồn kho về 0 rồi đóng stream.
-# - event:EXPIRED khi lượt hoặc passId hết hạn rồi đóng stream.
+# - event:SOLD_OUT khi tồn kho về 0, event:CANCELLED khi suất bị hủy, rồi đóng stream.
+# - event:EXPIRED khi lượt hoặc passId hết hạn, hoặc người mua rời phòng chờ quá 2 phút, rồi đóng stream.
+# Stream đang mở cũng là heartbeat: Gateway làm mới sự có mặt của người mua mỗi 30 giây.
 # Stream tự đóng sau WAITING_ROOM_EVENT_STREAM_TIMEOUT (mặc định 30 phút); EventSource tự kết nối lại.
 GET {{baseUrl}}/api/v1/waiting-room-entries/{{entryId}}/events
 Authorization: Bearer {{buyerToken}}
 Accept: text/event-stream
 
 ### Lượt đã kết thúc
-# Chuẩn bị: lượt đã ADMITTED, SOLD_OUT hoặc EXPIRED.
+# Chuẩn bị: lượt đã ADMITTED, SOLD_OUT, CANCELLED hoặc EXPIRED.
 # Mong đợi: 200, đúng một event mô tả trạng thái cuối rồi đóng stream.
 GET {{baseUrl}}/api/v1/waiting-room-entries/{{entryId}}/events
 Authorization: Bearer {{buyerToken}}

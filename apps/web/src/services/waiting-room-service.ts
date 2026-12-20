@@ -19,6 +19,8 @@ function toEntry(dto: WaitingRoomEntryDto): WaitingRoomEntry {
     estimatedWaitSeconds: dto.estimatedWaitSeconds,
     remainingTickets: dto.remainingTickets,
     pass: dto.passId && dto.passExpiresAt ? { id: dto.passId, expiresAt: dto.passExpiresAt } : null,
+    saleStartAt: dto.saleStartAt,
+    salesPaused: dto.salesPaused,
   };
 }
 
@@ -26,11 +28,12 @@ function toEntry(dto: WaitingRoomEntryDto): WaitingRoomEntry {
  * Joins the virtual waiting room of one session: `POST /api/v1/waiting-room-entries` with
  * `{ sessionId }`. Idempotent per account and session while the entry is waiting or holds a valid
  * pass, so a second tab or a retry keeps the same place. When the room is off the entry comes back
- * `ADMITTED` at once.
+ * `ADMITTED` at once. For an event with its own waiting room, joining in the 30 minutes before the
+ * sale start returns a `PRE_QUEUE` entry.
  * @param params.sessionId `event_sessions` id from the URL
  * @param params.signal aborts the request
- * @throws ApiError `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400), `ERR_WAITING_ROOM_UNAVAILABLE` (503)
- *   or any gateway failure
+ * @throws ApiError `ERR_WAITING_ROOM_SESSION_ID_INVALID` (400), `ERR_WAITING_ROOM_NOT_OPEN` (409)
+ *   before the waiting room opens, `ERR_WAITING_ROOM_UNAVAILABLE` (503) or any gateway failure
  */
 export async function joinWaitingRoom(params: { sessionId: string; signal?: AbortSignal }): Promise<WaitingRoomEntry> {
   const { sessionId, signal } = params;
@@ -58,7 +61,8 @@ export async function fetchWaitingRoomEntry(params: { entryId: string; signal?: 
 /**
  * Follows a queue entry over SSE: `GET /api/v1/waiting-room-entries/{entryId}/events`. The gateway
  * sends the current state first, then one update every `WAITING_ROOM_UPDATE_MS`, and closes the
- * stream once the entry is admitted, sold out or expired, or after its own timeout.
+ * stream once the entry is admitted, sold out, cancelled or expired, or after its own timeout. The
+ * open stream also tells the gateway the buyer is still in the waiting room.
  * @param params.onEntry called with every update, in order
  * @param params.signal closes the stream
  * @returns once the stream is closed by the gateway

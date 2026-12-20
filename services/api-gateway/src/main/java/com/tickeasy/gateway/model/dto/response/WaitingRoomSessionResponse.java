@@ -18,4 +18,7 @@ public class WaitingRoomSessionResponse {
   long activeSessionAlerts;
   long activeGlobalAlerts;
   Long remainingTickets;
+
+  /** Whether the organizer turned the waiting room on for the session's event. */
+  boolean eventWaitingRoomEnabled;
 }

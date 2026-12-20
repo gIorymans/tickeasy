@@ -1321,7 +1321,7 @@
       "hours": "About {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
       "hoursOnly": "About {hours, plural, one {# hour} other {# hours}}"
     },
-    "keepOpen": "Please keep this browser open and do not reload the page, or you may lose your place.",
+    "keepOpen": "Keep this page open. Leaving it for more than 2 minutes may cost you your place.",
     "announcePosition": "{count, plural, one {# person ahead of you} other {# people ahead of you}}. Estimated wait: {eta}.",
     "announceNextInLine": "You are next in line. Estimated wait: {eta}.",
     "reconnecting": {
@@ -1339,10 +1339,26 @@
         "title": "This session is sold out",
         "body": "Tickets for this session sold out while you were waiting. See the other sessions on the event page."
       },
-      "SALE_PAUSED": {
-        "title": "Sales are paused",
-        "body": "The organizer has just paused ticket sales. Check the event page to see when sales reopen."
+      "CANCELLED": {
+        "title": "This session was cancelled",
+        "body": "The organizer cancelled this session, so the queue is closed. See the other sessions on the event page."
       }
+    },
+    "preQueue": {
+      "status": "Queued before the sale starts",
+      "title": "You have a place in the queue",
+      "body": "When the sale starts, the order of everyone in the queue is drawn at random. Joining earlier gives no priority.",
+      "countdownLabel": "Sale starts in",
+      "drawing": "Drawing the order...",
+      "keepOpen": "Keep this page open. Leaving it for more than 2 minutes loses your place."
+    },
+    "paused": {
+      "title": "Sales are paused",
+      "body": "You keep your place. The queue moves again once the organizer resumes sales; keep this page open."
+    },
+    "notOpen": {
+      "title": "The queue is not open yet",
+      "body": "The queue for this session opens 30 minutes before the sale starts. Go back to the event page and come back then."
     },
     "backToEvent": "Back to the event",
     "otherTab": {
@@ -1352,7 +1368,7 @@
     },
     "lost": {
       "title": "You lost your place in the queue",
-      "body": "Your previous place expired because the page was closed or reloaded. Join the queue again to continue; your new place will be at the back.",
+      "body": "Your previous place expired because you left the waiting room for too long or your time to choose tickets ran out. Join the queue again to continue; after the sale starts, your new place will be at the back.",
       "rejoin": "Join the queue again",
       "rejoining": "Joining the queue again..."
     },
