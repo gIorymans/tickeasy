@@ -213,6 +213,19 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
   }
 
   private RestoreOutcome restoreStock(Order order, List<OrderItem> items, boolean stockHeld) {
+    OrderStock stock = stockOf(items);
+    return reservationRepository.restoreOrder(
+        order.getId(),
+        order.getReservationId(),
+        order.getSessionId().toString(),
+        stock.seatIds(),
+        stock.gaItems(),
+        stockHeld);
+  }
+
+  private record OrderStock(List<String> seatIds, List<GaQuantity> gaItems) {}
+
+  private static OrderStock stockOf(List<OrderItem> items) {
     List<String> seatIds = new ArrayList<>();
     Map<String, Integer> gaQuantities = new LinkedHashMap<>();
     for (OrderItem item : items) {
@@ -226,13 +239,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     for (Map.Entry<String, Integer> entry : gaQuantities.entrySet()) {
       gaItems.add(new GaQuantity(entry.getKey(), entry.getValue()));
     }
-    return reservationRepository.restoreOrder(
-        order.getId(),
-        order.getReservationId(),
-        order.getSessionId().toString(),
-        seatIds,
-        gaItems,
-        stockHeld);
+    return new OrderStock(seatIds, gaItems);
   }
 
   private void markPaid(
@@ -302,8 +309,14 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
               reservationProperties.getRetention(),
               ReservationStatus.EXPIRED);
       if (released.isEmpty()) {
-        log.warn(
-            "Reservation {} of order {} is gone; its GA stock was not given back",
+        OrderStock stock = stockOf(items);
+        reservationRepository.releaseOrderStock(
+            order.getReservationId(),
+            order.getSessionId().toString(),
+            stock.seatIds(),
+            stock.gaItems());
+        log.info(
+            "Reservation {} of order {} is gone; gave its stock back from the order items",
             order.getReservationId(),
             order.getId());
       }

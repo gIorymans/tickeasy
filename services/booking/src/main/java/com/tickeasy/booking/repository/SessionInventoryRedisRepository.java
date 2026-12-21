@@ -1,8 +1,10 @@
 package com.tickeasy.booking.repository;
 
 import com.tickeasy.common.enums.SeatStatus;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -50,6 +52,46 @@ public class SessionInventoryRedisRepository {
           return added
           """,
           Long.class);
+
+  // KEYS: 1 session total, 2 seat state. ARGV: 1 sessionId, 2 total, 3 GA line count, 4 available
+  // seat count, 5 sold seat count, 6 held seat count, then (ticketTypeId, left) per GA line, the
+  // available seat ids, the sold seat ids and (seatId, reservationId, lock end ms) per held seat.
+  // The total is written last and checked first, so the whole stock appears at once and only the
+  // first of several instances rebuilding the same session writes it.
+  private static final RedisScript<Long> REBUILD_SCRIPT =
+      new DefaultRedisScript<>(
+          """
+          if redis.call('EXISTS', KEYS[1]) == 1 then
+            return 0
+          end
+          local session = ARGV[1]
+          local i = 7
+          redis.call('DEL', KEYS[2])
+          for _ = 1, tonumber(ARGV[3]) do
+            redis.call('SET', 'inventory_ga:' .. session .. ':' .. ARGV[i], ARGV[i + 1])
+            i = i + 2
+          end
+          for _ = 1, tonumber(ARGV[4]) do
+            redis.call('HSET', KEYS[2], ARGV[i], 'AVAILABLE')
+            i = i + 1
+          end
+          for _ = 1, tonumber(ARGV[5]) do
+            redis.call('HSET', KEYS[2], ARGV[i], 'SOLD')
+            i = i + 1
+          end
+          for _ = 1, tonumber(ARGV[6]) do
+            redis.call('HSET', KEYS[2], ARGV[i], 'AVAILABLE')
+            redis.call('SET', 'seat_lock:' .. session .. ':' .. ARGV[i], ARGV[i + 1],
+              'PXAT', ARGV[i + 2])
+            i = i + 3
+          end
+          redis.call('SET', KEYS[1], ARGV[2])
+          return 1
+          """,
+          Long.class);
+
+  /** Seat of an unpaid order, locked for its reservation until the order may still be paid. */
+  public record HeldSeat(String seatId, String reservationId, Instant lockedUntil) {}
 
   private final StringRedisTemplate redisTemplate;
 
@@ -116,6 +158,59 @@ public class SessionInventoryRedisRepository {
       added += result == null ? 0 : result;
     }
     return added;
+  }
+
+  /**
+   * Reads the tickets left of sessions.
+   *
+   * @return the total of each session, in order; null where the session has no stock in Redis
+   */
+  public List<String> findTotalInventory(List<String> sessionIds) {
+    List<String> keys = new ArrayList<>();
+    for (String sessionId : sessionIds) {
+      keys.add(totalInventoryKey(sessionId));
+    }
+    return multiGet(keys);
+  }
+
+  /**
+   * Writes the whole stock of a session that has none in Redis.
+   *
+   * @param total tickets left across ticket types, the value of {@code inventory_total}
+   * @param gaLeft GA tickets left per ticket type id
+   * @return false when the session already has stock, which is then left untouched
+   */
+  public boolean rebuild(
+      String sessionId,
+      long total,
+      Map<String, Long> gaLeft,
+      List<String> availableSeatIds,
+      List<String> soldSeatIds,
+      List<HeldSeat> heldSeats) {
+    List<String> args = new ArrayList<>();
+    args.add(sessionId);
+    args.add(String.valueOf(total));
+    args.add(String.valueOf(gaLeft.size()));
+    args.add(String.valueOf(availableSeatIds.size()));
+    args.add(String.valueOf(soldSeatIds.size()));
+    args.add(String.valueOf(heldSeats.size()));
+    for (Map.Entry<String, Long> entry : gaLeft.entrySet()) {
+      args.add(entry.getKey());
+      args.add(String.valueOf(entry.getValue()));
+    }
+    args.addAll(availableSeatIds);
+    args.addAll(soldSeatIds);
+    for (HeldSeat seat : heldSeats) {
+      args.add(seat.seatId());
+      args.add(seat.reservationId());
+      args.add(String.valueOf(seat.lockedUntil().toEpochMilli()));
+    }
+    Long written =
+        redisTemplate.execute(
+            REBUILD_SCRIPT,
+            List.of(totalInventoryKey(sessionId), seatStateKey(sessionId)),
+            args.toArray());
+    return written != null && written == 1L;
   }
 
   /**

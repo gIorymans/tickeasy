@@ -541,6 +541,34 @@ public class ReservationRedisRepository {
           """,
           String.class);
 
+  // KEYS: 1 session total, then one seat lock per seat and one GA counter per GA line.
+  // ARGV: 1 reservationId, 2 seat count, then the GA quantities. Same stock steps as
+  // RELEASE_ORDER_SCRIPT, from the order items instead of the reservation. Counters that do not
+  // exist are skipped: a later rebuild from PostgreSQL no longer counts the cancelled order.
+  private static final RedisScript<Long> RELEASE_ORDER_STOCK_SCRIPT =
+      new DefaultRedisScript<>(
+          """
+          local seat_count = tonumber(ARGV[2])
+          local released = seat_count
+          for i = 1, seat_count do
+            if redis.call('GET', KEYS[1 + i]) == ARGV[1] then
+              redis.call('DEL', KEYS[1 + i])
+            end
+          end
+          for j = 1, #KEYS - 1 - seat_count do
+            local quantity = tonumber(ARGV[2 + j])
+            if redis.call('EXISTS', KEYS[1 + seat_count + j]) == 1 then
+              redis.call('INCRBY', KEYS[1 + seat_count + j], quantity)
+            end
+            released = released + quantity
+          end
+          if redis.call('EXISTS', KEYS[1]) == 1 then
+            redis.call('INCRBY', KEYS[1], released)
+          end
+          return released
+          """,
+          Long.class);
+
   private final StringRedisTemplate redisTemplate;
 
   public ReservationRedisRepository(StringRedisTemplate redisTemplate) {
@@ -890,6 +918,27 @@ public class ReservationRedisRepository {
       throw new IllegalStateException("Order restore script returned no result");
     }
     return RestoreOutcome.valueOf(result);
+  }
+
+  /**
+   * Gives back the stock of an unpaid order whose reservation no longer exists, e.g. after Redis
+   * lost it and the stock was rebuilt from orders.
+   */
+  public void releaseOrderStock(
+      UUID reservationId, String sessionId, List<String> seatIds, List<GaQuantity> gaItems) {
+    List<String> keys = new ArrayList<>();
+    keys.add(SessionInventoryRedisRepository.totalInventoryKey(sessionId));
+    for (String seatId : seatIds) {
+      keys.add(SessionInventoryRedisRepository.seatLockKey(sessionId, seatId));
+    }
+    List<String> args = new ArrayList<>();
+    args.add(reservationId.toString());
+    args.add(String.valueOf(seatIds.size()));
+    for (GaQuantity item : gaItems) {
+      keys.add(SessionInventoryRedisRepository.gaInventoryKey(sessionId, item.ticketTypeId()));
+      args.add(String.valueOf(item.quantity()));
+    }
+    redisTemplate.execute(RELEASE_ORDER_STOCK_SCRIPT, keys, args.toArray());
   }
 
   /**

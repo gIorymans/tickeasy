@@ -68,6 +68,9 @@ tickeasy:
       expiry-batch-size: ${ORDER_EXPIRY_BATCH_SIZE:50}
       # Past its first batch, a run yields when this share of the pool is in use or a request waits.
       expiry-pool-busy-ratio: ${ORDER_EXPIRY_POOL_BUSY_RATIO:0.75}
+    inventory:
+      # How often scheduled sessions are checked for Redis stock to rebuild (ADR-0005).
+      rebuild-check-delay: ${INVENTORY_REBUILD_CHECK_DELAY:30s}
     catalog:
       grpc-target: ${CATALOG_GRPC_TARGET:localhost:9092}
       grpc-tls-enabled: ${CATALOG_GRPC_TLS_ENABLED:false}

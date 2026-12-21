@@ -1,10 +1,12 @@
 package com.tickeasy.booking.service.impl;
 
+import com.tickeasy.booking.config.OrderProperties;
 import com.tickeasy.booking.model.dto.catalog.EventApprovedPayload;
 import com.tickeasy.booking.model.entity.CatalogEvent;
 import com.tickeasy.booking.model.entity.CatalogEventSession;
 import com.tickeasy.booking.model.entity.CatalogSessionSeat;
 import com.tickeasy.booking.model.entity.CatalogTicketType;
+import com.tickeasy.booking.model.entity.Order;
 import com.tickeasy.booking.model.value.GroupDiscountSnapshot;
 import com.tickeasy.booking.model.value.PriceTierSnapshot;
 import com.tickeasy.booking.model.value.RefundPolicySnapshot;
@@ -14,15 +16,21 @@ import com.tickeasy.booking.repository.CatalogEventSessionRepository;
 import com.tickeasy.booking.repository.CatalogSessionSeatRepository;
 import com.tickeasy.booking.repository.CatalogTicketTypeRepository;
 import com.tickeasy.booking.repository.EventWaitingRoomRedisRepository;
+import com.tickeasy.booking.repository.OrderItemRepository;
+import com.tickeasy.booking.repository.OrderItemRepository.TakenStock;
 import com.tickeasy.booking.repository.SessionInventoryRedisRepository;
+import com.tickeasy.booking.repository.SessionInventoryRedisRepository.HeldSeat;
 import com.tickeasy.booking.service.EventReadModelService;
 import com.tickeasy.common.enums.EventSessionStatus;
 import com.tickeasy.common.enums.SeatType;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +48,12 @@ public class EventReadModelServiceImpl implements EventReadModelService {
   private final CatalogSessionSeatRepository seatRepository;
   private final SessionInventoryRedisRepository inventoryRepository;
   private final EventWaitingRoomRedisRepository waitingRoomRepository;
+  private final OrderItemRepository orderItemRepository;
+  private final OrderProperties orderProperties;
+
+  /** Statuses whose orders take stock; an order paid then cancelled takes it too. */
+  private static final List<Order.Status> STOCK_TAKING_STATUSES =
+      List.of(Order.Status.PENDING_PAYMENT, Order.Status.PAID, Order.Status.CANCELLATION_PENDING);
 
   /** Sellable seats of a session before and after applying a snapshot. */
   private record SeatChange(int previousSellableCount, List<String> sellableSeatIds) {}
@@ -107,6 +121,99 @@ public class EventReadModelServiceImpl implements EventReadModelService {
         payload.revision(),
         payload.ticketTypes().size(),
         payload.sessions().size());
+  }
+
+  @Override
+  public int rebuildMissingStock() {
+    Instant now = Instant.now();
+    List<CatalogEventSession> sessions =
+        sessionRepository.findByStatusAndEndsAtAfter(EventSessionStatus.SCHEDULED, now);
+    List<String> totals =
+        inventoryRepository.findTotalInventory(
+            sessions.stream().map(session -> session.getId().toString()).toList());
+    int rebuilt = 0;
+    for (int i = 0; i < sessions.size(); i++) {
+      if (totals.get(i) == null && rebuildStock(sessions.get(i), now)) {
+        rebuilt++;
+      }
+    }
+    return rebuilt;
+  }
+
+  private boolean rebuildStock(CatalogEventSession session, Instant now) {
+    UUID sessionId = session.getId();
+    Map<UUID, Long> gaLeft = new LinkedHashMap<>();
+    for (CatalogTicketType ticketType : ticketTypeRepository.findByEventId(session.getEventId())) {
+      if (ticketType.getSeatType() == SeatType.GA) {
+        gaLeft.put(ticketType.getId(), (long) ticketType.getTotalQuantity());
+      }
+    }
+    Set<String> soldSeatIds = new HashSet<>();
+    Set<String> unpaidSeatIds = new HashSet<>();
+    Map<String, HeldSeat> heldSeats = new HashMap<>();
+    for (TakenStock taken : orderItemRepository.findTakenStock(sessionId, STOCK_TAKING_STATUSES)) {
+      if (taken.getSeatId() == null) {
+        gaLeft.computeIfPresent(taken.getTicketTypeId(), (id, left) -> left - taken.getQuantity());
+      } else if (taken.getOrderStatus() != Order.Status.PENDING_PAYMENT) {
+        soldSeatIds.add(taken.getSeatId());
+      } else {
+        unpaidSeatIds.add(taken.getSeatId());
+        Instant lockedUntil =
+            taken
+                .getExpiresAt()
+                .plus(orderProperties.getPaymentGrace())
+                .plus(orderProperties.getHoldMargin());
+        if (taken.getReservationId() != null && lockedUntil.isAfter(now)) {
+          heldSeats.put(
+              taken.getSeatId(),
+              new HeldSeat(taken.getSeatId(), taken.getReservationId().toString(), lockedUntil));
+        }
+      }
+    }
+
+    long total = 0;
+    Map<String, Long> gaLeftById = new LinkedHashMap<>();
+    for (Map.Entry<UUID, Long> entry : gaLeft.entrySet()) {
+      long left = Math.max(0L, entry.getValue());
+      gaLeftById.put(entry.getKey().toString(), left);
+      total += left;
+    }
+    List<String> availableSeatIds = new ArrayList<>();
+    List<String> sold = new ArrayList<>();
+    List<HeldSeat> held = new ArrayList<>();
+    for (CatalogSessionSeat seat : seatRepository.findBySessionId(sessionId)) {
+      String seatId = seat.getSeatId();
+      if (seat.getTicketTypeId() == null) {
+        continue;
+      }
+      if (soldSeatIds.contains(seatId)) {
+        sold.add(seatId);
+      } else if (heldSeats.containsKey(seatId)) {
+        held.add(heldSeats.get(seatId));
+      } else {
+        // An unpaid order past its lock no longer blocks the seat, but its cancellation gives the
+        // seat back to the total, so the total does not count it now.
+        availableSeatIds.add(seatId);
+        if (!unpaidSeatIds.contains(seatId)) {
+          total++;
+        }
+      }
+    }
+
+    boolean written =
+        inventoryRepository.rebuild(
+            sessionId.toString(), total, gaLeftById, availableSeatIds, sold, held);
+    if (written) {
+      log.warn(
+          "Rebuilt missing stock of session {}: {} GA ticket types, {} seats available, {} sold,"
+              + " {} locked for unpaid orders",
+          sessionId,
+          gaLeftById.size(),
+          availableSeatIds.size(),
+          sold.size(),
+          held.size());
+    }
+    return written;
   }
 
   private void publishWaitingRoom(EventApprovedPayload payload) {

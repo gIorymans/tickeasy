@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface CatalogEventSessionRepository extends JpaRepository<CatalogEventSession, UUID> {
   List<CatalogEventSession> findByEventId(UUID eventId);
 
+  List<CatalogEventSession> findByStatusAndEndsAtAfter(EventSessionStatus status, Instant endsAt);
+
   @Query(
       "select s.id as sessionId, e.id as eventId, e.saleStartAt as saleStartAt,"
           + " s.status as status from CatalogEventSession s, CatalogEvent e"

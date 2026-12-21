@@ -2,6 +2,7 @@ package com.tickeasy.booking.repository;
 
 import com.tickeasy.booking.model.entity.Order;
 import com.tickeasy.booking.model.entity.OrderItem;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -56,4 +57,35 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
       @Param("ticketTypeId") UUID ticketTypeId,
       @Param("statuses") Collection<Order.Status> statuses,
       @Param("cancelledStatus") OrderItem.Status cancelledStatus);
+
+  /**
+   * Items still taking stock of a session: orders in the given statuses, and orders paid then
+   * cancelled, since a sold ticket never goes back on sale.
+   */
+  @Query(
+      """
+      select i.ticketClassId as ticketTypeId, i.sessionSeatId as seatId, i.quantity as quantity,
+        o.status as orderStatus, o.reservationId as reservationId, o.expiresAt as expiresAt
+      from OrderItem i, Order o
+      where o.id = i.orderId
+        and i.sessionId = :sessionId
+        and (o.status in :statuses or o.paidAt is not null)
+      """)
+  List<TakenStock> findTakenStock(
+      @Param("sessionId") UUID sessionId, @Param("statuses") Collection<Order.Status> statuses);
+
+  interface TakenStock {
+    UUID getTicketTypeId();
+
+    /** Null for a GA item. */
+    String getSeatId();
+
+    int getQuantity();
+
+    Order.Status getOrderStatus();
+
+    UUID getReservationId();
+
+    Instant getExpiresAt();
+  }
 }

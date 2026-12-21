@@ -11,4 +11,13 @@ public interface EventReadModelService {
    * applied revision is ignored.
    */
   void applyEventApproved(EventApprovedPayload payload);
+
+  /**
+   * Rebuilds the Redis stock of every scheduled session that has none, e.g. after Redis lost its
+   * data (ADR-0005). Stock comes from the read model minus the tickets of orders that take it; the
+   * seats of unpaid orders are locked again for their reservation, so paying still sells them.
+   *
+   * @return number of sessions rebuilt
+   */
+  int rebuildMissingStock();
 }

@@ -40,7 +40,7 @@ Mọi thao tác dưới đây làm trên GitHub: **Actions** → chọn workflow
 
 Dữ liệu sau khi bật: PostgreSQL, MongoDB và SigNoz giữ nguyên; Redis (giữ ghế, phòng chờ, cache) và Kafka trống; Kafka tự tạo topic khi service gửi tin đầu tiên.
 
-**Tồn kho vé trống sau khi bật:** Redis mới không có tồn kho của Booking, nên các suất đã duyệt từ trước báo hết vé. Booking chưa tự dựng lại (xem [ADR-0005](../../06-adr/0005-booking-inventory-rebuild.md)); đến khi sửa, phải dựng lại tồn kho bằng tay từ database Booking, trừ vé và ghế đã bán.
+**Tồn kho vé sau khi bật:** Redis mới không có tồn kho của Booking. Booking tự dựng lại tồn kho của các suất `SCHEDULED` từ database Booking ngay khi khởi động và kiểm tra lại mỗi 30 giây (`INVENTORY_REBUILD_CHECK_DELAY`), xem [ADR-0005](../../06-adr/0005-booking-inventory-rebuild.md). Trong lúc chưa dựng xong, giữ chỗ trả `503 BOOKING_INVENTORY_UNAVAILABLE`; log Booking ghi "Rebuilt missing stock of session" cho từng suất đã dựng.
 
 ## 3. Đổi giữa `small` và `peak`
 
