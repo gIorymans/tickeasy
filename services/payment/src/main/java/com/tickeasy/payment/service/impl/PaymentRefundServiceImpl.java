@@ -4,6 +4,7 @@ import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.payment.config.PaymentFeeProperties;
 import com.tickeasy.payment.config.PaymentRefundProperties;
 import com.tickeasy.payment.event.producer.PaymentEventProducer;
+import com.tickeasy.payment.model.dto.event.OrderAutoRefundRequestedPayload;
 import com.tickeasy.payment.model.dto.event.OrderRefundRequestedPayload;
 import com.tickeasy.payment.model.entity.PaymentTransaction;
 import com.tickeasy.payment.model.entity.Refund;
@@ -85,6 +86,37 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
   @Override
   @Transactional
   public UUID prepareRefundRequest(OrderRefundRequestedPayload payload, EventEnvelope envelope) {
+    return prepare(
+        payload, PaymentEventProducer.fromContractSourceType(payload.sourceType()), envelope);
+  }
+
+  @Override
+  @Transactional
+  public UUID prepareLatePaymentRefund(
+      OrderAutoRefundRequestedPayload payload, EventEnvelope envelope) {
+    OrderRefundRequestedPayload request =
+        new OrderRefundRequestedPayload(
+            payload.orderId(),
+            payload.catalogEventId(),
+            payload.orgId(),
+            payload.sessionId(),
+            payload.buyerAccountId(),
+            payload.paymentTransactionId(),
+            null,
+            null,
+            null,
+            Refund.SourceType.LATE_PAYMENT_RECOVERY.name(),
+            payload.reasonType(),
+            payload.refundAmount(),
+            payload.currency(),
+            payload.idempotencyKey(),
+            null,
+            payload.requestedAt());
+    return prepare(request, Refund.SourceType.LATE_PAYMENT_RECOVERY, envelope);
+  }
+
+  private UUID prepare(
+      OrderRefundRequestedPayload payload, Refund.SourceType sourceType, EventEnvelope envelope) {
     Instant now = Instant.now(clock);
     String correlationId = envelope != null ? envelope.correlationId() : null;
     String causationId =
@@ -98,8 +130,6 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     UUID orderCancellationId = parseUuid(payload.orderCancellationId());
     UUID refundRequestId = parseUuid(payload.refundRequestId());
     UUID refundBatchId = parseUuid(payload.refundBatchId());
-    Refund.SourceType sourceType =
-        PaymentEventProducer.fromContractSourceType(payload.sourceType());
 
     Optional<Refund> existingOpt = refundRepository.findByIdempotencyKey(payload.idempotencyKey());
     if (existingOpt.isPresent()) {
@@ -118,6 +148,13 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     if (txOpt.isEmpty()) {
       UUID reportedTxId =
           paymentTransactionId != null ? paymentTransactionId : UNKNOWN_TRANSACTION_ID;
+      if (sourceType == Refund.SourceType.LATE_PAYMENT_RECOVERY) {
+        log.error(
+            "Late payment refund of order {} failed: transaction {} not found",
+            orderId,
+            reportedTxId);
+        return null;
+      }
       log.warn("No payment transaction found for refund request of order {}", orderId);
       eventProducer.publishRefundFailedRaw(
           UUID.randomUUID(),
@@ -193,7 +230,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
               .lastErrorMessage(truncate(message, MAX_ERROR_MESSAGE_LENGTH))
               .build();
       failedRefund = refundRepository.saveAndFlush(failedRefund);
-      eventProducer.publishRefundFailed(failedRefund, now, correlationId, causationId);
+      publishFailed(failedRefund, now, correlationId, causationId);
       log.warn(
           "Rejected refund {} for order {} ({}): {}",
           failedRefund.getId(),
@@ -373,7 +410,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
       Optional<PaymentTransaction> txOpt =
           transactionRepository.findByIdForUpdate(existing.getTransactionId());
       if (txOpt.isEmpty()) {
-        eventProducer.publishRefundFailed(existing, now, correlationId, causationId);
+        publishFailed(existing, now, correlationId, causationId);
         return null;
       }
       Refund lockedExisting = refundRepository.findByIdForUpdate(existing.getId()).orElse(existing);
@@ -400,7 +437,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
         lockedExisting.setLastErrorMessage(truncate(message, MAX_ERROR_MESSAGE_LENGTH));
         lockedExisting.setLastAttemptAt(now);
         refundRepository.save(lockedExisting);
-        eventProducer.publishRefundFailed(lockedExisting, now, correlationId, causationId);
+        publishFailed(lockedExisting, now, correlationId, causationId);
         return null;
       }
 
@@ -582,8 +619,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
         refund.setLastErrorCode(truncate(result.providerStatus(), MAX_ERROR_CODE_LENGTH));
         refund.setLastErrorMessage(truncate(result.errorMessage(), MAX_ERROR_MESSAGE_LENGTH));
         refundRepository.save(refund);
-        eventProducer.publishRefundStatusUnknown(
-            refund, result.providerStatus(), correlationId, causationId);
+        publishStatusUnknown(refund, result.providerStatus(), correlationId, causationId);
       }
       case RETRYABLE_FAILURE -> {
         if (refund.getAttemptCount() < refund.getMaxAttempts()) {
@@ -620,7 +656,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
           refund.setLastErrorCode(truncate(result.providerStatus(), MAX_ERROR_CODE_LENGTH));
           refund.setLastErrorMessage(truncate(result.errorMessage(), MAX_ERROR_MESSAGE_LENGTH));
           refundRepository.save(refund);
-          eventProducer.publishRefundStatusUnknown(refund, result.providerStatus(), null, null);
+          publishStatusUnknown(refund, result.providerStatus(), null, null);
         }
       }
       case RETRYABLE_FAILURE -> {
@@ -648,7 +684,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     refund.setLastErrorCode(null);
     refund.setLastErrorMessage(null);
     refundRepository.save(refund);
-    eventProducer.publishRefundSucceeded(refund, correlationId, causationId);
+    publishSucceeded(refund, correlationId, causationId);
   }
 
   private void scheduleRetry(
@@ -663,7 +699,7 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     refund.setLastErrorCode(truncate(errorCode, MAX_ERROR_CODE_LENGTH));
     refund.setLastErrorMessage(truncate(errorMessage, MAX_ERROR_MESSAGE_LENGTH));
     refundRepository.save(refund);
-    eventProducer.publishRefundRetryScheduled(refund, correlationId, causationId);
+    publishRetryScheduled(refund, correlationId, causationId);
   }
 
   private void markFailed(
@@ -678,7 +714,70 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     refund.setLastErrorCode(truncate(errorCode, MAX_ERROR_CODE_LENGTH));
     refund.setLastErrorMessage(truncate(errorMessage, MAX_ERROR_MESSAGE_LENGTH));
     refundRepository.save(refund);
-    eventProducer.publishRefundFailed(refund, now, correlationId, causationId);
+    publishFailed(refund, now, correlationId, causationId);
+  }
+
+  // The REFUND_* contracts only cover buyer and organizer refunds, which Booking follows. Nobody
+  // follows a late payment refund, so a failed one is an error for operators to act on.
+
+  private void publishSucceeded(Refund refund, String correlationId, String causationId) {
+    if (!isLatePayment(refund)) {
+      eventProducer.publishRefundSucceeded(refund, correlationId, causationId);
+      return;
+    }
+    PaymentTransaction transaction =
+        transactionRepository
+            .findById(refund.getTransactionId())
+            .orElseThrow(
+                () -> new IllegalStateException("No transaction for refund " + refund.getId()));
+    eventProducer.publishPaymentRefunded(
+        refund, transaction.getBuyerAccountId(), correlationId, causationId);
+  }
+
+  private void publishFailed(
+      Refund refund, Instant failedAt, String correlationId, String causationId) {
+    if (!isLatePayment(refund)) {
+      eventProducer.publishRefundFailed(refund, failedAt, correlationId, causationId);
+      return;
+    }
+    log.error(
+        "Late payment refund {} of order {} failed after {} attempts: {} ({})",
+        refund.getId(),
+        refund.getOrderId(),
+        refund.getAttemptCount(),
+        refund.getLastErrorCode(),
+        refund.getLastErrorMessage());
+  }
+
+  private void publishRetryScheduled(Refund refund, String correlationId, String causationId) {
+    if (!isLatePayment(refund)) {
+      eventProducer.publishRefundRetryScheduled(refund, correlationId, causationId);
+      return;
+    }
+    log.warn(
+        "Late payment refund {} of order {} will retry at {}: {}",
+        refund.getId(),
+        refund.getOrderId(),
+        refund.getNextRetryAt(),
+        refund.getLastErrorCode());
+  }
+
+  private void publishStatusUnknown(
+      Refund refund, String providerStatus, String correlationId, String causationId) {
+    if (!isLatePayment(refund)) {
+      eventProducer.publishRefundStatusUnknown(refund, providerStatus, correlationId, causationId);
+      return;
+    }
+    log.warn(
+        "Late payment refund {} of order {} has unknown provider status {}; checking at {}",
+        refund.getId(),
+        refund.getOrderId(),
+        providerStatus,
+        refund.getNextRetryAt());
+  }
+
+  private static boolean isLatePayment(Refund refund) {
+    return refund.getSourceType() == Refund.SourceType.LATE_PAYMENT_RECOVERY;
   }
 
   private Duration computeBackoff(int attemptCount) {

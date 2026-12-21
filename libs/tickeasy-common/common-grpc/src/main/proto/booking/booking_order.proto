@@ -44,6 +44,10 @@ message GetOrderResponse {
   string status = 3;
   string event_id = 4;
   string session_id = 5;
+  // Contact given at checkout, also for orders never paid; empty when unknown. Notification emails
+  // the refund of a late payment to it.
+  string contact_name = 6;
+  string contact_email = 7;
 }
 
 message ListBuyerOrderIdsRequest {

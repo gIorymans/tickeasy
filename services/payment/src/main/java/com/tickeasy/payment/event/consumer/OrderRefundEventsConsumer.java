@@ -6,6 +6,7 @@ import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.common.event.KafkaTopics;
 import com.tickeasy.common.outbox.InboxService;
 import com.tickeasy.payment.event.producer.PaymentEventProducer;
+import com.tickeasy.payment.model.dto.event.OrderAutoRefundRequestedPayload;
 import com.tickeasy.payment.model.dto.event.OrderRefundRequestedPayload;
 import com.tickeasy.payment.service.PaymentRefundService;
 import jakarta.validation.ConstraintViolation;
@@ -13,6 +14,7 @@ import jakarta.validation.Validator;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class OrderRefundEventsConsumer {
 
   public static final String EVENT_TYPE_ORDER_REFUND_REQUESTED = "ORDER_REFUND_REQUESTED";
+  public static final String EVENT_TYPE_ORDER_AUTO_REFUND_REQUESTED = "ORDER_AUTO_REFUND_REQUESTED";
 
   private static final String CONSUMER_NAME = "payment.order-refund-events";
   private static final int SUPPORTED_VERSION = 1;
@@ -39,7 +42,8 @@ public class OrderRefundEventsConsumer {
   public void onOrderEvent(String message) throws JsonProcessingException {
     EventEnvelope envelope = objectMapper.readValue(message, EventEnvelope.class);
     String eventType = envelope.eventType();
-    if (!EVENT_TYPE_ORDER_REFUND_REQUESTED.equals(eventType)) {
+    boolean latePayment = EVENT_TYPE_ORDER_AUTO_REFUND_REQUESTED.equals(eventType);
+    if (!latePayment && !EVENT_TYPE_ORDER_REFUND_REQUESTED.equals(eventType)) {
       log.debug("Skipping unrelated order event type: {}", eventType);
       return;
     }
@@ -53,14 +57,19 @@ public class OrderRefundEventsConsumer {
               + envelope.eventId());
     }
 
-    OrderRefundRequestedPayload payload = readAndValidatePayload(envelope);
+    Function<EventEnvelope, UUID> prepare;
+    if (latePayment) {
+      OrderAutoRefundRequestedPayload payload =
+          readPayload(envelope, OrderAutoRefundRequestedPayload.class);
+      prepare = received -> paymentRefundService.prepareLatePaymentRefund(payload, received);
+    } else {
+      OrderRefundRequestedPayload payload = readRefundRequest(envelope);
+      prepare = received -> paymentRefundService.prepareRefundRequest(payload, received);
+    }
     AtomicReference<UUID> refundToExecute = new AtomicReference<>();
     boolean processed =
         inboxService.processOnce(
-            CONSUMER_NAME,
-            envelope,
-            received ->
-                refundToExecute.set(paymentRefundService.prepareRefundRequest(payload, received)));
+            CONSUMER_NAME, envelope, received -> refundToExecute.set(prepare.apply(received)));
 
     if (processed && refundToExecute.get() != null) {
       String causationId = envelope.eventId() != null ? envelope.eventId().toString() : null;
@@ -69,22 +78,22 @@ public class OrderRefundEventsConsumer {
     }
   }
 
-  private OrderRefundRequestedPayload readAndValidatePayload(EventEnvelope envelope) {
+  private <T> T readPayload(EventEnvelope envelope, Class<T> type) {
     if (envelope.payload() == null || envelope.payload().isNull()) {
       throw new IllegalArgumentException(
           envelope.eventType() + " " + envelope.eventId() + " has no payload");
     }
-    OrderRefundRequestedPayload payload;
+    T payload;
     try {
-      payload = objectMapper.treeToValue(envelope.payload(), OrderRefundRequestedPayload.class);
+      payload = objectMapper.treeToValue(envelope.payload(), type);
     } catch (JsonProcessingException e) {
       throw new IllegalArgumentException(
           envelope.eventType() + " " + envelope.eventId() + " payload is not readable", e);
     }
 
-    Set<ConstraintViolation<OrderRefundRequestedPayload>> violations = validator.validate(payload);
+    Set<ConstraintViolation<T>> violations = validator.validate(payload);
     if (!violations.isEmpty()) {
-      ConstraintViolation<OrderRefundRequestedPayload> first = violations.iterator().next();
+      ConstraintViolation<T> first = violations.iterator().next();
       throw new IllegalArgumentException(
           envelope.eventType()
               + " "
@@ -95,6 +104,11 @@ public class OrderRefundEventsConsumer {
               + violations.size()
               + " violations)");
     }
+    return payload;
+  }
+
+  private OrderRefundRequestedPayload readRefundRequest(EventEnvelope envelope) {
+    OrderRefundRequestedPayload payload = readPayload(envelope, OrderRefundRequestedPayload.class);
 
     if (PaymentEventProducer.SOURCE_TYPE_BUYER_CANCELLATION.equals(payload.sourceType())
         && isBlank(payload.orderCancellationId())) {

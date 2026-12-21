@@ -25,6 +25,7 @@ import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -70,6 +71,8 @@ public class BookingOrderGrpcService extends BookingOrderGrpc.BookingOrderImplBa
               .setStatus(order.getStatus().name())
               .setEventId(order.getEventId().toString())
               .setSessionId(order.getSessionId().toString())
+              .setContactName(Objects.requireNonNullElse(order.getContactName(), ""))
+              .setContactEmail(Objects.requireNonNullElse(order.getContactEmail(), ""))
               .build();
         });
   }

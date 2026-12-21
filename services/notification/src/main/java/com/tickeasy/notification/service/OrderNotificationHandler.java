@@ -1,6 +1,8 @@
 package com.tickeasy.notification.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.tickeasy.common.exception.BusinessException;
+import com.tickeasy.notification.grpc.BookingOrderAdapter;
 import com.tickeasy.notification.model.dto.event.TicketEmailRequestedPayload;
 import com.tickeasy.notification.model.entity.InAppNotification;
 import com.tickeasy.notification.model.entity.Notification;
@@ -35,6 +37,7 @@ public class OrderNotificationHandler {
   private final NotificationRepository notificationRepository;
   private final InAppNotificationService inAppNotificationService;
   private final DeliveryService deliveryService;
+  private final BookingOrderAdapter bookingOrderAdapter;
   private final String webBaseUrl;
 
   public OrderNotificationHandler(
@@ -42,11 +45,13 @@ public class OrderNotificationHandler {
       NotificationRepository notificationRepository,
       InAppNotificationService inAppNotificationService,
       DeliveryService deliveryService,
+      BookingOrderAdapter bookingOrderAdapter,
       @Value("${tickeasy.notification.web-base-url}") String webBaseUrl) {
     this.orderRecipientRepository = orderRecipientRepository;
     this.notificationRepository = notificationRepository;
     this.inAppNotificationService = inAppNotificationService;
     this.deliveryService = deliveryService;
+    this.bookingOrderAdapter = bookingOrderAdapter;
     this.webBaseUrl =
         webBaseUrl.endsWith("/") ? webBaseUrl.substring(0, webBaseUrl.length() - 1) : webBaseUrl;
   }
@@ -187,12 +192,12 @@ public class OrderNotificationHandler {
         Notification.ReferenceType.ORDER,
         orderId);
 
-    Optional<OrderRecipient> found = orderRecipientRepository.findById(orderId);
-    if (found.isEmpty() || !hasEmail(found.get())) {
+    OrderRecipient recipient =
+        orderRecipientRepository.findById(orderId).orElseGet(() -> unpaidRecipient(orderId));
+    if (!hasEmail(recipient)) {
       log.info("No refund email for order {}: no contact known", orderId);
       return;
     }
-    OrderRecipient recipient = found.get();
     RefundEmailTemplate.Data data =
         new RefundEmailTemplate.Data(
             recipient.getContactName(),
@@ -264,6 +269,27 @@ public class OrderNotificationHandler {
         .buyerAccountId(uuid(payload, "buyerAccountId"))
         .status(OrderRecipient.STATUS_PAID)
         .build();
+  }
+
+  /**
+   * Contact of an order that never reached PAID, so no event brought it here. Not saved: {@code
+   * order_recipients} is the audience of broadcasts to ticket holders. When Booking cannot answer,
+   * the buyer still has the in-app notification.
+   */
+  private OrderRecipient unpaidRecipient(UUID orderId) {
+    OrderRecipient recipient = OrderRecipient.builder().orderId(orderId).build();
+    try {
+      bookingOrderAdapter
+          .findOrder(orderId)
+          .ifPresent(
+              order -> {
+                recipient.setContactName(order.contactName());
+                recipient.setContactEmail(order.contactEmail());
+              });
+    } catch (BusinessException ex) {
+      log.warn("Could not read the contact of order {} from Booking", orderId, ex);
+    }
+    return recipient;
   }
 
   private void applyContact(OrderRecipient recipient, JsonNode contact) {

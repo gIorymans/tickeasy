@@ -56,13 +56,21 @@ public class BookingOrderAdapter extends BaseGrpcClient {
     }
     try {
       return Optional.of(
-          new OrderInfo(UUID.fromString(response.getBuyerAccountId()), response.getStatus()));
+          new OrderInfo(
+              UUID.fromString(response.getBuyerAccountId()),
+              response.getStatus(),
+              response.getContactName(),
+              response.getContactEmail()));
     } catch (IllegalArgumentException ex) {
       log.error("Booking returned a malformed buyer identifier for order {}", orderId);
       throw new BusinessException(ErrorCode.NOTIFICATION_BOOKING_UNAVAILABLE);
     }
   }
 
-  /** Buyer and status ({@code DRAFT, PENDING_PAYMENT, PAID, CANCELLATION_PENDING, CANCELLED}). */
-  public record OrderInfo(UUID buyerAccountId, String status) {}
+  /**
+   * Buyer, status ({@code DRAFT, PENDING_PAYMENT, PAID, CANCELLATION_PENDING, CANCELLED}) and
+   * checkout contact, blank when unknown.
+   */
+  public record OrderInfo(
+      UUID buyerAccountId, String status, String contactName, String contactEmail) {}
 }
