@@ -140,6 +140,19 @@ public class EventReadModelServiceImpl implements EventReadModelService {
     return rebuilt;
   }
 
+  @Override
+  public void ensureStock(UUID sessionId) {
+    if (inventoryRepository.findTotalInventory(List.of(sessionId.toString())).get(0) != null) {
+      return;
+    }
+    Instant now = Instant.now();
+    sessionRepository
+        .findById(sessionId)
+        .filter(session -> session.getStatus() == EventSessionStatus.SCHEDULED)
+        .filter(session -> session.getEndsAt().isAfter(now))
+        .ifPresent(session -> rebuildStock(session, now));
+  }
+
   private boolean rebuildStock(CatalogEventSession session, Instant now) {
     UUID sessionId = session.getId();
     Map<UUID, Long> gaLeft = new LinkedHashMap<>();

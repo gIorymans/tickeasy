@@ -1,6 +1,7 @@
 package com.tickeasy.booking.service;
 
 import com.tickeasy.booking.model.dto.catalog.EventApprovedPayload;
+import java.util.UUID;
 
 /** Keeps the Booking copy of approved Catalog events and the Redis stock of their sessions. */
 public interface EventReadModelService {
@@ -20,4 +21,11 @@ public interface EventReadModelService {
    * @return number of sessions rebuilt
    */
   int rebuildMissingStock();
+
+  /**
+   * Rebuilds the Redis stock of one session right away when it has none, so a payment arriving
+   * before the next {@link #rebuildMissingStock()} is not mistaken for one whose tickets are gone.
+   * A session that is no longer scheduled or has ended gets no stock.
+   */
+  void ensureStock(UUID sessionId);
 }

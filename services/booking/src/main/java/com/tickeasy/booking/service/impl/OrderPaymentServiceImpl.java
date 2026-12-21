@@ -25,6 +25,7 @@ import com.tickeasy.booking.repository.ReservationRedisRepository.RestoreOutcome
 import com.tickeasy.booking.repository.ReservationRedisRepository.StoredReservation;
 import com.tickeasy.booking.repository.VoucherRepository;
 import com.tickeasy.booking.repository.VoucherUsageRepository;
+import com.tickeasy.booking.service.EventReadModelService;
 import com.tickeasy.booking.service.OrderPaymentService;
 import com.tickeasy.common.enums.ReservationStatus;
 import com.tickeasy.common.enums.SeatType;
@@ -61,6 +62,7 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
   private final CatalogEventSessionRepository sessionRepository;
   private final ReservationRedisRepository reservationRepository;
   private final OrderEventProducer eventProducer;
+  private final EventReadModelService eventReadModelService;
   private final ReservationProperties reservationProperties;
   private final OrderProperties orderProperties;
 
@@ -78,6 +80,14 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
     }
     Instant now = Instant.now();
     List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
+
+    boolean mayTakeStock =
+        order.getStatus() == Order.Status.PENDING_PAYMENT
+            || order.getStatus() == Order.Status.CANCELLED;
+    if (mayTakeStock) {
+      // Redis may be back but still empty; without stock every seat would look taken.
+      eventReadModelService.ensureStock(order.getSessionId());
+    }
 
     if (order.getStatus() == Order.Status.PENDING_PAYMENT) {
       if (sellHeldStock(order, items, now)) {
