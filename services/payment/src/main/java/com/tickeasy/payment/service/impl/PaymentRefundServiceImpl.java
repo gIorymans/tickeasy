@@ -4,6 +4,7 @@ import com.tickeasy.common.event.EventEnvelope;
 import com.tickeasy.payment.config.PaymentFeeProperties;
 import com.tickeasy.payment.config.PaymentRefundProperties;
 import com.tickeasy.payment.event.producer.PaymentEventProducer;
+import com.tickeasy.payment.model.dto.event.OrderAutoRefundRequestedPayload;
 import com.tickeasy.payment.model.dto.event.OrderRefundRequestedPayload;
 import com.tickeasy.payment.model.entity.PaymentTransaction;
 import com.tickeasy.payment.model.entity.Refund;
@@ -237,6 +238,71 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     }
 
     return savedRefund.getId();
+  }
+
+  @Override
+  @Transactional
+  public UUID prepareLatePaymentRefund(OrderAutoRefundRequestedPayload payload) {
+    UUID orderId = UUID.fromString(payload.orderId());
+    UUID paymentTransactionId = UUID.fromString(payload.paymentTransactionId());
+    if (refundRepository.findByIdempotencyKey(payload.idempotencyKey()).isPresent()) {
+      log.info("Late payment refund {} already exists", payload.idempotencyKey());
+      return null;
+    }
+    PaymentTransaction transaction =
+        transactionRepository.findByIdForUpdate(paymentTransactionId).orElse(null);
+    if (transaction == null) {
+      log.error(
+          "Late payment of order {} cannot be refunded: transaction {} not found",
+          orderId,
+          paymentTransactionId);
+      return null;
+    }
+    if (refundRepository.findByIdempotencyKey(payload.idempotencyKey()).isPresent()) {
+      return null;
+    }
+
+    Instant now = Instant.now(clock);
+    long refundAmount = payload.refundAmount();
+    int feeRateBp = feeProperties.gatewayRefundFeeRateBp();
+    long gatewayFeeAmount = gatewayFee(refundAmount, feeRateBp);
+    Refund refund =
+        Refund.builder()
+            .transactionId(transaction.getId())
+            .orderId(orderId)
+            .eventId(UUID.fromString(payload.catalogEventId()))
+            .sessionId(UUID.fromString(payload.sessionId()))
+            .orgId(UUID.fromString(payload.orgId()))
+            .sourceType(Refund.SourceType.LATE_PAYMENT_RECOVERY)
+            .provider(transaction.getProvider())
+            .refundAmount(refundAmount)
+            .currency(payload.currency())
+            .gatewayFeeRateBp(feeRateBp)
+            .feeConfigVersion(feeProperties.feeConfigVersion())
+            .gatewayFeeAmount(gatewayFeeAmount)
+            .netRefundAmount(Math.max(0L, refundAmount - gatewayFeeAmount))
+            .idempotencyKey(payload.idempotencyKey())
+            .reasonType(payload.reasonType())
+            .reason(payload.reasonType())
+            .maxAttempts(refundProperties.maxAttempts())
+            .build();
+
+    String validationErrorCode = validateTransactionAndCap(transaction, orderId, refundAmount);
+    if (validationErrorCode != null) {
+      String message = validationMessage(validationErrorCode, transaction, orderId, refundAmount);
+      refund.setStatus(Refund.Status.FAILED);
+      refund.setAttemptCount(1);
+      refund.setLastAttemptAt(now);
+      refund.setLastErrorCode(truncate(validationErrorCode, MAX_ERROR_CODE_LENGTH));
+      refund.setLastErrorMessage(truncate(message, MAX_ERROR_MESSAGE_LENGTH));
+      refundRepository.saveAndFlush(refund);
+      log.error("Late payment of order {} cannot be refunded: {}", orderId, message);
+      return null;
+    }
+
+    refund.setStatus(Refund.Status.PENDING);
+    refund.setNextRetryAt(now.plus(refundProperties.initialRetryDelay()));
+    return refundRepository.saveAndFlush(refund).getId();
   }
 
   @Override
@@ -648,6 +714,18 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     refund.setLastErrorCode(null);
     refund.setLastErrorMessage(null);
     refundRepository.save(refund);
+    if (refund.getSourceType() == Refund.SourceType.LATE_PAYMENT_RECOVERY) {
+      UUID buyerAccountId =
+          transactionRepository
+              .findById(refund.getTransactionId())
+              .map(PaymentTransaction::getBuyerAccountId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "Transaction of late payment refund " + refund.getId() + " is missing"));
+      eventProducer.publishPaymentRefunded(refund, buyerAccountId, correlationId, causationId);
+      return;
+    }
     eventProducer.publishRefundSucceeded(refund, correlationId, causationId);
   }
 
@@ -678,6 +756,14 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     refund.setLastErrorCode(truncate(errorCode, MAX_ERROR_CODE_LENGTH));
     refund.setLastErrorMessage(truncate(errorMessage, MAX_ERROR_MESSAGE_LENGTH));
     refundRepository.save(refund);
+    if (refund.getSourceType() == Refund.SourceType.LATE_PAYMENT_RECOVERY) {
+      // No event reports this; the buyer paid and must be refunded by hand.
+      log.error(
+          "Late payment refund {} of order {} failed: {}",
+          refund.getId(),
+          refund.getOrderId(),
+          errorCode);
+    }
     eventProducer.publishRefundFailed(refund, now, correlationId, causationId);
   }
 

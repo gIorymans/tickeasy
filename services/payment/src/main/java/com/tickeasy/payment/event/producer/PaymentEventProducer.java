@@ -4,6 +4,7 @@ import com.tickeasy.common.event.KafkaTopics;
 import com.tickeasy.common.outbox.OutboxMessage;
 import com.tickeasy.common.outbox.OutboxWriter;
 import com.tickeasy.payment.model.dto.event.PaymentFailedPayload;
+import com.tickeasy.payment.model.dto.event.PaymentRefundedPayload;
 import com.tickeasy.payment.model.dto.event.PaymentSucceededPayload;
 import com.tickeasy.payment.model.dto.event.RefundFailedPayload;
 import com.tickeasy.payment.model.dto.event.RefundRetryScheduledPayload;
@@ -30,6 +31,7 @@ public class PaymentEventProducer {
 
   public static final String EVENT_TYPE_PAYMENT_SUCCEEDED = "PAYMENT_SUCCEEDED";
   public static final String EVENT_TYPE_PAYMENT_FAILED = "PAYMENT_FAILED";
+  public static final String EVENT_TYPE_PAYMENT_REFUNDED = "PAYMENT_REFUNDED";
   public static final String EVENT_TYPE_REFUND_SUCCEEDED = "REFUND_SUCCEEDED";
   public static final String EVENT_TYPE_REFUND_FAILED = "REFUND_FAILED";
   public static final String EVENT_TYPE_REFUND_RETRY_SCHEDULED = "REFUND_RETRY_SCHEDULED";
@@ -133,8 +135,41 @@ public class PaymentEventProducer {
         causationId);
   }
 
+  /**
+   * Reports a late payment refund that went through ({@code PAYMENT_REFUNDED}). Its other states
+   * have no event: the REFUND_* contracts cover cancellation refunds only.
+   */
+  public UUID publishPaymentRefunded(
+      Refund refund, UUID buyerAccountId, String correlationId, String causationId) {
+    PaymentRefundedPayload payload =
+        new PaymentRefundedPayload(
+            refund.getId(),
+            refund.getTransactionId(),
+            refund.getOrderId(),
+            buyerAccountId,
+            refund.getSourceType().name(),
+            refund.getReasonType(),
+            refund.getProvider().name(),
+            refund.getProviderRefundId(),
+            refund.getRefundAmount(),
+            refund.getGatewayFeeAmount(),
+            refund.getFeeConfigVersion(),
+            refund.getCurrency(),
+            refund.getCompletedAt());
+    return writeOrderEvent(
+        refund.getOrderId(),
+        refund.getId(),
+        EVENT_TYPE_PAYMENT_REFUNDED,
+        payload,
+        correlationId,
+        causationId);
+  }
+
   public UUID publishRefundFailed(
       Refund refund, Instant failedAt, String correlationId, String causationId) {
+    if (isLatePayment(refund)) {
+      return null;
+    }
     return publishRefundFailedRaw(
         refund.getId(),
         refund.getTransactionId(),
@@ -186,6 +221,9 @@ public class PaymentEventProducer {
   }
 
   public UUID publishRefundRetryScheduled(Refund refund, String correlationId, String causationId) {
+    if (isLatePayment(refund)) {
+      return null;
+    }
     RefundRetryScheduledPayload payload =
         new RefundRetryScheduledPayload(
             refund.getId(),
@@ -214,6 +252,9 @@ public class PaymentEventProducer {
 
   public UUID publishRefundStatusUnknown(
       Refund refund, String providerStatus, String correlationId, String causationId) {
+    if (isLatePayment(refund)) {
+      return null;
+    }
     RefundStatusUnknownPayload payload =
         new RefundStatusUnknownPayload(
             refund.getId(),
@@ -258,6 +299,10 @@ public class PaymentEventProducer {
         payload,
         correlationId,
         causationId);
+  }
+
+  private static boolean isLatePayment(Refund refund) {
+    return refund.getSourceType() == Refund.SourceType.LATE_PAYMENT_RECOVERY;
   }
 
   private UUID write(PaymentTransaction transaction, String eventType, Object payload) {
