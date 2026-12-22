@@ -5,10 +5,11 @@ tracingSampling: "1.0"
 java:
   resources:
     requests:
-      # Below the ADR's 500m: two e2-standard-2 nodes leave about 3 allocatable vCPU after the
-      # GKE system pods, and eight JVMs at 500m would not schedule. No CPU limit, so start-up and
-      # bursts still use the idle cores.
-      cpu: 250m
+      # Below the ADR's 500m: two e2-standard-2 nodes have 3.86 vCPU allocatable, and GKE system
+      # pods, ESO, Traefik and the k8s-infra agents already request about 1.66 vCPU of it, so
+      # eight JVMs at 250m (+ web) left only ~100m of slack and a pod stayed Pending ("Insufficient
+      # cpu"). No CPU limit, so start-up and bursts still use the idle cores.
+      cpu: 200m
       memory: 768Mi
     limits:
       memory: 1Gi
